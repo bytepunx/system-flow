@@ -65,7 +65,9 @@ func TestFieldsFileIsTheCode(t *testing.T) {
 	// the workflow file's keys and those of each mapping in it (S-0806): an
 	// older flai refuses a file that gives a key it does not know, so a
 	// release that adds one raises flai.minimum, and the older flai stops on
-	// the manifest, naming the release, before it reads the file
+	// the manifest, naming the release, before it reads the file. The names of
+	// the rules are listed too: an older flai skips a rule it does not know
+	// with a warning (ADR-0427), until the raised minimum stops it
 	flow := workflow.Fields()
 	for _, name := range slices.Sorted(maps.Keys(flow)) {
 		want = append(want, name+": "+strings.Join(flow[name], " "))

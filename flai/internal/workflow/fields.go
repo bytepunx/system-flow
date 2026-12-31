@@ -72,18 +72,23 @@ type verifyAtFields struct {
 // not know a key refuses the file, so front-matter-fields.txt lists them
 // (S-0806): a release that changes them raises flai.minimum, and an older
 // flai stops on the manifest, naming the release, before it reads the file.
+// The names of the rules flai implements are listed with them, as
+// workflow.transition.rule.names: a flai that does not know a rule skips it
+// with a warning rather than refusing the file (ADR-0427), and the raised
+// minimum ends the skip.
 func Fields() map[string][]string {
 	return map[string][]string{
-		"workflow":                   yamlKeys(rawFile{}),
-		"workflow.state":             yamlKeys(State{}),
-		"workflow.state.runs":        yamlKeys(runsFields{}),
-		"workflow.transition":        yamlKeys(transitionFields{}),
-		"workflow.transition.rule":   yamlKeys(ruleFields{}),
-		"workflow.transition.verify": yamlKeys(verifyFields{}),
-		"workflow.timer":             yamlKeys(timerFields{}),
-		"workflow.timer.point":       sorted([]string{EdgeFirst, EdgeLast}),
-		"workflow.timer.point.edge":  yamlKeys(edgeKindFields{}),
-		"workflow.verify_at":         yamlKeys(verifyAtFields{}),
+		"workflow":                       yamlKeys(rawFile{}),
+		"workflow.state":                 yamlKeys(State{}),
+		"workflow.state.runs":            yamlKeys(runsFields{}),
+		"workflow.transition":            yamlKeys(transitionFields{}),
+		"workflow.transition.rule":       yamlKeys(ruleFields{}),
+		"workflow.transition.rule.names": sorted(RuleNames()),
+		"workflow.transition.verify":     yamlKeys(verifyFields{}),
+		"workflow.timer":                 yamlKeys(timerFields{}),
+		"workflow.timer.point":           sorted([]string{EdgeFirst, EdgeLast}),
+		"workflow.timer.point.edge":      yamlKeys(edgeKindFields{}),
+		"workflow.verify_at":             yamlKeys(verifyAtFields{}),
 	}
 }
 

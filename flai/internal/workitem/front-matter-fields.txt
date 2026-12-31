@@ -9,7 +9,9 @@
 # the types of item that carry each field only some types carry (S-0176),
 # and the keys of the workflow file's front matter and of each mapping in
 # it, a state, its runs, a transition, its rule entries and verify, a
-# timer, its points, and verify_at (S-0806), which flai reads strictly.
+# timer, its points, and verify_at (S-0806), which flai reads strictly, and
+# the names of the rules flai implements (S-1109), since a flai that lacks
+# one runs the board without it, warning at each move (ADR-0427).
 # TestFieldsFileIsTheCode keeps it equal to the code: change it with any
 # field added or removed. Publishing a flai release that changed it raises
 # system-flow.yaml's flai.minimum to that release (release.RaiseMinimum).
@@ -38,5 +40,6 @@ workflow.timer.point: first last
 workflow.timer.point.edge: kind
 workflow.transition: by effects from rules to types verify
 workflow.transition.rule: rule severity
+workflow.transition.rule.names: after-done children-closed clean-worktree criteria-present criteria-ticked has-task kluster-verified no-open-question not-blocked not-draft not-held parent-open reason-given rebased task-after verified
 workflow.transition.verify: severity suites when
 workflow.verify_at: batch ci publish
