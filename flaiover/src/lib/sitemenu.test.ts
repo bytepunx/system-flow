@@ -39,7 +39,7 @@ describe('the nav rail (S-0458)', () => {
 				]
 			],
 			['Design', ['System', 'Components']],
-			['Ops', ['Klusters', 'Deployments', 'Agent images', 'Tests']],
+			['Ops', ['Klusters', 'Deployments', 'Agent images', 'Tests', 'Main checkout']],
 			['Documentation', ['System', 'Conventions', 'ADRs', 'Search']],
 			[
 				'Configuration',
@@ -83,7 +83,7 @@ describe('the nav rail (S-0458)', () => {
 				'/messages'
 			],
 			['/design', '/design/components'],
-			['/ops/klusters', '/ops/deployments', '/ops/images', '/ops/tests'],
+			['/ops/klusters', '/ops/deployments', '/ops/images', '/ops/tests', '/ops/checkout'],
 			['/docs/design/system/README.md', '/docs/design/conventions/README.md', '/adrs', '/search'],
 			[
 				'/settings/features',
@@ -227,7 +227,13 @@ describe('the nav rail (S-0458)', () => {
 
 	it('gives Ops Deployments after Klusters, at /ops/deployments (S-0581)', () => {
 		const ops = SITE_MENU.find((g) => g.key === 'ops')!;
-		expect(ops.pages.map((p) => p.key)).toEqual(['klusters', 'deployments', 'images', 'tests']);
+		expect(ops.pages.map((p) => p.key)).toEqual([
+			'klusters',
+			'deployments',
+			'images',
+			'tests',
+			'checkout'
+		]);
 		expect(ops.pages[1]).toMatchObject({
 			key: 'deployments',
 			label: 'Deployments',
@@ -265,6 +271,17 @@ describe('the nav rail (S-0458)', () => {
 			href: '/ops/tests'
 		});
 		expect(locate('/ops/tests')).toEqual({ group: 'ops', page: 'tests', child: null });
+	});
+
+	it('gives Ops Main checkout after Tests, at /ops/checkout (S-1096)', () => {
+		const ops = SITE_MENU.find((g) => g.key === 'ops')!;
+		expect(ops.pages[4]).toMatchObject({
+			key: 'checkout',
+			label: 'Main checkout',
+			path: '/ops/checkout',
+			href: '/ops/checkout'
+		});
+		expect(locate('/ops/checkout')).toEqual({ group: 'ops', page: 'checkout', child: null });
 	});
 
 	it('places each Configuration page at its own path (S-0459)', () => {

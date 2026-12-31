@@ -1,0 +1,188 @@
+{
+  "examples": [
+    {
+      "name": "On main, with changes set aside and a branch left on origin",
+      "props": {
+        "settings": true,
+        "status": {
+          "checked": "main",
+          "main": "main",
+          "on_main": true,
+          "rebase": false,
+          "merge": false,
+          "ahead": [],
+          "ahead_count": 0,
+          "ahead_wip": false,
+          "ahead_kept": false,
+          "fast_forward": false,
+          "actions": [],
+          "remote": {
+            "name": "origin",
+            "url": "https://example.com/acme/harbour.git"
+          },
+          "stashes": [
+            {
+              "stash": "flai: dirty_main hold for S-0124 at 2026-12-25T09:30:00Z",
+              "commit": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+              "hold": "dirty_main",
+              "story": "S-0124",
+              "at": "2026-12-25T09:30:00Z",
+              "paths": ["design/system/overview.md", "notes.txt"],
+              "actions": [
+                {
+                  "method": "main.restore",
+                  "params": {
+                    "commit": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567"
+                  },
+                  "label": "Restore the changes",
+                  "follow": {
+                    "kind": "run"
+                  },
+                  "confirm": "Apply the stash to the main checkout? The stash is kept.",
+                  "host_action": "",
+                  "enabled": true
+                }
+              ]
+            }
+          ],
+          "branches": [
+            {
+              "story": "S-0123",
+              "title": "Show the berths on a map",
+              "state": "done",
+              "branch": "story/S-0123",
+              "commit": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+              "actions": [
+                {
+                  "method": "forge.branch_delete",
+                  "params": {
+                    "id": "S-0123",
+                    "commit": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567"
+                  },
+                  "label": "Delete the branch on origin",
+                  "follow": {
+                    "kind": "run"
+                  },
+                  "confirm": "Delete story/S-0123 on origin, at the commit 0a1b2c3d4e5f60718293a4b5c6d7e8f901234567? Commits that no other branch holds are lost there.",
+                  "host_action": "forge",
+                  "enabled": true
+                }
+              ]
+            }
+          ],
+          "push_enabled": true
+        }
+      }
+    },
+    {
+      "name": "Off main, with commits main lacks",
+      "props": {
+        "settings": true,
+        "status": {
+          "checked": "template-upgrade",
+          "main": "main",
+          "on_main": false,
+          "rebase": false,
+          "merge": false,
+          "ahead": [
+            {
+              "commit": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+              "subject": "chore: accept S-0123",
+              "wip": true
+            },
+            {
+              "commit": "1111111111111111111111111111111111111111",
+              "subject": "docs: the upgrade",
+              "wip": false
+            }
+          ],
+          "ahead_count": 2,
+          "ahead_wip": true,
+          "ahead_kept": true,
+          "fast_forward": true,
+          "actions": [
+            {
+              "method": "main.switch",
+              "params": {
+                "commits": "take"
+              },
+              "label": "Take them to main",
+              "follow": {
+                "kind": "run"
+              },
+              "confirm": "Bring main to the 2 commits of template-upgrade that it lacks, and put the main checkout on main? The branch is kept, and so are uncommitted files.",
+              "host_action": "",
+              "enabled": true
+            },
+            {
+              "method": "main.switch",
+              "params": {
+                "commits": "leave"
+              },
+              "label": "Leave them on the branch",
+              "follow": {
+                "kind": "run"
+              },
+              "confirm": "Put the main checkout on main without the 2 commits of template-upgrade that it lacks? They stay on the branch, and uncommitted files are kept.",
+              "host_action": "",
+              "enabled": true
+            }
+          ],
+          "remote": {
+            "name": "origin",
+            "url": "https://example.com/acme/harbour.git"
+          },
+          "stashes": [],
+          "branches": [],
+          "push_enabled": true
+        }
+      }
+    },
+    {
+      "name": "No remote",
+      "props": {
+        "settings": true,
+        "status": {
+          "checked": "main",
+          "main": "main",
+          "on_main": true,
+          "rebase": false,
+          "merge": false,
+          "ahead": [],
+          "ahead_count": 0,
+          "ahead_wip": false,
+          "ahead_kept": false,
+          "fast_forward": false,
+          "actions": [],
+          "remote": null,
+          "stashes": [],
+          "branches": [],
+          "push_enabled": true
+        }
+      }
+    },
+    {
+      "name": "No remote, with the push host action off",
+      "props": {
+        "settings": true,
+        "status": {
+          "checked": "main",
+          "main": "main",
+          "on_main": true,
+          "rebase": false,
+          "merge": false,
+          "ahead": [],
+          "ahead_count": 0,
+          "ahead_wip": false,
+          "ahead_kept": false,
+          "fast_forward": false,
+          "actions": [],
+          "remote": null,
+          "stashes": [],
+          "branches": [],
+          "push_enabled": false
+        }
+      }
+    }
+  ]
+}

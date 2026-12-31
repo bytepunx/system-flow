@@ -107,7 +107,7 @@ func TestTwoStoriesThatEachAddAHostAPIMethodRebaseWithNothingToSettle(t *testing
 func TestTwoNeighbouringMethodsStopOnTheTwoListsOfCodeKeptByNameAlone(t *testing.T) {
 	base := withoutMethods(t, sharedFiles(t), mainStashAdded)
 	first := withMethod(t, base, addition{story: "S-0001", method: "main.behind", table: "mainBehind", constructor: "ShowBehind"})
-	second := withMethod(t, base, addition{story: "S-0002", method: "main.status", table: "mainStatus", constructor: "ShowStatus"})
+	second := withMethod(t, base, addition{story: "S-0002", method: "main.branch", table: "mainBranch", constructor: "ShowBranch"})
 	lists := []string{dashboardPath, guardTests}
 	for _, path := range lists {
 		t.Run(path, func(t *testing.T) {

@@ -128,7 +128,7 @@ func deleteOnOrigin(r execx.Runner, root string, in forgeBranchAsk) (any, *chann
 		forgetOriginBranch(r, root, branch)
 		return written(answer)
 	case at != in.Commit:
-		return nil, originBranchMoved(branch, in.Commit, at)
+		return nil, originBranchMoved(r, root, branch, in.Commit, at)
 	case it.Closed():
 	default:
 		if why := whyKept(r, root, ref, at); why != "" {
@@ -137,7 +137,7 @@ func deleteOnOrigin(r execx.Runner, root string, in forgeBranchAsk) (any, *chann
 	}
 	if _, err := remoteGit(r, root, "push", "--quiet", "--force-with-lease="+ref+":"+in.Commit, "origin", ":"+ref); err != nil {
 		if now, e := originHead(r, root, ref); e == nil && now != "" && now != in.Commit {
-			return nil, originBranchMoved(branch, in.Commit, now)
+			return nil, originBranchMoved(r, root, branch, in.Commit, now)
 		}
 		return nil, originBranchRefused(OriginBranchPush, "", fmt.Sprintf("origin did not delete %s (%s); give the host's git credentials the right to push there, then delete it again", branch, hostRelative(root, err.Error())))
 	}
@@ -178,8 +178,10 @@ func forgetOriginBranch(r execx.Runner, root, branch string) {
 	_, _ = r.Run(root, "git", "update-ref", "-d", "refs/remotes/origin/"+branch)
 }
 
-// originBranchMoved refuses a branch shown at commit and now at at.
-func originBranchMoved(branch, commit, at string) *channel.Error {
+// originBranchMoved refuses a branch shown at commit and now at at, and brings
+// the clone's record of it up to date, so that main.status shows it at at.
+func originBranchMoved(r execx.Runner, root, branch, commit, at string) *channel.Error {
+	_, _ = remoteGit(r, root, "fetch", "--quiet", "--no-tags", "origin", "+refs/heads/"+branch+":refs/remotes/origin/"+branch)
 	return originBranchRefused(OriginBranchMoved, at, fmt.Sprintf("origin's %s was shown at %s and is at %s now, so someone pushed to it since; look at what it holds before you delete it", branch, shortCommit(commit), shortCommit(at)))
 }
 

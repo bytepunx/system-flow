@@ -135,6 +135,9 @@ func TestForgeBranchDeleteKeepsTheBranch(t *testing.T) {
 	if data := refusedAs(t, e, OriginBranchMoved); data["commit"] != at {
 		t.Errorf("a branch that moved: %v, want it at %s", data, at)
 	}
+	if st := c.status(); len(st.Branches) != 1 || st.Branches[0].Commit != at {
+		t.Errorf("main.status lists %+v after the refusal, want the branch at %s", st.Branches, at)
+	}
 	g := &movingOrigin{movingGit: movingGit{c: c}}
 	_, e = deleteOnOrigin(g, c.root, forgeBranchAsk{ID: "S-0001", Commit: at})
 	if data := refusedAs(t, e, OriginBranchMoved); data["commit"] != g.at || !strings.Contains(c.onOrigin(), "story/S-0001 "+g.at) {
