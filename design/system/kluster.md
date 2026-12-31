@@ -1,6 +1,6 @@
 ---
 title: Running a project's kluster
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 topics: [kluster, deployment, manifest]
 ---
@@ -506,7 +506,7 @@ What S-0578 built, in `flai/internal/kluster/deploy.go`, for the commands above 
 - **A job an agent asked for** writes its state when it starts and ends, and its end appends a `kluster` event, as [waiting and failures](#waiting-and-failures-s-0660) says. One that the pass could not run, as the action went off, ends `refused`. One left waiting or running by an earlier flai serve ends `interrupted` at the pass's first look for requests.
 - **While an upgrade drains** the worker starts only a job a running state job waits on, and the drain counts it (`klusterPass.awaited`, `jobDrain.beginAwaited`, S-0923), as [held while an upgrade drains](#waiting-and-failures-s-0660) says.
 
-**Not retrying a failure.** The pass keeps what it last tried for each story namespace in `.flai-cache/kluster/serve/<namespace>.json`: the head, the outcome, and, after a failed teardown, the story's column then.
+**Not retrying a failure.** The pass keeps what it last tried for each story namespace in `.flai-cache/kluster/serve/<namespace>.json` (`klusterTried`, `flai/internal/serve/kluster_tried.go`): the head, the outcome, and, after a failed teardown, the story's column then.
 
 - A head is tried once in a state, passed or failed, even when a refusal wrote no record, until the story returns to that state after a send-back. Since S-0810 the file names the state, `state`; a file from before names none and stands for every state.
 - Since S-0694 the file also keeps the send-back, `sent_back`: the head that failed, the thread, the move's reason, and its time. The next deploy writes the file afresh, without it.
