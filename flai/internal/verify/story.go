@@ -68,6 +68,16 @@ type StoryOptions struct {
 	// Base is the main branch the story's branch must contain and its
 	// changes are counted against; "" is the branch the main checkout has.
 	Base string
+	// Over is the commit of Base, by any name git reads, that the sync step
+	// judges the branch over in place of Base's head: the branch must contain
+	// it, the trial merge over the main checkout's pending files is onto it,
+	// and it is the report's BaseCommit. The commits Base has after it are
+	// the caller's to judge, which the step's note counts; only the state job
+	// of a validating lane, which judges them after each of its steps, sets it
+	// (ADR-0426). A commit git cannot read, or one Base does not contain, is
+	// refused. "" judges the branch over Base's head. It does not go with
+	// AsAcceptance, which judges those commits here.
+	Over string
 	// Tiers are the project's tiers, cheapest first, as the worktree's
 	// manifest declares them. The run gives the tiers of each suite the
 	// verify of the moves out of the story's state names with when, as
@@ -149,7 +159,8 @@ type Report struct {
 	// Commit is the worktree's HEAD when it was verified.
 	Commit string `json:"commit"`
 	// Base is the main branch the story was verified against, and
-	// BaseCommit the commit it had then; "" when git could not read it.
+	// BaseCommit the commit it had then, or the one of it StoryOptions' Over
+	// named; "" when git could not read it.
 	Base       string `json:"base"`
 	BaseCommit string `json:"base_commit,omitempty"`
 	// MergeBase is where the branch left Base, git merge-base HEAD Base;
@@ -405,10 +416,15 @@ type storyRun struct {
 	base     string
 	max      int
 	// commit and paths are the worktree's HEAD and what it changed, and
-	// baseCommit the commit base has, "" when git cannot read it.
+	// baseCommit the commit base has, or over, "" when git cannot read it.
 	commit     string
 	baseCommit string
 	paths      []string
+	// over is the commit of base the run judges the branch over in place of
+	// base's head, as judgeOver read it from StoryOptions' Over, and after
+	// how many commits base has after it; "" and 0 without one.
+	over  string
+	after int
 	// mergeBase and patch are where the branch left base and the patch id
 	// of its own change, as Report has them; Verify reads them.
 	mergeBase string
@@ -487,6 +503,11 @@ func newStoryRun(opts StoryOptions) (*storyRun, error) {
 	if base, err := opts.Git.Run(v.worktree, "git", "rev-parse", "--verify", "--quiet", v.base+"^{commit}"); err == nil {
 		v.baseCommit = strings.TrimSpace(base)
 	}
+	if opts.Over != "" {
+		if err := v.judgeOver(opts.Over); err != nil {
+			return nil, fmt.Errorf("verify %s: %w", v.story, err)
+		}
+	}
 	if v.paths, err = ChangedPaths(opts.Git, v.worktree, v.base); err != nil {
 		return nil, fmt.Errorf("verify %s: %w", v.story, err)
 	}
@@ -494,6 +515,44 @@ func newStoryRun(opts StoryOptions) (*storyRun, error) {
 		return nil, fmt.Errorf("verify %s: %w", v.story, err)
 	}
 	return v, nil
+}
+
+// judgeOver has the run judge the branch over the commit over of the main
+// branch, in place of the main branch's head, and counts the commits the main
+// branch has after it (StoryOptions.Over). It refuses a commit git cannot
+// read and one the main branch does not contain.
+func (v *storyRun) judgeOver(over string) error {
+	if v.baseCommit == "" {
+		return fmt.Errorf("judge the branch over %s: git cannot read %s, which must contain it; check that %s is a branch of the repository", over, v.base, v.base)
+	}
+	out, err := v.opts.Git.Run(v.worktree, "git", "rev-parse", "--verify", "--quiet", over+"^{commit}")
+	if err != nil {
+		return fmt.Errorf("judge the branch over %s: git cannot read it as a commit: %w; name a commit of %s", over, err, v.base)
+	}
+	commit, head := strings.TrimSpace(out), v.baseCommit
+	// git exits with an error both when the main branch does not contain the
+	// commit and when it cannot tell
+	if _, err := v.opts.Git.Run(v.worktree, "git", "merge-base", "--is-ancestor", commit, head); err != nil {
+		return fmt.Errorf("judge the branch over %s: it is not a commit of %s, which is at %s: %w; name the commit of %s the branch was rebased over", over, v.base, shortHash(head), err, v.base)
+	}
+	if out, err = v.opts.Git.Run(v.worktree, "git", "rev-list", "--count", commit+".."+head); err != nil {
+		return fmt.Errorf("count the commits of %s after %s: %w", v.base, over, err)
+	}
+	if v.after, err = strconv.Atoi(strings.TrimSpace(out)); err != nil {
+		return fmt.Errorf("count the commits of %s after %s: %w", v.base, over, err)
+	}
+	v.over, v.baseCommit = commit, commit
+	return nil
+}
+
+// against is what the sync step judges the branch over, as git reads it, and
+// how its messages name it: the main branch, or the commit of it judgeOver
+// took.
+func (v *storyRun) against() (rev, name string) {
+	if v.over == "" {
+		return v.base, v.base
+	}
+	return v.over, v.base + " at " + shortHash(v.over)
 }
 
 // storyStep is a step of Verify before the tiers: its name, and what finds
@@ -1223,10 +1282,16 @@ func (v *storyRun) rebase() []Finding {
 
 // sync finds that the story's branch lacks commits of the main branch, as
 // behind judges them, and then, once it passes that, that the next
-// acceptance's rebase would stop on conflicts, as pending judges them.
+// acceptance's rebase would stop on conflicts, as pending judges them. Both
+// judge the commit judgeOver took, when it took one, and the note then counts
+// the main branch's commits after it, which this run does not judge.
 func (v *storyRun) sync() []Finding {
 	if found := v.behind(); len(found) > 0 {
 		return found
+	}
+	if v.after > 0 {
+		_, over := v.against()
+		v.addNote(fmt.Sprintf("judged the branch over %s, as the caller asked: %s has %s after it, which the caller judges", over, v.base, plural(v.after, "commit")))
 	}
 	return v.pending()
 }
@@ -1244,20 +1309,21 @@ func (v *storyRun) sync() []Finding {
 // SyncOnly, runs it there.
 func (v *storyRun) pending() []Finding {
 	files := issues.SyncFiles(v.opts.Project, v.story, v.opts.Git, v.opts.Now)
-	res, err := storygit.TrialOverPending(v.opts.Git, v.opts.Project, v.base, v.commit, files)
+	rev, main := v.against()
+	res, err := storygit.TrialOverPending(v.opts.Git, v.opts.Project, rev, v.commit, files)
 	switch {
 	case errors.Is(err, storygit.ErrPendingUnread):
 		// nothing known to be pending leaves behind's judgement standing
 		return nil
 	case errors.Is(err, storygit.ErrTrialUnavailable):
-		v.addNote(fmt.Sprintf("did not trial-merge the branch onto %s with the main checkout's uncommitted files under wip, design, and the shared paths, which the next acceptance commits before it rebases: %v", v.base, err))
+		v.addNote(fmt.Sprintf("did not trial-merge the branch onto %s with the main checkout's uncommitted files under wip, design, and the shared paths, which the next acceptance commits before it rebases: %v", main, err))
 		return nil
 	case err != nil:
-		return []Finding{{Name: StepSync, Message: fmt.Sprintf("cannot tell whether the next acceptance's rebase of the branch onto %s stops: %v; check that git can read the main checkout and verify again", v.base, err)}}
+		return []Finding{{Name: StepSync, Message: fmt.Sprintf("cannot tell whether the next acceptance's rebase of the branch onto %s stops: %v; check that git can read the main checkout and verify again", main, err)}}
 	case len(res.Conflicts) == 0:
 		return nil
 	}
-	over := fmt.Sprintf("%s with the main checkout's %s uncommitted under wip, design, and the shared paths, which it commits before it rebases", v.base, plural(len(res.Pending), "file"))
+	over := fmt.Sprintf("%s with the main checkout's %s uncommitted under wip, design, and the shared paths, which it commits before it rebases", main, plural(len(res.Pending), "file"))
 	paths := strings.Join(res.Conflicts, ", ")
 	return []Finding{{Name: StepSync, Message: fmt.Sprintf(
 		"the next acceptance's rebase of the branch onto %s would stop on conflicts in %s and send %s back; run flai stream sync %s once the main checkout's pending files are committed (an acceptance or flai's own commits commit them), or move the branch's change away from them",
@@ -1280,10 +1346,12 @@ func (v *storyRun) addNote(note string) {
 // folders are judged as the acceptance's verify_behind_main judges them
 // (asAcceptance, ADR-0330).
 func (v *storyRun) behind() []Finding {
-	b, err := BranchBehind(v.opts.Git, v.worktree, v.base, storygit.FlaiFolders(v.opts.Project.Manifest), v.paths)
+	rev, main := v.against()
+	b, err := BranchBehind(v.opts.Git, v.worktree, rev, storygit.FlaiFolders(v.opts.Project.Manifest), v.paths)
 	if err != nil {
-		return []Finding{{Name: StepSync, Message: fmt.Sprintf("cannot tell whether the branch contains %s: %v; check that %s is a branch of the repository", v.base, err, v.base)}}
+		return []Finding{{Name: StepSync, Message: fmt.Sprintf("cannot tell whether the branch contains %s: %v; check that %s is a branch of the repository", main, err, v.base)}}
 	}
+	b.Base = main
 	stop := b.Stops()
 	if stop == "" {
 		if note := b.PassedOver(); note != "" {

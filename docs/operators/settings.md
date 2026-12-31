@@ -564,6 +564,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--operator-only` | [flai thread new](../users/flai-reference.md#flai-thread-new), [flai thread reply](../users/flai-reference.md#flai-thread-reply) |
 | `--output` | [flai formula stop](../users/flai-reference.md#flai-formula-stop) |
 | `--outside` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
+| `--over` | [flai verify](../users/flai-reference.md#flai-verify) |
 | `--owner` | [flai epic new](../users/flai-reference.md#flai-epic-new), [flai issue story](../users/flai-reference.md#flai-issue-story), [flai story new](../users/flai-reference.md#flai-story-new), [flai task new](../users/flai-reference.md#flai-task-new) |
 | `--parent` | [flai edit](../users/flai-reference.md#flai-edit) |
 | `--part` | [flai prime](../users/flai-reference.md#flai-prime) |

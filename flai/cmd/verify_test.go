@@ -1995,6 +1995,97 @@ func TestVerifySuiteRunsOnlyThoseSuitesAndStoresNoReport(t *testing.T) {
 	}
 }
 
+// overGit is verifyGit with main at headOfMain, two commits after rebasedOver,
+// which it contains and the story's branch does; stray is a commit main does
+// not contain, and any other name is no commit.
+type overGit struct{ verifyGit }
+
+const (
+	headOfMain  = "bbbb0000000000000000000000000000000000bb"
+	rebasedOver = "aaaa0000000000000000000000000000000000aa"
+	strayCommit = "cccc0000000000000000000000000000000000cc"
+)
+
+func (g overGit) Run(dir, name string, args ...string) (string, error) {
+	switch strings.Join(args, " ") {
+	case "rev-parse --verify --quiet main^{commit}":
+		return headOfMain + "\n", nil
+	case "rev-parse --verify --quiet aaaa000^{commit}":
+		return rebasedOver + "\n", nil
+	case "rev-parse --verify --quiet stray^{commit}":
+		return strayCommit + "\n", nil
+	case "merge-base --is-ancestor " + rebasedOver + " " + headOfMain:
+		return "", nil
+	case "merge-base --is-ancestor " + strayCommit + " " + headOfMain:
+		return "", errors.New("exit status 1")
+	case "rev-list --count " + rebasedOver + ".." + headOfMain:
+		return "2\n", nil
+	case "diff --no-renames --name-only HEAD..." + rebasedOver, "rev-list --abbrev-commit HEAD.." + rebasedOver:
+		return "", nil
+	}
+	return g.verifyGit.Run(dir, name, args...)
+}
+
+func (g overGit) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return g.Run(dir, name, args...)
+}
+
+// ADR-0426: --over judges the branch over the commit it names, so that a
+// main that moved outside flai's folders since does not stop the sync step,
+// which says how many commits the caller judges; --json gives the commit.
+// Without it the same main stops the step.
+func TestVerifyOverPassesAMainThatMovedSinceTheCommit(t *testing.T) {
+	root, _ := verifyFixture(t, "exit 0")
+	git := overGit{verifyGit{commits: "b2b2b2b\na1a1a1a", paths: "system-flow.yaml"}}
+	args := []string{"verify", "S-004", "--all", "--suite", "unit"}
+	out, errOut, code := runVerify(t, root, git, args...)
+	if code != 1 || lastLine(out) != "verify: S-004 stopped at sync (failed)" {
+		t.Errorf("without --over: exit %d, want it stopped at sync\n%s%s", code, out, errOut)
+	}
+	args = append(args, "--over", "aaaa000")
+	out, errOut, code = runVerify(t, root, git, args...)
+	note := "\n    judged the branch over main at aaaa000, as the caller asked: main has 2 commits after it, which the caller judges\n"
+	if code != 0 || !strings.Contains(out, note) || !strings.Contains(out, "\npassed tier unit (") || lastLine(out) != "verify: S-004 passed every step" {
+		t.Errorf("--over: exit %d, want 0, the note %q, and the tier run\n%s%s", code, note, out, errOut)
+	}
+	out, errOut, code = runVerify(t, root, git, append([]string{"--json"}, args...)...)
+	var rep verify.Report
+	if err := json.Unmarshal([]byte(out), &rep); err != nil || code != 0 || rep.Base != "main" || rep.BaseCommit != rebasedOver {
+		t.Errorf("as data: exit %d %v, base %q at %q; want main at %s\n%s", code, err, rep.Base, rep.BaseCommit, rebasedOver, errOut)
+	}
+}
+
+// ADR-0426: --over is refused with each flag it does not go with, and for a
+// commit git cannot read, one main does not contain, or none, before any
+// step runs: exit 2, nothing printed, and no report stored.
+func TestVerifyRefusesOverWithFlagsAndCommitsItDoesNotGoWith(t *testing.T) {
+	root, _ := verifyFixture(t, "exit 0")
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--over", "aaaa000", "--last"}, "so it judges the branch over no commit; drop --over"},
+		{[]string{"--over", "aaaa000", "--job"}, "--job asks flai serve for the close-out, which judges the branch over the main branch's head"},
+		{[]string{"--over", "aaaa000", "--sync-only"}, "--sync-only is a close-out's last check"},
+		{[]string{"--over", "aaaa000", "--as-acceptance"}, "--as-acceptance judges here what the main branch brought in"},
+		{[]string{"--over", " "}, "--over names no commit"},
+		{[]string{"--over", "nowhere"}, "git cannot read it as a commit"},
+		{[]string{"--over", "stray"}, "it is not a commit of main"},
+	} {
+		out, errOut, code := runVerify(t, root, overGit{}, append([]string{"verify", "S-004"}, c.args...)...)
+		if code != exitVerifyUnusable || out != "" || !strings.Contains(errOut, c.want) {
+			t.Errorf("%v: exit %d %q, want %d and %q\n%s", c.args, code, out, exitVerifyUnusable, c.want, errOut)
+		}
+	}
+	repo := openProject(t, root)
+	if _, ok, err := verify.LastReport(repo, "S-004"); err != nil || ok {
+		t.Errorf("a refusal stored a report (%v, %v)", ok, err)
+	}
+	if _, err := os.Stat(closeout.Dir(repo.CacheDir())); !os.IsNotExist(err) {
+		t.Errorf("a refusal asked flai serve: %v", err)
+	}
+}
+
 // verifyWhenFixture is queueFixture with no tier marked queue but an
 // integration tier, all_only, for the files under docs/ and for
 // scripts/integration.sh, as this repository's is (I-0429), in a project

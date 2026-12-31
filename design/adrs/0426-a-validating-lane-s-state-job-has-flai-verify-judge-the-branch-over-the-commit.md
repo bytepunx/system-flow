@@ -6,6 +6,7 @@ date: 2026-12-31
 supersedes: []
 superseded_by: []
 refines: [ADR-0394, ADR-0397]
+topics: [cli, workflow, acceptance]
 ---
 
 # ADR-0426 A validating lane's state job has flai verify judge the branch over the commit of main its rebase ran over, with --over, and the job alone judges what main brought in since

@@ -49,7 +49,7 @@ var verifyJobWait = closeout.Wait{}
 func newVerifyCmd(a *app) *cobra.Command {
 	var record, last, syncOnly, asAcceptance, fresh, all, job bool
 	var maxFindings int
-	var message string
+	var message, over string
 	var suites []string
 	c := &cobra.Command{
 		Use:   "verify <story>",
@@ -206,6 +206,17 @@ close-out: --last still prints the last run of every suite. flai serve's job
 for a state whose runs name suites runs it once per suite (ADR-0312 §4). It
 is refused with --last, --sync-only, and --job.
 
+--over <commit>, a commit of the main branch, has the sync step judge the
+branch over that commit in place of the main branch's head: the branch must
+contain it, and the trial merge with the main checkout's pending files is
+onto it. A note under the step counts the commits the main branch has after
+it, which the caller judges, and --json gives it as base_commit. Every other
+step is as without it. The state job of a validating lane passes the commit
+its rebase ran over on each suite it runs, and judges the main branch's later
+commits itself (ADR-0426). A commit git cannot read, or one the main branch
+does not contain, is refused, as is --over with --last, --sync-only,
+--as-acceptance, and --job.
+
 --record-issues records the notes in design/issues of the story's worktree,
 as flai check --story --record-issues does: each rule's notes in the open
 issue whose title names the rule, once per story and notes. The close-out
@@ -243,6 +254,7 @@ it finished.`,
   flai verify S-0270 --fresh
   flai verify S-0270 --all
   flai verify S-0270 --suite behavior --suite smoke
+  flai verify S-0270 --all --suite behavior --over 1a2b3c4
   flai verify S-0270 --last --json
   flai verify S-0270 --sync-only`,
 		Args: func(_ *cobra.Command, args []string) error {
@@ -277,6 +289,12 @@ it finished.`,
 			if msg := suiteFlagsRefusal(named, job, last, syncOnly); msg != "" {
 				return &exitError{code: exitVerifyUnusable, msg: msg}
 			}
+			if cmd.Flags().Changed("over") {
+				over = strings.TrimSpace(over)
+				if msg := overFlagRefusal(over, job, last, syncOnly, asAcceptance); msg != "" {
+					return &exitError{code: exitVerifyUnusable, msg: msg}
+				}
+			}
 			repo, err := a.project()
 			if err != nil {
 				return &exitError{code: exitVerifyUnusable, msg: err.Error()}
@@ -299,7 +317,7 @@ it finished.`,
 					return &exitError{code: exitVerifyUnusable, msg: roleContainerVerifyRefusal(cfg, args[0])}
 				}
 			}
-			return a.verifyStory(cmd, repo, args[0], verifyOptions{record: record, syncOnly: syncOnly, asAcceptance: asAcceptance, fresh: fresh, all: all, max: maxFindings, suites: named})
+			return a.verifyStory(cmd, repo, args[0], verifyOptions{record: record, syncOnly: syncOnly, asAcceptance: asAcceptance, fresh: fresh, all: all, max: maxFindings, suites: named, over: over})
 		},
 	}
 	c.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
@@ -315,6 +333,7 @@ it finished.`,
 	c.Flags().BoolVar(&job, "job", false, "ask flai serve for the story's close-out as a job and print its id at once; wait for its verified event")
 	c.Flags().StringVarP(&message, "message", "m", "", "with --job, the commit message the close-out commits with")
 	c.Flags().StringArrayVar(&suites, "suite", nil, "run only the tiers of this suite, by a tier's suite or else its name, and store no result; repeat it for more, or give all for every suite")
+	c.Flags().StringVar(&over, "over", "", "judge the branch over this commit of the main branch in place of its head: the caller judges the main branch's later commits, as a validating lane's state job does")
 	return c
 }
 
@@ -353,6 +372,24 @@ func suiteFlagsRefusal(suites []string, job, last, syncOnly bool) string {
 	return ""
 }
 
+// overFlagRefusal is why --over, naming the commit over, cannot go with the
+// other flags given; "" when it can.
+func overFlagRefusal(over string, job, last, syncOnly, asAcceptance bool) string {
+	switch {
+	case over == "":
+		return "--over names no commit; give the commit of the main branch the story's branch was rebased over"
+	case job:
+		return "--job asks flai serve for the close-out, which judges the branch over the main branch's head, and --over judges it over another commit here; drop one of them"
+	case last:
+		return "--last prints the stored result and runs nothing, so it judges the branch over no commit; drop --over, or --last to run the story again"
+	case syncOnly:
+		return "--sync-only is a close-out's last check, which judges the branch over the main branch's head, and --over judges it over another commit; drop one of them"
+	case asAcceptance:
+		return "--as-acceptance judges here what the main branch brought in, and --over leaves the commits after it to the caller; drop one of them"
+	}
+	return ""
+}
+
 // verifyOptions are flai verify's flags for a run.
 type verifyOptions struct {
 	record bool
@@ -373,6 +410,9 @@ type verifyOptions struct {
 	// suites are the suites --suite names, whose tiers alone run, the report
 	// stored nowhere; nil runs every suite (ADR-0312).
 	suites []string
+	// over is the commit of the main branch the sync step judges the branch
+	// over; "" is the main branch's head (ADR-0426).
+	over string
 }
 
 // verifyRecorded is flai verify --json with --record-issues: the report,
@@ -403,7 +443,7 @@ func (a *app) verifyStory(cmd *cobra.Command, repo *workitem.Repo, story string,
 	// is a host action the dashboard can turn on
 	var queueActs []actions.Action
 	opts := verify.StoryOptions{
-		Story: id, Project: repo, Worktree: worktree, Git: a.runner, Fresh: o.fresh, AsAcceptance: o.asAcceptance,
+		Story: id, Project: repo, Worktree: worktree, Git: a.runner, Fresh: o.fresh, AsAcceptance: o.asAcceptance, Over: o.over,
 		RunOptions: verify.RunOptions{Max: o.max, Now: a.now},
 	}
 	if o.suites != nil {
