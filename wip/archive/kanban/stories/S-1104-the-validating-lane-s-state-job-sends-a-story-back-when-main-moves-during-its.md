@@ -3,10 +3,10 @@ id: S-1104
 type: story
 nature: remediation
 title: The validating lane's state job sends a story back when main moves during its suites on paths the story does not change
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T15:04:44Z
-updated: 2026-12-31T08:03:57Z
+updated: 2026-12-31T09:04:35Z
 transitions:
   - to: ready
     at: 2026-12-31T04:40:55Z
@@ -14,12 +14,25 @@ transitions:
   - to: in-progress
     at: 2026-12-31T08:00:19Z
     by: agent-S-1104
+  - to: review
+    at: 2026-12-31T08:52:43Z
+    by: agent-S-1104
+  - to: validate
+    at: 2026-12-31T08:56:39Z
+    by: flai
+  - to: done
+    at: 2026-12-31T09:04:35Z
+    by: orchestrator
 blocked:
   - from: 2026-12-31T08:00:23Z
+    until: 2026-12-31T08:15:45Z
+    reason: awaiting the operator on TH-1784
+  - from: 2026-12-31T08:16:42Z
+    until: 2026-12-31T08:17:15Z
     reason: awaiting the operator on TH-1784
 tags: [cli]
 topics: [workflow, acceptance]
-touches: [design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/over_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/serve/statejob.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md, flai/internal/serve/lane_rework_test.go, design/adrs/0426-a-validating-lane-s-state-job-has-flai-verify-judge-the-branch-over-the-commit.md]
+touches: [design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/over_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/serve/statejob.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md, flai/internal/serve/lane_rework_test.go, design/adrs/0426-a-validating-lane-s-state-job-has-flai-verify-judge-the-branch-over-the-commit.md, flai/internal/serve/verifyjob_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -29,9 +42,32 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3150
+  priced_by: harness
+  turns:
+    - day: 2026-12-31
+      test_runs: 1
+      work: 39
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 24
+      cost: 1.2757
+      last: 2026-12-31T08:47:10Z
+  models:
+    - model: claude-opus-5-6
+      input: 1823
+      output: 65463
+      cache_read: 8585291
+      cache_write: 613584
+      cost: 7.9423
+    - model: claude-sonnet-5-6
+      input: 54
+      output: 29019
+      cache_read: 2254967
+      cache_write: 303967
+      cost: 1.2757
   strategic:
     - kind: planner
       seconds: 223
@@ -44,15 +80,21 @@ usage:
           cache_write: 329775
           cost: 3.8532
     - kind: orchestrator
-      seconds: 125
+      seconds: 312
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 14
-          output: 74
-          cache_read: 722720
-          cache_write: 147254
-          cost: 1.1063
+          input: 36
+          output: 243
+          cache_read: 1431212
+          cache_write: 304031
+          cost: 2.2099
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 108
+          cache_read: 616231
+          cache_write: 112945
+          cost: 0.3844
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 25m
@@ -70,6 +112,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-31T04:40:51Z
+evidence:
+  - criterion: The cause I-0559 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 5e1ad96ae940fdda8726527197dc75d1d4e88f97
+    files: [flai/internal/serve/statejob.go, flai/internal/serve/lane_restart_test.go, flai/internal/verify/story.go, flai/internal/verify/over_test.go, flai/cmd/verify.go]
+    test: "TestALaneSuiteDoesNotStopOnAMoveOfMainTheJobGoesOnOver, which fails without the change; close-out S-1104-20261231T084704Z passed"
+    by: agent-S-1104
+    at: 2026-12-31T08:52:29Z
+  - criterion: "I-0559 is closed with `flai issue close I-0559 --reason` saying what fixed it"
+    commit: 5e1ad96ae940fdda8726527197dc75d1d4e88f97
+    files: [design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md]
+    test: "I-0559 is closed by flai issue close, its reason naming ADR-0426, --over, and the test; flai check passed in the close-out"
+    by: agent-S-1104
+    at: 2026-12-31T08:52:30Z
 ---
 # S-1104 The validating lane's state job sends a story back when main moves during its suites on paths the story does not change
 
@@ -78,8 +133,8 @@ finalized:
 This story remediates [I-0559](../../../design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md), "The validating lane's state job sends a story back when main moves during its suites on paths the story does not change". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0559 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0559 is closed with `flai issue close I-0559 --reason` saying what fixed it
+- [x] The cause I-0559 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0559 is closed with `flai issue close I-0559 --reason` saying what fixed it
 
 ## Tasks
 - T-4762 flai verify --over judges a story's branch against the commit of main it was rebased over, by an ADR
@@ -126,3 +181,16 @@ Forecast 1h27m: flai's figure, unchanged. S-1073, a remediation in the same pack
 Cost of delay 62.50 USD a week: flai's figure, unchanged. One occurrence of 25m is recorded since the lane began.
 
 No `after`: the story reads no other open story's output. S-1097 and S-1101 change `statejob.go` too, which a trial merge judges.
+- 2026-12-31T08:56:39Z: moved to validate: approved by orchestrator at 2026-12-31T08:55:32Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 5e1ad96ae940fdda8726527197dc75d1d4e88f97
+- Lane: S-1104-20261231T085640Z
+- Enqueued verified: 5e1ad96ae940fdda8726527197dc75d1d4e88f97
+- At: 2026-12-31T09:04:35Z
+
+Verdict: both criteria are met at 5e1ad96ae940fdda8726527197dc75d1d4e88f97. The close-out passed there, and the verifier read the diff without running the tests itself.
+
+- 1: flai/internal/serve/statejob.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, flai/internal/verify/story.go, flai/internal/verify/over_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go
+- 2: design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md

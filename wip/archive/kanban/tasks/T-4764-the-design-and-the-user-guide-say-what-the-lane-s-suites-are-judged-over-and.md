@@ -3,16 +3,37 @@ id: T-4764
 type: task
 nature: remediation
 title: The design and the user guide say what the lane's suites are judged over, and what flai verify --over does
-status: backlog
+status: done
 parent: S-1104
 owner: alex
 created: 2026-12-30T15:13:38Z
-updated: 2026-12-30T15:13:38Z
-transitions: []
+updated: 2026-12-31T08:36:04Z
+transitions:
+  - to: ready
+    at: 2026-12-31T08:28:53Z
+    by: agent-S-1104
+  - to: in-progress
+    at: 2026-12-31T08:28:53Z
+    by: agent-S-1104
+  - to: done
+    at: 2026-12-31T08:36:04Z
+    by: agent-S-1104
 stream: S-1104
 tags: [cli]
 touches: [design/system/workflow.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md]
 after: [T-4763]
+usage:
+  source: log
+  seconds: 431
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 83
+      output: 2988
+      cache_read: 391850
+      cache_write: 28005
+      cost: 0.3625
 ---
 # T-4764 The design and the user guide say what the lane's suites are judged over, and what flai verify --over does
 

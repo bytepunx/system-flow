@@ -3,14 +3,20 @@ id: S-1109
 type: story
 nature: improvement
 title: An older flai refuses to open a project whose board names a rule a newer flai added, so a story cannot add a new rule to this repository's own board
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T15:05:13Z
-updated: 2026-12-31T08:09:55Z
+updated: 2026-12-31T08:52:52Z
 transitions:
   - to: ready
     at: 2026-12-31T04:42:56Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T08:52:50Z
+    by: agent-S-1109
+blocked:
+  - from: 2026-12-31T08:52:52Z
+    reason: awaiting the operator on TH-1790
 tags: [cli]
 topics: [workflow, adr, release]
 touches: [design/adrs/README.md, flai/internal/workflow/workflow.go, flai/internal/workflow/rules.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/workflow_test.go, flai/internal/workflow/rules_test.go, flai/internal/workflow/load_test.go, flai/internal/workflow/baseline_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/repo.go, flai/internal/workitem/repo_flow_test.go, flai/internal/mcpserver/server_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/work-hierarchy.md, docs/users/flai.md, docs/operators/runbooks/change-the-board.md, design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md, design/issues/summary.md]
@@ -23,9 +29,19 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 41
+  priced_by: harness
+  turns:
+    - day: 2026-12-31
+      work: 6
+  models:
+    - model: claude-opus-5-6
+      input: 16
+      output: 3311
+      cache_read: 648993
+      cache_write: 158852
+      cost: 1.4669
   strategic:
     - kind: planner
       seconds: 240
@@ -38,15 +54,15 @@ usage:
           cache_write: 242934
           cost: 3.1138
     - kind: orchestrator
-      seconds: 77
+      seconds: 81
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 2
-          output: 8
-          cache_read: 174847
-          cache_write: 11512
-          cost: 0.2368
+          input: 4
+          output: 16
+          cache_read: 208653
+          cache_write: 20060
+          cost: 0.2908
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 18m

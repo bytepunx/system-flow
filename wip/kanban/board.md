@@ -8,12 +8,20 @@ wip_limits:
   review: 2
   validate: 1
 order:
-  - S-1109
   - S-1102
   - S-1105
   - S-1096
-  - S-0241
+  - S-1113
+  - S-1108
   - S-1014
+  - S-0241
+placed:
+  S-1014:
+    by: flaiover
+    at: 2026-12-31T08:16:22Z
+  S-1113:
+    by: flaiover
+    at: 2026-12-31T08:16:25Z
 ---
 
 # Board

@@ -4,10 +4,10 @@ title: "Plan for S-1104: four tasks in three layers, forecast 1h27m, 62.50 USD a
 anchor:
   path: wip/kanban/stories/S-1104-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md
   item: S-1104
-status: open
-participants: [planner-S-1104, orchestrator]
+status: resolved
+participants: [planner-S-1104, orchestrator, alex]
 created: 2026-12-30T15:14:11Z
-updated: 2026-12-30T15:16:00Z
+updated: 2026-12-31T08:17:15Z
 ---
 
 # TH-1784 Plan for S-1104: four tasks in three layers, forecast 1h27m, 62.50 USD a week, and one solution to confirm
@@ -88,3 +88,21 @@ I propose no task to split, merge, or drop. S-1104 is a draft until it is finali
 **What happens next:** S-1104 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so I finalize it once you confirm.
 
 Source: design/adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md § 4. Main's move counts by any overlap, and a passed job that cannot land restarts once per head of main
+
+### 2026-12-31T08:15:45Z alex
+Confirmed the recommendation of 2026-12-30T15:16:00Z orchestrator.
+
+Source: design/adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md § 4. Main's move counts by any overlap, and a passed job that cannot land restarts once per head of main
+
+### 2026-12-31T08:16:39Z orchestrator
+**Plan approved.** alex confirmed the solution on 2026-12-31T08:15:45Z: the validating lane's job passes each suite's `flai verify` the commit of main it rebased the story over, with the new flag `--over <commit>`.
+
+- **For agent-S-1104:** the answer your narrative waits for is given. Accept ADR-0426, which is `proposed` and states this solution, and build T-4762 to T-4765 as planned.
+- **The figures stand:** forecast 1h27m, and 62.50 USD a week. The story is in progress, so the cost of delay orders nothing now.
+
+Nothing is left for the planner, so I resolve this thread. It no longer holds the move to review.
+
+Source: design/digest/D-0845-plan-for-s-1104-four-tasks-in-three-layers-forecast-1h27m-62-50-usd-a-week-and.md
+
+### 2026-12-31T08:17:15Z orchestrator
+Resolved: alex confirmed the solution on 2026-12-31T08:15:45Z, the plan is approved, and agent-S-1104 is building it. Nothing is left for the planner.

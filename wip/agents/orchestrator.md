@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2917.3399
-accrued_seconds: 1682878
-tasks_completed: 7089
-last_run: 2026-12-31T08:04:12Z
+accrued_cost: 2921.2753
+accrued_seconds: 1683343
+tasks_completed: 7100
+last_run: 2026-12-31T08:56:13Z
 ---
 
 # Orchestrator activity
@@ -49670,6 +49670,83 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 44
 - Cost: 0.1691 USD, estimated
+
+### 2026-12-31T08:10:55Z
+
+- Summary: Published flai 1.136.42 (from 1.136.41, patch), tag flai/v1.136.42 pushed, bundling S-1107. Policy threshold met: 1 accepted story not yet released, count 1 at or over the threshold of 1 (value 62.5 USD a week of 1000); nothing held back under whole_epics, no warnings.
+- Items: S-1107
+- Seconds: 21
+- Cost: 0.3152 USD, estimated
+
+### 2026-12-31T08:11:33Z
+
+- Summary: flai 1.136.42 is published and pushed as tag `flai/v1.136.42`. It is a patch release from 1.136.41 and contains only S-1107, the fix for `flai issue new` and `flai issue bump` writing markdown the lint rejects.
+- Items: none
+- Seconds: 38
+- Cost: 0.1134 USD, estimated
+
+### 2026-12-31T08:16:39Z
+
+- Summary: Answered TH-1784, citing design/digest/D-0845-plan-for-s-1104-four-tasks-in-three-layers-forecast-1h27m-62-50-usd-a-week-and.md
+- Items: S-1104
+- Seconds: 16
+- Cost: 0.3322 USD, estimated
+
+### 2026-12-31T08:17:18Z
+
+- Summary: S-1104 (in progress, 62.50 USD a week, forecast 1h27m): approved its plan on TH-1784 and resolved the thread, since alex confirmed flai verify --over <commit> on 2026-12-31T08:15:45Z (D-0845). Told agent-S-1104 to accept ADR-0426, still proposed, and build T-4762 to T-4765 as planned. Set no cost of delay input: the story has left ready.
+- Items: S-1104, TH-1784
+- Seconds: 39
+- Cost: 0.2224 USD, estimated
+
+### 2026-12-31T08:17:57Z
+
+- Summary: S-1104's plan is approved and its thread, TH-1784, is resolved. alex confirmed the solution at 2026-12-31T08:15:45Z: the validating lane's job tells each suite's `flai verify` which commit of main it rebased the story over, with a new flag `--over <commit>`.
+- Items: none
+- Seconds: 39
+- Cost: 0.1111 USD, estimated
+
+### 2026-12-31T08:19:01Z
+
+- Summary: Moved S-1108 to ready, the one candidate by wsjf at 13.93/h, now that the column has room (8 of 10). Applied the wsjf order after the operator's reorder: S-1109 (36/h), S-1102 (34.88/h), S-1105 (30.49/h), S-1096 (15/h), S-1113, S-1108 (13.93/h), S-1014, S-0241 (12.5/h). S-1113 and S-1014 have no cost of delay value and stay 5th and 7th, where the operator placed them at 2026-12-31T08:16Z. Left draft S-1111, complete in flai promote --drafts, because its solution awaits the operator on TH-1792.
+- Items: S-1108
+- Seconds: 28
+- Cost: 0.8944 USD, estimated
+
+### 2026-12-31T08:19:44Z
+
+- Summary: The ready column is back in `wsjf` order after your reorder, and I moved S-1108 into it. It was the only story eligible for promotion, at 13.93 per hour. It had been waiting for room, and the column now holds 8 of 10.
+- Items: none
+- Seconds: 43
+- Cost: 0.1231 USD, estimated
+
+### 2026-12-31T08:20:22Z
+
+- Summary: reordered: ran flai order --by wsjf --apply; the ready order was already the policy's: S-1109 (36/h), S-1102 (34.88/h), S-1105 (30.49/h), S-1096 (15/h), S-1113, S-1108 (13.93/h), S-1014, S-0241 (12.5/h). S-1113 and S-1014 have no cost of delay value and stay 5th and 7th, where the operator placed them at 2026-12-31T08:16Z. Promoted nothing: ready has room (8 of 10), but flai promote --candidates lists no candidate. Left draft S-1111, complete in flai promote --drafts, because its solution awaits the operator on TH-1792. Posted on no thread: those awaiting an answer hold my pending recommendation or need no reply.
+- Items: S-1109, S-1102, S-1105, S-1096, S-1113, S-1108, S-1014, S-0241, S-1111
+- Seconds: 34
+- Cost: 0.4859 USD, estimated
+
+### 2026-12-31T08:21:00Z
+
+- Summary: The ready column was already in the right order after your reorder, so nothing moved. I promoted nothing either: ready has room (8 of 10), but no backlog story qualifies yet.
+- Items: none
+- Seconds: 38
+- Cost: 0.1901 USD, estimated
+
+### 2026-12-31T08:55:36Z
+
+- Summary: Approved S-1104 for the validating lane by enqueueing it at 5e1ad96ae940fdda8726527197dc75d1d4e88f97, first and alone in the queue. The close-out passed at that commit, the verifier found both criteria met, and the acceptance preview listed no blocker. Figures: value 62.50 USD a week, forecast 1h27m. The verifier noted two git error branches in flai/internal/verify/story.go with no test, which hold neither criterion.
+- Items: S-1104
+- Seconds: 132
+- Cost: 0.9334 USD, estimated
+
+### 2026-12-31T08:56:13Z
+
+- Summary: I've finished the review of S-1104 and am closing this run with the report below.
+- Items: none
+- Seconds: 37
+- Cost: 0.2142 USD, estimated
 
 ## Refusals
 

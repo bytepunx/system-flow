@@ -3,11 +3,14 @@ id: E-0046
 type: epic
 nature: feature
 title: A delegate role decides for the operator on every thread but credentials, and reports each decision as one line the operator can open or overrule
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-31T01:36:06Z
-updated: 2026-12-31T01:36:22Z
-transitions: []
+updated: 2026-12-31T08:16:12Z
+transitions:
+  - to: ready
+    at: 2026-12-31T08:16:12Z
+    by: alex
 tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions]
 usage:
@@ -26,15 +29,15 @@ usage:
           cache_write: 279130
           cost: 3.8888
     - kind: orchestrator
-      seconds: 97
+      seconds: 101
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 20
-          output: 133
-          cache_read: 606078
-          cache_write: 191679
-          cost: 1.0114
+          input: 21
+          output: 141
+          cache_read: 639883
+          cache_write: 200227
+          cost: 1.0654
 ---
 # E-0046 A delegate role decides for the operator on every thread but credentials, and reports each decision as one line the operator can open or overrule
 
@@ -86,3 +89,4 @@ Given in the same conversation on 2026-12-30:
 - ADR-0345 marks spend, host changes, and acts outside the repository for the operator alone. Under answer 2, only credentials stay so.
 - ADR-0206's timeout confirms a recommendation unread. A reasoned decision by the delegate would replace it where the delegate is on.
 - Permissions in this project are off by default (ADR-0380 §2). Answer 4 makes this role's on by default.
+- 2026-12-31T08:16:12Z: moved to ready: follows S-1113, which moved to ready

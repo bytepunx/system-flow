@@ -3,16 +3,37 @@ id: T-4763
 type: task
 nature: remediation
 title: The lane's state job runs each suite over the commit of main its rebase ran over, with a test that reproduces I-0559
-status: backlog
+status: done
 parent: S-1104
 owner: alex
 created: 2026-12-30T15:13:28Z
-updated: 2026-12-30T15:13:28Z
-transitions: []
+updated: 2026-12-31T08:28:26Z
+transitions:
+  - to: ready
+    at: 2026-12-31T08:27:48Z
+    by: agent-S-1104
+  - to: in-progress
+    at: 2026-12-31T08:27:49Z
+    by: agent-S-1104
+  - to: done
+    at: 2026-12-31T08:28:26Z
+    by: agent-S-1104
 stream: S-1104
 tags: [cli]
 touches: [flai/internal/serve/statejob.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, flai/internal/serve/lane_rework_test.go]
 after: [T-4762]
+usage:
+  source: log
+  seconds: 37
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 25
+      output: 904
+      cache_read: 118543
+      cache_write: 8472
+      cost: 0.1097
 ---
 # T-4763 The lane's state job runs each suite over the commit of main its rebase ran over, with a test that reproduces I-0559
 
