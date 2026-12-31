@@ -1,0 +1,174 @@
+# The domains of flai's Go code: which domain each package under flai/ is in,
+# and which domains each may import. design/system/code-domains.md says what
+# each domain is for, what it offers the others, and how the imports of test
+# files are judged.
+#
+# domains     each package once, as its folder under flai/ ("." is the main
+#             package); a package may always import another of its own domain.
+#             The order is bottom to top: may_import names only domains above
+#             it in this file.
+# exceptions  one import each that may_import does not allow, with the reason.
+#             tests: true excuses _test.go files alone. An exception goes when
+#             nothing uses it any more.
+domains:
+  - name: foundation
+    may_import: []
+    packages:
+      - internal/actions
+      - internal/atomicfile
+      - internal/buildinfo
+      - internal/conflictmark
+      - internal/cron
+      - internal/execx
+      - internal/filelock
+      - internal/gittest
+      - internal/gitver
+      - internal/lock
+      - internal/logx
+      - internal/perf
+      - internal/proc
+      - internal/prompt
+      - internal/protected
+      - internal/search
+      - internal/watch
+  - name: project
+    may_import: [foundation]
+    packages:
+      - internal/components
+      - internal/config
+      - internal/conventions
+      - internal/formulas
+      - internal/manifest
+      - internal/mdlint
+      - internal/roles
+      - internal/template
+      - internal/topics
+      - internal/usage
+      - internal/verifyrecord
+      - internal/workflow
+      - internal/workitem
+  - name: distribution
+    may_import: [foundation, project]
+    packages:
+      - images
+      - internal/autostart
+      - internal/dashboard
+      - internal/host
+      - internal/importer
+      - internal/license
+      - internal/pending
+      - internal/publish
+      - internal/release
+      - internal/releaseserver
+      - internal/selfupgrade
+  - name: threads
+    may_import: [foundation, project]
+    packages:
+      - internal/ask
+      - internal/messages
+      - internal/threads
+  - name: branches
+    may_import: [foundation, project, distribution, threads]
+    packages:
+      - internal/closeout
+      - internal/storygit
+  - name: agents
+    may_import: [foundation, project, distribution, threads, branches]
+    packages:
+      - internal/agentimage
+      - internal/assistant
+      - internal/guard
+      - internal/harness
+      - internal/mcphttp
+      - internal/pilot
+  - name: documents
+    may_import: [foundation, project, distribution, threads, branches]
+    packages:
+      - internal/adrindex
+      - internal/analysis
+      - internal/context
+      - internal/designsystem
+      - internal/digest
+      - internal/experiment
+      - internal/issues
+  - name: check
+    may_import: [foundation, project, distribution, threads, branches, agents, documents]
+    packages:
+      - internal/adr
+      - internal/check
+      - internal/docedit
+      - internal/itemedit
+      - internal/itemnew
+      - internal/upgrade
+  - name: delivery
+    may_import: [foundation, project, distribution, threads, branches, documents, check]
+    packages:
+      - internal/checksstate
+      - internal/forge
+      - internal/inbox
+      - internal/kluster
+      - internal/mergequeue
+      - internal/preview
+      - internal/sendback
+      - internal/storystart
+      - internal/taskdone
+      - internal/tierrun
+      - internal/verify
+  - name: measures
+    may_import: [foundation, project, threads, branches, documents, delivery]
+    packages:
+      - internal/metrics
+      - internal/planning
+      - internal/statsread
+  - name: hostapi
+    may_import: [foundation, project, distribution, threads, branches, agents, documents, check, delivery, measures]
+    packages:
+      - internal/channel
+      - internal/channel/channeltest
+      - internal/hostapi
+  - name: serve
+    may_import: [foundation, project, distribution, threads, branches, agents, documents, check, delivery, measures, hostapi]
+    packages:
+      - internal/hostmigrate
+      - internal/serve
+  - name: entry-points
+    may_import: [foundation, project, distribution, threads, branches, agents, documents, check, delivery, measures, hostapi, serve]
+    packages:
+      - .
+      - cmd
+      - internal/mcpserver
+      - internal/releaseserver/serve
+      - pilot
+      - tests/integration
+exceptions:
+  - from: internal/analysis
+    to: internal/harness
+    reason: the analyzer's focuses are defined in harness, where its start checks them
+  - from: internal/check
+    to: internal/hostapi
+    tests: true
+    reason: checks.host-wide is held against the name hostapi gives the action
+  - from: internal/mdlint
+    to: internal/storygit
+    tests: true
+    reason: the lint of this repository leaves out what a story does not change
+  - from: internal/mdlint
+    to: internal/verify
+    tests: true
+    reason: the lint of this repository reads which stories the merge queue is verifying
+  - from: internal/serve
+    to: internal/mcpserver
+    tests: true
+    reason: a restart is told to a real MCP client
+  - from: internal/workitem
+    to: internal/issues
+    tests: true
+    reason: the list of front-matter fields holds an issue's
+  - from: internal/workitem
+    to: internal/release
+    tests: true
+    reason: the list of front-matter fields is the file release reads
+  - from: internal/workitem
+    to: internal/threads
+    tests: true
+    reason: the list of front-matter fields holds a thread's

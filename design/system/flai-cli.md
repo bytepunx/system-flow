@@ -892,6 +892,8 @@ The host API's `import.run`, the board's Import, runs `flai import . --yes --for
 
 ## Internal structure
 
+The packages are grouped into domains. [code-domains.md](code-domains.md) says what each domain is for and which way imports go between them, and [flai/domains.yaml](../../flai/domains.yaml) places every package.
+
 ```text
 flai/
 ├── main.go
