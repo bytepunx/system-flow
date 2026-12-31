@@ -6,7 +6,7 @@ title: A story kept in review on a rebase's stop can still reach a send-back or 
 status: ready
 owner: alex
 created: 2026-12-30T12:33:08Z
-updated: 2026-12-30T16:54:37Z
+updated: 2026-12-31T04:38:27Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:19Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T13:39:50Z
 forecast:
   duration: 2h9m
-  delivery: 2026-12-30T22:16:00Z
-  basis: "Its own forecast of 2h9m; 4th in the pull order with an in-progress limit of 2, behind S-1092, S-1101, S-1098, S-1100 and S-1099."
+  delivery: 2026-12-31T09:19:00Z
+  basis: "Its own forecast of 2h9m; 3rd in the pull order with an in-progress limit of 2, behind S-1099, S-1098 and S-1100."
   by: flai
-  at: 2026-12-30T16:54:37Z
+  at: 2026-12-31T04:38:27Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:57Z

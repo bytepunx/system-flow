@@ -7,7 +7,7 @@ status: backlog
 parent: E-0046
 owner: alex
 created: 2026-12-31T01:36:22Z
-updated: 2026-12-31T01:40:37Z
+updated: 2026-12-31T04:38:27Z
 transitions: []
 tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions, digest]
@@ -48,10 +48,10 @@ usage:
 draft: true
 forecast:
   duration: 45m
-  delivery: 2027-01-01T03:56:00Z
-  basis: "Raised from flai forecast's 23m: S-1030, the nearest ADR story, took 30m of agent time, and this one also drafts about nine stories; delivery is flai's playout with 45m in place of 23m, counting no wait for the operator."
-  by: planner-S-1113
-  at: 2026-12-31T01:40:37Z
+  delivery: 2027-01-01T07:00:00Z
+  basis: "Its own forecast of 45m; 26th in the pull order with an in-progress limit of 2, behind S-1099, S-1098, S-1100, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104, S-1105, S-1106, S-1107, S-1108, S-1109, S-1110 and S-1111."
+  by: flai
+  at: 2026-12-31T04:38:27Z
 ---
 # S-1113 An ADR settles the delegate role: what starts it, what it decides for the operator, its settings, its standing preferences, and its decision ledger
 

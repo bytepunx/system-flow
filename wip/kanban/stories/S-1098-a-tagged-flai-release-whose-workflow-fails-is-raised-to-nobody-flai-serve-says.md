@@ -6,7 +6,7 @@ title: "A tagged flai release whose workflow fails is raised to nobody: flai ser
 status: ready
 owner: alex
 created: 2026-12-30T12:33:03Z
-updated: 2026-12-31T04:38:04Z
+updated: 2026-12-31T04:38:27Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:08Z
@@ -78,10 +78,10 @@ cost_of_delay:
   at: 2026-12-30T13:17:49Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-31T05:33:00Z
-  basis: "flai's 45m raised to 1h15m: T-4737 and T-4738 took 32m, and about 43m is left for five documents, the ADR's acceptance, the issue, and the close-out; delivery is flai's, 1st in the pull order behind S-1099."
-  by: planner-S-1098
-  at: 2026-12-31T04:38:04Z
+  delivery: 2026-12-31T06:11:00Z
+  basis: "Its own forecast of 1h15m; 1st in the pull order with an in-progress limit of 2, behind S-1099."
+  by: flai
+  at: 2026-12-31T04:38:27Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:45Z
