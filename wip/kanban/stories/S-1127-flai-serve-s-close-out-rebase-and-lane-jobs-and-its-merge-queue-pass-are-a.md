@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:01:34Z
-updated: 2026-12-31T14:58:31Z
+updated: 2026-12-31T19:09:00Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, acceptance]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 2h45m
-  delivery: 2027-01-03T12:08:00Z
-  basis: flai's median of 128 s per unit of size over 18 done improvement stories in the large band, times 69 (6 criteria, 63 touches), 2h27m, plus one run of the whole module's tests for the figures, about 13 minutes, rounded up to 2h45m.
-  by: planner-S-1127
-  at: 2026-12-31T14:58:31Z
+  delivery: 2027-01-03T11:38:00Z
+  basis: "Its own forecast of 2h45m; 30th in the pull order with an in-progress limit of 1, behind S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125 and S-1126."
+  by: flai
+  at: 2026-12-31T19:09:00Z
 ---
 # S-1127 flai serve's close-out, rebase, and lane jobs and its merge queue pass are a package of their own
 

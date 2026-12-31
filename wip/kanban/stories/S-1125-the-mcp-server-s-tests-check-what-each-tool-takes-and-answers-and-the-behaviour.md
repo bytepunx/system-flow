@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:00:48Z
-updated: 2026-12-31T14:39:00Z
+updated: 2026-12-31T19:09:00Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, mcp]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 3h
-  delivery: 2027-01-03T05:48:00Z
-  basis: "flai forecast gives 2h46m with 72 touches; more, since the rules move into about ten packages and each moved test is read and rewritten"
-  by: planner-S-1125
-  at: 2026-12-31T14:39:00Z
+  delivery: 2027-01-03T05:19:00Z
+  basis: "Its own forecast of 3h; 28th in the pull order with an in-progress limit of 1, behind S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123 and S-1124."
+  by: flai
+  at: 2026-12-31T19:09:00Z
 ---
 # S-1125 The MCP server's tests check what each tool takes and answers, and the behaviour behind a tool is tested in its domain
 

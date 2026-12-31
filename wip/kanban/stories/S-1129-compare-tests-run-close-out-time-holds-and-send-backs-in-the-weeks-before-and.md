@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:04:00Z
-updated: 2026-12-31T15:21:21Z
+updated: 2026-12-31T19:09:00Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, metrics]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 1h30m
-  delivery: 2027-01-18T01:00:00Z
-  basis: "flai forecast gives 1h5m from 5 criteria and 3 touches; raised to 1h30m for two runs of the whole module's short tests, about 13 minutes each. Delivery waits for the two whole weeks after S-1128, those of 2027-01-04 and 2027-01-11."
-  by: planner-S-1129
-  at: 2026-12-31T15:18:27Z
+  delivery: 2027-01-03T21:15:00Z
+  basis: "Its own forecast of 1h30m; 32nd in the pull order with an in-progress limit of 1, behind S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127 and S-1128."
+  by: flai
+  at: 2026-12-31T19:09:00Z
 ---
 # S-1129 Compare tests run, close-out time, holds, and send-backs in the weeks before and after flai's code was divided, and recommend what to divide next
 
