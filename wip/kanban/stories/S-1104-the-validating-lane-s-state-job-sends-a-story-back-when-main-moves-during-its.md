@@ -6,7 +6,7 @@ title: The validating lane's state job sends a story back when main moves during
 status: ready
 owner: alex
 created: 2026-12-30T15:04:44Z
-updated: 2026-12-31T05:38:09Z
+updated: 2026-12-31T06:14:42Z
 transitions:
   - to: ready
     at: 2026-12-31T04:40:55Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:14:03Z
 forecast:
   duration: 1h27m
-  delivery: 2026-12-31T11:14:00Z
-  basis: "Its own forecast of 1h27m; 4th in the pull order with an in-progress limit of 1, behind S-1099, S-1106, S-1100, S-1110 and S-1107."
+  delivery: 2026-12-31T11:28:00Z
+  basis: "Its own forecast of 1h27m; 4th in the pull order with an in-progress limit of 1, behind S-1106, S-1100, S-1110 and S-1107."
   by: flai
-  at: 2026-12-31T05:38:09Z
+  at: 2026-12-31T06:14:42Z
 finalized:
   by: alex
   at: 2026-12-31T04:40:51Z
