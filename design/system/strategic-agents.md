@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 topics: [planning, orchestration, analysis, assistant, template]
 ---
@@ -721,6 +721,8 @@ Each action is one `activity_log` entry in `wip/agents/orchestrator.md`: what it
 | `autonomous` | With an answer and a `source` when a source settles the question, which ends the wait as the operator's answer would. With a recommendation instead, escalating to the operator, when no source settles it or the question asks for the operator's judgement: a decision not yet recorded, a change of scope, or money, such as a cost of delay input, an estimate, or spend. A cost of delay input on a story planner's thread is the exception while `plan_backlog_stories` is on ([A story planner's threads](#a-story-planners-threads-s-0328)), and so is setting a figure the operator decided while `set_cost_of_delay` is on |
 
 flai enforces only what it can tell. The guard holds its thread calls ([Its permissions and the guard](#its-permissions-and-the-guard)): with `answer_threads` off it refuses any reply on another's thread; with `recommend` it lets only a recommendation through; with `autonomous` it lets an answer through only with a source that names a file, and tells it to cite one or post a recommendation. Whether a source settles the question, and whether the question is the operator's judgement, is the orchestrator's to decide. A recommendation ends no wait, and `flai stats` counts the waits the orchestrator ended apart from the operator's ([ADR-0091](../adrs/0091-a-recommendation-ends-no-thread-wait-and-flai-stats-reports-the-waits-the.md)). Since a recommendation ends no wait, `flai serve` reminds the operator of the one pending on a thread past `threads.remind_after`, and again every `threads.remind_every`, through the channel the host keeps, writing nothing on the thread ([ADR-0205](../adrs/0205-flai-serve-reminds-the-operator-of-a-thread-that-awaits-them-past-threads.md)).
+
+A permission thread, `Allow <tool> <path>?`, asks an owner to let an agent write a protected path. A recommendation there begins with `allow` or `refuse`, since the owner's confirmation of it is their answer and its first word decides which (S-1100, [ADR-0420](../adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md)). flai refuses to write any other recommendation on such a thread, and says how to begin it (`threads.ReplyWith`). Only an owner's confirmation answers: `flai serve` confirms none there.
 
 With `orchestration.permissions.confirm_after` set, `flai serve` confirms such a recommendation in the operator's absence (S-0502, [ADR-0206](../adrs/0206-flai-serve-confirms-an-orchestrator-recommendation-the-operator-left-unanswered.md)). It looks when it looks to remind, every minute and when the project's work items or threads change, and only while the `orchestrate` host action is on (`internal/serve/confirm.go`). It confirms the orchestrator's pending recommendation on each open thread that meets all of these:
 

@@ -1,8 +1,8 @@
 ---
 id: ADR-0420
 title: "The owner's confirmation of a recommendation on a permission thread is their answer, by the recommendation's first word, and a recommendation there begins with allow or refuse"
-status: proposed
-date: 2026-12-30
+status: accepted
+date: 2026-12-31
 supersedes: []
 superseded_by: []
 refines: [ADR-0090, ADR-0097]
@@ -21,7 +21,7 @@ flai's `permission_prompt` holds a write to a protected path and asks on a threa
 
 Reading the first word of the recommendation is not enough alone. The one on TH-1687 began "Recommended for alex: reply `allow`".
 
-TH-1778 asks the operator to confirm this solution.
+alex, the project's owner, confirmed this solution on TH-1778 at 2026-12-31T04:39:02Z.
 
 ## Decision
 

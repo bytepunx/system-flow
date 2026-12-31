@@ -138,7 +138,7 @@ func newThreadReplyCmd(a *app) *cobra.Command {
 		Short: "Add an entry; answered when someone other than the opener replies, unless it is a recommendation",
 		Long: `Adds an entry to a thread. A reply from anyone but the opener marks the thread answered, and one from the opener marks it open.
 
-With --recommend the entry is a recommendation (ADR-0090): its heading says (recommendation), the status stays as it was, and the thread awaits the operator, who makes it the answer with flai thread confirm or answers otherwise. A recommendation is refused on a resolved thread and from the thread's opener.
+With --recommend the entry is a recommendation (ADR-0090): its heading says (recommendation), the status stays as it was, and the thread awaits the operator, who makes it the answer with flai thread confirm or answers otherwise. A recommendation is refused on a resolved thread and from the thread's opener. On a permission thread, Allow <tool> <path>?, it begins with allow or refuse, since the owner's confirmation of it answers with that word, and any other is refused (ADR-0420).
 
 --operator-only, with --recommend, marks a recommendation on money, a host change, or an act only the operator can carry out as the operator's alone (ADR-0206, ADR-0345): it writes the paragraph "For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after." above the source line, and flai serve never confirms it in the operator's absence.
 

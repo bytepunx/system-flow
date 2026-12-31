@@ -585,7 +585,7 @@ type ThreadReplyIn struct {
 	Project        string `json:"project,omitempty" jsonschema:"the project, by key or folder: needed only when the server serves more than one"`
 	ID             string `json:"id"`
 	Text           string `json:"text"`
-	Recommendation bool   `json:"recommendation,omitempty" jsonschema:"the reply is a recommendation: the thread keeps its status and awaits the operator, who confirms it to make it the answer; refused on a resolved thread and on a thread you opened"`
+	Recommendation bool   `json:"recommendation,omitempty" jsonschema:"the reply is a recommendation: the thread keeps its status and awaits the operator, who confirms it to make it the answer; refused on a resolved thread, on a thread you opened, and on a permission thread (Allow <tool> <path>?) unless it begins with allow or refuse"`
 	OperatorOnly   bool   `json:"operator_only,omitempty" jsonschema:"marks a recommendation on money, a host change, or an act only the operator can carry out as the operator's alone, so flai serve never confirms it after orchestration.permissions.confirm_after (ADR-0206, ADR-0345); written as the paragraph For the operator alone: above the source line; needs recommendation"`
 	Source         string `json:"source,omitempty" jsonschema:"what the reply rests on: a repository path, such as an ADR, a design document, a convention, or a digest entry (design/digest/D-nnnn-<slug>.md, the answer the operator gave last time), or <path>#<heading> for a heading in it; both must exist. Written as the entry's last line, Source: <path> § <heading>"`
 }
