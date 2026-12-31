@@ -191,6 +191,20 @@ func storyForge(host Host, root string, repo *workitem.Repo, it *workitem.Item) 
 	return out, nil
 }
 
+// servedPublishing is publish.preview's answer while the clone lags its
+// remote: what preview.Publish answers, with the remote's actions served.
+type servedPublishing struct {
+	*preview.Publishing
+	Remote servedRemote `json:"remote"`
+}
+
+// servedRemote is a release.RemoteTags with its actions as the host API
+// serves them for the project (ADR-0402 § 1).
+type servedRemote struct {
+	*release.RemoteTags
+	Actions []ServedAction `json:"actions"`
+}
+
 // flights shares one computation between the requests that ask for the same
 // answer while it runs (S-0607): the dashboard asks for stats.get again on
 // every item change, often twice within a few seconds. Each table of
@@ -467,13 +481,18 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 
 		// publish.preview: everything release.Pending would release, without
 		// changing anything, so the board can show it before the operator
-		// asks for it (S-0087).
+		// asks for it (S-0087). While the clone lags its remote, the remote
+		// carries the button that takes its commits, served (S-1096).
 		"publish.preview": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			if _, e := decode[struct{}](raw); e != nil {
 				return nil, e
 			}
 			return answer(ctx, p, "release.pending", func(r execx.Runner, repo *workitem.Repo, _ *slog.Logger) (any, error) {
-				return preview.Publish(r, repo)
+				pub, err := preview.Publish(r, repo)
+				if err != nil || pub.Remote == nil || len(pub.Remote.Actions) == 0 {
+					return pub, err
+				}
+				return servedPublishing{Publishing: pub, Remote: servedRemote{RemoteTags: pub.Remote, Actions: serveActions(host, p.Root, pub.Remote.Actions)}}, nil
 			})
 		},
 	}

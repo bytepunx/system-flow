@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/pending"
@@ -32,6 +33,9 @@ type RemoteTags struct {
 	// Fix is the command that brings this clone in step with the remote.
 	Fix     string `json:"fix"`
 	Message string `json:"message"`
+	// Actions are the operator's buttons that do what Fix does from the
+	// dashboard (ADR-0402), set while the clone lags.
+	Actions []actions.Action `json:"actions,omitempty"`
 }
 
 // BranchLag is the remote branch this clone's branch tracks, when it has
@@ -120,6 +124,7 @@ func CheckRemote(r execx.Runner, root string, m manifest.Manifest) *RemoteTags {
 		return nil
 	}
 	t.Fix, t.Message = advice(t)
+	t.Actions = []actions.Action{actions.TakeRemote()}
 	return t
 }
 
@@ -127,14 +132,20 @@ func CheckRemote(r execx.Runner, root string, m manifest.Manifest) *RemoteTags {
 // is kept for root: after a push the remote refused, the answer kept from the
 // check before tagging is the one that let the publish through (S-0242).
 func CheckRemoteAfresh(r execx.Runner, root string, m manifest.Manifest) *RemoteTags {
+	ForgetRemote(root)
+	return CheckRemote(r, root, m)
+}
+
+// ForgetRemote drops the answer kept for root, so that the next CheckRemote
+// there asks the remote again: after what it said was taken (S-1096).
+func ForgetRemote(root string) {
 	remoteKept.Lock()
+	defer remoteKept.Unlock()
 	for key := range remoteKept.answers {
 		if strings.HasPrefix(key, root+"\x00") {
 			delete(remoteKept.answers, key)
 		}
 	}
-	remoteKept.Unlock()
-	return CheckRemote(r, root, m)
 }
 
 // IsReleaseTag reports whether tag is one flai release makes, <name>/vX.Y.Z
@@ -243,6 +254,17 @@ func short(sha string) string {
 		return sha[:12]
 	}
 	return sha
+}
+
+// Tracked is the remote CheckRemote asks for the clone at root, "" for none,
+// the remote-tracking branch its checked-out branch tracks there, such as
+// origin/main, and that branch's name on the remote.
+func Tracked(r execx.Runner, root string) (remote, upstream, branch string) {
+	if remote = remoteOf(r, root); remote == "" {
+		return "", "", ""
+	}
+	upstream, branch = upstreamOf(r, root, remote)
+	return remote, upstream, branch
 }
 
 // remoteOf is the remote to ask: the one the branch tracks, else origin if

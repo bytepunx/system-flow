@@ -186,6 +186,9 @@ func init() { needs("queue.add", ActionMergeQueue) }
 // S-1046: asked for from the dirty-main hold itself, as accept.run is
 func init() { needs("main.stash", "") }
 func init() { needs("publish.run", ActionPush) }
+
+// S-1096: the remote's commits taken into main, which serves a publish
+func init() { needs("main.update", ActionPush) }
 func init() { needs("accept.run", "") }
 func init() { needs("story.start", "") }
 func init() { needs("verify.run", ActionChecks) }

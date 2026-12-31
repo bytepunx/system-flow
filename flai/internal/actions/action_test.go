@@ -191,6 +191,10 @@ func TestSetChangesAside(t *testing.T) {
 	gives(t, SetChangesAside(HoldPreflight, "", []string{"design/a.md"}), Action{Method: "main.stash", Params: map[string]any{"paths": []any{"design/a.md"}, "hold": "preflight"}, Label: "Set the changes aside", Follow: Follow{Kind: FollowRun}, Confirm: "Set aside the main checkout's uncommitted changes to design/a.md in a stash named for this hold? They stay in the stash until you restore them."})
 }
 
+func TestTakeRemote(t *testing.T) {
+	gives(t, TakeRemote(), Action{Method: "main.update", Params: map[string]any{}, Label: "Take the remote's commits", Follow: Follow{Kind: FollowRun}, Confirm: "Take the remote's commits and release tags into main? flai merges them, and changes nothing when they conflict or would overwrite uncommitted files."})
+}
+
 func TestChecksClear(t *testing.T) {
 	gives(t, ChecksClear(), Action{Method: "settings.checks_clear", Params: map[string]any{}, Label: "Clear the checks", Follow: Follow{Kind: FollowAnswer}, Confirm: "Clear the host-wide checks? The list and its timeout are removed for good and moved into no project."})
 }

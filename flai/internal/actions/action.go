@@ -276,6 +276,25 @@ func Publish() Action {
 
 func init() { example(Publish()) }
 
+// TakeRemoteLabel is TakeRemote's label, which the words beside it name the
+// button by (ADR-0402 § 3).
+const TakeRemoteLabel = "Take the remote's commits"
+
+// TakeRemote is the operator's taking of what the remote has and this clone
+// lacks, commits and release tags, which stops a publish: main.update, asked
+// first since it changes the main checkout, and followed through run.status.
+func TakeRemote() Action {
+	return Action{
+		Method:  "main.update",
+		Params:  map[string]any{},
+		Label:   TakeRemoteLabel,
+		Follow:  Follow{Kind: FollowRun},
+		Confirm: "Take the remote's commits and release tags into main? flai merges them, and changes nothing when they conflict or would overwrite uncommitted files.",
+	}
+}
+
+func init() { example(TakeRemote()) }
+
 // Accept is the operator's acceptance of story: accept.run, asked first since
 // acceptance merges the story into main and archives it, followed through
 // run.status.
@@ -466,6 +485,9 @@ const (
 	// HoldPreflight is the landing's preflight hold on the main checkout's
 	// uncommitted files a landing would fail on (ADR-0234).
 	HoldPreflight = "preflight"
+	// HoldMainUpdate is main.update's hold on uncommitted files that taking
+	// the remote's commits would overwrite (S-1096).
+	HoldMainUpdate = "main_update"
 )
 
 // SetChangesAsideLabel is SetChangesAside's label, which the words beside it
