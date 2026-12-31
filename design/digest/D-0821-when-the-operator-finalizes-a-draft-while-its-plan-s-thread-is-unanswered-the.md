@@ -2,14 +2,14 @@
 id: D-0821
 title: When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
 kind: decision
-sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499, S-1095, TH-1773, S-1094, TH-1772, S-1097, TH-1775, S-1091, TH-1769, S-1092, TH-1770, S-1098, TH-1776, S-1101, TH-1779, S-1099, TH-1777, S-1106, TH-1787, S-1100, TH-1778, S-1107, TH-1788, S-1104, TH-1784, S-1109, TH-1790]
+sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499, S-1095, TH-1773, S-1094, TH-1772, S-1097, TH-1775, S-1091, TH-1769, S-1092, TH-1770, S-1098, TH-1776, S-1101, TH-1779, S-1099, TH-1777, S-1106, TH-1787, S-1100, TH-1778, S-1107, TH-1788, S-1104, TH-1784, S-1109, TH-1790, S-1102, TH-1780]
 topics: [threads, planning, orchestration, all]
 paths: [design/conventions/strategic-agents.md, design/conventions/work-management.md]
 date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [E-0047, S-1092, S-1095, S-1098, S-1099, S-1100, S-1102, S-1104, S-1109, S-1114, T-4797]
+cited: [E-0047, S-1092, S-1095, S-1096, S-1098, S-1099, S-1100, S-1102, S-1104, S-1109, S-1114, T-4797]
 ---
 
 # D-0821 When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
@@ -40,6 +40,7 @@ Earlier stories did the same, each from its own Decisions:
 - S-1099: "TH-1777 has no written answer. alex moved S-1099 to ready at 2026-12-30T14:56:13Z, after the plan and the orchestrator's recommendation were on the thread, with the solution in its Notes and tasks. As D-0821 says, that is taken as the choice, and the plan is built as written." The operator confirmed the recommendation on TH-1777 at 2026-12-31T04:33:55Z, under four minutes after the story started, so its agent recorded ADR-0424 `accepted` from the start.
 - S-1100: "alex finalized the draft at 2026-12-30T14:55:50Z with the solution written in its tasks and moved it to ready, which is taken as the choice (D-0821)." It built the solution, with the two points the orchestrator had added in its recommendation, since "neither goes against the finalized tasks", and kept ADR-0420 `proposed`. The operator confirmed the recommendation on TH-1778 at 2026-12-31T04:39:02Z, and the agent then accepted the ADR.
 - S-1104: "alex moved S-1104 to ready at 2026-12-31T04:40:55Z, after the plan and the orchestrator's recommendation were on the thread, with the solution in its Notes and tasks. As D-0821 says, that is taken as the choice: the plan is built as written, on this branch alone, and the ADR stays `proposed` until the thread is answered." The operator confirmed the recommendation on TH-1784 at 2026-12-31T08:15:45Z, 15 minutes after the agent started, and the agent then accepted ADR-0426.
+- S-1102: "alex moved S-1102 to ready at 2026-12-30T14:56:19Z, after the plan and the orchestrator's recommendation were on TH-1780. As D-0821 says, that is taken as the choice: the plan is built as written, and the ADR stays proposed until the thread is answered." It built all six tasks. The operator confirmed the recommendation on TH-1780 at 2026-12-31T13:17:23Z, almost two hours after the story started, and the agent then accepted ADR-0428.
 
 This has limits:
 
@@ -49,4 +50,4 @@ This has limits:
 - The agent does not reply on a thread that holds another's pending recommendation (D-0743).
 - An open thread on the story still holds its move to review ([ADR-0410](../adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md)), so the thread is resolved with this reason by whoever may resolve it. S-1081's agent did so on TH-1724, and the orchestrator on TH-1378 and TH-1709.
 
-Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, S-0978, S-1095, S-1094, S-1097, S-1091, S-1092, S-1098, S-1101, S-1099, S-1106, S-1100, S-1107, S-1104, and S-1109 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, TH-1499, TH-1773, TH-1772, TH-1775, TH-1769, TH-1770, TH-1776, TH-1779, TH-1777, TH-1787, TH-1778, TH-1788, TH-1784, and TH-1790.
+Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, S-0978, S-1095, S-1094, S-1097, S-1091, S-1092, S-1098, S-1101, S-1099, S-1106, S-1100, S-1107, S-1104, S-1109, and S-1102 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, TH-1499, TH-1773, TH-1772, TH-1775, TH-1769, TH-1770, TH-1776, TH-1779, TH-1777, TH-1787, TH-1778, TH-1788, TH-1784, TH-1790, and TH-1780.

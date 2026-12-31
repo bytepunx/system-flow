@@ -3,10 +3,10 @@ id: S-1096
 type: story
 nature: improvement
 title: Git state in the main checkout that stops a publish or a landing is put right only in a shell
-status: in-progress
+status: validate
 owner: alex
 created: 2026-12-30T12:33:00Z
-updated: 2026-12-31T18:20:33Z
+updated: 2026-12-31T19:02:21Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:13Z
@@ -20,6 +20,12 @@ transitions:
   - to: in-progress
     at: 2026-12-31T18:20:33Z
     by: flai
+  - to: review
+    at: 2026-12-31T18:58:50Z
+    by: agent-S-1096
+  - to: validate
+    at: 2026-12-31T19:02:21Z
+    by: flai
 blocked:
   - from: 2026-12-31T13:35:15Z
     until: 2026-12-31T17:59:06Z
@@ -30,6 +36,9 @@ blocked:
   - from: 2026-12-31T18:00:25Z
     until: 2026-12-31T18:01:19Z
     reason: awaiting the operator on TH-1818
+  - from: 2026-12-31T18:58:41Z
+    until: 2026-12-31T18:58:47Z
+    reason: awaiting the operator on TH-1821
 tags: [cli, dashboard]
 topics: [dashboard, release, git]
 touches: [design/adrs/README.md, flai/internal/hostapi/main_update.go, flai/internal/hostapi/main_update_test.go, flai/internal/hostapi/main_status.go, flai/internal/hostapi/main_status_test.go, flai/internal/hostapi/main_restore.go, flai/internal/hostapi/main_restore_test.go, flai/internal/hostapi/main_switch.go, flai/internal/hostapi/main_switch_test.go, flai/internal/hostapi/main_remote.go, flai/internal/hostapi/main_remote_test.go, flai/internal/hostapi/forge_branch.go, flai/internal/hostapi/forge_branch_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/release/remote.go, flai/internal/release/release.go, flai/internal/release/release_test.go, flai/internal/preview/push.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/cmd/release.go, flai/cmd/release_moved_test.go, flai/cmd/release_pending_test.go, flai/cmd/release_behind_test.go, flai/cmd/push.go, flai/cmd/push_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/forge.go, flai/cmd/forge_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/publish.ts, flaiover/src/lib/components/MainCheckout.svelte, flaiover/src/lib/components/MainCheckout.svelte.test.ts, flaiover/src/lib/components/MainCheckoutNotice.svelte, flaiover/src/lib/components/MainCheckoutNotice.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/routes/ops/checkout/+page.svelte, flaiover/src/routes/api/checkout/+server.ts, flaiover/src/routes/api/checkout/checkout.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, design/components/flaiover/src/lib/components/MainCheckout.examples.json, design/components/flaiover/src/lib/components/MainCheckoutNotice.examples.json, design/components/flaiover/src/lib/components/PublishBanner.examples.json, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/flai-reference.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md, design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md, design/issues/I-0621-git-clean-up-after-a-step-flai-could-not-finish-and-a-push-of-main-outside-a.md, design/issues/I-0622-set-the-changes-aside-fails-on-a-file-whose-deletion-is-staged-though-git-made.md, flai/cmd/hostapi_reads_test.go, flai/internal/hostapi/additions_test.go, flaiover/src/lib/checkout.ts, flaiover/src/routes/ops/checkout/checkout.svelte.test.ts, design/system/workflow.md, docs/operators/runbooks/migrate.md, flai/cmd/release_remote_test.go, flai/internal/hostapi/writes_test.go]
@@ -44,31 +53,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 9173
+  seconds: 11470
   priced_by: harness
   turns:
     - day: 2026-12-31
-      test_runs: 15
-      work: 121
+      ceremony: 1
+      test_runs: 17
+      work: 140
   subagents:
     - type: verifier
-      runs: 5
-      calls: 37
-      cost: 2.4966
-      last: 2026-12-31T15:33:13Z
+      runs: 6
+      calls: 49
+      cost: 3.2542
+      last: 2026-12-31T18:27:57Z
   models:
     - model: claude-opus-5-6
-      input: 31351
-      output: 279253
-      cache_read: 31191347
-      cache_write: 1642341
-      cost: 25.0875
+      input: 33380
+      output: 315056
+      cache_read: 34584865
+      cache_write: 1772900
+      cost: 27.5348
     - model: claude-sonnet-5-6
-      input: 84
-      output: 71786
-      cache_read: 3869824
-      cache_write: 556641
-      cost: 2.4966
+      input: 112
+      output: 86418
+      cache_read: 4742788
+      cache_write: 766189
+      cost: 3.2542
   strategic:
     - kind: planner
       seconds: 559
@@ -81,21 +91,21 @@ usage:
           cache_write: 426860
           cost: 6.5088
     - kind: orchestrator
-      seconds: 482
+      seconds: 641
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 101
-          output: 683
-          cache_read: 3811426
-          cache_write: 917733
-          cost: 6.0241
+          input: 125
+          output: 867
+          cache_read: 4724682
+          cache_write: 1081663
+          cost: 7.4031
         - model: claude-sonnet-5-6
-          input: 22
-          output: 120
-          cache_read: 827357
-          cache_write: 148512
-          cost: 0.5099
+          input: 44
+          output: 247
+          cache_read: 1498522
+          cache_write: 249751
+          cost: 0.9139
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -120,11 +130,11 @@ waivers:
     at: 2026-12-31T18:00:59Z
 evidence:
   - criterion: "I-0490 is closed with `flai issue close I-0490 --reason` saying what fixed it"
-    commit: 0a33b9ffad6d553502cc9abad7b6890af770c024
+    commit: 74cf889dda0cb4307ca648cac07873a1bc445f48
     files: [design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md]
-    test: "flai check in the close-out passed at d2276ab86; I-0490 is closed with a reason naming what fixed each instance and I-0621 for the rest"
-    by: system-flow
-    at: 2026-12-31T18:02:11Z
+    test: "I-0490 reads closed with its reason; the close-out's flai check passed at 60ec4b9e2"
+    by: agent-S-1096
+    at: 2026-12-31T18:58:43Z
 ---
 # S-1096 Git state in the main checkout that stops a publish or a landing is put right only in a shell
 
@@ -211,3 +221,4 @@ Forecast 5h, raised from flai's 2h48m. The eight finished stories S-1039 to S-10
 
 Cost of delay 75 USD a week, flai's figure unchanged: 30m a cycle at 150 USD an hour. The issue's first instance measured no cost, so the 30m rests on the second.
 - 2026-12-31T18:20:33Z: moved to in-progress: the operator alex replied on TH-1821: "fix it"
+- 2026-12-31T19:02:21Z: moved to validate: approved by orchestrator at 2026-12-31T19:01:24Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

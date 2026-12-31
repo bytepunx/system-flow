@@ -3,15 +3,42 @@ id: T-4766
 type: task
 nature: remediation
 title: flai serve takes close-out requests in a loop of their own, so a long look at the lane holds none up
-status: backlog
+status: done
 parent: S-1105
 owner: alex
 created: 2026-12-30T15:17:12Z
-updated: 2026-12-30T15:17:12Z
-transitions: []
+updated: 2026-12-31T18:24:25Z
+transitions:
+  - to: ready
+    at: 2026-12-31T18:03:39Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T18:03:39Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T18:24:25Z
+    by: agent-S-1105
 stream: S-1105
 tags: [cli]
-touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_land.go]
+touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/statejob_test.go, flai/internal/serve/suites_e2e_test.go]
+usage:
+  source: log
+  seconds: 1246
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1401
+      output: 47772
+      cache_read: 5349584
+      cache_write: 440519
+      cost: 4.8476
+    - model: claude-sonnet-5-6
+      input: 33
+      output: 23047
+      cache_read: 1902253
+      cache_write: 279903
+      cost: 1.1205
 ---
 # T-4766 flai serve takes close-out requests in a loop of their own, so a long look at the lane holds none up
 

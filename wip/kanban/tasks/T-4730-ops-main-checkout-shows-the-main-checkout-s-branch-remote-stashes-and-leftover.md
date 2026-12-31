@@ -3,16 +3,37 @@ id: T-4730
 type: task
 nature: improvement
 title: "Ops › Main checkout shows the main checkout's branch, remote, stashes, and leftover branches on origin, each with its button"
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:04:49Z
-updated: 2026-12-30T13:07:14Z
-transitions: []
+updated: 2026-12-31T14:36:41Z
+transitions:
+  - to: ready
+    at: 2026-12-31T14:32:46Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T14:32:46Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T14:36:41Z
+    by: system-flow
 stream: S-1096
 tags: [dashboard]
-touches: [flaiover/src/lib/components/MainCheckout.svelte, flaiover/src/lib/components/MainCheckout.svelte.test.ts, flaiover/src/routes/ops/checkout/+page.svelte, flaiover/src/routes/api/checkout/+server.ts, flaiover/src/routes/api/checkout/checkout.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/MainCheckout.examples.json]
+touches: [flaiover/src/lib/components/MainCheckout.svelte, flaiover/src/lib/components/MainCheckout.svelte.test.ts, flaiover/src/routes/ops/checkout/+page.svelte, flaiover/src/routes/api/checkout/+server.ts, flaiover/src/routes/api/checkout/checkout.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/components/flaiover/src/lib/components/MainCheckout.examples.json, flai/internal/hostapi/additions_test.go, flai/internal/hostapi/forge_branch.go, flai/internal/hostapi/forge_branch_test.go, flaiover/src/lib/checkout.ts, flaiover/src/routes/ops/checkout/checkout.svelte.test.ts]
 after: [T-4728]
+usage:
+  source: log
+  seconds: 235
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1243
+      output: 11737
+      cache_read: 1288363
+      cache_write: 66044
+      cost: 1.0257
 ---
 # T-4730 Ops › Main checkout shows the main checkout's branch, remote, stashes, and leftover branches on origin, each with its button
 

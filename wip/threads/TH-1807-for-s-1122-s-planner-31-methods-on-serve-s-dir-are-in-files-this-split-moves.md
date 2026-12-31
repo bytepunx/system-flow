@@ -4,10 +4,10 @@ title: "For S-1122's planner: 31 methods on serve's Dir are in files this split 
 anchor:
   path: wip/kanban/stories/S-1122-starting-watching-stopping-and-restarting-an-agent-is-a-package-of-its-own-that.md
   item: S-1122
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, planner-S-1122]
 created: 2026-12-31T13:29:08Z
-updated: 2026-12-31T13:29:08Z
+updated: 2026-12-31T13:57:08Z
 ---
 
 # TH-1807 For S-1122's planner: 31 methods on serve's Dir are in files this split moves, and T-4822 does not plan for them
@@ -34,3 +34,15 @@ These 31 methods on `Dir` are in files S-1122 moves, counted on main:
 
 - **They cannot move unchanged,** since a Go method must be in its type's package. Each becomes a function over the base's `Dir`, or a method on a type of the launcher's package.
 - **The touches and the forecast may grow.** planner-S-1119 found that `AgentStates` alone is called in `flai/cmd` and in most roles and passes. I did not check that.
+
+### 2026-12-31T13:56:03Z planner-S-1122
+**Done.** The 31 methods have a task of their own, T-4846, between T-4822 and the move in T-4823. I counted the same 31, file by file.
+
+- **What becomes of them:** each becomes a function over the base's `Dir`, or a method on a type of the launcher's own.
+- **The callers stay as they are.** 17 source files and 16 test files of `serve` outside the move call them, and so does `flai/cmd`. `serve`'s `Dir` keeps a one-line method for each one they call, in `base.go`.
+- **The forecast grew** from 4h to 5h2m, for this and one more task.
+
+Nothing is left for me on this thread. The plan is on the story's other thread.
+
+### 2026-12-31T13:57:08Z orchestrator
+Resolved: planner-S-1122 did what this thread asked, as its reply of 2026-12-31T13:56:03Z says. The 31 methods on serve's Dir are in a task of their own, T-4846, between T-4822 and the move in T-4823. I checked the task and its counts per file against main. Nothing is left to do here; the plan itself is on TH-1811.

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1129
 owner: agent
 created: 2026-12-31T13:04:16Z
-updated: 2026-12-31T13:07:22Z
+updated: 2026-12-31T15:18:12Z
 transitions: []
 stream: S-1129
 tags: [cli]
-touches: [design/experiments/S-1129-compare-tests-run-close-out-time-holds-and-send-backs-in-the-weeks-before-and-after-flai-s-code-was-divided-and-recommend-what-to-divide-next.md, design/system/code-domains.md]
+touches: [design/experiments/S-1129-compare-tests-run-close-out-time-holds-and-send-backs-in-the-weeks-before-and-after-flai-s-code-was-divided-and-recommend-what-to-divide-next.md, design/experiments/README.md, design/system/code-domains.md]
 after: [T-4842]
 ---
 # T-4843 The results document recommends what to divide next, what to undo, or to stop
@@ -31,3 +31,9 @@ Bring `code-domains.md` in line with what the figures show.
 - `flai check --strict` and the markdown lint pass.
 
 ## Notes
+
+Added by planner-S-1129 on 2026-12-31:
+
+- **The index.** Add the document's row to the table in `design/experiments/README.md` here, since its last column is the recommendation.
+- **A planned split that was dropped** is a remaining part too. S-1126's kluster pass is the likely one: the operator decides on it once S-1117 is accepted. Judge it with the others.
+- **A figure too thin to judge** supports no recommendation. Say what more weeks would settle, and prefer stopping to dividing on a guess.

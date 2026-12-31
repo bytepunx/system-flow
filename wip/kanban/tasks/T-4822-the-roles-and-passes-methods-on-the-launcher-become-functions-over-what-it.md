@@ -7,11 +7,11 @@ status: backlog
 parent: S-1122
 owner: agent
 created: 2026-12-31T13:02:45Z
-updated: 2026-12-31T13:02:45Z
+updated: 2026-12-31T13:57:20Z
 transitions: []
 stream: S-1122
 tags: [cli]
-touches: [flai/internal/serve/agents_launch.go, flai/internal/serve/agents_start.go, flai/internal/serve/starved.go, flai/internal/serve/plan.go, flai/internal/serve/role.go, flai/internal/serve/orchestrate.go, flai/internal/serve/curate.go, flai/internal/serve/analyze.go, flai/internal/serve/merger.go, flai/internal/serve/readyempty.go, flai/internal/serve/refused_thread.go, flai/internal/serve/checks_thread.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/dated_block.go, flai/internal/serve/kinds.go, flai/internal/serve/serve.go]
+touches: [flai/internal/serve/agents_launch.go, flai/internal/serve/agents_start.go, flai/internal/serve/starved.go, flai/internal/serve/plan.go, flai/internal/serve/role.go, flai/internal/serve/orchestrate.go, flai/internal/serve/curate.go, flai/internal/serve/analyze.go, flai/internal/serve/merger.go, flai/internal/serve/readyempty.go, flai/internal/serve/refused_thread.go, flai/internal/serve/checks_thread.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/dated_block.go, flai/internal/serve/kinds.go, flai/internal/serve/serve.go, flai/internal/serve/activity.go, flai/internal/serve/agent_events.go, flai/internal/serve/agents.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_state.go, flai/internal/serve/budget_thread.go, flai/internal/serve/restart.go, flai/internal/serve/start.go, flai/internal/serve/analysis_schedule.go, flai/internal/serve/assistant.go, flai/internal/serve/base.go, flai/internal/serve/curate_schedule.go, flai/internal/serve/formula_schedule.go, flai/internal/serve/imagejob.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/replan.go, flai/internal/serve/role_events.go, flai/internal/serve/role_schedule.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/analyze_test.go, flai/internal/serve/agents_test.go, flai/internal/serve/container_test.go, flai/internal/serve/curate_test.go, flai/internal/serve/dated_block_test.go, flai/internal/serve/kinds_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/plan_test.go, flai/internal/serve/readyempty_test.go, flai/internal/serve/role_test.go, flai/internal/serve/thread_sendback_test.go]
 usage:
   source: sum
   seconds: 0
@@ -42,6 +42,15 @@ Do the other direction too. The launcher's files use names of the roles, such as
 
 - No file outside the launcher's own declares a method on `launcher`, `AgentConfig`, or `AgentRun`, and none reads an unexported field of theirs.
 - No launcher file names a function of a role, a kluster, or a job file.
-- The tests of `./internal/serve` pass unchanged, those that need real git too.
+- The tests of `./internal/serve` pass, those that need real git too. Where a test calls one of the 39 methods, only the call changes, and no assertion.
 
 ## Notes
+
+Added by planner-S-1122 on 2026-12-31, from a scan of the names each file uses. Nothing was compiled. The sentence on the tests in Done when was changed as TH-1811 approved.
+
+- **The counts hold:** 27, 11, and 1. `launcher.open` in `kinds.go` is the launcher's own, as T-4813's Notes say. Besides these, `AgentConfig` has a method in `imagejob.go`, `containerImages`, and one in `refused_thread.go`, `adapterType`.
+- **What a look calls.** `look` calls six of the 39 by name: `sendBackOnReplies`, `closeDatedBlocks`, `noteReadyEmpty`, `noteStarved`, `noteChecksThread`, and `noteRefusedThread`. Their order matters, and its comments say why. Keep the order in `look`, with one function given for each.
+- **`Plan`, `Analyze`, `Curate`, and `Merge`** are fields of `AgentConfig` in the launcher's files, not calls of the roles, so they need nothing passed in. What the launcher does use of the roles is little: `readyNotHeldOnAfter`, `readyEmptyAuthor`, `awaitsOperator`, `hostActionOff`, `assistantName`, and `ConfirmTrigger`. All are plain helpers or names, for the base.
+- **The send backs.** `agents_restart.go` reads what the kluster pass tried, with `klusterTriedNamespaces`, `readKlusterTried`, and `klusterKept`, and the threads of the rebase jobs, with `isRebaseStopped`, `openRebaseStoppedOn`, `isUncontinued`, `isRefusedText`, and `waitingSince`. S-1121 moves the rebase thread to `sendback`. Have the kluster pass give its send backs through a function.
+- **More files read the launcher's fields** than declare methods: the schedules, `replan.go`, `role_events.go`, `orchestrate_hold.go`, `assistant.go`, and `tier_schedule.go`, for `log`, `warn`, `record`, and `mu` most.
+- **`mu` is the one to settle first.** The roles take the launcher's lock around their own checks and starts. Offer a method that runs a function under it, not the lock itself.

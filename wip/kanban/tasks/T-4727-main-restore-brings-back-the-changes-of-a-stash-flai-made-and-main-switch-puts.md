@@ -3,16 +3,37 @@ id: T-4727
 type: task
 nature: improvement
 title: main.restore brings back the changes of a stash flai made, and main.switch puts a main checkout left on another branch back on main
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:04:24Z
-updated: 2026-12-30T13:07:10Z
-transitions: []
+updated: 2026-12-31T14:10:47Z
+transitions:
+  - to: ready
+    at: 2026-12-31T14:00:25Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T14:00:25Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T14:10:47Z
+    by: system-flow
 stream: S-1096
 tags: [cli, dashboard]
-touches: [flai/internal/hostapi/main_restore.go, flai/internal/hostapi/main_restore_test.go, flai/internal/hostapi/main_switch.go, flai/internal/hostapi/main_switch_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flaiover/src/lib/server/agent.ts]
+touches: [flai/internal/hostapi/main_restore.go, flai/internal/hostapi/main_restore_test.go, flai/internal/hostapi/main_switch.go, flai/internal/hostapi/main_switch_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, flai/internal/hostapi/main_status.go, flai/internal/hostapi/main_status_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/main_update.go, flai/internal/hostapi/main_update_test.go]
 after: [T-4725]
+usage:
+  source: log
+  seconds: 622
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1568
+      output: 14798
+      cache_read: 1624383
+      cache_write: 83270
+      cost: 1.2933
 ---
 # T-4727 main.restore brings back the changes of a stash flai made, and main.switch puts a main checkout left on another branch back on main
 

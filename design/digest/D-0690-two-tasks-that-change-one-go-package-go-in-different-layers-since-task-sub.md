@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi, flai/internal/upgrade, flai/internal/workitem]
 date: 2026-11-29
@@ -193,4 +193,10 @@ S-1089 kept the planner's six layers of one task each, and cited this entry. Fro
 
 S-1091 ran T-4701 and T-4702 in one layer, since they change different packages, though both needed the same new piece of a third. Its agent wrote that piece, `flai/internal/harness/refused_blocks.go`, itself "before layer 3", so that both tasks called one function (`wip/archive/agents/S-1091.md`, Decisions). So code that two tasks of a layer both need is written before the layer starts, not in either task.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091.
+S-1102 kept the planner's first layer of three tasks that all change `flai/internal/serve` (T-4752, T-4753, T-4754) together, each in a task worktree. From its narrative (`wip/archive/agents/S-1102.md`, Decisions):
+
+> Each layer 1 task has a worktree of its own: the three edit one Go package, and a half-done edit in a shared worktree would break the others' builds.
+
+It wrote its ADR as `proposed` before that layer, "so that the three layer 1 sub-agents build to one text". So a decision that several tasks of a layer build to is written before the layer starts, as shared code is.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102.

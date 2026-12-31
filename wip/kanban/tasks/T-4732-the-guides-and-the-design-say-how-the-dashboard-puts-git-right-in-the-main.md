@@ -3,16 +3,37 @@ id: T-4732
 type: task
 nature: improvement
 title: The guides and the design say how the dashboard puts git right in the main checkout, and the steps still left to a shell have an issue of their own
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:05:07Z
-updated: 2026-12-30T13:07:18Z
-transitions: []
+updated: 2026-12-31T14:49:39Z
+transitions:
+  - to: ready
+    at: 2026-12-31T14:39:29Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T14:39:30Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T14:49:38Z
+    by: system-flow
 stream: S-1096
 tags: [cli, dashboard]
-touches: [design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/flai-reference.md, flai/cmd/release.go, flai/cmd/push.go, design/issues/summary.md]
+touches: [design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/flai-reference.md, flai/cmd/release.go, flai/cmd/push.go, design/issues/summary.md, design/system/workflow.md, docs/operators/runbooks/migrate.md]
 after: [T-4729, T-4731]
+usage:
+  source: log
+  seconds: 608
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1966
+      output: 18552
+      cache_read: 2036493
+      cache_write: 104395
+      cost: 1.6214
 ---
 # T-4732 The guides and the design say how the dashboard puts git right in the main checkout, and the steps still left to a shell have an issue of their own
 

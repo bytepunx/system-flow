@@ -7,7 +7,7 @@ status: backlog
 parent: S-1123
 owner: agent
 created: 2026-12-31T13:02:58Z
-updated: 2026-12-31T13:03:22Z
+updated: 2026-12-31T14:05:55Z
 transitions: []
 stream: S-1123
 tags: [cli]
@@ -31,3 +31,22 @@ Write the ADR, proposed, refining ADR-0411. It puts back the dependents' tests w
 - The operator has answered on the thread, the ADR cites it, and the ADR is accepted.
 
 ## Notes
+
+Added by planner-S-1123 on 2026-12-31, from the threads and `.flai-cache/verify` of that day.
+
+- **Count the close-outs first.** Until 2026-12-30 the close-out ran the integration tests, so a broken importer or real-git test showed there and never reached the lane. ADR-0411 counts 7 failures of that tier in 130 runs from 15 to 29 December. Say how many of those the new rule would have caught, beside criterion 6's count. It is the better figure until the lane has run these tests alone for some weeks.
+- **Where the lane's failures are.** `flai stats --json` counts them per week under `rework`. Which test failed is on the thread the lane opened, titled "Acceptance sent back: S-nnnn's job on entering validate: suite …". The job records under `.flai-cache/verify/jobs` keep only each story's last job.
+- **The lane's failures so far.** It has sent stories back eight times for a failed suite, never for the kind of test this story is for. Only the last three came after ADR-0411:
+
+  | Thread | Story | What failed |
+  |--------|-------|-------------|
+  | TH-1638, TH-1656 | S-1037, S-1057 | The branch was behind main |
+  | TH-1696, TH-1697, TH-1701 | S-1057, S-1065, S-1076 | `flai check`, on a field the host's flai did not know |
+  | TH-1782 | S-1095 | The markdown lint |
+  | TH-1767, TH-1797 | S-1089, S-1101 | The 2,000-line limit, which the `source-size` tier runs before review since S-1106 |
+
+- **How much room a limit of 4 minutes leaves.** In the last close-out of each of the 23 stories verified since ADR-0411, `go-test` took 198 s at the median. In 10 of them it took more than 240 s for the changed packages alone, so there the rule adds nothing.
+- **Compare two readings of "depend on".** Give the replay for whole dependent domains, and for those packages of them that import a changed one, directly or through others. The second is smaller, and what it leaves out cannot break through an import.
+- **The limit is on the kept times, not on the clock.** `go-test` took 509 s and 699 s on two stories whose packages took about 300 s in others. Say in the ADR that a loaded host takes longer.
+- **Offer "leave the rule as it is" as a choice** when the replay catches few failures. If the operator takes it, ask on the same thread whether to cancel the story, since criteria 1 to 3 then have nothing to meet.
+- **The ADR also says** in which order packages are left out, the unchanged ones of a changed domain among them, and that the four tests of the whole repository stay with the lane.

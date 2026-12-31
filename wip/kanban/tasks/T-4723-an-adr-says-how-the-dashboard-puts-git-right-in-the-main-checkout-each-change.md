@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 107
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 16
-      output: 42
-      cache_read: 878454
-      cache_write: 138746
-      cost: 0.8343
+      input: 971
+      output: 9168
+      cache_read: 1006412
+      cache_write: 51591
+      cost: 0.8013
+    - model: claude-sonnet-5-6
+      input: 62
+      output: 47833
+      cache_read: 2625141
+      cache_write: 424087
+      cost: 1.8012
 ---
 # T-4723 An ADR says how the dashboard puts git right in the main checkout: each change is tried first, a conflict changes nothing, and no commit, branch, or stash is lost
 

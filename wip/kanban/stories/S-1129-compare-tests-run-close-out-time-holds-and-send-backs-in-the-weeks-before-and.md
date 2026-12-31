@@ -7,12 +7,12 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:04:00Z
-updated: 2026-12-31T13:47:44Z
+updated: 2026-12-31T15:21:21Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, metrics]
 touches: [design/experiments/S-1129-compare-tests-run-close-out-time-holds-and-send-backs-in-the-weeks-before-and-after-flai-s-code-was-divided-and-recommend-what-to-divide-next.md, design/experiments/README.md, design/system/code-domains.md]
-after: [S-1123, S-1124, S-1125, S-1128]
+after: [S-1120, S-1123, S-1124, S-1125, S-1128]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -26,23 +26,33 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 36
+    - kind: planner
+      seconds: 422
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 10
-          output: 64
-          cache_read: 356417
-          cache_write: 91673
-          cost: 0.5739
+          input: 52
+          output: 37333
+          cache_read: 7381821
+          cache_write: 349969
+          cost: 5.023
+    - kind: orchestrator
+      seconds: 224
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 44
+          output: 319
+          cache_read: 2111093
+          cache_write: 320561
+          cost: 3.1116
 draft: true
 forecast:
-  duration: 1h5m
-  delivery: 2027-01-03T16:35:00Z
-  basis: "Its own forecast of 1h5m; 33rd in the pull order with an in-progress limit of 1, behind S-1096, S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127 and S-1128."
-  by: flai
-  at: 2026-12-31T13:47:44Z
+  duration: 1h30m
+  delivery: 2027-01-18T01:00:00Z
+  basis: "flai forecast gives 1h5m from 5 criteria and 3 touches; raised to 1h30m for two runs of the whole module's short tests, about 13 minutes each. Delivery waits for the two whole weeks after S-1128, those of 2027-01-04 and 2027-01-11."
+  by: planner-S-1129
+  at: 2026-12-31T15:18:27Z
 ---
 # S-1129 Compare tests run, close-out time, holds, and send-backs in the weeks before and after flai's code was divided, and recommend what to divide next
 
@@ -52,7 +62,7 @@ The operator can see whether dividing flai's code by domain made stories quicker
 
 ## Acceptance criteria
 
-- [ ] A results document under `design/experiments/` compares at least two whole weeks before the first split with two after the last. It gives, for stories that change Go code, the packages and test time a close-out selected, the close-out's median duration, and that of its `go-test` tier.
+- [ ] A results document under `design/experiments/` compares at least two whole weeks before the first split with two after the last. It gives, for stories that change Go code, the packages and test time a close-out selected, the close-out's median duration, and that of its `go-test` tier. Where close-outs ran other tests on one side, as they did until 2026-12-30, it compares what the landed stories select under one rule on both sides, and durations only between days that ran the same tests. Where no days on the two sides ran the same tests, it gives each side's medians with the tests they ran, and draws no conclusion from the difference.
 - [ ] It compares the hours ready stories were held on overlapping touches, and the stories sent back on a conflict or on a suite, each per story landed, with the in-progress limit of each week beside them.
 - [ ] It says what else changed in those weeks and could explain a difference, and which figures are too few to judge.
 - [ ] It says for each split whether it moved the target it named, from the table in `code-domains.md`.
@@ -61,6 +71,7 @@ The operator can see whether dividing flai's code by domain made stories quicker
 ## Tasks
 - T-4842 The weeks before and after the splits are measured and compared in the results document
 - T-4843 The results document recommends what to divide next, what to undo, or to stop
+- T-4858 The hypothesis, the windows, and the figures before the splits are committed before any week after them is read
 
 ## Notes
 
@@ -68,11 +79,25 @@ The operator can see whether dividing flai's code by domain made stories quicker
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048.
+Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1129. TH-1820 summarises the plan, which the orchestrator approved there. The story stays a draft until S-1117 is accepted.
 
-- `after` S-1123, S-1124, S-1125, and S-1128: this story reads the row each writes in the table of `code-domains.md`, and compares the weeks once all four have landed. The other splits are before one of these. S-1120 is not, and its row is read when it is there.
-- Touches: the results document under `design/experiments/` takes this story's ID and title, as the other experiments' do. The folder's index and `code-domains.md` are design.
-- It cannot start until two whole weeks have passed since the last split landed. Its agent blocks it until that date with `flai block --until`, as S-1014 does for the validating lane.
-- Forecast 1h5m, against the 1h5m `flai forecast` gives from the touches and the criteria. The median of the experiments stands; the delivery waits for two whole weeks after the last split.
-- Delivery 2027-01-18T02:00:00Z is two whole weeks after the last split's delivery, those of 2027-01-04 and 2027-01-11, and one hour of work. The playout's 2027-01-03 counts no such wait.
+- `after` S-1120, S-1123, S-1124, S-1125, and S-1128: this story reads the row each writes in the table of `code-domains.md`, and counts its two weeks from the last of them to land.
+  - S-1120 is new here. Criterion 4 judges each split by its row, and none of the other four waits for S-1120. If it landed later, it would fall in the weeks after.
+  - S-1119, S-1121, S-1122, S-1126, and S-1127 land before one of the five.
+- What changes `after`, once the operator has decided on the splits with S-1117's figures:
+  - If one of the five is cancelled, drop it here, since a cancelled story still holds this one.
+  - If S-1128 is moved ahead of S-1127, add S-1127, whose row this story then reads directly.
+- Layers, one task each, since all three write the results document: T-4858 commits the hypothesis, the windows, and the figures before; T-4842 adds the weeks after; T-4843 recommends.
+- Why T-4858 is new: `design/experiments/template.md` asks for a hypothesis and a success measure, and no task wrote them before the figures are read, as T-4302 did for S-1014. It also does the work that needs no date.
+- The wait for the date: the story starts when the last split lands. Its agent works T-4858, then blocks the story with `flai block --until` for the Monday after two whole weeks, which gives up its lane.
+- Why criterion 1 has its last two sentences, as approved on TH-1820:
+  - Until 2026-12-30 each close-out recorded in December of a story that changes Go code skipped the `go-test` tier, since the integration tier covered it. So the tier has no figure for the weeks before that.
+  - By the forecasts the first split lands on 2027-01-02. Two whole weeks under today's close-out then never pass before it. Holding the first split until 2027-01-18 to have them was not taken, since it would delay ten stories.
+  - S-1123, if it is built, changes the tests a close-out runs before the two weeks after the last split. No day after would then run the same tests as a day before.
+- Touches, all files:
+  - Declared by planner-E-0048 and kept: the results document is layout, named as the other experiments' are. `design/experiments/README.md` is design, the index of its folder, and `code-domains.md` is design. T-4843 now has the index, since its row names the recommendation.
+  - From co-change: `flai touches suggest` gives only another experiment's results document, which is left out.
+  - `scripts/test-cost.sh` is run and not changed.
+- Forecast 1h30m, against the 1h5m `flai forecast` gives from the touches and the criteria. Two runs of the whole module's short tests, about 13 minutes each, one on the tree before the splits and one after, add the rest. The wait for the date is not in it.
+- Delivery 2027-01-18T01:00:00Z: S-1128, the last split, is forecast for 2027-01-03T17:59:00Z, the two whole weeks are those of 2027-01-04 and 2027-01-11, and about an hour of work is left after them. If S-1128 lands after that Sunday, it moves by a week. The playout's date counts no such wait.
 - Cost of delay: no value yet. `flai cod` refuses while E-0048 has no input. TH-1802 recommends `time_lost_per_cycle: 8h` on the epic.

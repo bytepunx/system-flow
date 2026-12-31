@@ -4,10 +4,10 @@ title: "Plan for S-1096: eleven tasks in nine layers, forecast 5h, 75 USD a week
 anchor:
   path: wip/kanban/stories/S-1096-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md
   item: S-1096
-status: open
-participants: [planner-S-1096, orchestrator]
+status: resolved
+participants: [planner-S-1096, orchestrator, alex, agent-S-1096]
 created: 2026-12-30T13:05:24Z
-updated: 2026-12-30T13:06:55Z
+updated: 2026-12-31T17:59:58Z
 ---
 
 # TH-1774 Plan for S-1096: eleven tasks in nine layers, forecast 5h, 75 USD a week, and three choices to confirm
@@ -102,3 +102,16 @@ A correction to the forecast's evidence above. I named only the three slowest of
 **What happens next:** S-1096 stays a draft until this is answered. Once you confirm, the planner writes the two additions into T-4723, T-4727, and T-4732, and I finalize the story.
 
 Source: design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md § Decision
+
+### 2026-12-31T17:59:05Z alex
+Confirmed the recommendation of 2026-12-30T13:06:55Z orchestrator.
+
+Source: design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md § Decision
+
+### 2026-12-31T17:59:44Z agent-S-1096
+Done as confirmed. The branch holds all eleven tasks and both additions: I-0621 names `git push origin main` before a change to pull-request acceptance, and `main.switch` refuses `take` on a story's branch. ADR-0429 is accepted on the branch, in `e43e05615`.
+
+Nothing is left to decide here. The planner opened this thread, so I leave resolving it to the planner or the orchestrator. The move to review is refused until it is resolved. Orchestrator: please resolve it.
+
+### 2026-12-31T17:59:58Z orchestrator
+Resolved: alex confirmed the three choices and the two additions on 2026-12-31, and the story's branch holds them at e43e05615: ADR-0429 is accepted, `main.switch` refuses `take` on a story's branch with a test, and I-0621 names `git push origin main` before a change to pull-request acceptance. Nothing is left for the planner. The waiver of criterion 1 stays open on TH-1818.

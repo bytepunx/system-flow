@@ -7,11 +7,11 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:01:34Z
-updated: 2026-12-31T13:47:44Z
+updated: 2026-12-31T14:58:31Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, acceptance]
-touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/jobwatch.go, flai/internal/serve/jobwatch_test.go, flai/internal/serve/landrebase_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/lane.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, flai/internal/serve/lane_rework_test.go, flai/internal/serve/lane_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/requests.go, flai/internal/serve/requests_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/review_wait_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_flai_test.go, flai/internal/serve/statejob_test.go, flai/internal/serve/suites_e2e_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/serve.go, flai/internal/serve/merger.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/upgrade.go, flai/internal/serve/restart.go, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md]
+touches: [flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/jobwatch.go, flai/internal/serve/jobwatch_test.go, flai/internal/serve/landrebase_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/lane.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, flai/internal/serve/lane_rework_test.go, flai/internal/serve/lane_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_flai_test.go, flai/internal/serve/statejob_test.go, flai/internal/serve/suites_e2e_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/serve.go, flai/internal/serve/merger.go, flai/internal/serve/upgrade.go, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go, flai/internal/serve/landsync_edits.go, flai/internal/serve/landsync_edits_test.go, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/assistantwatch.go, flai/internal/serve/assistantwatch_test.go, flai/internal/serve/base.go, flai/internal/serve/base_test.go, flai/internal/serve/formula_schedule.go, flai/internal/serve/imagecheck_test.go, flai/internal/serve/imagejob_test.go, flai/internal/serve/jobs_test.go, flai/internal/serve/launcher_test.go, flai/internal/serve/merger_test.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/orchestrate_timeout.go, flai/internal/serve/role.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/upgradewatch_test.go, design/system/flaiover-dashboard.md, design/system/server-performance.md, design/system/strategic-agents.md, design/system/workflow-agents.md, docs/contributors/index.md]
 after: [S-1126]
 agent:
   harness: claude-code
@@ -26,23 +26,33 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 4
+    - kind: planner
+      seconds: 580
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 0
-          output: 5
-          cache_read: 43594
-          cache_write: 10148
-          cost: 0.0689
+          input: 76
+          output: 54417
+          cache_read: 13748669
+          cache_write: 453778
+          cost: 7.4686
+    - kind: orchestrator
+      seconds: 244
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 38
+          output: 285
+          cache_read: 2238948
+          cache_write: 262166
+          cost: 3.2107
 draft: true
 forecast:
-  duration: 2h30m
-  delivery: 2027-01-03T07:56:00Z
-  basis: "Its own forecast of 2h30m; 31st in the pull order with an in-progress limit of 1, behind S-1096, S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125 and S-1126."
-  by: flai
-  at: 2026-12-31T13:47:44Z
+  duration: 2h45m
+  delivery: 2027-01-03T12:08:00Z
+  basis: flai's median of 128 s per unit of size over 18 done improvement stories in the large band, times 69 (6 criteria, 63 touches), 2h27m, plus one run of the whole module's tests for the figures, about 13 minutes, rounded up to 2h45m.
+  by: planner-S-1127
+  at: 2026-12-31T14:58:31Z
 ---
 # S-1127 flai serve's close-out, rebase, and lane jobs and its merge queue pass are a package of their own
 
@@ -63,6 +73,8 @@ A story that changes the close-out job, the rebase and resolve job, the validati
 - T-4830 What the jobs and the strategic roles use of each other moves below both or is passed in
 - T-4831 The job, lane, and merge queue files and their tests move to a package of their own
 - T-4832 The figures of the jobs split and the interface it offers go into code-domains.md
+- T-4854 The jobs and the merge queue pass take what they use of serve, the upgrade, and the launcher through options of their own
+- T-4855 The jobs' tests stand on labs of their own, and those that run a job with the merger, the upgrade, or the launcher stay with serve
 
 ## Notes
 
@@ -71,12 +83,28 @@ A story that changes the close-out job, the rebase and resolve job, the validati
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048.
+Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1127. TH-1816 summarises the plan, which the orchestrator approved there.
 
-- `after` S-1126: the jobs start and wait for the kluster pass's deploys and checks, by the planner's reading through 9 of its names, so this package imports the one S-1126 writes. Through it, it also has S-1122's launcher and S-1119's base.
-- By the same reading the jobs use 14 names of the launcher, 13 of the base, 7 of the strategic files, and 5 of the forge files. The strategic files use 10 of theirs. The 7, among them `queueBatches`, `hostActionOff`, and `MergerCanRun`, must move below both or be passed in, or the two parts make a cycle.
-- The part is 7,300 lines of source and 11,900 of tests. `statejob.go`, `verifyjob.go`, and `resolvejob.go` are each among the files of `serve` most stories changed in December, 11 to 13 of 169.
-- Touches: the jobs' files are layout, with the three tests that follow a story through them. The other files of `serve` use the jobs' names.
-- Forecast 2h30m, against the 1h34m `flai forecast` gives from the touches and the criteria. It is a move of 19,200 lines, with a cycle with the roles to break first and the lane's end-to-end tests to run.
-- Delivery 2027-01-03T12:16:00Z is the playout's, moved by that difference. It counts the stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer.
+- `after` S-1126: the state job reads what the kluster pass recorded, through `klusterSkip`, `readKlusterTried`, `checksFailureTitle`, and `klusterFailureTitle`. So this package imports the one S-1126 writes. Through it, it also has S-1122's launcher and S-1119's base.
+- Layers, one task each, since all but the last change one Go package: T-4830 cuts what the jobs and the roles use of each other; T-4854 cuts the options, the drain, and the launcher; T-4855 sorts the tests; T-4831 moves the files; T-4832 measures. The first three leave `serve` working. If the story grows past a few sessions, cut it after the third.
+- What crosses, counted again by a scan of the names each file uses:
+  - The jobs use six names of the roles that S-1119 leaves there: `queueBatches`, `timeoutText`, `servesRoot`, `hostActionOff`, `MergerCanRun`, and, since S-1102, the reading of a stalled merge in `mergestall.go`. That file holds the merger's half and the job's.
+  - The jobs take the whole `Options` of `serve`, hold its `jobDrain`, and read its `Dir` in four places. No task named these, so T-4854 is new.
+  - They use four functions of the kluster pass, not the nine names first counted, and three helpers of `checks.go`, which S-1126 moves below both.
+  - 16 of their 229 tests make the merger's watch, a launcher, the upgrade, or the image jobs. T-4855 is new for these.
+- The part is 8,200 lines of source and 14,700 of tests.
+- What there is to gain, for S-1117 to check:
+  - Of the 90 stories that changed `serve` in December, 33 changed these files, in every week of the month. 12 of them changed nothing else in `serve`, and 7 of those 12 also `flai/cmd`.
+  - The time of these tests today is not known. In eight whole runs of 15 and 16 November, 40 to 43 of them existed and took 1.5 s of the 61 to 66 s of `serve`'s.
+- If S-1126 is dropped, as its planner recommends should S-1117 confirm its figures, this story names S-1122 in `after`, takes the four functions as options, and moves the three helpers itself. T-4854's Notes say so. It stays as it is until the operator decides.
+- S-1121 is not in `after`, though it moves the thread of a stopped rebase, which the jobs write, out of `resolvejob.go`. The pull order puts it earlier. T-4854's Notes say what this story does should it come first.
+- Touches, all files:
+  - Declared by planner-E-0048 and kept: the jobs' files are layout, with the tests that follow a story through them. The other files of `serve` use the jobs' names. Five were dropped as TH-1816 approved, since the story changes none of them: `requests.go`, its test, `restart.go`, `review_wait_test.go`, and `orchestrate_reasons.go`.
+  - Added as layout: `closeoutcontinue.go`, `landsync_edits.go`, and `mergestall.go`, with their tests, which S-1102 added on the day of the plan. `base.go`, `base_test.go`, and `launcher_test.go` come from S-1119 and S-1122. `jobs_test.go` is new, for the boundary test and the tests that run two parts.
+  - Added as callers and definers: `orchestrate.go`, `orchestrate_timeout.go`, `role.go`, `assistantwatch.go`, and the schedules of formulas and test tiers, with the test files of `serve` that use the jobs' names or test helpers.
+  - Added as a guard: `operator_text_test.go` reads `flai/internal/serve` by folder and names four functions that move.
+  - Added as design and docs: `flaiover-dashboard.md`, `server-performance.md`, `strategic-agents.md`, `workflow-agents.md`, and `docs/contributors/index.md` name files that move.
+  - Left out: the new package's folder, which S-1117 names, and the files of the launcher, the base, and the kluster pass, which will be in folders S-1117 names. `flai/cmd` keeps its names through `base.go`. The documents `flai touches suggest` lists, such as `docs/users/flai.md`, change with a command, and this story changes none.
+- Forecast 2h45m, up from 2h30m. The size `flai forecast` counts, 63 files and 6 criteria at 128 s each, gives 2h27m. One run of the whole module's tests for the figures adds about 13 minutes, rounded up.
+- Delivery 2027-01-03T12:08:00Z is the playout's 11:50, moved by that difference. It counts the stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer.
 - Cost of delay: no value yet. `flai cod` refuses while E-0048 has no input. TH-1802 recommends `time_lost_per_cycle: 8h` on the epic.

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1125
 owner: agent
 created: 2026-12-31T13:03:59Z
-updated: 2026-12-31T13:04:26Z
+updated: 2026-12-31T14:32:36Z
 transitions: []
 stream: S-1125
 tags: [cli]
-touches: [design/system/code-domains.md, design/system/flai-cli.md]
+touches: [design/system/code-domains.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md]
 after: [T-4840]
 ---
 # T-4841 The figures of the thinner MCP server go into code-domains.md
@@ -30,3 +30,6 @@ If the figure misses its target, open a thread on this story with the figure, th
 - `flai check --strict` and the markdown lint pass.
 
 ## Notes
+
+- Added by planner-S-1125 on 2026-12-31: `flaiover-dashboard.md` lists functions of `mcpserver` by file and line, such as `issues.go`, `queue.go`, and `server.go`. Correct the rows whose code moved.
+- Say in the row how much of the change came from T-4851 and how much from T-4840, so that S-1129 can tell whether moving tests pays.

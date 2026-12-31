@@ -7,11 +7,11 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:01:03Z
-updated: 2026-12-31T13:47:44Z
+updated: 2026-12-31T14:48:45Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, kluster]
-touches: [flai/internal/serve/checks.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_awaited.go, flai/internal/serve/kluster_checks.go, flai/internal/serve/kluster_env.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_tried.go, flai/internal/serve/serve.go, flai/internal/serve/statejob.go, flai/internal/serve/resolvejob.go, flai/internal/serve/lane.go, flai/internal/hostmigrate/hostmigrate.go, flai/cmd/checks.go, flai/cmd/serve_checks.go, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md]
+touches: [flai/internal/serve/checks.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_awaited.go, flai/internal/serve/kluster_checks.go, flai/internal/serve/kluster_env.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_tried.go, flai/internal/serve/serve.go, flai/internal/serve/statejob.go, flai/cmd/checks.go, flai/cmd/serve_checks.go, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, flai/internal/serve/base.go, flai/internal/serve/base_test.go, flai/internal/serve/imagejob_test.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/launcher_test.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/statejob_test.go, flai/internal/serve/suites_e2e_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/cmd/checks_test.go, flai/cmd/import_commit.go, flai/cmd/serve_actions_test.go, flai/cmd/serve_agent.go, flai/cmd/serve_view.go, design/system/flaiover-dashboard.md, design/system/kluster.md, design/system/project-manifest.md]
 after: [S-1122]
 agent:
   harness: claude-code
@@ -26,23 +26,33 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 4
+    - kind: planner
+      seconds: 577
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 1
-          output: 5
-          cache_read: 43594
-          cache_write: 10148
-          cost: 0.0689
+          input: 74
+          output: 51752
+          cache_read: 13431841
+          cache_write: 444269
+          cost: 7.2759
+    - kind: orchestrator
+      seconds: 231
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 57
+          output: 419
+          cache_read: 2440454
+          cache_write: 437966
+          cost: 3.6957
 draft: true
 forecast:
-  duration: 1h30m
-  delivery: 2027-01-03T03:05:00Z
-  basis: "Its own forecast of 1h30m; 30th in the pull order with an in-progress limit of 1, behind S-1096, S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124 and S-1125."
-  by: flai
-  at: 2026-12-31T13:47:44Z
+  duration: 2h
+  delivery: 2027-01-03T06:49:00Z
+  basis: flai's median of 128 s per unit of size over 18 done improvement stories in the large band, times 48 (6 criteria, 42 touches), 1h43m, plus one run of the whole module's tests for the figures, about 13 minutes, rounded up to 2h.
+  by: planner-S-1126
+  at: 2026-12-31T14:48:45Z
 ---
 # S-1126 flai serve's kluster jobs and checks runs are a package of their own
 
@@ -62,6 +72,7 @@ A story that changes how a story's namespace is deployed, checked, or torn down 
 ## Tasks
 - T-4828 The kluster pass, its requests, and the checks runs move to a package over the base and the launcher
 - T-4829 The figures of the kluster split and the interface it offers go into code-domains.md
+- T-4853 The kluster pass and the checks runs take what they use of serve, the lane, and the upgrade through their own options, and their tests stand on a lab of their own
 
 ## Notes
 
@@ -70,12 +81,28 @@ A story that changes how a story's namespace is deployed, checked, or torn down 
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048.
+Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1126. TH-1815 summarises the plan, which the orchestrator approved there.
 
-- `after` S-1122: the kluster files use 19 names of the launcher, such as `Started`, `containerImage`, and `TerminateGroup`, so this package imports the one S-1122 writes.
-- By the planner's reading the pass uses 14 names of the base, 5 of the strategic files, and 4 each of the job, forge, and host files. The job files use 9 of its names, and the launcher files 5. Those two directions make a cycle unless the names both sides use, such as `carriedActions` and `exitCodeOf`, move below both.
-- `kluster.go` is among the files of `serve` most stories changed in December, 13 of 169. The part is 4,100 lines of source and 6,400 of tests.
-- Touches: the pass's files are layout. The three job files read its state. `hostmigrate.go`, `flai/cmd/checks.go`, and `flai/cmd/serve_checks.go` use its exported names.
-- Forecast 1h30m, against the 1h2m `flai forecast` gives from the touches and the criteria. It is a move of 10,500 lines on a way already set, with a cycle with the jobs to break first.
-- Delivery 2027-01-03T07:51:00Z is the playout's, moved by that difference. It counts the stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer.
+- `after` S-1122: the checks start and stop their processes, and find a container's image, through the launcher, with `Started`, `Detach`, `TerminateGroup`, and `containerImageJudged`. So this package imports the one S-1122 writes. Through it, it also has S-1119's base.
+- Layers, one task each, since the first two change one Go package: T-4853 cuts what crosses, inside `serve`; T-4828 moves the files; T-4829 measures.
+- What crosses, counted again by a scan of the names each file uses:
+  - The pass takes the whole `Options` of `serve`, holds its `jobDrain`, and calls three functions of the lane to send a story back out of it. Three methods on `Dir` stand in `checks_thread.go`. No task named these, so T-4853 is new.
+  - The jobs use four functions of the pass, all in `statejob.go`: `klusterSkip`, `readKlusterTried`, `checksFailureTitle`, and `klusterFailureTitle`.
+  - The close-out job also uses three helpers `checks.go` defines: `exitCodeOf` and `terminateThenKill` in `verifyjob.go`, and `containerImageAsked` in `verifyjob_container.go`.
+  - 17 tests of the files that move stand on a lab of the jobs, the roles, or the upgrade.
+- What there is to gain, for S-1117 to check:
+  - In eight whole runs of 15 and 16 November, the tests of these files took 2.6 to 3.2 s of the 61 to 66 s of `serve`'s. So a story that changes the pass alone saves nearly all of `serve`'s time, and one that changes another part of `serve` saves about 3 s. 63 of the 133 tests in these files existed then, so their share may be larger today.
+  - How to check the 3 s: `scripts/test-cost.sh` prints one time for the whole of `serve`. S-1117's agent sums the times of the tests in this story's four test files, from the `go test -json` output of the same run.
+  - Of the 90 stories that changed `serve` in December, 22 changed these files, and 10 changed nothing else in `serve`. 8 of the 10 landed in the week of 7 December, and one since 21 December.
+- Whether to build it is the operator's decision, to be asked on a new thread once S-1117 is accepted, with its figures. The planner recommends dropping it if they confirm the ones above. S-1127 would then take the four functions as options, move the three helpers itself, and name S-1122 in its `after`. S-1127 stays as it is until then.
+- Decided on TH-1815: the first part of T-4828's Work went to T-4853, and three touches were dropped.
+- Touches, all files:
+  - Declared by planner-E-0048 and kept: the pass's files are layout, `statejob.go` uses its names, and `flai/cmd/checks.go` and `flai/cmd/serve_checks.go` name the checks. `hostmigrate.go`, `lane.go`, and `resolvejob.go` were dropped as TH-1815 approved: the first two name nothing of the pass, and the third uses only `carriedActions`, which S-1119 puts in the base.
+  - Added as layout: `base.go`, `lane_land.go`, `upgrade.go`, and `verifyjob_container.go` hold what crosses.
+  - Added as callers: three more files of `flai/cmd` with two tests, which name the checks, and the tests of `serve` that make a pass or use its helpers. `launcher_test.go` and `base_test.go` come from S-1122 and S-1119.
+  - Added as a guard: `operator_text_test.go` reads `flai/internal/serve` by folder and names four of the functions that move.
+  - Added as design: `flaiover-dashboard.md`, `kluster.md`, and `project-manifest.md` name files or functions that move.
+  - Left out: the new package's folder, which S-1117 names, and the launcher's files, which S-1122 moves to a folder S-1117 names. The documents `flai touches suggest` lists, such as `docs/users/flai.md`, change with a command, and this story changes none. A comment in `flaiover/src/lib/settings.ts` names `ResolveProjectChecks` without its package, so it stays true.
+- Forecast 2h, up from 1h30m. The size `flai forecast` counts, 42 files and 6 criteria at 128 s each, gives 1h43m. One run of the whole module's tests for the figures adds about 13 minutes, rounded up.
+- Delivery 2027-01-03T06:49:00Z is the playout's 06:32, moved by that difference. It counts the stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer.
 - Cost of delay: no value yet. `flai cod` refuses while E-0048 has no input. TH-1802 recommends `time_lost_per_cycle: 8h` on the epic.

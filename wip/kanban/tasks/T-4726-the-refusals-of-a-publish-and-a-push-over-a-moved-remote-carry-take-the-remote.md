@@ -3,16 +3,37 @@ id: T-4726
 type: task
 nature: improvement
 title: The refusals of a publish and a push over a moved remote carry Take the remote's commits
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:04:11Z
-updated: 2026-12-30T13:04:11Z
-transitions: []
+updated: 2026-12-31T13:59:40Z
+transitions:
+  - to: ready
+    at: 2026-12-31T13:52:07Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T13:52:07Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T13:59:40Z
+    by: system-flow
 stream: S-1096
 tags: [cli]
 touches: [flai/cmd/release.go, flai/cmd/release_moved_test.go, flai/cmd/release_pending_test.go, flai/cmd/release_behind_test.go, flai/cmd/push.go, flai/cmd/push_test.go, flai/internal/release/release.go, flai/internal/release/release_test.go, flai/internal/preview/push.go]
 after: [T-4724]
+usage:
+  source: log
+  seconds: 453
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 962
+      output: 9076
+      cache_read: 996259
+      cache_write: 51071
+      cost: 0.7932
 ---
 # T-4726 The refusals of a publish and a push over a moved remote carry Take the remote's commits
 

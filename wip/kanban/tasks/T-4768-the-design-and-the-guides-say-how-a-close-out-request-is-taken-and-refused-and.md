@@ -3,16 +3,37 @@ id: T-4768
 type: task
 nature: remediation
 title: The design and the guides say how a close-out request is taken and refused, and I-0572 is closed
-status: backlog
+status: done
 parent: S-1105
 owner: alex
 created: 2026-12-30T15:17:32Z
-updated: 2026-12-30T15:17:32Z
-transitions: []
+updated: 2026-12-31T18:32:20Z
+transitions:
+  - to: ready
+    at: 2026-12-31T18:31:25Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T18:31:26Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T18:32:20Z
+    by: agent-S-1105
 stream: S-1105
 tags: [cli]
 touches: [design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md, design/issues/summary.md]
 after: [T-4766, T-4767]
+usage:
+  source: log
+  seconds: 54
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 341
+      output: 11614
+      cache_read: 1300564
+      cache_write: 107097
+      cost: 1.1785
 ---
 # T-4768 The design and the guides say how a close-out request is taken and refused, and I-0572 is closed
 

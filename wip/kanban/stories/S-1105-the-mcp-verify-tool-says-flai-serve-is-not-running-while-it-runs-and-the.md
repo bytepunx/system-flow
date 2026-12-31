@@ -3,17 +3,23 @@ id: S-1105
 type: story
 nature: remediation
 title: The MCP verify tool says flai serve is not running while it runs, and the request never reaches its journal
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T15:04:50Z
-updated: 2026-12-31T13:47:44Z
+updated: 2026-12-31T18:50:36Z
 transitions:
   - to: ready
     at: 2026-12-31T04:41:11Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T18:02:24Z
+    by: agent-S-1105
+blocked:
+  - from: 2026-12-31T18:02:26Z
+    reason: awaiting the operator on TH-1785
 tags: [cli]
 topics: [workflow, acceptance]
-touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/mcpserver/verify.go, flai/internal/mcpserver/verify_test.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md, design/issues/summary.md]
+touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/mcpserver/verify.go, flai/internal/mcpserver/verify_test.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md, design/issues/summary.md, flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/statejob_test.go, flai/internal/serve/suites_e2e_test.go, design/adrs/0430-the-asker-of-a-close-out-is-told-flai-serve-is-not-running-only-when-it-is-not.md, flai/cmd/accept.go, flai/internal/mcpserver/server.go, design/system/workflow.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -23,9 +29,37 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3015
+  priced_by: harness
+  turns:
+    - day: 2026-12-31
+      test_runs: 2
+      work: 42
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 32
+      cost: 5.6282
+      last: 2026-12-31T18:04:23Z
+    - type: verifier
+      runs: 2
+      calls: 18
+      cost: 1.3538
+      last: 2026-12-31T18:44:58Z
+  models:
+    - model: claude-opus-5-6
+      input: 3913
+      output: 133418
+      cache_read: 14940224
+      cache_write: 1230273
+      cost: 13.5383
+    - model: claude-sonnet-5-6
+      input: 40
+      output: 27844
+      cache_read: 2298212
+      cache_write: 338165
+      cost: 1.3538
   strategic:
     - kind: planner
       seconds: 243
@@ -64,6 +98,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-31T04:41:07Z
+evidence:
+  - criterion: The cause I-0572 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 6bd91a74451d4951882b38a1294c37ea698c42a6
+    files: [flai/internal/serve/verifyjob.go, flai/internal/serve/lane.go, flai/internal/serve/autoresolve.go, flai/internal/serve/lane_test.go, flai/internal/closeout/closeout.go, flai/internal/serve/serve.go, flai/internal/mcpserver/verify.go]
+    test: TestARequestIsTakenAndAnsweredWhileTheLanesPreflightRuns, TestVerifySaysARunningFlaiServeDidNotTakeTheRequest
+    by: agent-S-1105
+    at: 2026-12-31T18:50:35Z
+  - criterion: "I-0572 is closed with `flai issue close I-0572 --reason` saying what fixed it"
+    commit: 6bd91a74451d4951882b38a1294c37ea698c42a6
+    files: [design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md, design/issues/summary.md]
+    test: "flai check in close-out S-1105-20261231T184450Z; I-0572's status is closed with its reason under Remediation"
+    by: agent-S-1105
+    at: 2026-12-31T18:50:35Z
 ---
 # S-1105 The MCP verify tool says flai serve is not running while it runs, and the request never reaches its journal
 
@@ -72,8 +119,8 @@ finalized:
 This story remediates [I-0572](../../../design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md), "The MCP verify tool says flai serve is not running while it runs, and the request never reaches its journal". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0572 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0572 is closed with `flai issue close I-0572 --reason` saying what fixed it
+- [x] The cause I-0572 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0572 is closed with `flai issue close I-0572 --reason` saying what fixed it
 
 ## Tasks
 - T-4766 flai serve takes close-out requests in a loop of their own, so a long look at the lane holds none up

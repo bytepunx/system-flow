@@ -3,15 +3,36 @@ id: T-4767
 type: task
 nature: remediation
 title: A request that a running flai serve did not take says flai serve runs, not that it is not running
-status: backlog
+status: done
 parent: S-1105
 owner: alex
 created: 2026-12-30T15:17:19Z
-updated: 2026-12-30T15:17:19Z
-transitions: []
+updated: 2026-12-31T18:31:05Z
+transitions:
+  - to: ready
+    at: 2026-12-31T18:03:40Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T18:03:40Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T18:31:05Z
+    by: agent-S-1105
 stream: S-1105
 tags: [cli]
-touches: [design/adrs/README.md, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/mcpserver/verify.go, flai/internal/mcpserver/verify_test.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, docs/users/flai-reference.md]
+touches: [design/adrs/README.md, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/mcpserver/verify.go, flai/internal/mcpserver/verify_test.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, docs/users/flai-reference.md, design/adrs/0430-the-asker-of-a-close-out-is-told-flai-serve-is-not-running-only-when-it-is-not.md, flai/cmd/accept.go, flai/internal/mcpserver/server.go]
+usage:
+  source: log
+  seconds: 1645
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 731
+      output: 24940
+      cache_read: 2792758
+      cache_write: 229973
+      cost: 2.5307
 ---
 # T-4767 A request that a running flai serve did not take says flai serve runs, not that it is not running
 

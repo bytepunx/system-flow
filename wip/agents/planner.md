@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2401.7741
-accrued_seconds: 285771
-tasks_completed: 601
-last_run: 2026-12-31T13:46:55Z
+accrued_cost: 2455.1288
+accrued_seconds: 291251
+tasks_completed: 612
+last_run: 2026-12-31T15:21:32Z
 ---
 
 # Planner activity
@@ -4796,3 +4796,91 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1121, T-4845, T-4818, T-4819, T-4820
 - Seconds: 528
 - Cost: 6.2689 USD, estimated
+
+### 2026-12-31T13:58:28Z
+
+- Summary: Planned S-1122: created T-4846 and T-4847; revisited T-4822, T-4823, and T-4824 (notes and file-level touches, plus one approved wording fix each in T-4822 and T-4823), making five tasks in five layers; widened the story to 136 file touches and raised its forecast from 4h to 5h2m; the plan is approved and resolved on TH-1811, and the cost of delay value still waits on the operator's answer on TH-1802.
+- Trigger: backlog
+- Items: S-1122, T-4846, T-4847, T-4822, T-4823, T-4824
+- Seconds: 666
+- Cost: 7.6908 USD, estimated
+
+### 2026-12-31T14:06:20Z
+
+- Summary: Planned S-1123, still a draft: created T-4848, T-4849, and T-4850 and revisited T-4825, T-4826, and T-4827 (six tasks in four layers), predicted 38 file touches, and raised the forecast to 2h30m; no cost of delay value, since E-0048 has no input (TH-1802); the orchestrator approved the tasks on TH-1812, and the operator decides whether to build the story once S-1117 is accepted.
+- Trigger: backlog
+- Items: S-1123, T-4848, T-4849, T-4850, T-4825, T-4826, T-4827
+- Seconds: 472
+- Cost: 6.1703 USD, estimated
+
+### 2026-12-31T14:09:07Z
+
+- Summary: Planned S-1123 again, still a draft: created no tasks; revisited all six (T-4825, T-4826, T-4827, T-4848, T-4849, T-4850) and changed two: T-4849 also covers `flai/internal/verifyrecord`, so a reused tier keeps its notes, and T-4850 now waits for T-4849 and covers `scripts/flai-test.sh`; the story has 41 file touches, four layers as before, and an unchanged 2h30m forecast (delivery 2027-01-02T22:49Z); no new thread, since TH-1812 (approved and resolved before these two changes) summarises the plan and the changes are in the story's Planning notes; the operator still needs to answer TH-1802 for the cost of delay value, and decide whether to build S-1123 once S-1117 is accepted.
+- Trigger: edited touches by system-flow
+- Items: S-1123, T-4849, T-4850
+- Seconds: 146
+- Cost: 1.5237 USD, estimated
+
+### 2026-12-31T14:23:21Z
+
+- Summary: S-1124 planned: created no tasks; revisited T-4836, T-4837, and T-4838 (touches and Notes) and updated the story's touches, 3h forecast, and Planning notes; TH-1813 recommends dropping the story if S-1117 confirms that only about 4.5 s of tests can leave `cmd`, the story stays a draft until S-1117 is accepted, and its cost of delay value waits for the operator's answer on TH-1802 (a leftover background search of `.flai-cache` was stopped at its time limit; no figure in the plan came from it).
+- Trigger: backlog
+- Items: S-1124, T-4836, T-4837, T-4838
+- Seconds: 846
+- Cost: 5.1721 USD, estimated
+
+### 2026-12-31T14:24:32Z
+
+- Summary: S-1124 was already planned earlier today and I changed nothing on it this run: I created no tasks, and revisited T-4836, T-4837, and T-4838, whose touches and order (three layers) still match the code; `flai forecast` still gives 2h4m, so the reasoned 3h stands; TH-1813, resolved, already summarises the plan, so I opened no new thread; the cost of delay value waits for the operator to confirm `time_lost_per_cycle: 8h` on TH-1802 or give another figure, and S-1124 stays a draft until S-1117 is accepted, when the operator chooses to build it, keep it for the thinner commands alone, or drop it.
+- Trigger: edited touches by system-flow
+- Items: S-1124
+- Seconds: 46
+- Cost: 0.6635 USD, estimated
+
+### 2026-12-31T14:35:25Z
+
+- Summary: Planned S-1125: created T-4851 and T-4852; revisited T-4839, T-4840 (split, with T-4852 taking its test that calls every tool), and T-4841; set the story's touches and a 3h forecast. It stays a draft until S-1117 is accepted, when the operator chooses its scope (TH-1814), and it has no cost of delay value until TH-1802 is answered.
+- Trigger: backlog
+- Items: S-1125, T-4851, T-4852, T-4839, T-4840, T-4841
+- Seconds: 622
+- Cost: 4.3947 USD, estimated
+
+### 2026-12-31T14:39:06Z
+
+- Summary: Revisited S-1125, already planned earlier today: created no tasks; added the four missing callers of rules that move (`flai/cmd/move.go`, and `plan.go`, `role.go`, and `agents_test.go` in `flai/internal/serve`) to the touches of S-1125 and T-4840 and named them in the notes of S-1125, T-4839, and T-4840; also revisited T-4841, T-4851, and T-4852, which needed no change; forecast stays 3h, delivery now 2027-01-03T05:48Z; opened no new thread, since TH-1814 (resolved before these additions) summarises the plan; S-1125 stays a draft until S-1117 is accepted, when the operator chooses its scope, and has no cost of delay value until the operator answers TH-1802.
+- Trigger: edited touches by system-flow
+- Items: S-1125, T-4839, T-4840
+- Seconds: 209
+- Cost: 1.7669 USD, estimated
+
+### 2026-12-31T14:48:51Z
+
+- Summary: S-1126 planned in three layers: created T-4853 (cuts what crosses out of `serve`, before the move) and revisited T-4828 (now only the move, after T-4853) and T-4829 (three more documents); touches are now 42 files and the forecast 2h; there is no cost of delay value until the operator answers TH-1802; on TH-1815 the orchestrator approved the plan and keeps S-1126 a draft until S-1117 is accepted, when the operator decides whether to build it.
+- Trigger: backlog
+- Items: S-1126, T-4853, T-4828, T-4829
+- Seconds: 577
+- Cost: 7.2759 USD, estimated
+
+### 2026-12-31T14:58:43Z
+
+- Summary: Planned S-1127, still a draft: created T-4854 and T-4855, revisited T-4830, T-4831, and T-4832 (five tasks in five layers), corrected the touches and set the forecast to 2h45m as the orchestrator approved on TH-1816; there is no cost of delay value until the operator answers TH-1802, and `after` S-1126 stands until the operator decides whether S-1126 is built.
+- Trigger: backlog
+- Items: S-1127, T-4854, T-4855, T-4830, T-4831, T-4832
+- Seconds: 580
+- Cost: 7.4686 USD, estimated
+
+### 2026-12-31T15:13:59Z
+
+- Summary: Planned S-1128, still a draft: created T-4856 and T-4857, revisited T-4833, T-4834 and T-4835 (five tasks in five layers), set its touches to 71 files and its forecast to 3h; TH-1817 holds the plan, approved by the orchestrator; no cost of delay value until the operator answers TH-1802, and the order against S-1126 and S-1127 is the operator's to decide once S-1117 is accepted.
+- Trigger: backlog
+- Items: S-1128, T-4856, T-4857, T-4833, T-4834, T-4835
+- Seconds: 894
+- Cost: 6.2052 USD, estimated
+
+### 2026-12-31T15:21:32Z
+
+- Summary: Planned S-1129, still a draft: created T-4858 (hypothesis, windows, and figures before the splits); revisited T-4842 (now after T-4858, Work corrected) and T-4843 (now also writes the experiments index row); reworded criterion 1 as approved on TH-1820, added S-1120 to `after`, and set the forecast to 1h30m with delivery 2027-01-18; no cost of delay value until the operator answers TH-1802.
+- Trigger: backlog
+- Items: S-1129, T-4858, T-4842, T-4843
+- Seconds: 422
+- Cost: 5.0230 USD, estimated

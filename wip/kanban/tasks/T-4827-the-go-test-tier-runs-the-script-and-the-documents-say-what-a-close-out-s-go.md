@@ -7,12 +7,12 @@ status: backlog
 parent: S-1123
 owner: agent
 created: 2026-12-31T13:02:59Z
-updated: 2026-12-31T13:03:24Z
+updated: 2026-12-31T14:03:35Z
 transitions: []
 stream: S-1123
 tags: [cli]
-touches: [system-flow.yaml, scripts/go-test-domains.sh, design/system/project-manifest.md, design/system/workflow.md, design/conventions/tooling.md]
-after: [T-4826]
+touches: [system-flow.yaml, scripts/go-test-domains.sh, flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go, design/system/project-manifest.md, design/system/workflow.md, design/conventions/tooling.md]
+after: [T-4826, T-4849]
 ---
 # T-4827 The go-test tier runs the script, and the documents say what a close-out's Go tests are now
 
@@ -31,3 +31,13 @@ Run `flai test` on one path of a small domain, one of the base, and one of `cmd`
 - `flai check --strict` and the markdown lint pass.
 
 ## Notes
+
+Added by planner-S-1123 on 2026-12-31.
+
+- **It also waits for T-4849,** which makes flai show what the script notes. Check it here on this repository: `flai test` and `flai verify` name what `go-test` left out when it passes.
+- **Two test files change with the manifest.** Commit them with it. Both read the tier's command as it stands in `system-flow.yaml`.
+  - `flai/internal/verify/select_test.go`: `TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole` holds the exact command. `TestTheHostsGoTestsRunWithNoGitIdentity` wants it to begin with `no-git-identity.sh`; add `go-test-domains.sh` to the scripts it reads for that. `TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone` looks for `-short` in it.
+  - `flai/cmd/suites_e2e_test.go`: `TestRepositoryTestsTheCloseOutLeavesOutFailTheLanesSuite` tells from the command that a real-git test and an importer's test do not run in a close-out. With a script as the command it can tell neither, and its real-git case fails.
+- **The tier's `paths`.** Add the script and `scripts/test-times.tsv` to them. Otherwise a new limit or new times between two close-outs leave `go-test` reused, since flai judges that by the paths (ADR-0415). A story that changes only these runs no Go test, because `{packages}` then comes to nothing.
+- **By hand is no longer needed.** `flai manifest set tests=` leaves unchanged lines alone since S-0931, as D-0449 now says. Either way does.
+- **The other documents are T-4850's:** the conventions, guides, and script comments that also describe the close-out's Go tests.

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1128
 owner: agent
 created: 2026-12-31T13:03:42Z
-updated: 2026-12-31T13:04:20Z
+updated: 2026-12-31T15:05:48Z
 transitions: []
 stream: S-1128
 tags: [cli]
-touches: [flai/internal/serve/flow.go, flai/internal/serve/handover_test.go, flai/internal/serve/hold_test.go, flai/internal/serve/kinds.go, flai/internal/serve/notify.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/remind.go, flai/internal/serve/role_events_test.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/serve/start.go, flai/domains.yaml]
+touches: [flai/internal/serve/base.go, flai/internal/serve/base_test.go, flai/internal/serve/flow.go, flai/internal/serve/launcher_test.go, flai/internal/serve/notify.go, flai/internal/serve/remind.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/domains.yaml]
 after: [T-4833]
 ---
 # T-4834 serve holds its loop, its registry, and its wiring, and one test follows an event through its parts
@@ -32,3 +32,11 @@ Add the boundary test: a project's event starts the role whose file names it, th
 - The tests of `./internal/serve` and its parts pass, those that need real git too.
 
 ## Notes
+
+Added by planner-S-1128 on 2026-12-31, from a scan of the names each file uses. Nothing was compiled.
+
+- **The boundary test is begun.** `TestServeStartsADefinedRoleOnAnEventAndOnASchedule` in `serve_test.go` already follows an event and a schedule through the loop, with `orchestration.coalesce` at one second. Extend it to the other cases of Done when.
+- **What should be left,** by the counts of 2026-12-31: 20 source files with about 6,600 lines, and 174 tests. `serve.go` holds the loop and the registry with `projects.go`, `removed.go`, and `dashboards.go`. `below.go` and `candidates.go` find projects and repositories to import.
+- **The host's upkeep is the larger half:** `components.go`, `imagecheck.go`, `imagejob.go`, `mcp.go`, `notify.go`, `releasewait.go`, `remind.go`, `requests.go`, `tier_schedule.go`, `upgrade.go`, `upgradewatch.go`, and `upstream.go`. Criterion 2 names the loop, the registry, and the wiring alone. If `code-domains.md` gives the upkeep no part of its own, ask on a thread whether its files stay.
+- **The aliases the commands use stay.** `base.go` holds one line for each name `flai/cmd` calls. Remove only those with no caller.
+- **Touches.** Four files named here before go to the launcher or the base in S-1119 and S-1122: `start.go`, `kinds.go`, `handover_test.go`, and `hold_test.go`. Two more, `orchestrate_test.go` and `role_events_test.go`, leave `serve` in T-4833.

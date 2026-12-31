@@ -7,19 +7,35 @@ status: backlog
 parent: S-1129
 owner: agent
 created: 2026-12-31T13:04:14Z
-updated: 2026-12-31T13:04:14Z
+updated: 2026-12-31T15:20:53Z
 transitions: []
 stream: S-1129
 tags: [cli]
-touches: [design/experiments/S-1129-compare-tests-run-close-out-time-holds-and-send-backs-in-the-weeks-before-and-after-flai-s-code-was-divided-and-recommend-what-to-divide-next.md, design/experiments/README.md]
+touches: [design/experiments/S-1129-compare-tests-run-close-out-time-holds-and-send-backs-in-the-weeks-before-and-after-flai-s-code-was-divided-and-recommend-what-to-divide-next.md]
+after: [T-4858]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 27
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 2
+          output: 30
+          cache_read: 166163
+          cache_write: 3628
+          cost: 0.2173
 ---
 # T-4842 The weeks before and after the splits are measured and compared in the results document
 
 ## Work
 
-Criteria 1 to 4. It waits for nothing in this story, but for the date: two whole ISO weeks must have passed since the last split landed. If they have not, block the story until the date they have.
+Criteria 1 to 4. It waits for T-4858, which writes what the weeks after are compared with, and for the date: two whole ISO weeks must have passed since the last split landed. If they have not, block the story until the date they have.
 
-Start from `design/experiments/template.md`. Take the weeks before the first split from the baseline in `code-domains.md`. Take the weeks after from `flai stats --json` (`closeouts`, `claims`, `rework`), the records under `.flai-cache/verify`, and `scripts/test-cost.sh --stories`. Give each command and its window.
+Add the weeks after to the document T-4858 started. Take the weeks after from `flai stats --json` (`claims`, `rework`), the records under `.flai-cache/verify`, and `scripts/test-cost.sh --stories`. Give each command and its window.
 
 Read holds and conflicts per in-progress limit. List what else changed: the suites a close-out runs, the host's load, the number of stories landed, and their size.
 
@@ -31,3 +47,12 @@ Read holds and conflicts per in-progress limit. List what else changed: the suit
 - `flai check --strict` and the markdown lint pass.
 
 ## Notes
+
+Added by planner-S-1129 on 2026-12-31:
+
+- **The same commands and rules.** T-4858 names the commands and the rule both sides are compared under. Use them for the weeks after too.
+- **Read the close-outs from the reports**, not from `closeouts` in `flai stats`. T-4858's Notes say why, and which tiers to leave out.
+- **A longer window.** `flai stats` reads 30 days by default. Give `--since` enough days to reach the first week before the splits.
+- **Selection by domain, if it was built, hides a gain.** The close-out then runs the tests of the dependents too, up to a time limit, so its `go-test` tier need not get shorter when a package does. The replay under one rule shows the gain. Give both, and draw no conclusion from durations that ran different tests.
+- **At an in-progress limit of 1**, a held story also waits for the lane. So its held hours need not have delayed it. Say so where the limit was 1.
+- **The six slow tests of `serve`** that TH-1819 names took about 40 s of its 111 s on 2026-12-31. If they were made quick before a split, that saving is not the split's.

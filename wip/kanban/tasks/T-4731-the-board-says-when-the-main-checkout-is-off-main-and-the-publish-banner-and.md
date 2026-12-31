@@ -3,16 +3,37 @@ id: T-4731
 type: task
 nature: improvement
 title: The board says when the main checkout is off main, and the publish banner and the merge queue panel draw their git step as a button
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:05:00Z
-updated: 2026-12-30T13:05:00Z
-transitions: []
+updated: 2026-12-31T14:39:10Z
+transitions:
+  - to: ready
+    at: 2026-12-31T14:36:59Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T14:37:00Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T14:39:10Z
+    by: system-flow
 stream: S-1096
 tags: [dashboard]
-touches: [flaiover/src/lib/components/MainCheckoutNotice.svelte, flaiover/src/lib/components/MainCheckoutNotice.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/publish.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, design/components/flaiover/src/lib/components/MainCheckoutNotice.examples.json, design/components/flaiover/src/lib/components/PublishBanner.examples.json]
+touches: [flaiover/src/lib/components/MainCheckoutNotice.svelte, flaiover/src/lib/components/MainCheckoutNotice.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/publish.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, design/components/flaiover/src/lib/components/MainCheckoutNotice.examples.json, design/components/flaiover/src/lib/components/PublishBanner.examples.json, design/components/flaiover/src/lib/components/MainCheckout.examples.json]
 after: [T-4730]
+usage:
+  source: log
+  seconds: 130
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1149
+      output: 10841
+      cache_read: 1190033
+      cache_write: 61004
+      cost: 0.9474
 ---
 # T-4731 The board says when the main checkout is off main, and the publish banner and the merge queue panel draw their git step as a button
 

@@ -3,16 +3,37 @@ id: T-4728
 type: task
 nature: improvement
 title: main.remote adds the project's origin, and forge.branch_delete deletes a story's branch from origin at the commit shown
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:04:32Z
-updated: 2026-12-30T13:04:32Z
-transitions: []
+updated: 2026-12-31T14:17:44Z
+transitions:
+  - to: ready
+    at: 2026-12-31T14:11:11Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T14:11:11Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T14:17:15Z
+    by: system-flow
 stream: S-1096
 tags: [cli, dashboard]
-touches: [flai/internal/hostapi/main_remote.go, flai/internal/hostapi/main_remote_test.go, flai/internal/hostapi/forge_branch.go, flai/internal/hostapi/forge_branch_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flaiover/src/lib/server/agent.ts]
+touches: [flai/internal/hostapi/main_remote.go, flai/internal/hostapi/main_remote_test.go, flai/internal/hostapi/forge_branch.go, flai/internal/hostapi/forge_branch_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, flai/internal/hostapi/main_status.go, flai/internal/hostapi/main_status_test.go, flai/internal/hostapi/main_update.go, flai/internal/hostapi/main_update_test.go, docs/users/flai.md]
 after: [T-4727]
+usage:
+  source: log
+  seconds: 364
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 947
+      output: 8940
+      cache_read: 981400
+      cache_write: 50309
+      cost: 0.7813
 ---
 # T-4728 main.remote adds the project's origin, and forge.branch_delete deletes a story's branch from origin at the commit shown
 

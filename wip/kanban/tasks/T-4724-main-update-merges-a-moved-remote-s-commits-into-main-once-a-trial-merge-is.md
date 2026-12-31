@@ -3,16 +3,31 @@ id: T-4724
 type: task
 nature: improvement
 title: main.update merges a moved remote's commits into main once a trial merge is clean, and the publish preview carries it as an action
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:03:51Z
-updated: 2026-12-30T13:03:51Z
-transitions: []
+updated: 2026-12-31T13:52:18Z
+transitions:
+  - to: ready
+    at: 2026-12-31T13:52:12Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T13:52:12Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T13:52:18Z
+    by: agent-S-1096
 stream: S-1096
 tags: [cli, dashboard]
-touches: [flai/internal/hostapi/main_update.go, flai/internal/hostapi/main_update_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/release/remote.go, flai/internal/release/remote_test.go, flaiover/src/lib/server/agent.ts]
+touches: [flai/internal/hostapi/main_update.go, flai/internal/hostapi/main_update_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/release/remote.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
 after: [T-4723]
+usage:
+  source: log
+  seconds: 6
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-4724 main.update merges a moved remote's commits into main once a trial merge is clean, and the publish preview carries it as an action
 

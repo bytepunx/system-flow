@@ -3,16 +3,37 @@ id: T-4729
 type: task
 nature: improvement
 title: The forge's refusals and the set-aside words name the buttons that add the remote, delete a story's branch on origin, and restore a stash
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:04:42Z
-updated: 2026-12-30T13:04:42Z
-transitions: []
+updated: 2026-12-31T14:31:06Z
+transitions:
+  - to: ready
+    at: 2026-12-31T14:19:36Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T14:19:36Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T14:31:06Z
+    by: system-flow
 stream: S-1096
 tags: [cli]
-touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/forge.go, flai/cmd/forge_test.go]
+touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/forge.go, flai/cmd/forge_test.go, docs/operators/index.md, flai/internal/hostapi/main_status_test.go, flai/cmd/hostapi_reads_test.go]
 after: [T-4726, T-4728]
+usage:
+  source: log
+  seconds: 690
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1571
+      output: 14830
+      cache_read: 1627913
+      cache_write: 83451
+      cost: 1.2961
 ---
 # T-4729 The forge's refusals and the set-aside words name the buttons that add the remote, delete a story's branch on origin, and restore a stash
 

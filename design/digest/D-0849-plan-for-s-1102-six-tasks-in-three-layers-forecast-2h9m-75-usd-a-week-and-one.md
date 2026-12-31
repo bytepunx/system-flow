@@ -2,12 +2,12 @@
 id: D-0849
 title: "Plan for S-1102: six tasks in three layers, forecast 2h9m, 75 USD a week, and one solution to confirm: Recommended: confirm the solution, all four points: a stopped rebase of a story in review always…"
 kind: answer
-sources: [TH-1780]
+sources: [TH-1780, S-1102, I-0520]
 topics: [workflow, acceptance, flai, cli, go, code, all]
 paths: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/resolvejob.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/landsync.go, flai/internal/serve/verifyjob.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/verify.go, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/agent-container.md, design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md, design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md, flai/internal/serve/thread_sendback.go, flai/internal/threads/owner.go, flai/internal/threads/threads.go, flai/internal/threads/waiverask_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/internal/serve/landsync_edits.go, flai/internal/serve/landsync_edits_test.go, flai/internal/closeout/closeout.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go, docs/users/flaiover.md, design/issues/I-0620-the-work-management-convention-tells-every-agent-to-stage-and-sync-a-stopped.md]
 date: 2026-12-31
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md#decision"
 asked_again: []
 cited: []
 ---
@@ -57,4 +57,6 @@ The answer:
 Source: design/adrs/0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md § 3. A conflicted rebase of a story waiting before the lane
 ```
 
-Source: TH-1780.
+S-1102 built the four points, and its agent accepted ADR-0428 on this answer. The ADR states them, with the three effects the operator accepted. I-0520 is closed with the tests that hold each case.
+
+Sources: TH-1780, S-1102, I-0520.
