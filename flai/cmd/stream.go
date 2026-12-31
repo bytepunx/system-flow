@@ -522,9 +522,16 @@ func streamRefusal(root string, err error) any {
 	}
 	var lint *mdlint.Error
 	if errors.As(err, &lint) {
-		return map[string]any{"path": relPath(root, lint.Path), "reason": lint.Error(), "findings": lint.Findings}
+		return lintRefusal(root, lint)
 	}
 	return nil
+}
+
+// lintRefusal is what a command prints under "refused" when the project's
+// markdown lint refused its write: the file's path relative to root, the
+// reason, and each finding.
+func lintRefusal(root string, lint *mdlint.Error) map[string]any {
+	return map[string]any{"path": relPath(root, lint.Path), "reason": lint.Error(), "findings": lint.Findings}
 }
 
 func newStreamAnswerCmd(a *app) *cobra.Command {

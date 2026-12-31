@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -701,5 +702,80 @@ func TestIssueStoryWarnsOfARefusedDefault(t *testing.T) {
 	}
 	if w := toStrings(out["warnings"]); len(w) != 1 || !strings.Contains(w[0], "'s agent cannot start: agent role explore config effort: claude-code takes no config for role explore") {
 		t.Errorf("a story made with the refused default is warned of: %v", out["warnings"])
+	}
+}
+
+// I-0605, I-0613 (S-1107): issue_new, issue_bump, and issue_close refuse text
+// the project's markdown lint rejects, naming the rule and the line, and
+// write nothing.
+func TestIssueToolsRefuseTextTheLintRejects(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	writeIn(t, f.repo.Root, ".markdownlint.yaml", issueLintConfig)
+	is, err := issues.New(f.repo, issues.NewOptions{Title: "Slow lint", Class: "defect", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	refusedIssueCalls(t, f, f.repo.Root, is.ID, nil)
+}
+
+// S-1107: with commit, a refused text commits nothing on the story's branch.
+func TestARefusedIssueToolCommitsNothing(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	wt := storyGit(t, f)
+	writeIn(t, f.repo.Root, ".markdownlint.yaml", issueLintConfig)
+	if _, failed := f.call(t, "issue_new", map[string]any{"title": "Slow lint", "class": "defect", "story": f.story.ID, "commit": true}); failed != "" {
+		t.Fatal(failed)
+	}
+	head := gitIn(t, wt.Root, "rev-parse", "HEAD")
+	refusedIssueCalls(t, f, wt.Root, "I-0001", map[string]any{"story": f.story.ID, "commit": true})
+	if got := gitIn(t, wt.Root, "rev-parse", "HEAD"); got != head {
+		t.Errorf("a refusal committed %s on %s", got, head)
+	}
+	if st := gitIn(t, wt.Root, "status", "--porcelain"); st != "" {
+		t.Errorf("a refusal left something uncommitted: %q", st)
+	}
+}
+
+// issueLintConfig is a markdownlint configuration the issues flai writes pass.
+const issueLintConfig = "default: true\nMD013: false\nMD022:\n  lines_below: 0\nMD024:\n  siblings_only: true\nMD025:\n  front_matter_title: \"\"\nMD032: false\nMD041: false\n"
+
+// refusedIssueCalls calls the three tools, with more added to their arguments,
+// on text the lint rejects, and checks each refusal and that the issues under
+// root, with id among them, are as they were.
+func refusedIssueCalls(t *testing.T, f *fixture, root, id string, more map[string]any) {
+	t.Helper()
+	files := func() map[string]string {
+		out := map[string]string{}
+		paths, _ := filepath.Glob(filepath.Join(root, "design/issues/*.md"))
+		for _, p := range paths {
+			data, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out[p] = string(data)
+		}
+		return out
+	}
+	before := files()
+	for _, c := range []struct {
+		tool string
+		args map[string]any
+		rule string
+	}{
+		{"issue_new", map[string]any{"title": "Another", "class": "defect", "note": "only .markdownlint.* is read, not .markdownlint.* below"}, "MD037"},
+		{"issue_bump", map[string]any{"id": id, "note": "see https://example.com"}, "MD034"},
+		{"issue_close", map[string]any{"id": id, "reason": "fixed, says ops@example.com"}, "MD034"},
+	} {
+		for k, v := range more {
+			c.args[k] = v
+		}
+		if _, failed := f.call(t, c.tool, c.args); !regexp.MustCompile(`line \d+: ` + c.rule + "/").MatchString(failed) {
+			t.Errorf("%s should be refused with %s and its line: %q", c.tool, c.rule, failed)
+		}
+	}
+	if after := files(); !reflect.DeepEqual(before, after) {
+		t.Errorf("a refusal changed the issues:\n%v\nwas\n%v", after, before)
 	}
 }

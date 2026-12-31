@@ -2941,6 +2941,8 @@ Record another occurrence of an issue: its count, last reported, average cost, a
 
 --revenue-per-week, --penalty-per-week, and --time-lost-per-cycle replace those figures in the issue's Impact section, which is added when it has none, and keep the others; --evidence adds the words behind them. --report links the analysis report under design/analysis that found it, as flai issue new --report does, for a finding the analyzer judged the same as this issue under another title. A bad amount, duration, or report path is refused and nothing is written.
 
+Text the project's markdown lint rejects, such as a bare URL, an email address, or a pattern with a loose asterisk, is refused with exit 4, naming each finding's line and rule, and nothing is written: put it in backticks. --json prints the refusal as refused, with the path, the reason, and the findings (ADR-0425). What the issue already held refuses nothing.
+
 --commit, run in a story's worktree, commits what was written, the issue's file and summary.md, and nothing else, on the story's branch as "docs: [S-nnnn] bump I-nnnn &lt;title&gt;", with each --trailer, and adds them to the story's touches in the main checkout. The output then says what was committed and what the touches gained; --json adds commit (null when nothing changed) and touches\_added. Where the story's branch is not checked out, or no story resolves, --commit is refused and nothing is written.
 
 --autocommit commits what was written, the issue's file and summary.md, on their own in the checkout the command ran in, as "docs: bump I-nnnn &lt;title&gt;", with each --trailer, unless the project sets dashboard.autocommit: false. Nothing is pushed and no story's touches change. The output then says the commit, or why nothing was committed; --json adds committed, commit, and commit\_error, as flai adr new --autocommit does. --commit with --autocommit is refused and nothing is written.
@@ -2984,6 +2986,8 @@ flai issue close <id> [flags]
 ```
 
 Close an issue: its status is closed and its body ends with the reason.
+
+Text the project's markdown lint rejects, such as a bare URL, an email address, or a pattern with a loose asterisk, is refused with exit 4, naming each finding's line and rule, and nothing is written: put it in backticks. --json prints the refusal as refused, with the path, the reason, and the findings (ADR-0425). What the issue already held refuses nothing.
 
 --commit, run in a story's worktree, commits what was written, the issue's file and summary.md, and nothing else, on the story's branch as "docs: [S-nnnn] close I-nnnn &lt;title&gt;", with each --trailer, and adds them to the story's touches in the main checkout. The output then says what was committed and what the touches gained; --json adds commit (null when nothing changed) and touches\_added. Where the story's branch is not checked out, or no story resolves, --commit is refused and nothing is written. The story is FLAI\_STORY, else the one in FLAI\_AGENT of the form agent-S-nnnn, else the story branch checked out.
 
@@ -3041,7 +3045,9 @@ Record a new issue (count 1), or a report's finding.
 flai issue new "<title>" [flags]
 ```
 
-Record a new issue with count 1. Its number is one past the highest issue on main, in any story worktree, and on any story branch, so stories worked in parallel do not take the same number.
+Record a new issue with count 1. Its number is one past the highest issue on main, in any story worktree, and on any story branch, so stories worked in parallel do not take the same number. Punctuation that ends the title, except a question mark, is dropped.
+
+Text the project's markdown lint rejects, such as a bare URL, an email address, or a pattern with a loose asterisk, is refused with exit 4, naming each finding's line and rule, and nothing is written: put it in backticks. --json prints the refusal as refused, with the path, the reason, and the findings (ADR-0425).
 
 --revenue-per-week, --penalty-per-week, and --time-lost-per-cycle give what it costs while it stays open, and --evidence the words behind them: the issue gets an Impact section, one "- key: value" line per figure after the evidence, which flai issue story carries over as the cost of delay inputs of the story it makes. An amount is a number of zero or more, a duration a Go duration longer than zero; anything else is refused and nothing is written.
 

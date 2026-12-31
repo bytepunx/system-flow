@@ -399,12 +399,14 @@ func (a *app) confirmItemFindings(repo *workitem.Repo, findings []check.Finding,
 	return kept
 }
 
-// findingText is a finding's message as one line of an issue's markdown:
-// its whitespace collapsed, and its backticks made quotes, since a message
-// that quotes a code span, such as a markdown finding's context, would
-// otherwise open one the markdown lint refuses.
+// findingText is a finding's message as one line of an issue's markdown, in a
+// code span: its whitespace collapsed, and its backticks made quotes, since
+// they would end the span. A message may quote another file's text, such as a
+// bare URL or a loose asterisk, and outside a code span the markdown lint
+// would refuse the issue, which would stop the close-out that records it
+// (S-1107).
 func findingText(message string) string {
-	return strings.ReplaceAll(strings.Join(strings.Fields(message), " "), "`", "'")
+	return "`" + strings.ReplaceAll(strings.Join(strings.Fields(message), " "), "`", "'") + "`"
 }
 
 // projectPath is p as the project names it, from its main checkout where

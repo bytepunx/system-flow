@@ -341,7 +341,7 @@ func TestVerifyInterruptedUnderRecordIssuesReportsTheStop(t *testing.T) {
 func TestVerifyRecordIssuesRecordsTheNotesInTheWorktree(t *testing.T) {
 	t.Parallel()
 	root, worktree := verifyFixture(t, "exit 0")
-	finding := "`wip/kanban/epics/E-001-epic.md`: E-001 is "
+	finding := "`wip/kanban/epics/E-001-epic.md`: `E-001 is "
 
 	out, errOut, code := runVerify(t, root, verifyGit{}, "verify", "S-004", "--record-issues")
 	if code != 0 {

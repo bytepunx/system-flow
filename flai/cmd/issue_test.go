@@ -3,8 +3,11 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -1201,4 +1204,121 @@ func TestIssueUpstreamRefused(t *testing.T) {
 			t.Errorf("a refused --upstream wrote in %s: %q", root, st)
 		}
 	}
+}
+
+// issueLintConfig is a markdownlint configuration the issues flai writes
+// pass, with this repository's options.
+const issueLintConfig = "default: true\nMD013: false\nMD022:\n  lines_below: 0\nMD024:\n  siblings_only: true\nMD025:\n  front_matter_title: \"\"\nMD032: false\nMD033: false\nMD041: false\nMD060: false\n"
+
+// I-0605, I-0613 (S-1107): flai issue new, bump, and close refuse text the
+// project's markdown lint rejects with exit 4, naming the rule and the line,
+// give the refusal as refused under --json, and write nothing.
+func TestIssueCommandsRefuseTextTheLintRejects(t *testing.T) {
+	root := issueProject(t)
+	if err := os.WriteFile(filepath.Join(root, ".markdownlint.yaml"), []byte(issueLintConfig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, errOut, code := runIn(t, root, "issue", "new", "Slow lint", "--class", "defect"); code != 0 {
+		t.Fatalf("issue new: %d %s", code, errOut)
+	}
+	refusedIssueWrites(t, root, root)
+}
+
+// refusedIssueWrites runs each of the three commands in dir, with args added,
+// on text the lint rejects, in text and in JSON, on a project whose issues are
+// in the checkout at root and hold I-0001, open. It checks the answers, and
+// that the issues folder is as it was.
+func refusedIssueWrites(t *testing.T, dir, root string, args ...string) {
+	t.Helper()
+	files := func() map[string]string {
+		out := map[string]string{}
+		for _, name := range issueFiles(t, root) {
+			out[name] = string(readIssueFile(t, root, name))
+		}
+		return out
+	}
+	before := files()
+	for _, c := range []struct {
+		args []string
+		rule string
+	}{
+		{[]string{"issue", "new", "Another", "--class", "defect", "--note", "only .markdownlint.* is read, not .markdownlint.* below"}, "MD037"},
+		{[]string{"issue", "new", "See https://example.com for it", "--class", "defect", "--note", "clean"}, "MD034"},
+		{[]string{"issue", "bump", "I-0001", "--note", "see www.example.com"}, "MD034"},
+		{[]string{"issue", "close", "I-0001", "--reason", "fixed, says ops@example.com"}, "MD034"},
+	} {
+		if c.args[1] == "close" && slices.Contains(args, "--upstream") {
+			continue // flai issue close has no --upstream
+		}
+		call := append(slices.Clone(c.args), args...)
+		out, errOut, code := runIn(t, dir, call...)
+		if code != 4 || out != "" || !regexp.MustCompile(`line \d+: `+c.rule+"/").MatchString(errOut) || !strings.Contains(errOut, "nothing was written") {
+			t.Errorf("%v: exit %d, want 4 and %s with its line: %q %s", call, code, c.rule, out, errOut)
+		}
+		out, errOut, code = runIn(t, dir, append(call, "--json")...)
+		var res struct {
+			Refused struct {
+				Path, Reason string
+				Findings     []struct {
+					Line int
+					Rule string
+				}
+			}
+		}
+		if err := json.Unmarshal([]byte(out), &res); err != nil || code != 4 {
+			t.Errorf("%v --json: exit %d %v\n%s%s", call, code, err, out, errOut)
+			continue
+		}
+		if r := res.Refused; !strings.Contains(r.Path, "design/issues/I-") || !strings.Contains(r.Reason, c.rule) || len(r.Findings) == 0 || r.Findings[0].Rule != c.rule || r.Findings[0].Line < 1 {
+			t.Errorf("%v --json: refused %+v", call, r)
+		}
+	}
+	if after := files(); !maps.Equal(before, after) {
+		t.Errorf("a refusal with %v changed design/issues:\n%v\nwas\n%v", args, after, before)
+	}
+}
+
+// S-1107: a refused text commits nothing with --commit or --autocommit, and
+// writes nothing in the system-flow project with --upstream.
+func TestARefusedIssueCommitsNothing(t *testing.T) {
+	t.Parallel()
+	lint := func(root string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, ".markdownlint.yaml"), []byte(issueLintConfig), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	unmoved := func(dir string, write func()) {
+		t.Helper()
+		head, status := gitIn(t, dir, "rev-parse", "HEAD"), gitIn(t, dir, "status", "--porcelain", "-uall")
+		write()
+		if h, s := gitIn(t, dir, "rev-parse", "HEAD"), gitIn(t, dir, "status", "--porcelain", "-uall"); h != head || s != status {
+			t.Errorf("a refusal changed the checkout: head %s, was %s; status %q, was %q", h, head, s, status)
+		}
+	}
+
+	root, wt := storyCommitProject(t)
+	lint(root)
+	if _, errOut, code := runIn(t, wt, "issue", "new", "Slow lint", "--class", "defect", "--commit"); code != 0 {
+		t.Fatalf("issue new --commit: %d %s", code, errOut)
+	}
+	touches := strings.Join(storyTouches(t, root), ",")
+	unmoved(wt, func() { refusedIssueWrites(t, wt, wt, "--commit") })
+	if got := strings.Join(storyTouches(t, root), ","); got != touches {
+		t.Errorf("a refusal changed S-0001's touches: %s, was %s", got, touches)
+	}
+
+	alone := bodyProject(t)
+	lint(alone)
+	if _, errOut, code := runIn(t, alone, "issue", "new", "Slow lint", "--class", "defect", "--autocommit"); code != 0 {
+		t.Fatalf("issue new --autocommit: %d %s", code, errOut)
+	}
+	unmoved(alone, func() { refusedIssueWrites(t, alone, alone, "--autocommit") })
+
+	here, upstream := upstreamProjects(t, true)
+	lint(upstream)
+	if _, errOut, code := runIn(t, here, "issue", "new", "Slow lint", "--class", "defect", "--upstream", "--note", "first"); code != 0 {
+		t.Fatalf("issue new --upstream: %d %s", code, errOut)
+	}
+	unmoved(upstream, func() { refusedIssueWrites(t, here, upstream, "--upstream") })
 }

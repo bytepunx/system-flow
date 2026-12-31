@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostmigrate"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/itemnew"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -371,6 +372,28 @@ func (a *app) printCommitted(done *storyCommitted, ac *issueAutocommit) {
 	}
 }
 
+// issueLintHelp is what the commands do with text the project's markdown lint
+// rejects, for the Long help of issue new, bump, and close.
+const issueLintHelp = `Text the project's markdown lint rejects, such as a bare URL, an email
+address, or a pattern with a loose asterisk, is refused with exit 4, naming
+each finding's line and rule, and nothing is written: put it in backticks.
+--json prints the refusal as refused, with the path, the reason, and the
+findings (ADR-0425).`
+
+// issueRefused is err as an issue command answers it: when the project's
+// markdown lint refused the text (S-1107), exit 4 with the reason, printed as
+// refused under --json, as flai stream state answers it; otherwise err.
+func (a *app) issueRefused(repo *workitem.Repo, err error) error {
+	var lint *mdlint.Error
+	if !errors.As(err, &lint) {
+		return err
+	}
+	if a.jsonOut {
+		_ = a.printJSON(map[string]any{"refused": lintRefusal(repo.MainRoot, lint)})
+	}
+	return &exitError{code: exitDocRefused, msg: err.Error()}
+}
+
 func newIssueNewCmd(a *app) *cobra.Command {
 	var class, cost, note, story, report string
 	var impact issues.Impact
@@ -381,7 +404,10 @@ func newIssueNewCmd(a *app) *cobra.Command {
 		Short: "Record a new issue (count 1), or a report's finding",
 		Long: `Record a new issue with count 1. Its number is one past the highest issue
 on main, in any story worktree, and on any story branch, so stories worked
-in parallel do not take the same number.
+in parallel do not take the same number. Punctuation that ends the title, except
+a question mark, is dropped.
+
+` + issueLintHelp + `
 
 --revenue-per-week, --penalty-per-week, and --time-lost-per-cycle give what
 it costs while it stays open, and --evidence the words behind them: the issue
@@ -441,7 +467,7 @@ project, and --json gives them as outcome, project, and root.`,
 			is, outcome, err := issues.NewOrBump(repo, issues.NewOptions{Title: args[0], Class: class, Cost: cost, Note: note, Story: story,
 				Impact: impact, Report: report, Project: from, Now: a.now(), Runner: a.runner})
 			if err != nil {
-				return err
+				return a.issueRefused(repo, err)
 			}
 			if _, err := issues.WriteSummary(repo, a.now()); err != nil {
 				return err
@@ -510,6 +536,8 @@ the analysis report under design/analysis that found it, as flai issue new
 another title. A bad amount, duration, or report path is refused and nothing
 is written.
 
+` + issueLintHelp + ` What the issue already held refuses nothing.
+
 ` + fmt.Sprintf(issueCommitHelp, "bump") + `
 
 ` + fmt.Sprintf(issueAutocommitHelp, "bump") + `
@@ -544,7 +572,7 @@ is written.
 				story = a.issueStory(repo, story)
 			}
 			if err := issues.BumpWith(repo, is, issues.BumpOptions{Story: story, Cost: cost, Note: note, Impact: impact, Report: report, Project: from, Now: a.now()}); err != nil {
-				return err
+				return a.issueRefused(repo, err)
 			}
 			if _, err := issues.WriteSummary(repo, a.now()); err != nil {
 				return err
@@ -587,6 +615,8 @@ func newIssueCloseCmd(a *app) *cobra.Command {
 		Short: "Close an issue with a reason",
 		Long: `Close an issue: its status is closed and its body ends with the reason.
 
+` + issueLintHelp + ` What the issue already held refuses nothing.
+
 ` + fmt.Sprintf(issueCommitHelp, "close") + ` The story is
 FLAI_STORY, else the one in FLAI_AGENT of the form agent-S-nnnn, else the
 story branch checked out.
@@ -611,7 +641,7 @@ story branch checked out.
 				return err
 			}
 			if err := issues.Close(repo, is, reason, a.now()); err != nil {
-				return err
+				return a.issueRefused(repo, err)
 			}
 			if _, err := issues.WriteSummary(repo, a.now()); err != nil {
 				return err

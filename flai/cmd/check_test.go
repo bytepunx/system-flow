@@ -13,6 +13,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/check"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -314,7 +315,7 @@ func TestCheckRecordIssuesOpensThenBumpsOncePerStory(t *testing.T) {
 	root := scopeFixture(t)
 	untitleOverview(t, root)
 	issue := filepath.Join(root, "design", "issues", "I-0001-flai-check-finds-doc-title-outside-the-story-at-close-out.md")
-	finding := "`design/system/overview.md`: front matter needs a title"
+	finding := "`design/system/overview.md`: `front matter needs a title`"
 	read := func() string {
 		t.Helper()
 		data, err := os.ReadFile(issue)
@@ -1008,12 +1009,49 @@ func TestCheckRecordIssuesLeavesOutNarrativeStateOnAnotherOpenStorysNarrative(t 
 	}
 }
 
-// S-0227: a finding that quotes a code span is written without backticks,
-// so the issue it is recorded in passes the markdown lint (MD038).
+// S-1107: a finding outside the story whose message quotes a bare URL, a
+// pattern with loose asterisks, and a backtick is recorded, once, in an issue
+// the project's markdown lint passes, so it does not stop the close-out.
+func TestCheckRecordsAFindingWhoseWordsTheLintWouldReject(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := scopeFixture(t)
+	if err := os.WriteFile(filepath.Join(root, ".markdownlint.yaml"), []byte(issueLintConfig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	adr := filepath.Join(root, "design", "adrs", "0001-odd.md")
+	if err := os.MkdirAll(filepath.Dir(adr), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(adr, []byte("---\nid: ADR-0001\ntitle: Odd\nstatus: \"see https://example.com, only .markdownlint.* and .markdownlint.* `here\"\ndate: 2026-09-01\nsupersedes: []\nsuperseded_by: []\n---\n\n# ADR-0001 Odd\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []string{"(opened)", "(already recorded, count 1)"} {
+		out, errOut, code := runIn(t, root, "check", "--story", "S-004", "--record-issues")
+		if !strings.Contains(out, "recorded adr.status outside S-004 in I-") || !strings.Contains(out, want) || strings.Contains(errOut, "markdown lint") {
+			t.Fatalf("run %d: exit %d, want adr.status recorded %s\n%s%s", i+1, code, want, out, errOut)
+		}
+	}
+	files, err := filepath.Glob(filepath.Join(root, "design", "issues", "*-adr-status-*.md"))
+	if err != nil || len(files) != 1 {
+		t.Fatalf("one issue for adr.status: %v %v", files, err)
+	}
+	data, err := os.ReadFile(files[0])
+	if err != nil || !strings.Contains(string(data), "https://example.com") || strings.Contains(string(data), "`here") {
+		t.Errorf("the issue should hold the finding's words, its backtick a quote: %v\n%s", err, data)
+	}
+	if err := mdlint.Guard(root, files[0], "", string(data)); err != nil {
+		t.Errorf("the issue recorded brings a finding of its own: %v", err)
+	}
+}
+
+// S-0227, S-1107: a finding is written in one code span, a code span it
+// quotes without backticks, so the issue it is recorded in passes the
+// markdown lint (MD038).
 func TestFindingTextLeavesNoCodeSpanOpen(t *testing.T) {
 	t.Parallel()
 	got := findingText("MD038/no-space-in-code Spaces inside code span elements\n  [Context: \"`rule: `\"]")
-	want := `MD038/no-space-in-code Spaces inside code span elements [Context: "'rule: '"]`
+	want := "`MD038/no-space-in-code Spaces inside code span elements [Context: \"'rule: '\"]`"
 	if got != want {
 		t.Errorf("findingText = %q, want %q", got, want)
 	}
@@ -1242,7 +1280,7 @@ func TestCheckRecordIssuesConfirmsWorkItemFindingsUnderTheCheckedWriteLock(t *te
 		t.Fatalf("record: %v\n%s", err, errOut.String())
 	}
 	doc := itemHeadingIssue(t, root)
-	if !strings.Contains(doc, "S-007-seven.md`: body is missing the \"## Tasks\" section") {
+	if !strings.Contains(doc, "S-007-seven.md`: `body is missing the \"## Tasks\" section`") {
 		t.Errorf("S-007's finding still holds under the lock and should be recorded:\n%s", doc)
 	}
 	if strings.Contains(doc, "S-006") {
