@@ -6,7 +6,7 @@ title: The close-out runs TestNoSourceFileIsOver2000Lines only when the branch c
 status: backlog
 owner: alex
 created: 2026-12-30T15:04:57Z
-updated: 2026-12-31T04:38:27Z
+updated: 2026-12-31T04:42:06Z
 transitions: []
 tags: [cli, tests]
 topics: [testing, docs]
@@ -44,7 +44,6 @@ usage:
           cache_read: 183524
           cache_write: 2665
           cost: 0.237
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 25m
@@ -59,6 +58,9 @@ forecast:
   basis: "Its own forecast of 33m; 20th in the pull order with an in-progress limit of 2, behind S-1099, S-1098, S-1100, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104 and S-1105."
   by: flai
   at: 2026-12-31T04:38:27Z
+finalized:
+  by: alex
+  at: 2026-12-31T04:42:06Z
 ---
 # S-1106 The close-out runs TestNoSourceFileIsOver2000Lines only when the branch changes flai/internal/check, so a file grown past 2,000 lines is found only in the validating lane
 
