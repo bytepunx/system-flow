@@ -2,12 +2,12 @@
 id: I-0605
 title: flai issue new and bump write an instance whose markdown the project's lint rejects, which stops every story entering validate until a branch fixes it
 class: defect
-status: open
+status: closed
 count: 1
 cost: 25m
 first_reported: 2026-12-30T14:04:49Z
 last_reported: 2026-12-30T14:04:49Z
-updated: 2026-12-30T15:05:03Z
+updated: 2026-12-31T07:40:19Z
 ---
 
 # I-0605 flai issue new and bump write an instance whose markdown the project's lint rejects, which stops every story entering validate until a branch fixes it
@@ -24,3 +24,4 @@ S-1095's validate job stopped at the smoke suite's markdown lint (TH-1782), with
 ## Remediation
 
 Story S-1107 remediates this issue, created from it at 2026-12-30T15:05:03Z.
+Closed 2026-12-31T07:40:19Z: Fixed by S-1107 (ADR-0425): `flai issue new`, `bump`, and `close`, and the MCP tools and host methods that do the same, lint the issue as they would write it and refuse text the project's markdown lint rejects, such as `.markdownlint.*` twice outside a code span (MD037), with exit 4 and each finding's line and rule. Nothing is written or committed. `TestTextTheLintRejectsIsRefusedAndNothingIsWritten` in `flai/internal/issues` reproduces it.
