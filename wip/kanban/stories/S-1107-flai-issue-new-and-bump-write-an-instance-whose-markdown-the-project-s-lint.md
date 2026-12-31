@@ -6,7 +6,7 @@ title: flai issue new and bump write an instance whose markdown the project's li
 status: ready
 owner: alex
 created: 2026-12-30T15:05:03Z
-updated: 2026-12-31T06:57:38Z
+updated: 2026-12-31T07:13:49Z
 transitions:
   - to: ready
     at: 2026-12-31T04:42:34Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:25:39Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-31T09:34:00Z
-  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 1, behind S-1110."
+  delivery: 2026-12-31T09:38:00Z
+  basis: "Its own forecast of 1h15m; 1st in the pull order with an in-progress limit of 1, behind S-1110."
   by: flai
-  at: 2026-12-31T06:57:38Z
+  at: 2026-12-31T07:13:49Z
 finalized:
   by: orchestrator
   at: 2026-12-30T15:31:07Z
