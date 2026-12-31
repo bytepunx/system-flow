@@ -7,11 +7,11 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:51Z
-updated: 2026-12-31T05:01:51Z
+updated: 2026-12-31T05:17:03Z
 transitions: []
 tags: [template]
 topics: [communication, documentation]
-touches: [design/system/agent-prose.md]
+touches: [design/system/agent-prose.md, design/system/README.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -40,6 +40,8 @@ The document measured sentence length and filler and found little wrong. The ope
 - [ ] The document's recommendation says which of its nine earlier steps still stand, which this finding changes, and what it proposes instead; the story creates no follow-up story itself
 
 ## Tasks
+- T-4802 Show with samples and counts what makes recent agent prose hard to follow for a reader arriving cold
+- T-4803 Check the seven remedies against Anthropic's guidance and the research on readers without context
 
 ## Notes
 
