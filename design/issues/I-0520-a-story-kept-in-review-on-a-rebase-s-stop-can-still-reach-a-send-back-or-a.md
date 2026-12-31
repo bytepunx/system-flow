@@ -2,12 +2,12 @@
 id: I-0520
 title: A story kept in review on a rebase's stop can still reach a send-back or a stall in three edge cases ADR-0401 leaves open
 class: defect
-status: open
+status: closed
 count: 1
 cost: 30m
 first_reported: 2026-12-23T07:11:09Z
 last_reported: 2026-12-23T07:11:09Z
-updated: 2026-12-30T12:33:08Z
+updated: 2026-12-31T13:03:36Z
 ---
 
 # I-0520 A story kept in review on a rebase's stop can still reach a send-back or a stall in three edge cases ADR-0401 leaves open
@@ -24,3 +24,4 @@ Found by S-1029's verifier review and not fixed in S-1029. (1) A rebase merge re
 ## Remediation
 
 Story S-1102 remediates this issue, created from it at 2026-12-30T12:33:08Z.
+Closed 2026-12-31T13:03:36Z: Fixed by S-1102, as ADR-0428 decides. Case 1: a merge the merger can no longer settle goes to the story's agent, with the story kept in review (T-4752, TestMergeStallGoesToTheStorysAgentWithTheStoryInReview). Case 2: flai serve starts the agent once for each stop on its thread, not once for the thread (T-4753, TestLaterStopOnTheOpenThreadStartsTheAgentOnceMore). Case 3: a close-out asked for while the rebase waits stages what the agent settled and continues the rebase on the host, so an agent in a container needs no git write (T-4755, TestCloseOutContinuesTheRebaseTheAgentSettled). The lost edit: a sync of a story in progress that is aborted puts back the edits its agent made meanwhile (T-4754, TestLandSyncKeepsTheAgentsEditsAcrossTheAbort).
