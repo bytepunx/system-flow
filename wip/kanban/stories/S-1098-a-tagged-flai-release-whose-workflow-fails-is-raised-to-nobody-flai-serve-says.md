@@ -3,10 +3,10 @@ id: S-1098
 type: story
 nature: improvement
 title: "A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T12:33:03Z
-updated: 2026-12-31T04:38:27Z
+updated: 2026-12-31T04:40:07Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:08Z
@@ -17,9 +17,15 @@ transitions:
   - to: ready
     at: 2026-12-30T15:05:48Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T04:38:43Z
+    by: agent-S-1098
 blocked:
   - from: 2026-12-30T14:56:36Z
     until: 2026-12-30T15:05:59Z
+    reason: awaiting the operator on TH-1776
+  - from: 2026-12-31T04:38:45Z
+    until: 2026-12-31T04:40:07Z
     reason: awaiting the operator on TH-1776
 tags: [cli]
 topics: [release]
@@ -34,40 +40,43 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1969
-  priced_by: harness
+  seconds: 2032
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2026-12-30
       test_runs: 3
       work: 23
+    - day: 2026-12-31
+      work: 6
   models:
     - model: claude-opus-5-6
-      input: 2039
-      output: 70200
-      cache_read: 4893585
-      cache_write: 530874
-      cost: 6.6379
+      input: 2053
+      output: 70254
+      cache_read: 6122013
+      cache_write: 776001
+      cost: 8.4174
   strategic:
     - kind: planner
-      seconds: 344
+      seconds: 469
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 38
-          output: 27277
-          cache_read: 4537857
-          cache_write: 307861
-          cost: 3.9162
+          input: 66
+          output: 41321
+          cache_read: 5682293
+          cache_write: 430668
+          cost: 5.4085
     - kind: orchestrator
-      seconds: 86
+      seconds: 174
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 15
-          output: 90
-          cache_read: 589765
-          cache_write: 150731
-          cost: 0.9384
+          input: 31
+          output: 200
+          cache_read: 1252780
+          cache_write: 249913
+          cost: 1.9084
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h

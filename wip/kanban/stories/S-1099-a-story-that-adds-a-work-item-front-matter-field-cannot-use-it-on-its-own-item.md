@@ -6,7 +6,7 @@ title: A story that adds a work-item front-matter field cannot use it on its own
 status: in-progress
 owner: alex
 created: 2026-12-30T12:33:04Z
-updated: 2026-12-31T04:36:49Z
+updated: 2026-12-31T04:40:07Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:13Z
@@ -17,6 +17,9 @@ transitions:
 blocked:
   - from: 2026-12-31T04:30:11Z
     until: 2026-12-31T04:33:56Z
+    reason: awaiting the operator on TH-1777
+  - from: 2026-12-31T04:39:14Z
+    until: 2026-12-31T04:40:07Z
     reason: awaiting the operator on TH-1777
 tags: [cli]
 topics: [workflow, acceptance]
@@ -47,15 +50,15 @@ usage:
       cost: 2.1424
   strategic:
     - kind: orchestrator
-      seconds: 172
+      seconds: 202
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 31
-          output: 171
-          cache_read: 1318727
-          cache_write: 251442
-          cost: 1.9909
+          input: 33
+          output: 195
+          cache_read: 1446400
+          cache_write: 259704
+          cost: 2.1639
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 36m

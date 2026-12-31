@@ -3,11 +3,14 @@ id: S-1104
 type: story
 nature: remediation
 title: The validating lane's state job sends a story back when main moves during its suites on paths the story does not change
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T15:04:44Z
-updated: 2026-12-31T04:40:51Z
-transitions: []
+updated: 2026-12-31T04:40:55Z
+transitions:
+  - to: ready
+    at: 2026-12-31T04:40:55Z
+    by: alex
 tags: [cli]
 topics: [workflow, acceptance]
 touches: [design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/over_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/serve/statejob.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md, flai/internal/serve/lane_rework_test.go]

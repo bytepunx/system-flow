@@ -3,16 +3,37 @@ id: T-4739
 type: task
 nature: improvement
 title: The design and the guides say what flai serve does about a flai release that is never published
-status: backlog
+status: done
 parent: S-1098
 owner: alex
 created: 2026-12-30T13:16:53Z
-updated: 2026-12-31T04:37:43Z
-transitions: []
+updated: 2026-12-31T04:39:41Z
+transitions:
+  - to: ready
+    at: 2026-12-31T04:38:55Z
+    by: agent-S-1098
+  - to: in-progress
+    at: 2026-12-31T04:38:55Z
+    by: agent-S-1098
+  - to: done
+    at: 2026-12-31T04:39:41Z
+    by: agent-S-1098
 stream: S-1098
 tags: [cli]
 touches: [design/system/flai-cli.md, design/tech/ci.md, docs/operators/index.md, docs/operators/runbooks/backup.md, docs/users/flai.md, design/adrs/0421-flai-serve-tells-the-operator-on-one-thread-of-a-flai-release-still-unpublished.md, design/adrs/README.md]
 after: [T-4738]
+usage:
+  source: log
+  seconds: 37
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 3
+      output: 8
+      cache_read: 380583
+      cache_write: 5386
+      cost: 0.4661
 ---
 # T-4739 The design and the guides say what flai serve does about a flai release that is never published
 

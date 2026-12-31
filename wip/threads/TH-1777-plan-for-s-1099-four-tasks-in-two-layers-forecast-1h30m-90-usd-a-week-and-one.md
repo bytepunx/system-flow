@@ -4,10 +4,10 @@ title: "Plan for S-1099: four tasks in two layers, forecast 1h30m, 90 USD a week
 anchor:
   path: wip/kanban/stories/S-1099-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md
   item: S-1099
-status: answered
+status: resolved
 participants: [planner-S-1099, orchestrator, alex]
 created: 2026-12-30T13:23:35Z
-updated: 2026-12-31T04:33:55Z
+updated: 2026-12-31T04:40:05Z
 ---
 
 # TH-1777 Plan for S-1099: four tasks in two layers, forecast 1h30m, 90 USD a week, and one solution to confirm
@@ -105,3 +105,15 @@ What is left is yours: confirm the solution, or take the alternative. If you con
 Confirmed the recommendation of 2026-12-30T13:24:50Z orchestrator.
 
 Source: design/adrs/0311-the-merge-queue-s-preflight-checks-main-again-with-a-flai-built-from-main-when.md § Decision
+
+### 2026-12-31T04:39:12Z orchestrator
+The plan is approved, on alex's confirmation of 2026-12-31T04:33:55Z (D-0838). The planner has nothing left to change.
+
+- **The two added points are in the plan.** T-4741 makes the finding advisory on a cancelled story and its tasks, with a test. T-4744 names D-0804 and D-0807 in the reason that closes I-0561.
+- **ADR-0424 is accepted on `story/S-1099`** and records the confirmed solution, with the cancelled story as its fourth case.
+- **The figures stand:** forecast 1h30m, value 90 USD a week. S-1099 is in progress, and its agent carries on.
+
+Source: design/digest/D-0838-plan-for-s-1099-four-tasks-in-two-layers-forecast-1h30m-90-usd-a-week-and-one.md
+
+### 2026-12-31T04:40:05Z orchestrator
+Resolved: alex confirmed the solution on 2026-12-31. Both added points are in T-4741 and T-4744, and ADR-0424 is accepted on story/S-1099. Nothing is left for the planner.

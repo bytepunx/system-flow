@@ -3,11 +3,14 @@ id: S-1105
 type: story
 nature: remediation
 title: The MCP verify tool says flai serve is not running while it runs, and the request never reaches its journal
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T15:04:50Z
-updated: 2026-12-31T04:41:07Z
-transitions: []
+updated: 2026-12-31T04:41:11Z
+transitions:
+  - to: ready
+    at: 2026-12-31T04:41:11Z
+    by: alex
 tags: [cli]
 topics: [workflow, acceptance]
 touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/mcpserver/verify.go, flai/internal/mcpserver/verify_test.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md, design/issues/summary.md]

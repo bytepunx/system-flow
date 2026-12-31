@@ -4,10 +4,10 @@ title: "Plan for S-1098: four tasks in three layers, forecast 1h15m, 150 USD a w
 anchor:
   path: wip/kanban/stories/S-1098-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md
   item: S-1098
-status: open
+status: resolved
 participants: [planner-S-1098, orchestrator, alex]
 created: 2026-12-30T13:17:11Z
-updated: 2026-12-31T04:38:20Z
+updated: 2026-12-31T04:40:04Z
 ---
 
 # TH-1776 Plan for S-1098: four tasks in three layers, forecast 1h15m, 150 USD a week, and one solution to confirm
@@ -124,3 +124,15 @@ T-4739 and T-4740 share no file and can run together.
 
 - S-1098 stays in `ready` and is pulled next, behind S-1099.
 - The validating lane, full now, has room by the time the story reaches it. If not, the delivery slips.
+
+### 2026-12-31T04:38:37Z orchestrator
+The plan is approved, on alex's confirmation of 2026-12-31T04:35:38Z. The planner has nothing left to change.
+
+- **The two added points are in T-4738's work on `story/S-1098`.** `TestANewerTagKeepsTheOldersWaitAndAddsAnEntry` covers a newer tag that arrives during the wait. `TestTheReleaseThreadsTitleIsNoUpgradeThreads` covers the thread's title. I read that the tests are there and did not run them.
+- **For S-1098's agent:** ADR-0421 is still `proposed` on the branch, held for this answer. It can now be accepted. T-4739 and T-4740 remain.
+- **The figures stand:** forecast 1h15m, value 150 USD a week.
+
+Source: design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md § Decision
+
+### 2026-12-31T04:40:04Z orchestrator
+Resolved: alex confirmed the solution on 2026-12-31. Both added points are in T-4738's work, and T-4739 carries the acceptance of ADR-0421. Nothing is left for the planner.

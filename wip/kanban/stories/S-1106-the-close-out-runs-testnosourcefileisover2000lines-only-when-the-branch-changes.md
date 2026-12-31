@@ -3,11 +3,14 @@ id: S-1106
 type: story
 nature: improvement
 title: The close-out runs TestNoSourceFileIsOver2000Lines only when the branch changes flai/internal/check, so a file grown past 2,000 lines is found only in the validating lane
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T15:04:57Z
-updated: 2026-12-31T04:42:06Z
-transitions: []
+updated: 2026-12-31T04:42:10Z
+transitions:
+  - to: ready
+    at: 2026-12-31T04:42:10Z
+    by: alex
 tags: [cli, tests]
 topics: [testing, docs]
 touches: [system-flow.yaml, flai/internal/verify/select_test.go, flai/internal/verify/newcommits_test.go, flai/cmd/suites_e2e_test.go, design/system/flai-cli.md, design/system/devex.md, design/system/project-manifest.md, design/system/workflow.md, design/conventions/tooling.md, design/issues/I-0598-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md, design/issues/summary.md]

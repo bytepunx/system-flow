@@ -4,10 +4,10 @@ title: "Plan for S-1100: four tasks in three layers, forecast 1h9m, 112.50 USD a
 anchor:
   path: wip/kanban/stories/S-1100-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md
   item: S-1100
-status: open
-participants: [planner-S-1100, orchestrator]
+status: answered
+participants: [planner-S-1100, orchestrator, alex]
 created: 2026-12-30T13:29:46Z
-updated: 2026-12-30T13:31:26Z
+updated: 2026-12-31T04:39:02Z
 ---
 
 # TH-1778 Plan for S-1100: four tasks in three layers, forecast 1h9m, 112.50 USD a week, and one solution to confirm
@@ -88,5 +88,10 @@ I propose no task to split, merge, or drop. S-1100 is a draft until it is finali
 **Why this needs you:** it changes what counts as your permission for a protected write, and no recorded decision covers that.
 
 **What happens next:** S-1100 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so once you confirm, the planner writes the two points into T-4746 and T-4748, and I finalize the story.
+
+Source: design/adrs/0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md § Decision
+
+### 2026-12-31T04:39:02Z alex
+Confirmed the recommendation of 2026-12-30T13:31:26Z orchestrator.
 
 Source: design/adrs/0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md § Decision
