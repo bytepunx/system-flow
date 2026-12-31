@@ -120,6 +120,11 @@ describe('MainCheckout', () => {
 		);
 	});
 
+	it("names a story's branch that holds the one commit main lacks", () => {
+		show({ ...OFF, ahead_count: 1, ahead_story: 'story/S-0123', actions: [OFF.actions[1]] });
+		expect(text('checkout-story')).toContain("story/S-0123, a story's branch, holds it, and");
+	});
+
 	it('on no branch, says that leaving commits nothing holds would lose them', () => {
 		show({ ...OFF, checked: '', ahead_kept: false, actions: [] });
 		expect(text('checkout-off-main')).toContain('It is on no branch, and the main branch is');

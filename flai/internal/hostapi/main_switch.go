@@ -165,7 +165,11 @@ func (st *MainStatus) mayDo(commits string) *channel.Error {
 	case commits == actions.TakeCommits && st.AheadStory != "" && st.AheadStory == st.Checked:
 		return refused(MainSwitchStory, fmt.Sprintf("%s is a story's branch, and a story's commits reach %s only when the story is accepted; leave its %s on the branch", st.Checked, st.Main, held))
 	case commits == actions.TakeCommits && st.AheadStory != "":
-		return refused(MainSwitchStory, fmt.Sprintf("%s has %s that %s lacks (%s), of which the story's branch %s holds at least one, and a story's commits reach %s only when the story is accepted; leave them where they are", st.where(), held, st.Main, st.subjects(), st.AheadStory, st.Main))
+		leave := "leave them where they are"
+		if !st.AheadKept {
+			leave = "give them a branch, then go back on " + st.Main
+		}
+		return refused(MainSwitchStory, fmt.Sprintf("%s has %s that %s lacks (%s), of which the story's branch %s holds at least one, and a story's commits reach %s only when the story is accepted; %s", st.where(), held, st.Main, st.subjects(), st.AheadStory, st.Main, leave))
 	case commits == actions.TakeCommits && !st.FastForward:
 		return refused(MainSwitchDiverged, fmt.Sprintf("%s has %s that %s lacks (%s), and %s has %d of its own that they lack, so it cannot be brought to them as it is; %s, in a shell on the host", st.where(), held, st.Main, st.subjects(), st.Main, st.behind, merge))
 	case commits == actions.LeaveCommits && !st.AheadKept:

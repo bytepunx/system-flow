@@ -1384,7 +1384,7 @@ Main checkout, at `/ops/checkout`, shows how git stands in the project's own che
 
 **The branch.** The page names the branch checked out. When that is not main, accepted work lands on it unseen, so the [board](#board) says so at its top too, with a link here. The page lists the commits main lacks and says which change the board's files. There are two ways back, and both keep the commits on the branch and your uncommitted files as they are:
 
-- **Take them to main** brings main to those commits and puts the checkout on main. It is offered only while main has no commit of its own since. It is never offered while a story's branch, on the host or at the remote, holds any of those commits, even when another branch or none is checked out, since a story's commits reach main when you accept the story. The page names that branch.
+- **Take them to main** brings main to those commits and puts the checkout on main. It is offered only while main has no commit of its own since. It is never offered while a story's branch, on the host or as last fetched from the remote, holds any of those commits, even when another branch or none is checked out, since a story's commits reach main when you accept the story. The page names that branch.
 - **Leave them on the branch** puts the checkout on main without them. When the checkout is on no branch, the button is **Leave them where they are**, and it is offered only when a branch or a tag holds the commits, since they would be lost.
 
 When main lacks no commit, the button is **Go back on main**.

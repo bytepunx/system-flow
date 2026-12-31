@@ -288,6 +288,12 @@ func TestMainSwitchRefusesAndChangesNothing(t *testing.T) {
 			c.git("commit", "-q", "--allow-empty", "-m", "on no branch")
 			c.git("update-ref", "refs/heads/main", c.git("commit-tree", "-p", "main", "-m", "main's own", "main^{tree}"))
 		}, []string{"give them a branch, and merge them there"}, nil, nil},
+		{"a story's commit under one that nothing holds", MainSwitchStory, "take", func(c *clone) {
+			c.git("switch", "-q", "-c", "story/S-0042")
+			c.git("commit", "-q", "--allow-empty", "-m", "the story's")
+			c.git("switch", "-q", "--detach")
+			c.git("commit", "-q", "--allow-empty", "-m", "on no branch")
+		}, []string{"the story's branch story/S-0042 holds at least one", "give them a branch, then go back on main"}, nil, nil},
 		{"uncommitted files in the way", MainSwitchUncommitted, "leave", func(c *clone) {
 			c.authstar("spike")
 			c.write(c.root, "docs/upgrade.md", "changed\n")
