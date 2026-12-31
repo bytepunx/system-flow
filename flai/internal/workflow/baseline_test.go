@@ -14,6 +14,18 @@ import (
 // package.
 var templateBoard = filepath.Join("..", "..", "..", "template", "root", "design", filepath.FromSlash(File))
 
+// noUnknownRules fails for each rule w names that the vocabulary lacks. flai
+// runs such a board without the rule (ADR-0427), so a misspelling in a board
+// flai or the template ships would drop the rule unseen.
+func noUnknownRules(t *testing.T, w Workflow) {
+	t.Helper()
+	for i, tr := range w.Transitions {
+		for _, r := range tr.Unknown {
+			t.Errorf("%s:%d: %s names rule %s, which is not in the vocabulary", w.Path, r.Line, move(i, tr), r.Rule)
+		}
+	}
+}
+
 // S-1013 (ADR-0394 choice 10): the template ships the baseline flai carries
 // with the validating lane after review, and the baseline keeps none. The
 // lane is read by its role: validating, of the waiting kind with a limit,
@@ -40,6 +52,7 @@ func TestTheTemplatesBoardIsTheBaselineWithTheLane(t *testing.T) {
 	if prob != nil {
 		t.Fatalf("the template's %s: %s", File, prob)
 	}
+	noUnknownRules(t, tpl)
 
 	lane, ok := tpl.Lane(TypeStory)
 	if !ok || lane.State != "validate" || lane.Approve != "review" {
@@ -305,6 +318,7 @@ func TestBaselineByAndEffects(t *testing.T) {
 // vocabulary has, with the severity it gives. A rule written as name:warn
 // sets warn; one written bare takes its rule's default.
 func TestBaselineRulesAreTodays(t *testing.T) {
+	noUnknownRules(t, Baseline())
 	w := Baseline()
 	cases := []struct {
 		typ, from, to string
@@ -334,9 +348,6 @@ func TestBaselineRulesAreTodays(t *testing.T) {
 		}
 		var got []string
 		for _, r := range tr.Rules {
-			if _, known := LookupRule(r.Rule); !known {
-				t.Errorf("%s %s to %s: rule %s is not in the vocabulary", c.typ, c.from, c.to, r.Rule)
-			}
 			name := r.Rule
 			if r.Severity != "" {
 				name += ":" + r.Severity

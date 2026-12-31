@@ -136,6 +136,10 @@ type Transition struct {
 	By      []string  `json:"by"`
 	Rules   []RuleRef `json:"rules"`
 	Effects []string  `json:"effects"`
+	// Unknown is the rules the file lists on the transition that this flai
+	// does not implement, in file order. They are not in Rules: a move skips
+	// them with a warning (ADR-0427).
+	Unknown []UnknownRule `json:"unknown_rules,omitempty"`
 	// Verify is the suites a move by the transition needs passed, nil for
 	// none (ADR-0312 §2).
 	Verify *Verify `json:"verify,omitempty"`
@@ -148,6 +152,15 @@ type Transition struct {
 type RuleRef struct {
 	Rule     string `json:"rule"`
 	Severity string `json:"severity,omitempty"`
+}
+
+// UnknownRule is a rule a transition lists that this flai does not
+// implement, with the severity the file sets, empty for none, and the file
+// line it is on. A newer flai may implement it.
+type UnknownRule struct {
+	Rule     string `json:"rule"`
+	Severity string `json:"severity,omitempty"`
+	Line     int    `json:"line"`
 }
 
 // Point is a moment of an item's history a timer measures from or to:
@@ -617,20 +630,23 @@ func (p *reader) transitions(w *Workflow) *Problem {
 				return p.fail(fmt.Sprintf("%s.by[%d]", at, j), "by %q is not one of %s (ADR-0301 §3)", b, strings.Join(Bys, ", "))
 			}
 		}
+		var known []RuleRef
+		var unknown []UnknownRule
 		for j, r := range t.Rules {
 			field := fmt.Sprintf("%s.rules[%d]", at, j)
 			if !kebab.MatchString(r.Rule) {
 				return p.fail(field, "rule %q is not kebab-case; name a rule flai implements (ADR-0301 §4)", r.Rule)
 			}
-			if _, ok := LookupRule(r.Rule); !ok {
-				prob := p.fail(field, "transitions[%d] (%s to %s) names rule %s, which flai does not implement; name one of %s (ADR-0301 §4), or ask for a story that adds it", i, strings.Join(t.From, ", "), t.To, r.Rule, strings.Join(RuleNames(), ", "))
-				prob.Code = CodeRule
-				return prob
-			}
 			if r.Severity != "" && !slices.Contains(Severities, r.Severity) {
 				return p.fail(field+".severity", "rule %s's severity %q is not one of %s", r.Rule, r.Severity, strings.Join(Severities, ", "))
 			}
+			if _, ok := LookupRule(r.Rule); ok {
+				known = append(known, r)
+			} else {
+				unknown = append(unknown, UnknownRule{Rule: r.Rule, Severity: r.Severity, Line: p.line(field)})
+			}
 		}
+		w.Transitions[i].Rules, w.Transitions[i].Unknown = known, unknown
 		for j, e := range t.Effects {
 			if !slices.Contains(Effects, e) {
 				return p.fail(fmt.Sprintf("%s.effects[%d]", at, j), "effect %q is not one of %s (ADR-0301 §3)", e, strings.Join(Effects, ", "))

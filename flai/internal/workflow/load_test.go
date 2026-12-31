@@ -88,6 +88,11 @@ func TestLoadRefusesAFileItCannotRun(t *testing.T) {
 			"  - {name: cancelled, kind: cancelled}\n", "  - {name: cancelled, kind: cancelled}\n  - {name: stuck, kind: waiting}\n",
 			"  - {from: ready, to: backlog}\n", "  - {from: ready, to: backlog}\n  - {from: review, to: stuck}\n"),
 			workflow.CodeDeadEnd, 12, "state stuck leads by no chain of transitions"},
+		{"a rule name that is not kebab-case", baselineEdited(t, readyRules, "rules: [criteria-present, Signed_Off]}"), workflow.CodeFile, 13, `rule "Signed_Off" is not kebab-case`},
+		{"a severity of a known rule outside the allowed values", baselineEdited(t, readyRules, "rules: [{rule: criteria-present, severity: stop}]}"), workflow.CodeFile, 13, `rule criteria-present's severity "stop" is not one of`},
+		{"a severity of an unknown rule outside the allowed values", baselineEdited(t, readyRules, "rules: [{rule: signed-off, severity: stop}]}"), workflow.CodeFile, 13, `rule signed-off's severity "stop" is not one of`},
+		{"an unknown field", baselineEdited(t, readyRules, "rules: [criteria-present], signed: true}"), workflow.CodeFile, 13, "signed"},
+		{"no pull, and an unknown rule", baselineEdited(t, readyRules, "rules: [signed-off]}", "effects: [pull], ", ""), workflow.CodeNoPull, 12, "no transition gives stories the pull effect"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -112,6 +117,70 @@ func TestLoadRefusesAFileItCannotRun(t *testing.T) {
 	}
 	if _, ok := findingOf(w.Findings(), workflow.CodeUnreachable); !ok {
 		t.Errorf("the file has no %s finding: %+v", workflow.CodeUnreachable, w.Findings())
+	}
+}
+
+// readyRules are the rules of the baseline's move from backlog to ready, on
+// line 13 of the file.
+const readyRules = "rules: [criteria-present, not-draft, after-done]}"
+
+// S-1109 (I-0518, ADR-0427): a board that names rules a newer flai added is
+// run without them: Load gives the workflow, whose transitions keep their
+// other rules in order and list the unknown ones apart, and each unknown rule
+// is an error finding on its own line, which flai check reports.
+func TestLoadRunsABoardThatNamesUnknownRules(t *testing.T) {
+	content := baselineEdited(t, readyRules, `rules: [
+      criteria-present,
+      signed-off,
+      not-draft,
+      {rule: two-reviews, severity: warn},
+      after-done]}`,
+		"clean-worktree, rebased", "clean-worktree, signed-off, rebased")
+	w, err := workflow.Load(projectWith(t, content), "design")
+	if err != nil || w == nil {
+		t.Fatalf("Load gave %+v, %v; want the board without its unknown rules", w, err)
+	}
+	names := func(t workflow.Transition) (known, unknown []string) {
+		for _, r := range t.Rules {
+			known = append(known, r.Rule)
+		}
+		for _, r := range t.Unknown {
+			unknown = append(unknown, r.Rule)
+		}
+		return known, unknown
+	}
+	lines := strings.Split(content, "\n")
+	var want []int
+	for i, l := range lines {
+		if strings.Contains(l, "signed-off") || strings.Contains(l, "two-reviews") {
+			want = append(want, i+1)
+		}
+	}
+	base := workflow.Baseline()
+	for _, tc := range []struct {
+		from, to string
+		unknown  []string
+	}{
+		{"backlog", "ready", []string{"signed-off", "two-reviews"}},
+		{"in-progress", "review", []string{"signed-off"}},
+		{"ready", "in-progress", nil},
+	} {
+		got, _ := w.Find(workflow.TypeStory, tc.from, tc.to)
+		of, _ := base.Find(workflow.TypeStory, tc.from, tc.to)
+		known, unknown := names(got)
+		if rules, _ := names(of); !slices.Equal(known, rules) || !slices.Equal(unknown, tc.unknown) {
+			t.Errorf("%s to %s: rules %v and unknown %v; want %v and %v", tc.from, tc.to, known, unknown, rules, tc.unknown)
+		}
+	}
+	var at []int
+	for _, f := range w.Findings() {
+		if f.Code != workflow.CodeRule || f.Level != workflow.LevelError || f.Refuses() {
+			t.Errorf("finding %+v; want %s errors that do not refuse the file, alone", f, workflow.CodeRule)
+		}
+		at = append(at, f.Line)
+	}
+	if !slices.Equal(at, want) {
+		t.Errorf("the unknown rules are reported on lines %v, want their own, %v", at, want)
 	}
 }
 

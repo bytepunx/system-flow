@@ -72,24 +72,29 @@ func TestRuleRefSeverityOf(t *testing.T) {
 	}
 }
 
-// S-0738: a transition naming a rule the vocabulary lacks is refused when the
-// file is parsed, under workflow.rule, naming the rule and the transition.
-func TestParseRefusesAnUnknownRule(t *testing.T) {
-	content := strings.Replace(minimal, "to: done}", "to: done, rules: [has-task, sign-off]}", 1)
-	_, p := Parse("design/workflows/board.md", content)
-	if p == nil {
-		t.Fatal("parsed, want a problem")
+// S-1109 (ADR-0427): a rule the vocabulary lacks does not keep a file from
+// parsing: it is taken out of its transition's rules, which keep their order,
+// and kept apart with its severity and its own line.
+func TestParseKeepsAnUnknownRuleApart(t *testing.T) {
+	w := parsed(t, strings.Replace(minimal, "to: done}", `to: done, rules: [
+      has-task,
+      {rule: sign-off, severity: refuse},
+      not-held,
+      two-reviews]}`, 1))
+	tr := w.Transitions[0]
+	if want := []RuleRef{{Rule: RuleHasTask}, {Rule: RuleNotHeld}}; !slices.Equal(tr.Rules, want) {
+		t.Errorf("rules %+v, want %+v", tr.Rules, want)
 	}
-	if p.Code != CodeRule || p.Line != 9 || p.Field != "transitions[0].rules[1]" {
-		t.Errorf("got %s (code %s, line %d, field %q), want workflow.rule on line 9, field transitions[0].rules[1]", p, p.Code, p.Line, p.Field)
+	if want := []UnknownRule{{Rule: "sign-off", Severity: SeverityRefuse, Line: 11}, {Rule: "two-reviews", Line: 13}}; !slices.Equal(tr.Unknown, want) {
+		t.Errorf("unknown rules %+v, want %+v", tr.Unknown, want)
 	}
-	for _, says := range []string{"sign-off", "transitions[0] (backlog to done)", "criteria-present", "task-after"} {
-		if !strings.Contains(p.Message, says) {
-			t.Errorf("message %q does not say %q", p.Message, says)
-		}
+	c := w.Clone()
+	c.Transitions[0].Unknown[0].Rule = "changed"
+	if tr.Unknown[0].Rule != "sign-off" {
+		t.Error("a clone shares its unknown rules with the workflow it is of")
 	}
-	if _, p := Parse("design/workflows/board.md", strings.Replace(minimal, "to: done}", "to: done, rules: [has-task, {rule: not-held, severity: refuse}]}", 1)); p != nil {
-		t.Errorf("a file naming the vocabulary's rules was refused: %s", p)
+	if tr := parsed(t, strings.Replace(minimal, "to: done}", "to: done, rules: [has-task, {rule: not-held, severity: refuse}]}", 1)).Transitions[0]; len(tr.Unknown) != 0 || len(tr.Rules) != 2 {
+		t.Errorf("a file naming the vocabulary's rules gives %+v and the unknown %+v", tr.Rules, tr.Unknown)
 	}
 }
 

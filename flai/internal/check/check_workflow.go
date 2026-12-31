@@ -16,8 +16,8 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// The codes flai check reports a workflow under besides the parser's,
-// workflow.file, workflow.rule, and workflow.timer (ADR-0301 §2, §3, §6):
+// The codes flai check reports a workflow under besides workflow.file,
+// workflow.rule, and workflow.timer (ADR-0301 §2, §3, §6):
 // the workflow package's, which judges the workflow; workflow.item, a
 // finding on an item; and workflow.suite and workflow.suite-unnamed, which
 // hold the suites the file names against the manifest's test tiers
@@ -47,12 +47,14 @@ func (c *checker) workflowRel() string {
 // folder's workflow file when the project has one, else c.repo.Flow(), the
 // baseline flai carries or the one a test gives the repository, reported on
 // the path the project's file would have, on line 1. A file that does not
-// parse is one error under its problem's code, workflow.file, workflow.rule,
-// or workflow.timer, and nothing else is checked on it; a workflow that
-// parses is held to what flai needs to run it, as workflow.Findings judges
-// it, each finding on its entry's or its key's line in the file. The workflow
-// the project runs, the file when flai runs it, is then held against the
-// manifest's merge queue keys (laneMergeQueue).
+// parse is one error under its problem's code, workflow.file or
+// workflow.timer, and nothing else is checked on it; a workflow that parses
+// is held to what flai needs to run it, as workflow.Findings judges it, each
+// finding on its entry's or its key's line in the file. A rule flai does not
+// implement is the error workflow.rule, on its own line, and the project
+// still runs the file (ADR-0427). The workflow the project runs, the file
+// when flai runs it, is then held against the manifest's test tiers (suites)
+// and merge queue keys (laneMergeQueue).
 func (c *checker) workflow() {
 	rel := c.workflowRel()
 	abs := filepath.Join(c.repo.Root, filepath.FromSlash(rel))
@@ -80,7 +82,7 @@ func (c *checker) workflow() {
 	refused := c.flowRefused()
 	for _, f := range w.Findings() {
 		c.add(flowLevel(f), f.Code, abs, f.LineIn(string(data)), "%s", f.Message)
-		refused = refused || f.Level == workflow.LevelError
+		refused = refused || f.Refuses()
 	}
 	if !refused {
 		c.suites(w, abs)

@@ -230,9 +230,34 @@ func TestTheProjectsWorkflowFileIsChecked(t *testing.T) {
 				t.Errorf("%s: level %s at %s:%d; want an error at %s:%d", tc.code, f.Level, f.Path, f.Line, boardRel, tc.line)
 			}
 			if !strings.HasPrefix(tc.code, "workflow.no-") && tc.code != codeDeadEnd && len(got) != 1 {
-				t.Errorf("a file that does not parse gives %d findings, want its problem alone: %+v", len(got), got)
+				t.Errorf("the file gives %d findings, want its one problem alone: %+v", len(got), got)
 			}
 		})
+	}
+}
+
+// S-1109 (I-0518, ADR-0427): the project runs a board that names a rule flai
+// lacks, so each unknown rule is a workflow.rule error on its own line, and
+// the items and the suites are still judged against the project's own board.
+func TestABoardNamingAnUnknownRuleIsStillJudged(t *testing.T) {
+	board := strings.ReplaceAll(suitesBoard(t, "[static]", "all", "{batch: all, ci: all}"), "review", "checking")
+	board = strings.Replace(board, "clean-worktree, rebased,", "clean-worktree,\n      signed-off, rebased,\n      {rule: two-looks, severity: warn},", 1)
+	repo := writeBoard(t, cancelledProject(t), board)
+	if err := repo.FlowErr(); err != nil {
+		t.Fatalf("a board naming an unknown rule is refused: %v", err)
+	}
+	got := workflowFindings(t, repo)
+	for _, rule := range []string{"signed-off", "two-looks"} {
+		f, ok := hasFinding(got, workflow.CodeRule, "(in-progress to checking) names rule "+rule+", which flai does not implement", "upgrade flai")
+		if want := lineOf(t, board, rule); !ok || f.Level != Error || f.Path != boardRel || f.Line != want {
+			t.Errorf("rule %s: finding %+v (found: %t); want an error at %s:%d", rule, f, ok, boardRel, want)
+		}
+	}
+	if _, ok := hasFinding(got, codeItem, "names state review, which the workflow neither has nor lists as an alias"); !ok {
+		t.Errorf("the items are not judged against the project's board: %+v", got)
+	}
+	if _, ok := hasFinding(got, codeSuite, "names suite static"); !ok {
+		t.Errorf("the board's suites are not judged: %+v", got)
 	}
 }
 

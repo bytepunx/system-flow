@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// The codes a workflow that parses is judged under besides the parser's,
-// workflow.rule and workflow.timer (ADR-0301 §2, §3, §6).
+// The codes a workflow that parses is judged under besides workflow.rule and
+// the parser's workflow.timer (ADR-0301 §2, §3, §6).
 const (
 	CodeState       = "workflow.state"
 	CodeUnreachable = "workflow.unreachable"
@@ -17,8 +17,9 @@ const (
 	CodeNoAccept    = "workflow.no-accept"
 )
 
-// The levels of a Finding: an error keeps flai from running the workflow, a
-// warning does not (ADR-0307 §2).
+// The levels of a Finding: an error keeps flai from running the workflow,
+// save under workflow.rule (Finding.Refuses), and a warning does not
+// (ADR-0307 §2).
 const (
 	LevelError   = "error"
 	LevelWarning = "warning"
@@ -64,11 +65,18 @@ func keyLine(content, key string) int {
 	return 1
 }
 
-// errorsOf are the findings of level error.
-func errorsOf(fs []Finding) []Finding {
+// Refuses reports whether the finding keeps flai from running the workflow
+// (ADR-0307 §2): every error does but workflow.rule, as flai runs a workflow
+// without the rules it does not implement (ADR-0427).
+func (f Finding) Refuses() bool {
+	return f.Level == LevelError && f.Code != CodeRule
+}
+
+// refusals are the findings that keep flai from running the workflow.
+func refusals(fs []Finding) []Finding {
 	var out []Finding
 	for _, f := range fs {
-		if f.Level == LevelError {
+		if f.Refuses() {
 			out = append(out, f)
 		}
 	}
@@ -78,8 +86,8 @@ func errorsOf(fs []Finding) []Finding {
 // Findings judge the workflow by what flai needs to run it: its states'
 // counts and the accepted state left (counts), the states no item enters or
 // leaves for good (reach), the pull and the acceptance (effect), and the
-// rules and timers a workflow built in code may name without a parser to
-// refuse them (vocabulary).
+// rules flai does not implement and the timers of a workflow built in code,
+// which no parser refused (vocabulary).
 func (w Workflow) Findings() []Finding {
 	j := &judge{w: w}
 	j.counts()
@@ -276,15 +284,21 @@ func (j *judge) effect(r effectRule) {
 }
 
 // vocabulary finds workflow.rule, an error, for each rule a transition
-// names that flai does not implement, and workflow.timer, an error, for each
-// state a timer names that the workflow lacks. The parser refuses both in a
-// file, so they find only in a workflow built in code, such as a test's.
+// names that flai does not implement: on its own line for one the parser
+// kept apart (Transition.Unknown), and on the transition's for one in Rules,
+// where only a workflow built in code, such as a test's, has it. It finds
+// workflow.timer, an error, for each state a timer names that the workflow
+// lacks, which the parser refuses in a file.
 func (j *judge) vocabulary() {
 	for i, t := range j.w.Transitions {
+		unknown := slices.Clone(t.Unknown)
 		for _, r := range t.Rules {
 			if _, ok := LookupRule(r.Rule); !ok {
-				j.add(LevelError, CodeRule, t.Line, "%s names rule %s, which flai does not implement; name one of %s (ADR-0301 §4), or ask for a story that adds it", move(i, t), r.Rule, strings.Join(RuleNames(), ", "))
+				unknown = append(unknown, UnknownRule{Rule: r.Rule, Severity: r.Severity, Line: t.Line})
 			}
+		}
+		for _, r := range unknown {
+			j.add(LevelError, CodeRule, r.Line, "%s names rule %s, which flai does not implement; name one of %s (ADR-0301 §4), upgrade flai if a newer one adds it, or ask for a story that does. Until then flai runs the board without the rule (ADR-0427)", move(i, t), r.Rule, strings.Join(RuleNames(), ", "))
 		}
 	}
 	states := j.w.Names()

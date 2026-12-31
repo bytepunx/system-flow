@@ -49,6 +49,7 @@ func (w Workflow) Clone() Workflow {
 	for i, t := range w.Transitions {
 		t.From, t.Types, t.By = slices.Clone(t.From), slices.Clone(t.Types), slices.Clone(t.By)
 		t.Rules, t.Effects = slices.Clone(t.Rules), slices.Clone(t.Effects)
+		t.Unknown = slices.Clone(t.Unknown)
 		t.Verify = t.Verify.clone()
 		out.Transitions[i] = t
 	}

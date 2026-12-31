@@ -2,8 +2,9 @@ package workflow
 
 import "slices"
 
-// CodeRule is the code flai reports a transition naming a rule the
-// vocabulary lacks under (ADR-0301 §4).
+// CodeRule is the code flai check reports a transition naming a rule the
+// vocabulary lacks under (ADR-0301 §4), an error that does not keep flai from
+// running the workflow (ADR-0427).
 const CodeRule = "workflow.rule"
 
 // The rules a transition may list (ADR-0301 §4), verified, which a

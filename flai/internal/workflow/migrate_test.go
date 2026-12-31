@@ -129,7 +129,7 @@ func TestApplyWritesWhenOnTheBaseline(t *testing.T) {
 	if prob != nil {
 		t.Fatalf("Parse of the result: %s\n%s", prob, out)
 	}
-	if errs := errorsOf(got.Findings()); len(errs) > 0 {
+	if errs := refusals(got.Findings()); len(errs) > 0 {
 		t.Errorf("the result has errors: %+v", errs)
 	}
 	i, _ := reviewMove(got)
@@ -168,7 +168,7 @@ func TestApplyOnTheBaseline(t *testing.T) {
 	if prob != nil {
 		t.Fatalf("Parse of the result: %s", prob)
 	}
-	if errs := errorsOf(got.Findings()); len(errs) > 0 {
+	if errs := refusals(got.Findings()); len(errs) > 0 {
 		t.Errorf("the result has errors: %+v", errs)
 	}
 	i, ok := reviewMove(got)

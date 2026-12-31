@@ -15,9 +15,9 @@ func Rel(designDir string) string {
 }
 
 // LoadError is why flai cannot run a project's workflow file (ADR-0307 §2):
-// the first error-level finding on it, by its code, its path relative to the
-// project's root, its line, and its message, and how many more error-level
-// findings the file has.
+// the first finding on it that refuses the file (Finding.Refuses), by its
+// code, its path relative to the project's root, its line, and its message,
+// and how many more such findings the file has.
 type LoadError struct {
 	Path    string
 	Line    int
@@ -38,8 +38,10 @@ func (e *LoadError) Error() string {
 // Load reads the workflow file of the project at root whose design folder is
 // designDir (ADR-0307 §1): nil and no error when the project has none, so
 // that it runs the baseline; a *LoadError when the file cannot be read, does
-// not parse, or has an error-level Finding; else the workflow, whose Path is
-// the file's path relative to root, warnings and all.
+// not parse, or has a Finding that refuses it; else the workflow, whose Path
+// is the file's path relative to root, warnings and all, with the rules this
+// flai does not implement kept apart in each transition's Unknown
+// (ADR-0427).
 func Load(root, designDir string) (*Workflow, error) {
 	rel := Rel(designDir)
 	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
@@ -63,7 +65,7 @@ func judgeFile(rel, content string) (*Workflow, error) {
 		}
 		return nil, &LoadError{Path: prob.Path, Line: prob.Line, Code: prob.Code, Message: msg}
 	}
-	if errs := errorsOf(w.Findings()); len(errs) > 0 {
+	if errs := refusals(w.Findings()); len(errs) > 0 {
 		f := errs[0]
 		return nil, &LoadError{Path: rel, Line: f.LineIn(content), Code: f.Code, Message: f.Message, More: len(errs) - 1}
 	}
