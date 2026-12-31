@@ -6,7 +6,7 @@ title: TestRoundTripRepositoryItems validates items against the baseline workflo
 status: ready
 owner: alex
 created: 2026-12-30T15:05:08Z
-updated: 2026-12-31T23:51:33Z
+updated: 2026-12-31T23:51:40Z
 transitions:
   - to: ready
     at: 2026-12-31T08:18:55Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:28:48Z
 forecast:
   duration: 14m
-  delivery: 2027-01-01T00:12:00Z
-  basis: "Its own forecast of 14m; 1st in the pull order with an in-progress limit of 2, behind S-1117."
+  delivery: 2027-01-01T01:43:00Z
+  basis: "Its own forecast of 14m; 2nd in the pull order with an in-progress limit of 2, behind S-1117 and S-1130."
   by: flai
-  at: 2026-12-31T23:51:33Z
+  at: 2026-12-31T23:51:40Z
 finalized:
   by: orchestrator
   at: 2026-12-30T15:36:40Z

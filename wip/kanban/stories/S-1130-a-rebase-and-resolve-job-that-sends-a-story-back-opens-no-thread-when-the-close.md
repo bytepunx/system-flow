@@ -6,7 +6,7 @@ title: A rebase and resolve job that sends a story back opens no thread when the
 status: ready
 owner: alex
 created: 2026-12-31T23:45:43Z
-updated: 2026-12-31T23:51:33Z
+updated: 2026-12-31T23:51:40Z
 transitions:
   - to: ready
     at: 2026-12-31T23:51:23Z
@@ -56,10 +56,10 @@ cost_of_delay:
   at: 2026-12-31T23:50:14Z
 forecast:
   duration: 1h31m
-  delivery: 2027-01-01T04:50:00Z
-  basis: "Its own forecast of 1h31m; 4th in the pull order with an in-progress limit of 2, behind S-1117, S-1108, S-1113 and S-1014."
+  delivery: 2027-01-01T02:03:00Z
+  basis: "Its own forecast of 1h31m; 1st in the pull order with an in-progress limit of 2, behind S-1117."
   by: flai
-  at: 2026-12-31T23:51:33Z
+  at: 2026-12-31T23:51:40Z
 finalized:
   by: alex
   at: 2026-12-31T23:51:18Z

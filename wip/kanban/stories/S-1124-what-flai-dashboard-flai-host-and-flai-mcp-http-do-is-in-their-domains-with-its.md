@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:00:46Z
-updated: 2026-12-31T23:51:33Z
+updated: 2026-12-31T23:51:40Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, dashboard]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 3h
-  delivery: 2027-01-02T12:01:00Z
-  basis: "Its own forecast of 3h; 27th in the pull order with an in-progress limit of 2, behind S-1117, S-1108, S-1113, S-1014, S-1130, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122 and S-1123."
+  delivery: 2027-01-02T12:25:00Z
+  basis: "Its own forecast of 3h; 27th in the pull order with an in-progress limit of 2, behind S-1117, S-1130, S-1108, S-1113, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122 and S-1123."
   by: flai
-  at: 2026-12-31T23:51:33Z
+  at: 2026-12-31T23:51:40Z
 ---
 # S-1124 What flai dashboard, flai host, and flai mcp http do is in their domains with its tests, and the commands only read flags and print
 
