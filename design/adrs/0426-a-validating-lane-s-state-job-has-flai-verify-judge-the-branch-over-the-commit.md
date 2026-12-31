@@ -1,7 +1,7 @@
 ---
 id: ADR-0426
 title: "A validating lane's state job has flai verify judge the branch over the commit of main its rebase ran over, with --over, and the job alone judges what main brought in since"
-status: proposed
+status: accepted
 date: 2026-12-31
 supersedes: []
 superseded_by: []
