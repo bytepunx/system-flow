@@ -173,9 +173,8 @@ func TestMainSwitchRefusesAndChangesNothing(t *testing.T) {
 			c.git("worktree", "add", "-q", filepath.Join(c.root, "..", "elsewhere"), "main")
 		}, []string{"main is checked out in another worktree", "elsewhere"}, nil, nil},
 		{"nothing names main", MainSwitchNoMain, "leave", func(c *clone) {
-			c.git("switch", "-q", "-c", "spike")
+			c.git("switch", "-q", "--detach") // on a branch, that branch would be main
 			c.git("branch", "-q", "-m", "main", "trunk")
-			c.git("update-ref", "-d", "refs/remotes/origin/main")
 		}, []string{"no branch main or master"}, nil, nil},
 		{"mid-rebase", MainSwitchRebase, "take", func(c *clone) {
 			c.authstar("spike")
