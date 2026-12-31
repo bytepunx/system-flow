@@ -281,7 +281,17 @@ A `docker run` you type in zsh can mount the main checkout as an empty folder. z
 2. It asks for the close-out with `verify`. It runs neither `git add` nor `flai stream sync`, which cannot write the main checkout's `.git`.
 3. `flai serve` stages the paths on the host, continues the rebase, and closes the story out.
 
-You have nothing to run. When the job ends `stopped` at `rebase` with a new entry on the thread, that entry names what is left, and `flai serve` starts the agent once more after its run has ended. With no new entry, the merger has the conflicts. When that run does not settle the conflicts either, the story waits in review with the thread open. Reply on the thread: `flai serve` then sends the story back to in-progress and starts its agent on your reply. How each close-out ends is in [flai.md](../../users/flai.md#a-stopped-rebase-and-the-close-out).
+You have nothing to run while the agent works. How each close-out ends is in [flai.md](../../users/flai.md#a-stopped-rebase-and-the-close-out). When the job ends `stopped` at `rebase`:
+
+- **With no new entry on the thread**, the merger has the conflicts.
+- **With a new entry**, the entry names what is left. `flai serve` starts the agent again after its run has ended, but only once for repeated entries that a close-out did not continue the rebase.
+
+When the agent still does not settle the conflicts, the story waits in review with the thread open. Settle them yourself while it is in review:
+
+1. Resolve each path the thread names in the story's worktree, and leave no conflict marker.
+2. Run `flai verify S-nnnn --job` on the host. It stages the paths, continues the rebase, and closes the story out.
+
+Do not send the story back to in-progress for this. Its rebase then still waits, and an agent in a container cannot continue it there.
 
 ### The close-out's and the checks' containers
 
