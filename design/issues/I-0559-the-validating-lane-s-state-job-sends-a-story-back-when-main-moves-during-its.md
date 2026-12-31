@@ -2,12 +2,12 @@
 id: I-0559
 title: The validating lane's state job sends a story back when main moves during its suites on paths the story does not change
 class: defect
-status: open
+status: closed
 count: 1
 cost: 25m
 first_reported: 2026-12-28T19:16:30Z
 last_reported: 2026-12-28T19:16:30Z
-updated: 2026-12-30T15:04:44Z
+updated: 2026-12-31T08:29:02Z
 ---
 
 # I-0559 The validating lane's state job sends a story back when main moves during its suites on paths the story does not change
@@ -24,3 +24,4 @@ S-1057 entered validate at 18:56:03Z. Its state job (S-1057-20261228T185611Z) re
 ## Remediation
 
 Story S-1104 remediates this issue, created from it at 2026-12-30T15:04:44Z.
+Closed 2026-12-31T08:29:02Z: S-1104: the validating lane's state job gives each suite's flai verify the commit of main its rebase ran over, with --over (ADR-0426), so the suite's sync step no longer stops on a move of main the job goes on over, and an overlapping move that lands just before a suite restarts the job rather than sending the story back. TestALaneSuiteDoesNotStopOnAMoveOfMainTheJobGoesOnOver in flai/internal/serve/lane_restart_test.go reproduces it.
