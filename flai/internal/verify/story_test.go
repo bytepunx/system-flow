@@ -219,6 +219,48 @@ func TestVerifyPassesTheCheckWhileAnotherStorysTaskFileDoesNotParse(t *testing.T
 	}
 }
 
+// I-0561, ADR-0424: the story uses, on its own item and its task's, a field
+// only its branch's flai knows, and the flai that verifies does not. The
+// check step passes; a field the branch does not name either fails it.
+func TestVerifyPassesTheCheckOnAFieldTheStorysBranchAdds(t *testing.T) {
+	const fields = ":flai/internal/workitem/front-matter-fields.txt"
+	verify := func(branch string) Report {
+		f := newVerifyFixture(t)
+		put := func(rel, old, new string) {
+			p := filepath.Join(f.root, rel)
+			data, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(p, []byte(strings.Replace(string(data), old, new, 1)), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		put("system-flow.yaml", "  wip: wip\n", "  wip: wip\nprojects:\n  - name: flai\n    path: flai\n    kind: go\n")
+		if err := os.MkdirAll(filepath.Join(f.root, "flai"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for _, item := range []string{"stories/S-004-four.md", "tasks/T-003-t3.md"} {
+			put("wip/kanban/"+item, "tags: []\n", "tags: []\ncolour: blue\n")
+		}
+		f.git.out["show HEAD"+fields] = "item: id title"
+		f.git.out["rev-parse --verify --quiet refs/heads/story/S-004"] = "0123abc"
+		f.git.out["show refs/heads/story/S-004"+fields] = branch
+		rep, err := Verify(context.Background(), f.opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rep
+	}
+	if rep := verify("item: colour id title"); !rep.Passed || rep.Steps[3].Name != "check" || rep.Steps[3].State != Passed {
+		t.Errorf("the check failed on a field the story's branch adds: %+v", rep)
+	}
+	rep := verify("item: id title")
+	if rep.Passed || rep.Steps[3].State != Failed || len(rep.Steps[3].Findings) == 0 || rep.Steps[3].Findings[0].Name != "item.unknown-field" {
+		t.Errorf("the check passed a field no flai knows: %+v", rep)
+	}
+}
+
 func TestVerifyStopsAtTheFirstStepThatFails(t *testing.T) {
 	notReachedAfter := func(i int) []string {
 		all := []string{"rebase", "sync", "narrative", "check", "go-test", "integration", "smoke"}

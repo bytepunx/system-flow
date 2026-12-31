@@ -194,6 +194,53 @@ func TestThePreflightHoldsOnAnErrorOfFlaiCheck(t *testing.T) {
 	}
 }
 
+// I-0561, ADR-0424: a story that adds a front-matter field uses it on its own
+// item, which lives in the main checkout, before main's flai knows it. The
+// preflight does not hold on it while the story's branch, or main, names the
+// field, nor once the story is cancelled and its branch gone; it holds on a
+// field neither names.
+func TestThePreflightDoesNotHoldOnAFieldAStorysBranchAdds(t *testing.T) {
+	const fields = ":flai/internal/workitem/front-matter-fields.txt"
+	const knows, lacks = "item: colour id title", "item: id title"
+	repo := preflightProject(t, flaiProjectManifest)
+	writeFile(t, repo.Root, "flai/main.go", "package main\n")
+	item := func(status, transitions string) string {
+		return "---\nid: S-0001\ntype: story\nnature: feature\ntitle: Adds a field\nstatus: " + status + "\nowner: a\ncreated: 2026-11-01T00:00:00Z\nupdated: 2026-11-01T00:00:00Z\n" + transitions + "tags: []\ncolour: blue\n---\n\n# S-0001 Adds a field\n\n## Goal\n\nA field.\n\n## Acceptance criteria\n\n- [ ] It is there\n\n## Tasks\n\n## Notes\n"
+	}
+	const rel = "wip/kanban/stories/S-0001-adds-a-field.md"
+	held := func(main, branch string) []string {
+		t.Helper()
+		g := newMainGit(repo.Root, "")
+		g.script(main, "show", "HEAD"+fields)
+		if branch != "" {
+			g.script("d00d", "rev-parse", "--verify", "--quiet", "refs/heads/story/S-0001")
+			g.script(branch, "show", "refs/heads/story/S-0001"+fields)
+		}
+		var rules []string
+		for _, f := range preflight(t, g, repo) {
+			rules = append(rules, f.Rule)
+		}
+		return rules
+	}
+	writeFile(t, repo.Root, rel, item("backlog", "transitions: []\n"))
+	if got := held(lacks, knows); len(got) != 0 {
+		t.Errorf("the story's branch adds the field: held on %v", got)
+	}
+	if got := held(knows, ""); len(got) != 0 {
+		t.Errorf("main's flai knows the field: held on %v", got)
+	}
+	if got := held(lacks, lacks); !slices.Equal(got, []string{"item.unknown-field"}) {
+		t.Errorf("no flai knows the field: held on %v, want item.unknown-field", got)
+	}
+	if err := os.Remove(filepath.Join(repo.Root, filepath.FromSlash(rel))); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, repo.Root, "wip/archive/kanban/stories/S-0001-adds-a-field.md", item("cancelled", "transitions:\n  - to: cancelled\n    at: 2026-11-01T00:00:00Z\n    by: a\n"))
+	if got := held(lacks, ""); len(got) != 0 {
+		t.Errorf("the story was cancelled, archived, and its branch removed: held on %v", got)
+	}
+}
+
 // ADR-0234, ADR-0248: uncommitted files of the shared set the fixing tiers
 // pass in place hold nothing, and need no scratch worktree; nor do files
 // outside it, the operator's, which a landing leaves, whatever they hold.

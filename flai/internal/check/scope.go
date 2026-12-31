@@ -87,7 +87,10 @@ import (
 // ID, or a task's ID the story's body lists under its tasks, as
 // item.parent-list reads it; on any other file it is outside, a note, so a
 // file another story's agent has half written never stops a close-out
-// (I-0344).
+// (I-0344). An item.unknown-field that PendingFields made advisory is left out
+// outside the story: the story that adds the field lands it, or the operator
+// upgrades flai, and neither is this story's (ADR-0424, I-0566); one still an
+// error is a note outside the story, as before.
 func ScopeToStory(res *Result, repo *workitem.Repo, story string, changed []string) error {
 	return ScopeToStories(res, repo, []string{story}, changed)
 }
@@ -200,6 +203,7 @@ func ScopeToStories(res *Result, repo *workitem.Repo, stories []string, changed 
 	for _, f := range res.Findings {
 		if ((f.Rule == "wip.overlap" || f.Rule == "touches.folder" || f.Rule == "wip.after-hub" || f.Rule == "wip.after-reason") && !namesStory(f, ids)) ||
 			((f.Rule == "item.archive" || f.Rule == "board.wip-limit" || f.Rule == "issues.no-story" || f.Rule == "threads.archived" || f.Rule == "narrative.missing" || f.Rule == "item.blocked-closed" || f.Rule == "story.unaccepted" || f.Rule == "docs.unstarted-story") && !inside(f.Path)) ||
+			(f.Rule == ruleUnknownField && f.advisory && !inside(f.Path)) ||
 			(f.Rule == "board.wip-state" && !inside(f.Path) && !under(flowFile)) ||
 			(f.unchecked && !under(f.Path) && !in[resolve(f.Path)] && !slices.ContainsFunc(f.inside, under)) ||
 			((strings.HasPrefix(f.Rule, "markdown.") || f.Rule == "narrative.state") && others[resolve(f.Path)]) {

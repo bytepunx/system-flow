@@ -322,6 +322,8 @@ func preflightCheck(r execx.Runner, repo *workitem.Repo, now time.Time, running 
 	if err != nil {
 		return nil, nil, fmt.Errorf("run the merge queue's preflight: run flai check on the main checkout %s: %w; run flai check there and fix what it names", main.Root, err)
 	}
+	// A field a story's branch adds is no reason to hold it (ADR-0424).
+	check.PendingFields(res, main, r)
 	found := checkFindings(res, left)
 	if len(found) == 0 {
 		return nil, nil, nil

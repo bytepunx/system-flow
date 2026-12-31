@@ -12,6 +12,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/conflictmark"
 	ctxpack "github.com/bytepunx/system-flow/flai/internal/context"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -133,6 +134,7 @@ func TestMonorepoIsClean(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	PendingFields(res, repo, execx.System{})
 	// Warnings (a done story awaiting archive, a WIP breach) are board state,
 	// not code defects; the strict check job gates them. Errors fail here.
 	for _, f := range res.Findings {

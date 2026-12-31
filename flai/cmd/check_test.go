@@ -200,10 +200,14 @@ func TestCheckStoryTakesSeveralStories(t *testing.T) {
 type gitScript struct {
 	changed, porcelain string
 	statusErr          error
+	more               map[string]string // what other commands answer, by their arguments
 }
 
 func (g gitScript) Run(_, _ string, args ...string) (string, error) {
 	cmd := strings.Join(args, " ")
+	if out, ok := g.more[cmd]; ok {
+		return out, nil
+	}
 	switch {
 	case cmd == "rev-parse --is-inside-work-tree":
 		return "true", nil
@@ -455,6 +459,61 @@ func TestCheckRecordIssuesLeavesOutAnOverlapBetweenTwoOtherStories(t *testing.T)
 	}
 	if names := issueFiles(t, root); names != nil {
 		t.Errorf("no issue should be opened or bumped, got %v", names)
+	}
+}
+
+// I-0566, ADR-0424: another story in progress uses a field its own branch
+// adds, which this flai does not know. Unscoped, the run says so and passes;
+// this story's close-out neither notes it nor records it in an issue. A field
+// no branch adds is an error unscoped, and a note the close-out records.
+func TestCheckPassesOverAFieldAnotherStorysBranchAdds(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := overlapFixture(t, "", map[string]string{"S-006": "flai"})
+	for rel, change := range map[string][2]string{
+		"system-flow.yaml":                 {"  wip: wip\n", "  wip: wip\nprojects:\n  - name: flai\n    path: flai\n    kind: go\n"},
+		"wip/kanban/stories/S-006-four.md": {"tags: []\n", "tags: []\ncolour: blue\n"},
+	} {
+		p := filepath.Join(root, rel)
+		data, err := os.ReadFile(p)
+		if err != nil || !strings.Contains(string(data), change[0]) {
+			t.Fatalf("%s has no %q: %v", rel, change[0], err)
+		}
+		if err := os.WriteFile(p, []byte(strings.Replace(string(data), change[0], change[1], 1)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(root, "flai"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const fields = ":flai/internal/workitem/front-matter-fields.txt"
+	git := func(branch string) gitScript {
+		return gitScript{changed: "wip/kanban/epics/E-001-epic.md", more: map[string]string{
+			"show HEAD" + fields: "item: id title",
+			"rev-parse --verify --quiet refs/heads/story/S-006": "def",
+			"show refs/heads/story/S-006" + fields:              branch,
+		}}
+	}
+	check := func(branch string, args ...string) (string, int) {
+		out, errOut, code := runWithApp(t, &app{configPath: configOf(t), cwd: root, runner: git(branch)}, append([]string{"check"}, args...)...)
+		return out + errOut, code
+	}
+
+	const knows, lacks = "item: colour id title", "item: id title"
+	if out, code := check(knows); code != 0 || !strings.Contains(out, `warning: item.unknown-field: field "colour" is not one this flai knows, and the flai of story/S-006 knows it`) || !strings.Contains(out, "that --strict passes over") {
+		t.Errorf("unscoped: exit %d, want 0 and the advisory finding:\n%s", code, out)
+	}
+	if out, code := check(knows, "--strict", "--story", "S-004", "--record-issues"); code != 0 || strings.Contains(out, "item.unknown-field") {
+		t.Errorf("scoped to S-004: exit %d, want 0 and the finding left out:\n%s", code, out)
+	}
+	if names := issueFiles(t, root); names != nil {
+		t.Errorf("no issue should be opened, got %v", names)
+	}
+	if out, code := check(lacks); code == 0 || !strings.Contains(out, `error: item.unknown-field: field "colour" is not one this flai knows: a newer flai wrote it, or it is misspelled`) {
+		t.Errorf("unscoped, a field no branch adds: exit %d, want an error:\n%s", code, out)
+	}
+	if out, code := check(lacks, "--strict", "--story", "S-004", "--record-issues"); code != 0 || !strings.Contains(out, "recorded item.unknown-field outside S-004") {
+		t.Errorf("scoped to S-004, a field no branch adds: exit %d, want a note, recorded:\n%s", code, out)
 	}
 }
 

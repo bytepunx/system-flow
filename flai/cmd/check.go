@@ -42,6 +42,15 @@ harness, which carries its own provider now, and an option of an agent, the
 manifest's or an open story's, that its harness refuses, so that no agent
 starts with it (agent.refused, ADR-0417), each naming how to remove it.
 
+A front-matter field this flai does not know is an error, since it may be
+misspelled. On a work item it is a warning --strict passes over instead
+(item.unknown-field, ADR-0424) when the project's own flai knows the field,
+main's or that of the branch of the item's own story, as the flai
+sub-project's internal/workitem/front-matter-fields.txt names it there; when
+the clone has no branch of the story to tell and the story is in progress or
+waiting, as in CI; and when the story is cancelled. So a story that adds a
+field can use it on its own item once its branch names it.
+
 With --story S-nnnn, a finding is inside the story when it is on the
 story's item file or one of its tasks', its narrative, a thread anchored on
 the story or one of its tasks, or a path its branch changes against the main
@@ -77,7 +86,9 @@ only the operator's flai serve checks move or clear --host-wide clears, a
 host.providers, a retired provider the host's configuration still holds,
 unless the story changes system-flow.yaml, which only the operator's removal
 of it clears, an agent.refused on another story's agent, or on the manifest's
-unless the story changes system-flow.yaml, and a markdown or narrative.state finding on the
+unless the story changes system-flow.yaml, an item.unknown-field that --strict
+passes over on another story's item, which that story's landing or a newer
+flai clears, and a markdown or narrative.state finding on the
 narrative of another story that is neither done nor cancelled, which that
 story's own close-out finds. A finding outside keeps its level and is printed with
 "(outside S-nnnn)"; it is a note that neither an error nor --strict fails
@@ -195,7 +206,7 @@ again; each file rewritten is printed as "rewrote <path> (<rule>)", or
 				fmt.Fprintf(a.out, "%d items checked, %d errors, %d warnings", res.Items, res.Errors, res.Warnings)
 				if res.Advisory > 0 {
 					// S-0243: say which warnings --strict does not fail on.
-					fmt.Fprintf(a.out, " (%d that --strict passes over: review over its limit, an epic behind its stories, and a built-in role file the project lacks, which only the operator clears, or a narrative not yet written, which flai stream state writes, or component examples left unchecked for want of node, a Svelte sub-project, or a sub-project's svelte, or the project's image layer not built or left unchecked for want of docker, which only building it clears, or a host-wide checks list the host configuration still holds, which only the operator moves or clears, or a retired provider the host configuration, the manifest, or an open story still names, which only moving its values to a harness clears (ADR-0369), or a story in progress keeping a folder touch or a story three or more open stories name in after, which only their stories clear, or two stories in progress whose claims overlap, which the trial merge judged (ADR-0230))", res.Advisory)
+					fmt.Fprintf(a.out, " (%d that --strict passes over: review over its limit, an epic behind its stories, and a built-in role file the project lacks, which only the operator clears, or a narrative not yet written, which flai stream state writes, or component examples left unchecked for want of node, a Svelte sub-project, or a sub-project's svelte, or the project's image layer not built or left unchecked for want of docker, which only building it clears, or a host-wide checks list the host configuration still holds, which only the operator moves or clears, or a retired provider the host configuration, the manifest, or an open story still names, which only moving its values to a harness clears (ADR-0369), or a story in progress keeping a folder touch or a story three or more open stories name in after, which only their stories clear, or two stories in progress whose claims overlap, which the trial merge judged (ADR-0230), or a work item's field that this flai does not know and the project's own does, which its story's landing or a newer flai clears (ADR-0424))", res.Advisory)
 				}
 				if res.Outside > 0 {
 					// S-0249: say how many findings were notes outside the story.
@@ -268,7 +279,8 @@ func (r recordedIssue) describe() string {
 // svelte (ADR-0171), and the agent.image findings that the image layer went
 // unchecked for want of docker or is not built (ADR-0255), outside the
 // story, and a markdown or narrative.state finding on another open story's narrative (ADR-0123,
-// ADR-0125). A finding on an active work item is recorded only when it still
+// ADR-0125), and an item.unknown-field on another story's item whose field
+// the project's own flai knows (ADR-0424). A finding on an active work item is recorded only when it still
 // holds under the checked-write lock (confirmItemFindings, I-0316).
 func (a *app) recordOutside(repo *workitem.Repo, res *check.Result, story string) ([]recordedIssue, error) {
 	byRule := map[string][]string{}

@@ -276,9 +276,11 @@ func declaredPermissions(list []roles.Role) map[string][]string {
 }
 
 // unknownFields reports each front-matter field this flai does not know: the
-// listing paths read past them (S-0181), and check stays strict.
+// listing paths read past them (S-0181), and check stays strict, but for a
+// work item's that PendingFields finds the project's own flai to know.
 func (c *checker) unknownFields(rule, path string, fields []workitem.Field) {
 	for i, msg := range workitem.UnknownFieldErrors(fields) {
 		c.add(Error, rule, path, keyLine(path, fields[i].Name), "%s", msg)
+		c.res.Findings[len(c.res.Findings)-1].field = fields[i].Name
 	}
 }

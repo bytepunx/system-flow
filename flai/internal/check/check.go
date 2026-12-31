@@ -40,6 +40,9 @@ type Finding struct {
 	Stories []string `json:"stories,omitempty"`
 	// advisory marks a warning --strict passes over (advise).
 	advisory bool
+	// field is the front-matter key an unknown-field finding is on, which
+	// PendingFields looks up.
+	field string
 	// unchecked marks a finding only the host clears: a components.examples
 	// note that examples were left unchecked for want of a tool on the host or
 	// in the worktree, node or a sub-project's svelte (ADR-0171), or an

@@ -12,13 +12,18 @@ import (
 
 // RunScoped runs the check on repo as flai check does: with the findings of
 // the installed git's version, of the agent image docker has or lacks, and of
-// a host-wide checks list the host's configuration still holds, and, given stories, each finding outside what every one of them owns or
-// changes marked a note (ADR-0085). Given none, every finding counts.
+// a host-wide checks list the host's configuration still holds, with an
+// unknown field of a work item that the project's own flai knows advisory
+// (PendingFields), and, given stories, each finding outside what every one of
+// them owns or changes marked a note (ADR-0085). Given none, every finding
+// counts.
 func RunScoped(repo *workitem.Repo, r execx.Runner, now time.Time, stories ...string) (*Result, error) {
 	res, err := Run(repo, now)
 	if err != nil {
 		return nil, err
 	}
+	// A field only main's flai or the item's own story's knows (ADR-0424).
+	PendingFields(res, repo, r)
 	// The clone may need a newer git than the one installed (ADR-0022).
 	// No git on PATH means nothing here depends on its version.
 	if v, err := gitver.Installed(r); err == nil {

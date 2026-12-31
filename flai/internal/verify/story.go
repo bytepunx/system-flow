@@ -1461,6 +1461,8 @@ func (v *storyRun) check(rep *Report) []Finding {
 	if err != nil {
 		return []Finding{{Name: StepCheck, Message: fmt.Sprintf("flai check could not run: %v", err)}}
 	}
+	// A field only main's flai or the item's own story's knows (ADR-0424).
+	check.PendingFields(res, repo, v.opts.Git)
 	// The clone may need a newer git than the one installed (ADR-0022).
 	if installed, err := gitver.Installed(v.opts.Git); err == nil {
 		check.GitCompat(res, repo, installed)

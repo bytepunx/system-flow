@@ -142,7 +142,7 @@ func (c *checker) oneItem(it *workitem.Item) {
 			c.add(Error, "item.front-matter", p, keyLine(p, key), "%s", msg)
 		}
 	}
-	c.unknownFields("item.unknown-field", p, it.Unknown)
+	c.unknownFields(ruleUnknownField, p, it.Unknown)
 	c.itemProvider(it)
 	base := filepath.Base(p)
 	if !strings.HasPrefix(base, it.ID+"-") && base != it.ID+".md" {
