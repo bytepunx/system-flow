@@ -1,7 +1,7 @@
 ---
 id: ADR-0429
 title: "The dashboard puts git right in the main checkout through host API methods that try each change first, change nothing on a conflict, and lose no commit, branch, or stash"
-status: proposed
+status: accepted
 date: 2026-12-31
 supersedes: []
 superseded_by: []
