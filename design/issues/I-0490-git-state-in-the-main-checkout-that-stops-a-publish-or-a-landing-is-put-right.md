@@ -2,12 +2,12 @@
 id: I-0490
 title: Git state in the main checkout that stops a publish or a landing is put right only in a shell
 class: efficiency
-status: open
+status: closed
 count: 2
 cost: 30m
 first_reported: 2026-12-16T16:26:27Z
 last_reported: 2026-12-20T22:23:59Z
-updated: 2026-12-30T12:33:00Z
+updated: 2026-12-31T14:50:12Z
 ---
 
 # I-0490 Git state in the main checkout that stops a publish or a landing is put right only in a shell
@@ -38,3 +38,4 @@ What stays open here:
 - The other rows of the inventory in `design/system/flaiover-dashboard.md` that name this issue as their gap, such as A24, B6, B7, B14, B92, B117, and C43 for a moved remote.
 
 Story S-1096 remediates this issue, created from it at 2026-12-30T12:33:00Z.
+Closed 2026-12-31T14:50:12Z: Fixed by S-1096, after S-1046 (ADR-0429). The page Ops › Main checkout and the refusals themselves carry a button for each state recorded here, over six host API methods: `main.status` reads how git stands; `main.update` (**Take the remote's commits**) merges a moved remote and its tags, after which **Publish** comes back; `main.switch` (**Take them to main**, **Leave them on the branch**) puts a main checkout left on another branch back on main; `main.restore` (**Restore the changes**) brings back what **Set the changes aside** kept; `main.remote` (**Add the remote**) and `forge.branch_delete` (**Delete the branch on origin**) do the rest. The instance of 2026-12-16: a publish the moved remote refuses is put right with **Take the remote's commits**, and files that hold a landing with **Set the changes aside**. The instance of 2026-12-20: the board now says when the main checkout is off main and links the page that puts it back. What still takes a shell is I-0621: a merge or a stash that conflicts, a push of main outside a publish (the one before a change to pull-request acceptance among them), and the clean-up after a git step flai could not finish.
