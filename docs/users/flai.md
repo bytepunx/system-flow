@@ -5072,7 +5072,7 @@ While an image is refused, the project's line reads `not connected: flai refused
 
 When `flai serve` matched another digest or release than the line above names, `dials it, signed` is followed by `(flaiover <release>, <digest>)`. The other forms are `flai serve: refused it: the dashboard runs an unsigned image <image ID> (<RepoDigests>); it does not dial it` `flai serve: dials it as unsigned is allowed: the dashboard runs an unsigned image <image ID> (<RepoDigests>)`, and `flai serve: image not measured: <reason>; the release stamp alone is checked`. Each means what the table says.
 
-`flai serve` does what a dashboard asks only among the methods flai offers, and what touches your credentials is off until you turn it on. These *host actions* are yours to enable, by name, in a shell on the host; `push` lets the board publish when you press Publish:
+`flai serve` does what a dashboard asks only among the methods flai offers, and what touches your credentials is off until you turn it on. These *host actions* are yours to enable, by name, in a shell on the host; `push` lets the board publish when you press Publish, take the remote's commits into main, and add the project's origin:
 
 ```bash
 flai serve actions          # what there is, what each means, and where each is on
