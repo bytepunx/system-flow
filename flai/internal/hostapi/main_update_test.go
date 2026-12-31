@@ -129,12 +129,12 @@ func (c *clone) update(g execx.Runner) (MainUpdate, *channel.Error) {
 	return got, e
 }
 
-// state is what no refusal changes: main's head, the branch checked out, the
+// state is what no refusal changes: the branches, the one checked out, the
 // working files, the stashes, and the worktrees.
 func (c *clone) state() string {
 	c.t.Helper()
 	return strings.Join([]string{
-		gitIn(c.t, c.root, "rev-parse", "HEAD", "refs/heads/main"), gitIn(c.t, c.root, "branch", "--show-current"),
+		gitIn(c.t, c.root, "rev-parse", "HEAD"), gitIn(c.t, c.root, "for-each-ref", "refs/heads"), gitIn(c.t, c.root, "branch", "--show-current"),
 		gitIn(c.t, c.root, "status", "--porcelain", "--untracked-files=all"), gitIn(c.t, c.root, "diff", "HEAD"),
 		gitIn(c.t, c.root, "stash", "list"), gitIn(c.t, c.root, "worktree", "list"),
 	}, "\n--\n")

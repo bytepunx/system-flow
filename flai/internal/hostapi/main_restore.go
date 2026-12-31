@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -186,26 +187,42 @@ func overStash(r execx.Runner, root string, s MainStashed) *channel.Error {
 		why = append(why, fmt.Sprintf("the main checkout has changes of its own to %s, which the stash would overwrite: commit them", workitem.Shorten(changed, 10)))
 	}
 	if len(there) > 0 {
-		why = append(why, fmt.Sprintf("the main checkout has a file of its own at %s, which the stash would overwrite: move it away", workitem.Shorten(there, 10)))
+		why = append(why, fmt.Sprintf("the main checkout has files of its own at %s, which the stash would overwrite: move them away", workitem.Shorten(there, 10)))
 	}
 	paths := slices.Concat(changed, there)
 	slices.Sort(paths)
 	return mainRestoreRefused(MainRestoreUncommitted, paths, "nothing was restored: "+strings.Join(why, "; ")+"; then restore the changes again")
 }
 
-// fileAt is the file on disk at root where the path p, or a folder of it, goes
-// and that is none of committed, "" for none.
+// fileAt is what is on disk at root where the file p, or a folder of it, goes
+// and is not committed: a file, or p itself when it is a folder that holds a
+// file that is none of committed; "" for none.
 func fileAt(root, p string, committed []string) string {
 	for at := p; at != "."; at = path.Dir(at) {
 		info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(at)))
 		if err == nil {
-			if info.IsDir() || slices.Contains(committed, at) {
+			if slices.Contains(committed, at) || info.IsDir() && (at != p || !holdsOther(root, p, committed)) {
 				return ""
 			}
 			return at
 		}
 	}
 	return ""
+}
+
+// holdsOther reports whether the folder dir at root holds a file that is none
+// of committed, or could not be read whole.
+func holdsOther(root, dir string, committed []string) bool {
+	return filepath.WalkDir(filepath.Join(root, filepath.FromSlash(dir)), func(at string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(root, at)
+		if err == nil && !slices.Contains(committed, filepath.ToSlash(rel)) {
+			return fs.ErrExist
+		}
+		return err
+	}) != nil
 }
 
 // mainRestoreRefused is main.restore's refusal for reason, naming paths.

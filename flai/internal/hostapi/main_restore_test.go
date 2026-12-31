@@ -112,7 +112,7 @@ func TestMainRestoreRefusesAndChangesNothing(t *testing.T) {
 		{"an untracked file in the way", MainRestoreUncommitted, func(c *clone, s MainStash) string {
 			c.write(c.root, "new/ö.txt", "mine\n")
 			return s.Commit
-		}, "a file of its own at new/ö.txt, which the stash would overwrite: move it away", []any{"new/ö.txt"}},
+		}, "files of its own at new/ö.txt, which the stash would overwrite: move them away", []any{"new/ö.txt"}},
 		{"a new file committed since", MainRestoreConflict, func(c *clone, s MainStash) string {
 			c.write(c.root, "new/ö.txt", "landed\n")
 			c.commit(c.root, "since")
@@ -135,7 +135,7 @@ func TestMainRestoreRefusesAndChangesNothing(t *testing.T) {
 			c.commit(c.root, "ignore made.txt")
 			c.write(c.root, "made.txt", "mine\n")
 			return staged.Commit
-		}, "a file of its own at made.txt", []any{"made.txt"}},
+		}, "files of its own at made.txt", []any{"made.txt"}},
 		{"an ignored file where the stash has a folder", MainRestoreUncommitted, func(c *clone, s MainStash) string {
 			c.write(c.root, ".gitignore", ".flai-cache/\nnew\n")
 			c.commit(c.root, "ignore new")
@@ -144,7 +144,20 @@ func TestMainRestoreRefusesAndChangesNothing(t *testing.T) {
 			}
 			c.write(c.root, "new", "mine\n")
 			return s.Commit
-		}, "a file of its own at new, which", []any{"new"}},
+		}, "files of its own at new, which", []any{"new"}},
+		{"a folder of ignored files where the stash has a file", MainRestoreUncommitted, func(c *clone, s MainStash) string {
+			c.write(c.root, ".gitignore", ".flai-cache/\n*.log\n")
+			c.commit(c.root, "ignore logs")
+			c.git("rm", "-q", "b.txt")
+			c.git("commit", "-q", "-m", "no b")
+			c.write(c.root, "b.txt", "b again\n")
+			var again MainStash
+			if e := c.call(methodMainStash, map[string]any{"paths": []string{"b.txt"}, "hold": "dirty_main"}, &again); e != nil {
+				c.t.Fatal(e)
+			}
+			c.write(c.root, "b.txt/mine.log", "mine\n")
+			return again.Commit
+		}, "files of its own at b.txt", []any{"b.txt"}},
 		{"mid-rebase", MainRestoreRebase, func(c *clone, s MainStash) string {
 			if err := os.Mkdir(filepath.Join(c.root, ".git", "rebase-merge"), 0o755); err != nil {
 				c.t.Fatal(err)
@@ -211,4 +224,22 @@ func TestMainRestoreIsRefusedWhenTheMainCheckoutMoved(t *testing.T) {
 		t.Errorf("the working files are %q", status)
 	}
 	c.leftNoScratch()
+}
+
+// S-1096: what stands where a file goes is what no commit has: a file, a file
+// in the place of one of its folders, or a folder with such a file in it.
+func TestFileAt(t *testing.T) {
+	c := &clone{t: t, root: t.TempDir()}
+	for _, p := range []string{"kept/a.txt", "mixed/a.txt", "mixed/x.log", "mine", "ours"} {
+		c.write(c.root, p, p)
+	}
+	committed := []string{"kept/a.txt", "mixed/a.txt", "ours"}
+	for p, want := range map[string]string{
+		"gone.txt": "", "gone/a.txt": "", "kept/a.txt": "", "kept/b.txt": "", "kept": "", "ours": "", "ours/a.txt": "",
+		"mine": "mine", "mine/deep/a.txt": "mine", "mixed": "mixed", "mixed/x.log": "mixed/x.log",
+	} {
+		if got := fileAt(c.root, p, committed); got != want {
+			t.Errorf("at %s: %q, want %q", p, got, want)
+		}
+	}
 }
