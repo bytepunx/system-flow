@@ -7,7 +7,7 @@ count: 1
 cost: 5h
 first_reported: 2026-12-30T15:20:06Z
 last_reported: 2026-12-30T15:20:06Z
-updated: 2026-12-30T15:20:06Z
+updated: 2026-12-31T23:45:43Z
 ---
 
 # I-0614 A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it
@@ -24,3 +24,5 @@ S-1054 went to review at 2026-12-30T09:57:54Z and its agent ended. flai serve's 
 serve.log lines of 2026-12-30T10:12:10Z for S-1054; seven more "send back thread not opened" warnings across spotter and authstar since 2026-12-07; S-1054 idle in progress 10:12Z to 15:20Z, holding S-1092 and S-1096.
 
 ## Remediation
+
+Story S-1130 remediates this issue, created from it at 2026-12-31T23:45:43Z.
