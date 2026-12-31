@@ -6,7 +6,7 @@ title: An older flai refuses to open a project whose board names a rule a newer 
 status: ready
 owner: alex
 created: 2026-12-30T15:05:13Z
-updated: 2026-12-31T07:31:22Z
+updated: 2026-12-31T08:09:55Z
 transitions:
   - to: ready
     at: 2026-12-31T04:42:56Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:33:00Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-31T12:24:00Z
-  basis: "Its own forecast of 1h15m; 2nd in the pull order with an in-progress limit of 1, behind S-1107 and S-1104."
+  delivery: 2026-12-31T11:50:00Z
+  basis: "Its own forecast of 1h15m; 1st in the pull order with an in-progress limit of 1, behind S-1104."
   by: flai
-  at: 2026-12-31T07:31:22Z
+  at: 2026-12-31T08:09:55Z
 finalized:
   by: alex
   at: 2026-12-31T04:42:52Z
