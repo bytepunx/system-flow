@@ -19,6 +19,21 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 32
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 2
+          output: 24
+          cache_read: 145347
+          cache_write: 1416
+          cost: 0.1882
 draft: true
 forecast:
   duration: 2h16m
