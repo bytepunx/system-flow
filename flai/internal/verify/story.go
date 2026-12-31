@@ -74,7 +74,9 @@ type StoryOptions struct {
 	// and it is the report's BaseCommit. The commits Base has after it are
 	// the caller's to judge, which the step's note counts; only the state job
 	// of a validating lane, which judges them after each of its steps, sets it
-	// (ADR-0426). A commit git cannot read, or one Base does not contain, is
+	// (ADR-0426). While Base has such commits the report is stored nowhere, as
+	// with NoStore, so that it never stands for a close-out, which contains
+	// Base. A commit git cannot read, or one Base does not contain, is
 	// refused. "" judges the branch over Base's head. It does not go with
 	// AsAcceptance, which judges those commits here.
 	Over string
@@ -354,7 +356,8 @@ type Note struct {
 // of each suite. It commits nothing and records no issue. The report, whole, is stored as the story's last (SaveReport)
 // whether it passes or not, and, when the worktree was clean as it began and
 // ctx did not end, kept in the record as the verdict at its head (KeepAt);
-// with NoStore it is stored nowhere.
+// with NoStore, or with Over while Base has commits after it, it is stored
+// nowhere.
 // Unless Fresh is set, a passing verdict the record holds at the head is
 // answered first, as Recorded answers it, marked FromRecord: then no step
 // runs and nothing is stored (ADR-0229). It returns an error, with no
@@ -374,7 +377,7 @@ func Verify(ctx context.Context, opts StoryOptions) (Report, error) {
 		}
 	}
 	rep, runErr := v.run(ctx)
-	if opts.NoStore {
+	if opts.NoStore || v.after > 0 {
 		return rep, runErr
 	}
 	if err := SaveReport(opts.Project, rep); err != nil {

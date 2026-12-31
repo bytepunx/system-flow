@@ -75,6 +75,31 @@ func TestVerifyOverTheCommitRebasedOverLeavesMainsLaterCommitsToTheCaller(t *tes
 	}
 }
 
+// ADR-0426: a run judged over a commit main has moved past stands for no
+// close-out, whose branch contains main: it is stored neither as the story's
+// last report nor in the record, though it ran every suite. Over main's head
+// it is stored as any run is.
+func TestVerifyOverACommitMainMovedPastStoresNoReport(t *testing.T) {
+	f := newRebaseFixture(t)
+	f.opts.Over = runGit(t, f.root, "rev-parse", "main")
+	f.commitOnMain(t, "lib/one.go")
+	if rep := f.verify(t); !rep.Passed || len(f.proc.ran) == 0 {
+		t.Fatalf("%+v, ran %q; want it passed, its tiers run", rep, f.proc.ran)
+	}
+	if _, ok, err := LastReport(f.opts.Project, "S-004"); err != nil || ok {
+		t.Errorf("the report was stored as the story's last (%v, %v)", ok, err)
+	}
+	if _, err := os.Stat(RecordPath(f.opts.Project, "S-004", runGit(t, f.worktree, "rev-parse", "HEAD"))); !os.IsNotExist(err) {
+		t.Errorf("the report was kept in the record: %v", err)
+	}
+	f.rebase(t)
+	f.opts.Over = runGit(t, f.root, "rev-parse", "main")
+	rep := f.verify(t)
+	if last, ok, err := LastReport(f.opts.Project, "S-004"); !rep.Passed || err != nil || !ok || last.BaseCommit != f.opts.Over {
+		t.Errorf("over main's head: %+v, stored %v %v at base %s; want it passed and stored", rep, ok, err, last.BaseCommit)
+	}
+}
+
 // ADR-0426: over another commit than main's head, the other steps judge as
 // before: a branch that lacks the commit stops at sync, naming it, an
 // unfinished rebase stops at rebase, and a failing tier fails.

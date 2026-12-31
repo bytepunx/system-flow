@@ -365,12 +365,12 @@ func TestALaneSuiteThatFailsAfterMainMovedSendsBackWithCauseSuite(t *testing.T) 
 	during(func() { git.move("main-1", "system-flow.yaml") })
 	answer := lab.fake.answer
 	lab.fake.answer = func(argv []string, out io.Writer) int {
-		code := answer(argv, out)
-		if strings.Contains(strings.Join(argv, " "), " --suite smoke") {
-			_, _ = io.WriteString(out, "failed tier smoke\n")
-			return 1
+		// a stop at the sync step comes before any tier
+		if code := answer(argv, out); code != 0 || !strings.Contains(strings.Join(argv, " "), " --suite smoke") {
+			return code
 		}
-		return code
+		_, _ = io.WriteString(out, "failed tier smoke\n")
+		return 1
 	}
 	lab.laneApprove(lab.story, "alex", time.Now())
 	lab.laneApprove(next, "alex", time.Now().Add(time.Minute))
@@ -380,7 +380,21 @@ func TestALaneSuiteThatFailsAfterMainMovedSendsBackWithCauseSuite(t *testing.T) 
 	if n := lab.sentBackFromLane(); n != 1 {
 		t.Errorf("the story was sent back %d times, want once", n)
 	}
+	job, _ := lab.stateJob()
+	if smoke, _ := stepOf(job, "suite smoke"); !strings.HasSuffix(smoke.Reason, " exited 1: failed tier smoke") {
+		t.Errorf("the smoke suite's reason %q; want it to name the tier that failed", smoke.Reason)
+	}
 	lab.checkSentBack(next, metrics.CauseSuite, "suite:smoke")
+}
+
+// ADR-0426: a lane whose runs give suites: all judges its one step over the
+// commit rebased over too.
+func TestALaneJobGivesOverToTheStepOfEverySuite(t *testing.T) {
+	t.Parallel()
+	j := &stateJob{branchRebase: branchRebase{story: "S-0001"}, lane: true, over: "main-0"}
+	if got, want := strings.Join(j.verifyArgv("flai", allSuites), " "), "flai verify S-0001 --all --over main-0"; got != want {
+		t.Errorf("the step's command %q, want %q", got, want)
+	}
 }
 
 // ADR-0426: where git cannot say which commit of main the lane's rebase ran

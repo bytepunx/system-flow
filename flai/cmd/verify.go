@@ -210,8 +210,9 @@ is refused with --last, --sync-only, and --job.
 branch over that commit in place of the main branch's head: the branch must
 contain it, and the trial merge with the main checkout's pending files is
 onto it. A note under the step counts the commits the main branch has after
-it, which the caller judges, and --json gives it as base_commit. Every other
-step is as without it. The state job of a validating lane passes the commit
+it, which the caller judges, and --json gives it as base_commit. While there
+are such commits the result is stored nowhere, so that it never stands for
+the close-out. Every other step is as without it. The state job of a validating lane passes the commit
 its rebase ran over on each suite it runs, and judges the main branch's later
 commits itself (ADR-0426). A commit git cannot read, or one the main branch
 does not contain, is refused, as is --over with --last, --sync-only,

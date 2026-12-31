@@ -1,6 +1,6 @@
 ---
 title: Agents in the workflow, for testing and close-out
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 topics: [agents, workflow, cli]
 ---
