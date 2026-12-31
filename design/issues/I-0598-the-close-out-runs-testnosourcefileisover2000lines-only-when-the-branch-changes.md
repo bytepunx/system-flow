@@ -2,12 +2,12 @@
 id: I-0598
 title: The close-out runs TestNoSourceFileIsOver2000Lines only when the branch changes flai/internal/check, so a file grown past 2,000 lines is found only in the validating lane
 class: efficiency
-status: open
+status: closed
 count: 2
 cost: 23m
 first_reported: 2026-12-30T10:18:16Z
 last_reported: 2026-12-31T04:56:36Z
-updated: 2026-12-31T04:56:36Z
+updated: 2026-12-31T06:27:35Z
 ---
 
 # I-0598 The close-out runs TestNoSourceFileIsOver2000Lines only when the branch changes flai/internal/check, so a file grown past 2,000 lines is found only in the validating lane
@@ -28,3 +28,4 @@ S-1101: the branch took flai/internal/serve/kluster.go from under 2,000 lines to
 ## Remediation
 
 Story S-1106 remediates this issue, created from it at 2026-12-30T15:04:57Z.
+Closed 2026-12-31T06:27:35Z: The source-size test tier in system-flow.yaml (S-1106) runs TestNoSourceFileIsOver2000Lines for any changed Go file under flai/ that the guard reads, in flai test and in every close-out, before go-test. A file grown past 2,000 lines now stops the close-out and is named there, not first in the validating lane.
