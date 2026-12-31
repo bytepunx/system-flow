@@ -80,6 +80,7 @@ describe('MainCheckout', () => {
 		);
 		expect(text('checkout-ahead')).toContain('chore: accept S-0123');
 		expect(text('checkout-ahead')).toContain('and 50 more');
+		expect(q('checkout-story')).toBeNull();
 		expect(text('checkout-branch')).toContain("some of the board's files among them");
 		expect(labels('checkout-branch')).toEqual(['Take them to main', 'Leave them on the branch']);
 		press('Take them to main');
@@ -94,12 +95,29 @@ describe('MainCheckout', () => {
 	});
 
 	it("on a story's branch, draws the one way back flai serves, and says why main cannot take the commits", () => {
-		show({ ...OFF, checked: 'story/S-0123', fast_forward: false, actions: [OFF.actions[1]] });
+		show({
+			...OFF,
+			checked: 'story/S-0123',
+			fast_forward: false,
+			ahead_story: 'story/S-0123',
+			actions: [OFF.actions[1]]
+		});
+		expect(text('checkout-story')).toBe(
+			"story/S-0123, a story's branch, holds them, and a story's commits reach main only when you accept the story."
+		);
 		expect(labels('checkout-branch')).toEqual(['Leave them on the branch']);
 		expect(text('checkout-diverged')).toContain('main has commits of its own since');
 		expect(
 			q('checkout-off-main')?.querySelector('[data-testid="id-link"]')?.getAttribute('data-id')
 		).toBe('S-0123');
+	});
+
+	it("off a story's branch, names the story's branch that holds the commits", () => {
+		show({ ...OFF, ahead_story: 'origin/story/S-0123', actions: [OFF.actions[1]] });
+		expect(labels('checkout-branch')).toEqual(['Leave them on the branch']);
+		expect(text('checkout-story')).toContain(
+			"origin/story/S-0123, a story's branch, holds at least one of them, and"
+		);
 	});
 
 	it('on no branch, says that leaving commits nothing holds would lose them', () => {

@@ -103,6 +103,130 @@ func TestMainSwitchNeverTakesAStorysCommitsToMain(t *testing.T) {
 	}
 }
 
+// S-1096, TH-1821: what is refused is the commits a story's branch holds, not
+// the name of the branch checked out. At a story's commit on no branch, and on
+// another branch with one of them, take is refused, main stays where it was,
+// and only leave is offered, whether the story's branch is here or only at the
+// remote.
+func TestMainSwitchNeverTakesCommitsAStorysBranchHolds(t *testing.T) {
+	onBranch, onNone := "Leave them on the branch", "Leave them where they are"
+	for _, k := range []struct {
+		name, holds, leave string
+		arrange            func(c *clone)
+	}{
+		{"no branch, at a story's commit", "story/S-0042", onNone, func(c *clone) {
+			c.git("switch", "-q", "--detach", "story/S-0042")
+		}},
+		{"a branch made from a story's", "story/S-0042", onBranch, func(c *clone) {
+			c.git("switch", "-q", "-c", "spike", "story/S-0042")
+		}},
+		{"a branch made from a story's, with a commit of its own", "story/S-0042", onBranch, func(c *clone) {
+			c.git("switch", "-q", "-c", "spike", "story/S-0042")
+			c.git("commit", "-q", "--allow-empty", "-m", "spike's")
+		}},
+		{"a branch made before the story's last commit", "story/S-0042", onBranch, func(c *clone) {
+			c.git("switch", "-q", "-c", "spike", "story/S-0042~1")
+		}},
+		{"a branch the story's was merged into", "story/S-0042", onBranch, func(c *clone) {
+			c.git("switch", "-q", "-c", "spike")
+			c.git("commit", "-q", "--allow-empty", "-m", "spike's")
+			c.git("merge", "-q", "--no-ff", "-m", "the story's", "story/S-0042")
+		}},
+		{"no branch, at a commit of a story's branch at the remote", "origin/story/S-0042", onNone, func(c *clone) {
+			c.git("push", "-q", "origin", "story/S-0042")
+			c.git("branch", "-q", "-D", "story/S-0042")
+			c.git("switch", "-q", "--detach", "origin/story/S-0042")
+		}},
+		{"a branch made from a story's at the remote", "origin/story/S-0042", onBranch, func(c *clone) {
+			c.git("push", "-q", "origin", "story/S-0042")
+			c.git("branch", "-q", "-D", "story/S-0042")
+			c.git("switch", "-q", "--no-track", "-c", "spike", "origin/story/S-0042")
+		}},
+	} {
+		t.Run(k.name, func(t *testing.T) {
+			t.Parallel()
+			c := realClone(t)
+			c.git("switch", "-q", "-c", "story/S-0042")
+			c.git("commit", "-q", "--allow-empty", "-m", "the story's first")
+			c.git("commit", "-q", "--allow-empty", "-m", "the story's second")
+			c.git("switch", "-q", "main")
+			k.arrange(c)
+			st := c.status()
+			if len(st.Actions) != 1 || st.Actions[0].Label != k.leave || st.AheadStory != k.holds || !st.FastForward {
+				t.Fatalf("main.status gives %+v, want %q alone, for %s", st, k.leave, k.holds)
+			}
+			before := c.state()
+			e := c.call(methodMainSwitch, map[string]any{"commits": "take"}, nil)
+			data := refusedAs(t, e, MainSwitchStory)
+			if got := carried(data); !slices.Equal(got, []string{k.leave + " (leave)"}) || !strings.Contains(e.Message, k.holds+" holds at least one") {
+				t.Errorf("refused with %q, carrying %q", e.Message, got)
+			}
+			if after := c.state(); after != before {
+				t.Errorf("the main checkout was\n%s\nand is\n%s", before, after)
+			}
+			main := c.git("rev-parse", "main")
+			if e := c.call(st.Actions[0].Method, st.Actions[0].Params, &MainSwitched{}); e != nil || c.branch() != "main" || c.git("rev-parse", "main") != main {
+				t.Errorf("leave: %+v, on %q, main at %s, want %s", e, c.branch(), c.git("rev-parse", "main"), main)
+			}
+		})
+	}
+}
+
+// S-1096, TH-1821: a story's branch that holds none of the commits main lacks,
+// and a branch only named like one, leave the taking as it is.
+func TestMainSwitchTakesCommitsNoStorysBranchHolds(t *testing.T) {
+	c := realClone(t)
+	c.pushed("S-0041")
+	c.git("fetch", "-q", "origin")
+	c.git("switch", "-q", "-c", "story/S-0042")
+	c.git("commit", "-q", "--allow-empty", "-m", "the story's")
+	c.git("switch", "-q", "-c", "spike", "main")
+	c.git("commit", "-q", "--allow-empty", "-m", "spike's")
+	c.git("branch", "story/notes")
+	c.git("branch", "mine/story/S-0042")
+	head := c.git("rev-parse", "HEAD")
+	st := c.status()
+	if len(st.Actions) != 2 || st.Actions[0].Label != "Take them to main" || st.AheadStory != "" {
+		t.Fatalf("main.status gives %+v, want both buttons", st)
+	}
+	if e := c.call(methodMainSwitch, st.Actions[0].Params, &MainSwitched{}); e != nil || c.branch() != "main" || c.git("rev-parse", "main") != head {
+		t.Errorf("take: %+v, on %q", e, c.branch())
+	}
+}
+
+// movedOn is git whose main checkout goes on to a story's commit once the
+// story's branches were looked for.
+type movedOn struct {
+	execx.System
+	c *clone
+}
+
+func (g movedOn) Run(dir, name string, args ...string) (string, error) {
+	out, err := g.System.Run(dir, name, args...)
+	if slices.Contains(args, "refs/heads/story") {
+		g.c.git("switch", "-q", "--detach", "story/S-0042")
+	}
+	return out, err
+}
+
+// S-1096, TH-1821: main is brought only to the commit that was looked at, so a
+// main checkout that something else moved meanwhile leaves main where it was.
+func TestMainSwitchTakesOnlyTheCommitItLookedAt(t *testing.T) {
+	c := realClone(t)
+	c.git("switch", "-q", "-c", "story/S-0042")
+	c.git("commit", "-q", "--allow-empty", "-m", "the story's")
+	c.git("switch", "-q", "-c", "spike", "main")
+	c.git("commit", "-q", "--allow-empty", "-m", "spike's")
+	main := c.git("rev-parse", "main")
+	_, e := switchToMain(movedOn{c: c}, c.root, "take")
+	if e == nil || !strings.Contains(e.Message, "moved the main checkout to another commit meanwhile") {
+		t.Errorf("answered %+v", e)
+	}
+	if got := c.git("rev-parse", "main"); got != main {
+		t.Errorf("main is at %s, want %s", got, main)
+	}
+}
+
 // S-1096: a branch whose every commit main has needs no word on them, and
 // neither does a detached HEAD at such a commit.
 func TestMainSwitchWithNothingToTakeOrLeave(t *testing.T) {

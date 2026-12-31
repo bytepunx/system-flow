@@ -42,6 +42,13 @@
 					: null
 	);
 	const more = $derived(status.ahead_count - status.ahead.length);
+	const held = $derived(
+		status.ahead_count === 1
+			? 'it'
+			: status.ahead_story === status.checked
+				? 'them'
+				: 'at least one of them'
+	);
 	/** Whether a branch's deletion is not on: the forge host action is off. */
 	const forgeOff = $derived(
 		status.branches.some((b) => b.actions.some((a) => a.host_action && a.enabled === false))
@@ -120,6 +127,12 @@
 					<p class="mt-1 text-sm text-muted" data-testid="checkout-diverged">
 						{@render branch(status.main)} has commits of its own since, so it cannot be brought to them
 						as they are.
+					</p>
+				{/if}
+				{#if status.ahead_story}
+					<p class="mt-1 text-sm text-muted" data-testid="checkout-story">
+						{@render branch(status.ahead_story)}, a story's branch, holds {held}, and a story's
+						commits reach {@render branch(status.main)} only when you accept the story.
 					</p>
 				{/if}
 				{#if !status.ahead_kept}

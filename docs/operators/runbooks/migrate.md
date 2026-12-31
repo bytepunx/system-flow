@@ -125,7 +125,7 @@ flai upgrade abandon
 
 #### When start or finish says the main checkout is not on main
 
-Both refuse and change nothing while the main checkout is on another branch, such as a `template-upgrade` left from an upgrade done by hand, or on no branch ([ADR-0418](../../../design/adrs/0418-a-template-upgrade-session-starts-and-finishes-only-on-the-project-s-main.md)). On the dashboard, [Ops › Main checkout](../../users/flaiover.md#main-checkout) lists the commits main lacks and puts the checkout back on main: **Take them to main** brings main to all of them, when main has none of its own since, and **Leave them on the branch** keeps them there. Then go on at step 4. To take only some of the commits, or when main has moved on, put it right in this order, in the main checkout. Where the refusal names another branch than `main`, use that one. On no branch, a detached HEAD, give its commits one first with `git switch -c old-work`, and use that name for the old branch below.
+Both refuse and change nothing while the main checkout is on another branch, such as a `template-upgrade` left from an upgrade done by hand, or on no branch ([ADR-0418](../../../design/adrs/0418-a-template-upgrade-session-starts-and-finishes-only-on-the-project-s-main.md)). On the dashboard, [Ops › Main checkout](../../users/flaiover.md#main-checkout) lists the commits main lacks and puts the checkout back on main: **Take them to main** brings main to all of them, when main has none of its own since and no story's branch holds any, and **Leave them on the branch** keeps them there. Then go on at step 4. To take only some of the commits, when main has moved on, or when a story's branch was cut or synced from the old branch and holds them, put it right in this order, in the main checkout. Where the refusal names another branch than `main`, use that one. On no branch, a detached HEAD, give its commits one first with `git switch -c old-work`, and use that name for the old branch below.
 
 1. See what main lacks. Decide whether each commit belongs on main:
 
@@ -139,7 +139,7 @@ Both refuse and change nothing while the main checkout is on another branch, suc
    git status --short
    ```
 
-3. Go back to main. Then merge the old branch when main should have all its commits, or take only the commits that belong there:
+3. Go back to main. Then merge the old branch when main should have all its commits, or take only the commits that belong there. Leave out what a story's agent committed for its story, which reaches main when you accept the story:
 
    ```bash
    git switch main

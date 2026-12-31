@@ -42,6 +42,8 @@ export type MainStatus = {
 	ahead_wip: boolean;
 	/** Whether a branch or a tag holds them. */
 	ahead_kept: boolean;
+	/** A story's branch, here or at a remote, that holds any of them, "" for none: main does not take them then. */
+	ahead_story: string;
 	/** Whether main can be brought to them as they are. */
 	fast_forward: boolean;
 	/** The ways back on main. */

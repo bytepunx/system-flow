@@ -53,6 +53,10 @@ type MainStatus struct {
 	// AheadKept says a branch or a tag holds them, so that leaving them loses
 	// none; a detached HEAD's may be on neither.
 	AheadKept bool `json:"ahead_kept"`
+	// AheadStory is a story's branch, here or as the clone last saw it at a
+	// remote, that holds any of them, "" for none. Main takes none of them
+	// then, since a story's commits reach it by the story's acceptance.
+	AheadStory string `json:"ahead_story"`
 	// behind is how many commits Main has that the commit checked out lacks.
 	behind int
 	// Actions are the buttons that put the main checkout back on Main.
@@ -166,17 +170,20 @@ const aheadMark = "\x01"
 // and whether main can be fast-forwarded to them. wip is the wip folder.
 func (st *MainStatus) readAhead(r execx.Runner, root, wip string) error {
 	main := "refs/heads/" + st.Main
-	out, err := mainRead(r, root, "the commits "+st.Main+" lacks", "log", "--diff-merges=first-parent", "--no-renames", "--name-only", "--format=%x01%H%x00%s", main+"..HEAD")
+	out, err := mainRead(r, root, "the commits "+st.Main+" lacks", "log", "--diff-merges=first-parent", "--no-renames", "--name-only", "--format=%x01%H%x00%P%x00%s", main+"..HEAD")
 	if err != nil {
 		return err
 	}
+	parents := map[string][]string{}
 	for _, entry := range strings.Split(out, aheadMark) {
 		lines := outLines(entry)
 		if len(lines) == 0 {
 			continue
 		}
 		c := MainCommit{}
-		c.Commit, c.Subject, _ = strings.Cut(lines[0], "\x00")
+		commit, rest, _ := strings.Cut(lines[0], "\x00")
+		from, subject, _ := strings.Cut(rest, "\x00")
+		c.Commit, c.Subject, parents[commit] = commit, subject, strings.Fields(from)
 		c.Wip = wip != "" && slices.ContainsFunc(lines[1:], func(p string) bool { return strings.HasPrefix(p, wip+"/") })
 		st.AheadCount++
 		st.AheadWip = st.AheadWip || c.Wip
@@ -199,7 +206,53 @@ func (st *MainStatus) readAhead(r execx.Runner, root, wip string) error {
 		}
 		st.AheadKept = len(outLines(held)) > 0
 	}
-	return nil
+	st.AheadStory, err = storyHolding(r, root, st.Checked, parents)
+	return err
+}
+
+// storyHolding is a story's branch that holds any of the commits main lacks,
+// whose parents are ahead's values: checked when it does, else the first here,
+// else the first the clone at root knows at a remote, "" for none. A branch
+// that holds one of them holds the first of them it was made from too, so only
+// the commits with no parent among them are looked for.
+func storyHolding(r execx.Runner, root, checked string, ahead map[string][]string) (string, error) {
+	if len(ahead) == 0 {
+		return "", nil
+	}
+	args := []string{"for-each-ref", "--format=%(refname)"}
+	for commit, parents := range ahead {
+		if !slices.ContainsFunc(parents, func(p string) bool { _, ok := ahead[p]; return ok }) {
+			args = append(args, "--contains="+commit)
+		}
+	}
+	out, err := mainRead(r, root, "the stories' branches that hold the commits checked out", append(args, "refs/heads/story", "refs/remotes")...)
+	if err != nil {
+		return "", err
+	}
+	held := ""
+	for _, ref := range outLines(out) {
+		branch, here := strings.CutPrefix(ref, "refs/heads/")
+		if !here {
+			branch = strings.TrimPrefix(ref, "refs/remotes/")
+		}
+		if !storysBranch(branch, here) {
+			continue
+		}
+		if here && branch == checked {
+			return branch, nil
+		}
+		if held == "" {
+			held = branch
+		}
+	}
+	return held, nil
+}
+
+// storysBranch reports whether branch is a story's, story/S-nnnn, which
+// follows the remote's name unless the branch is here.
+func storysBranch(branch string, here bool) bool {
+	i := strings.LastIndex("/"+branch, "/story/")
+	return i >= 0 && (i == 0) == here && needStory(branch[i+len("story/"):]) == nil
 }
 
 // readMainRemote is the remote a publish from the clone at root goes to, nil

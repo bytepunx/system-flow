@@ -23,8 +23,8 @@ import (
 // becomes of the commits there that main lacks: take, which fast-forwards main
 // to them, or leave, which leaves them on their branch; it is required only
 // when there are some. It answers a MainSwitched. It deletes no branch, moves
-// main only forward, and never brings a story's commits to main, which its
-// acceptance does. Uncommitted files come along. Every refusal is Refused with
+// main only forward, and never brings a commit a story's branch holds to main,
+// which the story's acceptance does. Uncommitted files come along. Every refusal is Refused with
 // a MainSwitchRefusal and changes nothing. No host action gates it.
 const methodMainSwitch = "main.switch"
 
@@ -56,7 +56,7 @@ const (
 	MainSwitchNoMain      = "no_main"      // nothing names the project's main branch
 	MainSwitchCommits     = "commits"      // main lacks commits, and what becomes of them was not said
 	MainSwitchDiverged    = "diverged"     // take, and main has commits of its own
-	MainSwitchStory       = "story_branch" // take, and the branch is a story's
+	MainSwitchStory       = "story_branch" // take, and a story's branch holds some of the commits
 	MainSwitchNoBranch    = "no_branch"    // leave, and no branch or tag holds the commits
 	MainSwitchUncommitted = "uncommitted"  // the switch would overwrite uncommitted files
 	MainSwitchElsewhere   = "elsewhere"    // main is checked out in another worktree
@@ -162,8 +162,10 @@ func (st *MainStatus) mayDo(commits string) *channel.Error {
 	switch {
 	case commits == "":
 		return refused(MainSwitchCommits, fmt.Sprintf("%s has %s that %s lacks (%s), and what becomes of them was not said: take them to main, or leave them where they are", st.where(), held, st.Main, st.subjects()))
-	case commits == actions.TakeCommits && st.onStory():
+	case commits == actions.TakeCommits && st.AheadStory != "" && st.AheadStory == st.Checked:
 		return refused(MainSwitchStory, fmt.Sprintf("%s is a story's branch, and a story's commits reach %s only when the story is accepted; leave its %s on the branch", st.Checked, st.Main, held))
+	case commits == actions.TakeCommits && st.AheadStory != "":
+		return refused(MainSwitchStory, fmt.Sprintf("%s has %s that %s lacks (%s), of which the story's branch %s holds at least one, and a story's commits reach %s only when the story is accepted; leave them where they are", st.where(), held, st.Main, st.subjects(), st.AheadStory, st.Main))
 	case commits == actions.TakeCommits && !st.FastForward:
 		return refused(MainSwitchDiverged, fmt.Sprintf("%s has %s that %s lacks (%s), and %s has %d of its own that they lack, so it cannot be brought to them as it is; %s, in a shell on the host", st.where(), held, st.Main, st.subjects(), st.Main, st.behind, merge))
 	case commits == actions.LeaveCommits && !st.AheadKept:
@@ -189,12 +191,6 @@ func (st *MainStatus) subjects() string {
 	return workitem.Shorten(subjects, 5)
 }
 
-// onStory reports whether the branch checked out is a story's.
-func (st *MainStatus) onStory() bool {
-	id, ok := strings.CutPrefix(st.Checked, "story/")
-	return ok && needStory(id) == nil
-}
-
 // backOnMain are the buttons that put the main checkout of st back on main:
 // each thing that may become of the commits main lacks, or the switch alone
 // when it lacks none; none on main, mid-rebase, or mid-merge.
@@ -207,7 +203,7 @@ func (st *MainStatus) backOnMain() []actions.Action {
 	}
 	var acts []actions.Action
 	for _, commits := range []string{actions.TakeCommits, actions.LeaveCommits} {
-		if commits == actions.TakeCommits && (st.onStory() || !st.FastForward) || commits == actions.LeaveCommits && !st.AheadKept {
+		if commits == actions.TakeCommits && (st.AheadStory != "" || !st.FastForward) || commits == actions.LeaveCommits && !st.AheadKept {
 			continue
 		}
 		acts = append(acts, actions.BackOnMain(commits, st.Checked, st.Main, st.AheadCount, st.AheadWip))
@@ -217,8 +213,10 @@ func (st *MainStatus) backOnMain() []actions.Action {
 
 // takeToMain fast-forwards st's main to the commit checked out at root and
 // puts the checkout on it. The two are the same commit by then, so no file of
-// the checkout changes. Each move of main names the commit it moves it from, so
-// a main that something else moved meanwhile stays where that put it.
+// the checkout changes. A checkout that is no longer at the commit st was read
+// at is refused, since what is there now was not looked at. Each move of main
+// names the commit it moves it from, so a main that something else moved
+// meanwhile stays where that put it.
 func takeToMain(r execx.Runner, root string, st MainStatus) *channel.Error {
 	main, step := "refs/heads/"+st.Main, "bring "+st.Main+" to the commits of "+st.where()
 	was, err := commitAt(r, root, main)
@@ -228,6 +226,9 @@ func takeToMain(r execx.Runner, root string, st MainStatus) *channel.Error {
 	head, err := commitAt(r, root, "HEAD")
 	if err != nil {
 		return mainGitFailed(root, "read the main checkout's commit", err)
+	}
+	if head != st.Ahead[0].Commit {
+		return mainGitFailed(root, step, errors.New("something else moved the main checkout to another commit meanwhile"))
 	}
 	if out, err := r.Run(root, "git", "merge-base", "--is-ancestor", was, head); err != nil {
 		return mainGitFailed(root, step+", which moved meanwhile", errors.New(gitSaid(out, err)))

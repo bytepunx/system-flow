@@ -14,6 +14,7 @@
           "ahead_count": 0,
           "ahead_wip": false,
           "ahead_kept": false,
+          "ahead_story": "",
           "fast_forward": false,
           "actions": [],
           "remote": {
@@ -99,6 +100,7 @@
           "ahead_count": 2,
           "ahead_wip": true,
           "ahead_kept": true,
+          "ahead_story": "",
           "fast_forward": true,
           "actions": [
             {
@@ -152,6 +154,7 @@
           "ahead_count": 0,
           "ahead_wip": false,
           "ahead_kept": false,
+          "ahead_story": "",
           "fast_forward": false,
           "actions": [],
           "remote": null,
@@ -175,6 +178,7 @@
           "ahead_count": 0,
           "ahead_wip": false,
           "ahead_kept": false,
+          "ahead_story": "",
           "fast_forward": false,
           "actions": [],
           "remote": null,
