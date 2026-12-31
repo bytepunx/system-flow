@@ -2,12 +2,12 @@
 id: I-0541
 title: TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine reports after its test ended
 class: defect
-status: open
+status: closed
 count: 1
 cost: 20m
 first_reported: 2026-12-24T22:51:34Z
 last_reported: 2026-12-24T22:51:34Z
-updated: 2026-12-30T15:05:18Z
+updated: 2026-12-31T07:08:48Z
 ---
 
 # I-0541 TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine reports after its test ended
@@ -24,3 +24,4 @@ S-1039's close-out (job S-1039-20261224T223306Z, at 144d9bf) stopped in the inte
 ## Remediation
 
 Story S-1110 remediates this issue, created from it at 2026-12-30T15:05:18Z.
+Closed 2026-12-31T07:08:48Z: The six helpers that stand in for flai serve now end before the test that started them. The cause: atomicfile.WriteFile renames a job state into place and then syncs its folder, and the command under test saw the ended job at the rename, so the test could end, and its temporary folder go, before the sync; the sync failed, and the goroutine's t.Errorf panicked the test binary. serveKluster, serveKlusterIn, takeCloseOut, and takeResolve in flai/cmd, and takeKluster and takeCloseOut in flai/internal/mcpserver, now run through standIn, whose t.Cleanup stops the wait for a request nobody made and waits for the goroutine to return. TestFlaiServeStandInsEndBeforeTheirTest and TestFlaiServeStandInsStopWaitingWhenTheirTestEnds, in both packages, hold it. I-0508 was the same race in flai/internal/kluster, fixed before by S-1024.
