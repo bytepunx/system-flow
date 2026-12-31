@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 ---
 
@@ -1241,6 +1241,14 @@ The flai on the host serves MCP and starts agents. When a flai release is accept
 
 - **The thread.** With `auto-upgrade` off, or with `flai serve` running outside `flai host`, `flai serve` opens a thread on the project's `system-flow.yaml`, as `flai serve`, naming both versions. It names a release only once that release is published. A tag comes minutes before its binaries, and the host refuses a release that is not published, so until then it looks again each minute (S-0391, [ADR-0161](../../design/adrs/0161-flai-serve-s-upgrade-thread-names-a-flai-release-only-once-it-is-published-and.md)). It asks once per project and release, and records it in `upgrade-asks.json` in its `serve` folder, so a restart does not ask again. A newer release asks again. Once the release is installed, `flai serve` resolves the thread on its first look after it starts on the new flai ([ADR-0392](../../design/adrs/0392-flai-serve-asks-flai-host-for-a-flai-release-only-once-it-is-published-and.md)). A thread for a newer release stays open.
 - **The thread's button.** The thread carries **Upgrade flai** ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). It installs the release the thread names on the host, as `flai host upgrade --version X.Y.Z` does, and restarts flai there, through `host.upgrade` under the `host` host action. The dashboard asks first, and follows the upgrade on the Host page until flai is back. Turning on `auto-upgrade` stays in a shell ([What you still do in a shell](#what-you-still-do-in-a-shell)), so where the thread offers it, its words give the command and the reason.
+- **A release that is never published.** When a tagged flai release is still not published an hour after `flai serve` first found it so, `flai serve` opens a thread titled `The flai release X.Y.Z is tagged but not published` on the project's `system-flow.yaml` ([ADR-0421](../../design/adrs/0421-flai-serve-tells-the-operator-on-one-thread-of-a-flai-release-still-unpublished.md)). It comes with `auto-upgrade` on or off. It means the host stays on its flai until that release or a later one is published. The thread names the tag and says what became of its run of the `release-flai.yml` workflow, linked where there is one:
+  - **The run failed.** Open it, and read the step that failed. A cause outside the code, such as a network failure, is mended by running the failed jobs again on the run's page. A cause in the code needs a story, and its fix is published under a newer tag.
+  - **The run has not ended.** It is queued, running, or waiting for an approval on GitHub.
+  - **The run passed, but there is no release.** Open it to see what it did.
+  - **The tag started no run.** GitHub starts no workflow when more than three tags are pushed at once. The tag must be pushed again on its own, or a later release tagged.
+  - **The run could not be read.** The thread gives the error. The release still is not published.
+
+  Another release that waits an hour adds an entry to the same thread. You need not close it: `flai serve` resolves it once a release at or above every one it names is published, or runs on the host. If you resolve it yourself, it is not opened again for those releases. `flai serve` keeps the waits in `release-waits.json` in its `serve` folder.
 - **A host older than flai 1.50.1.** Such a host has no minute check, so it never upgrades itself and never asks. Run `flai host upgrade` once by hand (I-0149). From then on the rest of this section holds.
 - **What an agent sees.** `flai test`, `flai verify`, and the MCP tools `test` and `verify` refuse a manifest whose test tiers this flai cannot read. When the project's history has a newer flai, the refusal says the flai is older than the project and names the upgrade, rather than asking for the manifest to be fixed (I-0141).
 - **Fields it does not know.** An older flai reads work items, threads, and issues that carry front-matter fields it does not know. It logs `front matter has fields this flai does not know`, with the file and the fields, and it keeps those fields when it writes the file. It does not act on them. `flai check` reports each one as an error.

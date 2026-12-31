@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 ---
 
@@ -4951,6 +4951,8 @@ It never removes an image a container uses, running or stopped, and never forces
 `flai host upgrade` verifies the release's signature with the key in the host's flai before it installs anything. A release it cannot verify is refused with the reason, and the host and its processes keep running as they were. `flai host versions` marks those releases `not installable` ([What an upgrade verifies](#what-an-upgrade-verifies)).
 
 When the host's flai is older than the newest release in a project's history, and `flai serve` does not upgrade it itself, it asks the operator on a thread on the project's `system-flow.yaml`. The thread carries **Upgrade flai**, a button that installs that release on the host, as `flai host upgrade --version X.Y.Z` does, and restarts flai there. The dashboard asks first, and follows the upgrade on the Host page ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). Turning on `auto-upgrade` stays in a shell, so the thread gives its command, `flai serve enable auto-upgrade`, and the reason ([Keeping the host's flai current](../operators/index.md#keeping-the-hosts-flai-current)).
+
+A flai release can be tagged and never published, as when its workflow fails. Once one has waited an hour, `flai serve` tells the operator on another thread on `system-flow.yaml`, titled `The flai release X.Y.Z is tagged but not published`, which says what became of the tag's workflow run and links it. `flai serve` resolves the thread itself once that release or a later one is published, or runs on the host ([ADR-0421](../../design/adrs/0421-flai-serve-tells-the-operator-on-one-thread-of-a-flai-release-still-unpublished.md), [Keeping the host's flai current](../operators/index.md#keeping-the-hosts-flai-current)).
 
 One host runs per machine: a second one is refused and told which runs. The host listens on `127.0.0.1:4241` (`FLAI_HOST_ADDR` moves it), where `flai serve` and these commands reach it with the token it wrote. [The operator guide](../operators/index.md#flai-host-the-process-that-runs-the-others-s-0106) has the rest.
 

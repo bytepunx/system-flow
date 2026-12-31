@@ -1,8 +1,8 @@
 ---
 id: ADR-0421
 title: "flai serve tells the operator on one thread of a flai release still unpublished an hour after it first found its tag, naming the tag's workflow run"
-status: proposed
-date: 2026-12-30
+status: accepted
+date: 2026-12-31
 supersedes: []
 superseded_by: []
 refines: [ADR-0161, ADR-0392]
@@ -16,7 +16,7 @@ refines: [ADR-0161, ADR-0392]
 
 [I-0587](../issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md) is that consequence. Release workflows of `flai/v*` tags failed in a row, the host stayed on an older flai than main, and nothing told the operator. The log said only that the release was not published.
 
-`flai serve` already tells the operator once, on a thread it later resolves itself, of a cause only they can end: [ADR-0332](0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md) §4 does so for a failed login. It also already tells them of an upgrade the host has refused for an hour ([ADR-0158](0158-flai-serve-checks-each-served-project-for-a-newer-flai-release-every-minute-and.md)).
+`flai serve` already tells the operator once, on a thread it later resolves itself, of a cause only they can end: [ADR-0332](0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md) §4 does so for a failed login. It also already tells them of an upgrade the host has refused for an hour ([ADR-0158](0158-flai-serve-checks-each-served-project-for-a-newer-flai-release-every-minute.md)).
 
 ## Decision
 
