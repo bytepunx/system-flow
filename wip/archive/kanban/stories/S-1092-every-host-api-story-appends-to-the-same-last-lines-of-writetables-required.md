@@ -3,10 +3,10 @@ id: S-1092
 type: story
 nature: improvement
 title: Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T12:32:55Z
-updated: 2026-12-30T15:49:35Z
+updated: 2026-12-31T04:38:22Z
 transitions:
   - to: ready
     at: 2026-12-30T13:13:33Z
@@ -14,8 +14,18 @@ transitions:
   - to: in-progress
     at: 2026-12-30T15:47:29Z
     by: agent-S-1092
+  - to: review
+    at: 2026-12-31T04:30:04Z
+    by: agent-S-1092
+  - to: validate
+    at: 2026-12-31T04:31:58Z
+    by: flai
+  - to: done
+    at: 2026-12-31T04:38:22Z
+    by: alex
 blocked:
   - from: 2026-12-30T15:47:32Z
+    until: 2026-12-31T04:25:57Z
     reason: awaiting the operator on TH-1770
 tags: [cli, dashboard]
 topics: [code, workflow]
@@ -30,26 +40,38 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 2058
-  estimated: true
-  priced_by: estimate
+  seconds: 6383
+  priced_by: harness
   turns:
     - day: 2026-12-30
       test_runs: 2
-      work: 22
+      work: 59
+    - day: 2026-12-31
+      work: 14
   subagents:
     - type: general-purpose
       runs: 2
       calls: 20
-      cost: 1.2455
+      cost: 1.4242
       last: 2026-12-30T15:52:43Z
+    - type: verifier
+      runs: 6
+      calls: 47
+      cost: 2.3014
+      last: 2026-12-31T04:29:06Z
   models:
     - model: claude-opus-5-6
-      input: 92
-      output: 346
-      cache_read: 5320717
-      cache_write: 742480
-      cost: 4.8571
+      input: 13379
+      output: 152110
+      cache_read: 18501593
+      cache_write: 1446369
+      cost: 17.4043
+    - model: claude-sonnet-5-6
+      input: 106
+      output: 56344
+      cache_read: 3949926
+      cache_write: 537111
+      cost: 2.3014
   strategic:
     - kind: planner
       seconds: 408
@@ -62,15 +84,15 @@ usage:
           cache_write: 317617
           cost: 4.586
     - kind: orchestrator
-      seconds: 130
+      seconds: 189
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 27
-          output: 210
-          cache_read: 1025388
-          cache_write: 194814
-          cost: 1.543
+          input: 49
+          output: 313
+          cache_read: 1742025
+          cache_write: 384096
+          cost: 2.6936
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 3h50m
@@ -88,6 +110,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T13:13:29Z
+evidence:
+  - criterion: The cause I-0551 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 098231a436510f80be2efa99b21474d4ae4773a0
+    files: [flai/internal/hostapi/additions_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/contract_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, design/conventions/code-quality.md, design/adrs/0422-a-list-that-several-stories-add-to-is-kept-so-that-each-addition-is-a-unit-of.md]
+    test: "TestTwoStoriesThatEachAddAHostAPIMethodRebaseWithNothingToSettle, with TestTheListsInTheirOldShapeStopTheRebase as its control; flai test --suite integration-changed passed in 17m36s at 3d0ebad68, and only the convention and ADR-0422 changed after it"
+    by: agent-S-1092
+    at: 2026-12-31T04:29:56Z
+  - criterion: "I-0551 is closed with `flai issue close I-0551 --reason` saying what fixed it"
+    commit: 098231a436510f80be2efa99b21474d4ae4773a0
+    files: [design/issues/I-0551-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md, design/issues/summary.md]
+    test: "I-0551 has status closed with the reason; flai check --strict passed in the close-out S-1092-20261231T042902Z"
+    by: agent-S-1092
+    at: 2026-12-31T04:29:56Z
 ---
 # S-1092 Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
 
@@ -96,8 +131,8 @@ finalized:
 This story remediates [I-0551](../../../design/issues/I-0551-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md), "Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict", which the analysis in [2026-12-30-all.md](../../../design/analysis/2026-12-30-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0551 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0551 is closed with `flai issue close I-0551 --reason` saying what fixed it
+- [x] The cause I-0551 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0551 is closed with `flai issue close I-0551 --reason` saying what fixed it
 
 ## Tasks
 - T-4705 An ADR decides how a list that several stories add to is kept, so that two additions do not meet on one line
@@ -177,3 +212,4 @@ Figures:
 - Forecast 2h, raised from flai's 1h24m. Ten host API stories between S-1031 and S-1046, all but S-1032 and S-1034 to S-1038, have a median of 2h04m of agent work. This story touches the same files, in five layers. Their times include rework laps, so it is not raised further.
 - Delivery 2026-12-31T00:02Z: flai's 23:26Z for 1h24m, moved by the 36 minutes added. flai moves it with the pull order.
 - Cost of delay 287.50 USD a week, half of `flai cod`'s 575. flai takes 3h50m lost every week. That is the rework of three stories over the two weeks the analysis covers, so 1h55m a week, at 150 USD an hour. It may still be high: E-0043, whose stories made these conflicts, is done, and no commit has changed `action_spec.go` or `agent.ts` since S-1046. The input, `time_lost_per_cycle` 3h50m, is unchanged.
+- 2026-12-31T04:31:58Z: moved to validate: approved by alex at 2026-12-31T04:31:07Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

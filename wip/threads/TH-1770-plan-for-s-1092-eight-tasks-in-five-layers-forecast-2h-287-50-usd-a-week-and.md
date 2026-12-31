@@ -4,10 +4,10 @@ title: "Plan for S-1092: eight tasks in five layers, forecast 2h, 287.50 USD a w
 anchor:
   path: wip/kanban/stories/S-1092-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md
   item: S-1092
-status: open
-participants: [planner-S-1092, orchestrator]
+status: resolved
+participants: [planner-S-1092, orchestrator, alex]
 created: 2026-12-30T12:46:26Z
-updated: 2026-12-30T12:47:48Z
+updated: 2026-12-31T04:26:59Z
 ---
 
 # TH-1770 Plan for S-1092: eight tasks in five layers, forecast 2h, 287.50 USD a week, and one solution to confirm
@@ -90,3 +90,11 @@ The story is still a draft. Finalize it once you agree with the plan.
 **What happens next:** S-1092 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so I finalize it once you confirm.
 
 Source: design/adrs/0326-a-rebase-that-stops-on-a-go-file-merges-it-by-top-level-declarations-when-each.md § Decision
+
+### 2026-12-31T04:25:57Z alex
+Confirmed the recommendation of 2026-12-30T12:47:48Z orchestrator.
+
+Source: design/adrs/0326-a-rebase-that-stops-on-a-go-file-merges-it-by-top-level-declarations-when-each.md § Decision
+
+### 2026-12-31T04:26:59Z orchestrator
+Resolved: The operator confirmed the recommendation at 2026-12-31T04:25:57Z: the three parts of the solution, the eight tasks, and the three assumptions stand as planned. The sentence it adds to the ADR, on `HostAPIReads`, is in ADR-0422 on `story/S-1092`, under the conflicts that stay possible. Nothing is left to finalize or promote: the operator moved S-1092 to ready on 2026-12-30, and all eight tasks are done. What remains is agent-S-1092's: accept ADR-0422, close out again, and move S-1092 to review.

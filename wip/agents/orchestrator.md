@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2889.5346
-accrued_seconds: 1679209
-tasks_completed: 7008
-last_run: 2026-12-30T16:54:15Z
+accrued_cost: 2895.7023
+accrued_seconds: 1679990
+tasks_completed: 7027
+last_run: 2026-12-31T04:37:37Z
 ---
 
 # Orchestrator activity
@@ -49103,6 +49103,139 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 29
 - Cost: 0.3683 USD, estimated
+
+### 2026-12-30T16:55:33Z
+
+- Summary: Published flaiover 0.78.25 to 0.78.26 (patch), tag flaiover/v0.78.26, pushed, bundling S-1112. Policy threshold met: 1 accepted story not yet released, at or over the count threshold of 1 (value 50 USD per week, value threshold 1000).
+- Items: S-1112
+- Seconds: 18
+- Cost: 0.2264 USD, estimated
+
+### 2026-12-30T16:56:04Z
+
+- Summary: flaiover 0.78.26 is released: tag `flaiover/v0.78.26` is pushed, up from 0.78.25. I did not check whether the image build that the tag starts has finished.
+- Items: none
+- Seconds: 31
+- Cost: 0.2329 USD, estimated
+
+### 2026-12-31T01:41:26Z
+
+- Summary: Recommended an answer on TH-1795, citing design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+- Items: S-1113
+- Seconds: 41
+- Cost: 0.4927 USD, estimated
+
+### 2026-12-31T01:41:55Z
+
+- Summary: Recommended an answer on TH-1796, citing design/adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md § Decision
+- Items: S-1113
+- Seconds: 29
+- Cost: 0.0000 USD
+
+### 2026-12-31T01:42:23Z
+
+- Summary: TH-1795: recommended time_lost_per_cycle 8h on E-0046, for the operator alone since it is money and asked for on the epic; the planner puts it at 1,200 USD a week, citing D-0773. Set no input.
+- Items: S-1113, E-0046
+- Seconds: 28
+- Cost: 0.1426 USD, estimated
+
+### 2026-12-31T01:42:47Z
+
+- Summary: TH-1796: found S-1113's plan fits the story (four tasks, forecast 45m) and recommended yes to marking T-4791's one thread for the operator alone, an exception to ADR-0345 item 2 that no decision records; left the thread open.
+- Items: S-1113
+- Seconds: 24
+- Cost: 0.0000 USD
+
+### 2026-12-31T01:43:10Z
+
+- Summary: Left draft S-1113 unfinalized: flai promote --drafts lists it as incomplete, with no cost of delay value. Opened no thread, since TH-1795 already asks for the input.
+- Items: S-1113
+- Seconds: 23
+- Cost: 0.0000 USD
+
+### 2026-12-31T01:43:37Z
+
+- Summary: S-1113 stays a draft until you give E-0046 a cost of delay input. I posted a recommendation on each of its two threads, and both now wait for you.
+- Items: none
+- Seconds: 27
+- Cost: 0.2084 USD, estimated
+
+### 2026-12-31T01:52:20Z
+
+- Summary: Read the plan for S-1113 (T-4790 to T-4793, three layers, forecast 45m) and changed nothing: the tasks, touches, and forecast fit the story, and both its threads already carry the orchestrator's recommendation awaiting the operator, TH-1795 (time_lost_per_cycle 8h on E-0046, money, the operator's alone) and TH-1796 (mark T-4791's thread for the operator alone, a decision not yet recorded). flai promote --drafts ranks S-1113 6th by wsjf, incomplete for want of a cost of delay value only, so it stays a draft.
+- Items: S-1113
+- Seconds: 28
+- Cost: 0.3761 USD, estimated
+
+### 2026-12-31T01:52:47Z
+
+- Summary: The plan for S-1113 is sound, and the story now waits on two answers from you. I changed nothing in this run: both of its threads already carry my recommendation, and neither has a reply yet.
+- Items: none
+- Seconds: 27
+- Cost: 0.2073 USD, estimated
+
+### 2026-12-31T04:27:02Z
+
+- Summary: Resolved TH-1770, planner-S-1092's plan thread, under plan_backlog_stories: the operator confirmed the recommendation on 2026-12-31, ADR-0422 on story/S-1092 already holds the sentence it asked for, and S-1092 is in progress with all eight tasks done, so nothing was left to finalize or promote (value 287.50 USD a week, forecast 2h)
+- Items: S-1092, TH-1770
+- Seconds: 27
+- Cost: 0.5977 USD, estimated
+
+### 2026-12-31T04:27:28Z
+
+- Summary: TH-1770 is resolved: you confirmed the plan for S-1092, and nothing on the thread is left to do.
+- Items: none
+- Seconds: 26
+- Cost: 0.1627 USD, estimated
+
+### 2026-12-31T04:30:19Z
+
+- Summary: Answered TH-1779, citing design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md § 3. When a namespace is made, deployed again, and torn down
+- Items: S-1101
+- Seconds: 28
+- Cost: 0.6005 USD, estimated
+
+### 2026-12-31T04:30:50Z
+
+- Summary: Settled TH-1779 on S-1101 (value 82.50 USD a week, forecast 50m): alex confirmed the solution, the branch at a5ff98594 builds it as confirmed, and I agreed the agent's one wording difference, "which differs from it only under" in place of "followed only by changes under", since the old words are untrue after a rebase (ADR-0423). Resolved the thread, which was all that held the story's move to review.
+- Items: S-1101, TH-1779
+- Seconds: 31
+- Cost: 0.1321 USD, estimated
+
+### 2026-12-31T04:31:18Z
+
+- Summary: TH-1779 is resolved, so S-1101 can move to review. The story is unblocked and its agent is running again.
+- Items: none
+- Seconds: 28
+- Cost: 0.2416 USD, estimated
+
+### 2026-12-31T04:32:01Z
+
+- Summary: S-1092 (review, value 287.50 USD a week, forecast 2h): nothing to enqueue. alex enqueued it at 2026-12-31T04:31:07Z, first and only on the enqueued list, and its close-out passed at its branch head 098231a43651 with both criteria ticked with evidence there. It lands on the operator's approval through the validating lane; I did not run my own verifier on it.
+- Items: S-1092
+- Seconds: 32
+- Cost: 0.5529 USD, estimated
+
+### 2026-12-31T04:32:31Z
+
+- Summary: Wrapping up: my one reason, S-1092, is settled and logged, so I'm ending this run.
+- Items: none
+- Seconds: 30
+- Cost: 0.2013 USD, estimated
+
+### 2026-12-31T04:37:08Z
+
+- Summary: S-1101 (review, value 82.50 USD a week, forecast 50m): verified at its branch head a5ff985942f7cc3abc98d7760453974be1a3abb8, where its close-out passed at 2026-12-30T17:29:32Z. The verifier found both criteria met and the acceptance preview listed no blocker. queue_add changed nothing: alex enqueued it at 2026-12-31T04:32:29Z, so it keeps second place behind S-1092 and lands on alex's approval through the validating lane, which was at its limit of 1 when I read the board. Minor, no thread opened: design/system/kluster.md does not say that a checks run left running by a killed flai serve runs again; AtHead reports any git cat-file failure as a commit git no longer has; no test covers a deleted or renamed path; TestAtHeadAfterARealRebase skips under -short, so the close-out did not run it.
+- Items: S-1101
+- Seconds: 274
+- Cost: 1.5379 USD, estimated
+
+### 2026-12-31T04:37:37Z
+
+- Summary: S-1101 is ready to land on your approval, and I changed nothing. You enqueued it at 04:32:29Z, so it keeps second place in the queue, behind S-1092. The validating lane was at its limit of 1 when I read the board.
+- Items: none
+- Seconds: 29
+- Cost: 0.2546 USD, estimated
 
 ## Refusals
 

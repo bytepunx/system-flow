@@ -3,16 +3,37 @@ id: T-4712
 type: task
 nature: improvement
 title: The design and the code conventions say where a host API story adds each thing, and I-0551 is closed
-status: backlog
+status: done
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:44:49Z
-updated: 2026-12-30T12:44:49Z
-transitions: []
+updated: 2026-12-30T16:56:31Z
+transitions:
+  - to: ready
+    at: 2026-12-30T16:56:19Z
+    by: agent-S-1092
+  - to: in-progress
+    at: 2026-12-30T16:56:19Z
+    by: agent-S-1092
+  - to: done
+    at: 2026-12-30T16:56:31Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli, dashboard]
 touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/conventions/code-quality.md, design/issues/I-0551-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md, design/issues/summary.md]
 after: [T-4711]
+usage:
+  source: log
+  seconds: 12
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 209
+      output: 2376
+      cache_read: 289060
+      cache_write: 22597
+      cost: 0.2719
 ---
 # T-4712 The design and the code conventions say where a host API story adds each thing, and I-0551 is closed
 

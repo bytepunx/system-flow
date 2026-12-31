@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1478
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 28
-      output: 106
-      cache_read: 951302
-      cache_write: 118303
-      cost: 0.8569
+      input: 753
+      output: 8563
+      cache_read: 1041586
+      cache_write: 81426
+      cost: 0.9798
 ---
 # T-4709 The dashboard keeps the methods it asks for and the release that brings each in one table sorted by method
 

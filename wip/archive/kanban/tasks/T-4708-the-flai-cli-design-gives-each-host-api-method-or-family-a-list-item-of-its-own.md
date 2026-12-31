@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1472
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 20
-      output: 53
-      cache_read: 559248
-      cache_write: 126077
-      cost: 0.549
+      input: 483
+      output: 5487
+      cache_read: 667374
+      cache_write: 52172
+      cost: 0.6278
 ---
 # T-4708 The flai CLI design gives each host API method or family a list item of its own, in place of one table row for all of them
 

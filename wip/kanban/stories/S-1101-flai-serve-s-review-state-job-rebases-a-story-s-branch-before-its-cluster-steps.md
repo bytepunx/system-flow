@@ -3,10 +3,10 @@ id: S-1101
 type: story
 nature: improvement
 title: flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-30T12:33:07Z
-updated: 2026-12-30T16:52:06Z
+updated: 2026-12-31T04:31:42Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:17Z
@@ -14,12 +14,19 @@ transitions:
   - to: in-progress
     at: 2026-12-30T16:52:04Z
     by: agent-S-1101
+  - to: review
+    at: 2026-12-31T04:31:42Z
+    by: agent-S-1101
 blocked:
   - from: 2026-12-30T16:52:06Z
+    until: 2026-12-31T04:29:14Z
+    reason: awaiting the operator on TH-1779
+  - from: 2026-12-31T04:29:42Z
+    until: 2026-12-31T04:30:49Z
     reason: awaiting the operator on TH-1779
 tags: [cli]
 topics: [kluster, deployment]
-touches: [design/adrs/README.md, flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go, flai/cmd/verify_test.go, design/system/kluster.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go, flai/cmd/verify_test.go, design/system/kluster.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md, design/adrs/0423-a-kluster-namespace-s-record-is-at-a-story-s-head-when-no-path-outside-the.md, flai/internal/serve/kluster.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/internal/kluster/deploy.go, flai/internal/serve/kluster_env.go, flaiover/src/lib/review.test.ts, flaiover/src/lib/review.ts, docs/users/flaiover.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -29,9 +36,34 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2707
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      test_runs: 9
+      work: 44
+    - day: 2026-12-31
+      work: 9
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 25
+      cost: 1.2881
+      last: 2026-12-30T17:29:31Z
+  models:
+    - model: claude-opus-5-6
+      input: 1875
+      output: 71649
+      cache_read: 13398687
+      cache_write: 854894
+      cost: 10.9594
+    - model: claude-sonnet-5-6
+      input: 58
+      output: 30944
+      cache_read: 1848349
+      cache_write: 317467
+      cost: 1.2881
   strategic:
     - kind: planner
       seconds: 196
@@ -44,15 +76,21 @@ usage:
           cache_write: 289280
           cost: 3.3011
     - kind: orchestrator
-      seconds: 171
+      seconds: 504
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 28
-          output: 160
-          cache_read: 1142220
-          cache_write: 217422
-          cost: 1.7245
+          input: 52
+          output: 378
+          cache_read: 2005481
+          cache_write: 404810
+          cost: 3.0599
+        - model: claude-sonnet-5-6
+          input: 32
+          output: 184
+          cache_read: 1612353
+          cache_write: 149765
+          cost: 0.9351
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 33m
@@ -70,6 +108,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T14:55:55Z
+evidence:
+  - criterion: The cause I-0528 describes no longer occurs, with a test that reproduces it where one fits
+    commit: a5ff985942f7cc3abc98d7760453974be1a3abb8
+    files: [flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/serve/statejob.go, flai/internal/serve/kluster.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go]
+    test: TestAStateJobsRebaseOverOnlyWipDeploysNothingAgain and TestAStoryRebasedOverOnlyWipIsNotDeployedAgain, which fail with main's evidence.go, and TestAtHeadAfterARealRebase with real git
+    by: agent-S-1101
+    at: 2026-12-30T17:34:38Z
+  - criterion: "I-0528 is closed with `flai issue close I-0528 --reason` saying what fixed it"
+    commit: a5ff985942f7cc3abc98d7760453974be1a3abb8
+    files: [design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md]
+    test: "flai check --strict in the close-out at this commit; the issue's status is closed, its reason names ADR-0423 and the tests"
+    by: agent-S-1101
+    at: 2026-12-30T17:34:38Z
 ---
 # S-1101 flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
 
@@ -78,8 +129,8 @@ finalized:
 This story remediates [I-0528](../../../design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md), "flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0528 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0528 is closed with `flai issue close I-0528 --reason` saying what fixed it
+- [x] The cause I-0528 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0528 is closed with `flai issue close I-0528 --reason` saying what fixed it
 
 ## Tasks
 - T-4749 kluster.AtHead judges a record by what differs between its commit's tree and the head's, whatever their history, by an ADR

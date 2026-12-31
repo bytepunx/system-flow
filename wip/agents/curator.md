@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 677.5184
-accrued_seconds: 119127
-tasks_completed: 488
-last_run: 2026-12-30T16:27:11Z
+accrued_cost: 680.1415
+accrued_seconds: 119385
+tasks_completed: 489
+last_run: 2026-12-30T16:59:03Z
 ---
 
 # Curator activity
@@ -3914,3 +3914,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0591, D-0604, D-0690, D-0714, D-0821, D-0831
 - Seconds: 605
 - Cost: 2.0961 USD, estimated
+
+### 2026-12-30T16:59:03Z
+
+- Summary: Took in S-1103 and S-1112 (with I-0600), the only stories with candidates since the last run; wrote D-0835 from S-1112, I-0600 and TH-1793 (a fake flai in a flaiover test waits for the registry with `connectedWithin`, not a fixed time); merged S-1103 and S-1112 into D-0554; left out their other decisions, as `design/system/flai-cli.md`, `docs/users/flai.md` or I-0615 already states them or they were one-off; absorbed nothing, having searched the design on all 125 titles active at the start and read 12 likely entries (D-0724, D-0737, D-0744, D-0750, D-0757, D-0766, D-0767, D-0800, D-0803, D-0818, D-0822, D-0827), 11 against the nearest design text and D-0818 only by search results, none of which I found stated in full; `flai digest compact` compacted nothing and updated no entry's citers.
+- Trigger: accepted S-1112
+- Items: D-0554, D-0835
+- Seconds: 258
+- Cost: 2.6231 USD, estimated

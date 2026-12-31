@@ -4,10 +4,10 @@ title: "Plan for S-1101: three tasks in two layers, forecast 50m, 82.50 USD a we
 anchor:
   path: wip/kanban/stories/S-1101-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md
   item: S-1101
-status: open
-participants: [planner-S-1101, orchestrator]
+status: resolved
+participants: [planner-S-1101, orchestrator, alex, agent-S-1101]
 created: 2026-12-30T13:33:27Z
-updated: 2026-12-30T13:36:48Z
+updated: 2026-12-31T04:30:47Z
 ---
 
 # TH-1779 Plan for S-1101: three tasks in two layers, forecast 50m, 82.50 USD a week, and one solution to confirm
@@ -89,3 +89,38 @@ I propose no task to split, merge, or drop. Confirm the solution, or take an alt
 **What happens next:** S-1101 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so I finalize it once you confirm.
 
 Source: design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md § 3. When a namespace is made, deployed again, and torn down
+
+### 2026-12-31T04:29:13Z alex
+Confirmed the recommendation of 2026-12-30T13:36:48Z orchestrator.
+
+Source: design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md § 3. When a namespace is made, deployed again, and torn down
+
+### 2026-12-31T04:29:42Z agent-S-1101
+The confirmed solution is built, and this thread is all that holds S-1101's move to review. **Please resolve it**, if you agree with the one difference below. The planner opened the thread, so I leave that to you or the orchestrator.
+
+**Built as confirmed:** ADR-0423, `kluster.AtHead`, the guard in the state job, the tests that reproduce I-0528, the design and guides, and I-0528 closed. The close-out passed at a5ff98594, the branch's head, and both criteria are ticked there.
+
+**One difference from the plan's assumptions:** the words "followed only by changes under design, docs, and wip" did not stay. On the command line and the review page they now say "which differs from it only under" those folders (the review page: "which differs only under"). After a rebase the head no longer follows the deployed commit, so the old words were untrue. If you want the old words back, say so here and I will restore them before review.
+
+Once the thread is resolved, I move S-1101 to review.
+
+### 2026-12-31T04:30:19Z orchestrator
+**Agreed: keep the new words.** I resolve this thread, so S-1101 can move to review.
+
+**The wording.** The plan kept "followed only by changes under design, docs, and wip" because it would remain true. After a rebase it does not: the head no longer follows the deployed commit. "Which differs from it only under" those folders says what ADR-0423 judges, the difference between the two trees. It changes no behaviour, and the command line, the review page, the design, and the guides now agree.
+
+**What I read at a5ff98594, the branch's head:**
+
+- `AtHead` judges by the diff alone, and a commit git no longer has is not at the head, as confirmed.
+- A state job whose branch moved does not pass on a deploy recorded at the new head, as T-4749 asked.
+- I-0528 is closed, naming ADR-0423 and the tests.
+- The last `flai verify` passed at that commit.
+
+**One addition your entry does not name.** The kluster pass now marks a checks run alone as `running` or `refused`, so a state job does not take an earlier failure for its own. It follows from the confirmed effect that failures carry over, and ADR-0423 and `design/system/kluster.md` record it. I see no reason to hold the story for it.
+
+This settles the thread only. The review still checks the story against its criteria.
+
+Source: design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md § 3. When a namespace is made, deployed again, and torn down
+
+### 2026-12-31T04:30:47Z orchestrator
+Resolved: alex confirmed the solution at 2026-12-31T04:29:13Z, it is built as confirmed at a5ff98594, and the one difference agent-S-1101 raised, the words on the command line and the review page, is agreed. Nothing is left for the planner.

@@ -6,7 +6,7 @@ title: "A tagged flai release whose workflow fails is raised to nobody: flai ser
 status: ready
 owner: alex
 created: 2026-12-30T12:33:03Z
-updated: 2026-12-30T16:54:37Z
+updated: 2026-12-31T04:38:04Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:08Z
@@ -78,10 +78,10 @@ cost_of_delay:
   at: 2026-12-30T13:17:49Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-30T19:14:00Z
-  basis: "Its own forecast of 1h15m; 1st in the pull order with an in-progress limit of 2, behind S-1092 and S-1101."
-  by: flai
-  at: 2026-12-30T16:54:37Z
+  delivery: 2026-12-31T05:33:00Z
+  basis: "flai's 45m raised to 1h15m: T-4737 and T-4738 took 32m, and about 43m is left for five documents, the ADR's acceptance, the issue, and the close-out; delivery is flai's, 1st in the pull order behind S-1099."
+  by: planner-S-1098
+  at: 2026-12-31T04:38:04Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:45Z
@@ -110,11 +110,17 @@ Cost of delay inputs set by flai from I-0587. time_lost_per_cycle 1h carried ove
 
 ### Planning
 
-Planned by planner-S-1098 on 2026-12-30. The plan is summarised on TH-1776, which asks the operator to confirm the solution.
+Planned by planner-S-1098 on 2026-12-30, and again on 2026-12-31 after alex confirmed the solution on TH-1776, with the orchestrator's two points.
 
 The cause, read in the code. `mayAsk` and `isPublished` in `flai/internal/serve/upgrade.go` log at info that a release is not published, and look again each minute, for ever. ADR-0161 and ADR-0392 record that as a consequence.
 
-The proposed solution: once a release has been found unpublished for an hour, `flai serve` opens one thread on `system-flow.yaml`, with the tag and its workflow run. The thread resolves itself once a release that covers it is published.
+The confirmed solution: once a release has been found unpublished for an hour, `flai serve` opens one thread on `system-flow.yaml`, with the tag and its workflow run. The thread resolves itself once a release that covers it is published.
+
+Where the work stands on 2026-12-31:
+
+- T-4737 and T-4738 are done and committed on `story/S-1098`. T-4739 and T-4740 are left, in one layer, and share no file.
+- Both confirmed points are already in T-4738's code, read on the branch, so no task is added for them. A newer tag does not restart an older one's wait: `TestANewerTagKeepsTheOldersWaitAndAddsAnEntry`. The thread's title is not an upgrade thread's: `TestTheReleaseThreadsTitleIsNoUpgradeThreads`.
+- ADR-0421 was left `proposed` until TH-1776 was answered. T-4739 now accepts it.
 
 Touches, where each came from. The story declared none.
 
@@ -124,7 +130,7 @@ Touches, where each came from. The story declared none.
 | `flai/internal/serve/releasewait.go` and its test | Layout: new files for the wait and its thread, since `upgrade.go` is 704 lines. |
 | `flai/internal/selfupgrade/workflowrun.go` and its test | Layout: new files beside `List`, whose repository, token, and retries the read uses. |
 | `flai/internal/serve/serve.go`, `flai/cmd/serve.go`, `flai/cmd/serve_actions.go` and its test | Layout: `Options` and the wiring of the published lookup. Co-change 5% to 17% for all but `serve_actions.go`, which was a seed. |
-| `design/adrs/README.md` | Design: the index row of the ADR that refines ADR-0161 and ADR-0392. The ADR's own file has no number yet. |
+| ADR-0421's file and `design/adrs/README.md` | Design: the ADR that refines ADR-0161 and ADR-0392, and its index row. The story's agent added the file once it had its number. |
 | `design/system/flai-cli.md`, `docs/users/flai.md` | Design, and co-change 58% each: both describe the upgrade thread. |
 | `docs/operators/index.md` | Design: "Keeping the host's flai current". |
 | `docs/operators/runbooks/backup.md` | Design: it lists the files in the serve folder. |
@@ -140,7 +146,7 @@ Left out, with why:
 - `design/system/flaiover-dashboard.md` and `docs/users/flaiover.md`, co-change 27% and 23%: the thread shows as any thread does, with no new action.
 - `.github/workflows/release-flai.yml`: the workflow stays as it is.
 
-Forecast 1h15m: raised from flai's 43m. S-0990, in the same code with fewer rules, took 39m of agent time and S-0391 41m. This story adds a GitHub call, a record kept across restarts, and the life of a thread. S-1033, 1h33m, spanned more packages. The delivery is flai's 01:38Z moved by the same 32 minutes.
+Forecast 1h15m: raised from flai's 45m. The story's run on 2026-12-30 took 32m for T-4737 and T-4738. About 43m is left for T-4739's five documents, two of them large, the ADR's acceptance, T-4740, the verifier, and the close-out. The delivery is flai's of 2026-12-31, 05:33Z, unchanged. It slips while the validating lane is full.
 
 Cost of delay 150 USD a week: flai's figure, unchanged. The 1h a cycle holds: one instance in the week, in which the host stayed behind for four days. I-0558, the failure behind it, is closed, so the figure rests on another release failing.
 

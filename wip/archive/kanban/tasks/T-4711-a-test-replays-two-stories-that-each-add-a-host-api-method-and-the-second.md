@@ -3,11 +3,11 @@ id: T-4711
 type: task
 nature: improvement
 title: A test replays two stories that each add a host API method, and the second rebases onto the first with nothing left to settle
-status: in-progress
+status: done
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:44:39Z
-updated: 2026-12-30T16:22:07Z
+updated: 2026-12-30T16:56:08Z
 transitions:
   - to: ready
     at: 2026-12-30T16:22:07Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T16:22:07Z
     by: agent-S-1092
+  - to: done
+    at: 2026-12-30T16:56:08Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli, dashboard]
-touches: [flai/internal/hostapi/additions_test.go]
+touches: [flai/internal/hostapi/additions_test.go, design/adrs/0422-a-list-that-several-stories-add-to-is-kept-so-that-each-addition-is-a-unit-of.md]
 after: [T-4707, T-4708, T-4710]
+usage:
+  source: log
+  seconds: 2041
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 3059
+      output: 34776
+      cache_read: 4229943
+      cache_write: 330677
+      cost: 3.9791
 ---
 # T-4711 A test replays two stories that each add a host API method, and the second rebases onto the first with nothing left to settle
 

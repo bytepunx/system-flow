@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 wip_limits:
   ready: 10
@@ -10,7 +10,6 @@ wip_limits:
 order:
   - S-1098
   - S-1100
-  - S-1099
   - S-1102
   - S-1096
   - S-0241

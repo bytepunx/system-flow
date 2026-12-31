@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 80
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 10
-      output: 27
-      cache_read: 1728288
-      cache_write: 49598
-      cost: 1.4241
+      input: 1252
+      output: 14234
+      cache_read: 1731281
+      cache_write: 135344
+      cost: 1.6286
+    - model: claude-sonnet-5-6
+      input: 61
+      output: 32385
+      cache_read: 2270335
+      cache_write: 308720
+      cost: 1.3228
 ---
 # T-4705 An ADR decides how a list that several stories add to is kept, so that two additions do not meet on one line
 

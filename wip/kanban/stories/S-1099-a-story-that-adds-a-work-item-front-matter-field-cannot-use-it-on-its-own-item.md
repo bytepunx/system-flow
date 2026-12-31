@@ -3,17 +3,24 @@ id: S-1099
 type: story
 nature: improvement
 title: A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T12:33:04Z
-updated: 2026-12-30T16:54:37Z
+updated: 2026-12-31T04:36:49Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:13Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T04:30:10Z
+    by: agent-S-1099
+blocked:
+  - from: 2026-12-31T04:30:11Z
+    until: 2026-12-31T04:33:56Z
+    reason: awaiting the operator on TH-1777
 tags: [cli]
 topics: [workflow, acceptance]
-touches: [design/adrs/README.md, flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/check/scope_test.go, flai/internal/check/check_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/cmd/check.go, flai/cmd/check_test.go, docs/users/flai-reference.md, flai/internal/workitem/kept.go, flai/internal/workitem/kept_test.go, design/system/server-performance.md, design/system/work-hierarchy.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/conventions/code-quality.md, design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/check/scope_test.go, flai/internal/check/check_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/cmd/check.go, flai/cmd/check_test.go, docs/users/flai-reference.md, flai/internal/workitem/kept.go, flai/internal/workitem/kept_test.go, design/system/server-performance.md, design/system/work-hierarchy.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/conventions/code-quality.md, design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, design/issues/summary.md, design/adrs/0424-flai-check-passes-over-a-work-item-s-unknown-field-that-main-or-the-item-s-own.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -23,9 +30,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 284
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-31
+      test_runs: 1
+      work: 15
+  models:
+    - model: claude-opus-5-6
+      input: 36
+      output: 236
+      cache_read: 2233834
+      cache_write: 418655
+      cost: 2.1424
   strategic:
     - kind: orchestrator
       seconds: 172

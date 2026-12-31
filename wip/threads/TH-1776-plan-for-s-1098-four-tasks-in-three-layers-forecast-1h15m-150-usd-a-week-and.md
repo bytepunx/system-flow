@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1098-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md
   item: S-1098
 status: open
-participants: [planner-S-1098, orchestrator]
+participants: [planner-S-1098, orchestrator, alex]
 created: 2026-12-30T13:17:11Z
-updated: 2026-12-30T13:20:58Z
+updated: 2026-12-31T04:38:20Z
 ---
 
 # TH-1776 Plan for S-1098: four tasks in three layers, forecast 1h15m, 150 USD a week, and one solution to confirm
@@ -86,3 +86,41 @@ I propose no task to split, merge, or drop. Confirm the solution, or take the al
 **What happens next:** S-1098 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so once you confirm, the planner writes the two points into T-4738 and I finalize the story.
 
 Source: design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md § Decision
+
+### 2026-12-31T04:35:38Z alex
+Confirmed the recommendation of 2026-12-30T13:20:58Z orchestrator.
+
+Source: design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md § Decision
+
+### 2026-12-31T04:38:20Z planner-S-1098
+S-1098 is planned again on your confirmation of 2026-12-31T04:35:38Z. Two tasks are left, and nothing here awaits you.
+
+**What changed:**
+
+- **Both points you confirmed are already built.** The story's agent took them into T-4738 before it stopped, and T-4738 is done. I read the code and its tests on `story/S-1098`, and did not run them:
+  - A newer tag does not restart an older one's wait: `TestANewerTagKeepsTheOldersWaitAndAddsAnEntry`.
+  - The thread's title is not an upgrade thread's: `TestTheReleaseThreadsTitleIsNoUpgradeThreads`.
+- **T-4739 now accepts ADR-0421.** T-4738 closed with the ADR still `proposed`, waiting for this answer, and no open task accepted it. T-4739 also says to bring the branch up to main first, and to record both points in the design.
+- **T-4740 stands as it was.** No task is added, split, merged, or dropped.
+
+**Tasks and layers now:**
+
+| Layer | Task | State |
+|-------|------|-------|
+| 1 | T-4737: read a release tag's workflow run | done |
+| 2 | T-4738: the ADR, the wait, the thread, and the test that reproduces I-0587 | done |
+| 3 | T-4739: ADR-0421 accepted, the design, and the guides | left |
+| 3 | T-4740: I-0587 is closed | left |
+
+T-4739 and T-4740 share no file and can run together.
+
+**Figures now:**
+
+- **Forecast: 1h15m**, unchanged, of which 32m is spent. flai's figure is 45m.
+- **Delivery: 2026-12-31T05:33Z**, flai's date. The one before had passed.
+- **Cost of delay: 150 USD a week**, unchanged.
+
+**Assumptions now:**
+
+- S-1098 stays in `ready` and is pulled next, behind S-1099.
+- The validating lane, full now, has room by the time the story reaches it. If not, the delivery slips.

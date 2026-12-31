@@ -4,10 +4,10 @@ title: "Plan for S-1099: four tasks in two layers, forecast 1h30m, 90 USD a week
 anchor:
   path: wip/kanban/stories/S-1099-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md
   item: S-1099
-status: open
-participants: [planner-S-1099, orchestrator]
+status: answered
+participants: [planner-S-1099, orchestrator, alex]
 created: 2026-12-30T13:23:35Z
-updated: 2026-12-30T13:25:07Z
+updated: 2026-12-31T04:33:55Z
 ---
 
 # TH-1777 Plan for S-1099: four tasks in two layers, forecast 1h30m, 90 USD a week, and one solution to confirm
@@ -100,3 +100,8 @@ I have written the orchestrator's two points into the plan, since both hold with
 The tasks, their layers, and the figures are unchanged.
 
 What is left is yours: confirm the solution, or take the alternative. If you confirm, the plan needs no further change from me.
+
+### 2026-12-31T04:33:55Z alex
+Confirmed the recommendation of 2026-12-30T13:24:50Z orchestrator.
+
+Source: design/adrs/0311-the-merge-queue-s-preflight-checks-main-again-with-a-flai-built-from-main-when.md § Decision

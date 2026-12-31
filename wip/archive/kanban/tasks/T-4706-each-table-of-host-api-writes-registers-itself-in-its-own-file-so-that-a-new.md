@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1433
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 5
-      cache_read: 81861
-      cache_write: 18222
-      cost: 0.0802
+      input: 70
+      output: 801
+      cache_read: 97461
+      cache_write: 7619
+      cost: 0.0917
 ---
 # T-4706 Each table of host API writes registers itself in its own file, so that a new table changes no shared line
 

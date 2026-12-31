@@ -3,16 +3,37 @@ id: T-4750
 type: task
 nature: improvement
 title: The design and the guides say a rebase that changes only design, docs, and wip leaves a namespace at the head
-status: backlog
+status: done
 parent: S-1101
 owner: alex
 created: 2026-12-30T13:33:11Z
-updated: 2026-12-30T13:33:11Z
-transitions: []
+updated: 2026-12-30T17:14:55Z
+transitions:
+  - to: ready
+    at: 2026-12-30T17:05:00Z
+    by: agent-S-1101
+  - to: in-progress
+    at: 2026-12-30T17:05:01Z
+    by: agent-S-1101
+  - to: done
+    at: 2026-12-30T17:14:55Z
+    by: agent-S-1101
 stream: S-1101
 tags: [cli]
 touches: [design/system/kluster.md, docs/users/flai.md, docs/operators/index.md]
 after: [T-4749]
+usage:
+  source: log
+  seconds: 594
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 144
+      output: 5506
+      cache_read: 1029703
+      cache_write: 65700
+      cost: 0.8422
 ---
 # T-4750 The design and the guides say a rebase that changes only design, docs, and wip leaves a namespace at the head
 

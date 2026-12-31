@@ -3,15 +3,36 @@ id: T-4742
 type: task
 nature: improvement
 title: The kept items file is a miss for a flai that reads other item fields than the flai that wrote it
-status: backlog
+status: done
 parent: S-1099
 owner: alex
 created: 2026-12-30T13:22:50Z
-updated: 2026-12-30T13:22:50Z
-transitions: []
+updated: 2026-12-31T04:34:53Z
+transitions:
+  - to: ready
+    at: 2026-12-31T04:31:00Z
+    by: agent-S-1099
+  - to: in-progress
+    at: 2026-12-31T04:31:00Z
+    by: agent-S-1099
+  - to: done
+    at: 2026-12-31T04:34:53Z
+    by: agent-S-1099
 stream: S-1099
 tags: [cli]
 touches: [flai/internal/workitem/kept.go, flai/internal/workitem/kept_test.go]
+usage:
+  source: log
+  seconds: 233
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 9
+      output: 77
+      cache_read: 595282
+      cache_write: 62482
+      cost: 0.5313
 ---
 # T-4742 The kept items file is a miss for a flai that reads other item fields than the flai that wrote it
 

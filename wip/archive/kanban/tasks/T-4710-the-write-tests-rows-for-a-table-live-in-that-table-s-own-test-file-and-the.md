@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 251
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 8
-      output: 28
-      cache_read: 678654
-      cache_write: 49564
-      cost: 0.5833
+      input: 513
+      output: 5830
+      cache_read: 709133
+      cache_write: 55437
+      cost: 0.6671
 ---
 # T-4710 The write tests' rows for a table live in that table's own test file, and the actions' expected host actions are a declaration each
 

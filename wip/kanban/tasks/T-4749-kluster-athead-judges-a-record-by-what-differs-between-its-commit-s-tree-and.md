@@ -3,11 +3,11 @@ id: T-4749
 type: task
 nature: improvement
 title: kluster.AtHead judges a record by what differs between its commit's tree and the head's, whatever their history, by an ADR
-status: in-progress
+status: done
 parent: S-1101
 owner: alex
 created: 2026-12-30T13:33:03Z
-updated: 2026-12-30T16:54:09Z
+updated: 2026-12-30T17:04:46Z
 transitions:
   - to: ready
     at: 2026-12-30T16:54:08Z
@@ -15,9 +15,30 @@ transitions:
   - to: in-progress
     at: 2026-12-30T16:54:09Z
     by: agent-S-1101
+  - to: done
+    at: 2026-12-30T17:04:46Z
+    by: agent-S-1101
 stream: S-1101
 tags: [cli]
-touches: [design/adrs/README.md, flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go, flai/cmd/verify_test.go]
+touches: [design/adrs/README.md, flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go, flai/cmd/verify_test.go, design/adrs/0423-a-kluster-namespace-s-record-is-at-a-story-s-head-when-no-path-outside-the.md, flai/internal/serve/kluster.go]
+usage:
+  source: log
+  seconds: 637
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 251
+      output: 9581
+      cache_read: 1791761
+      cache_write: 114322
+      cost: 1.4656
+    - model: claude-sonnet-5-6
+      input: 58
+      output: 30944
+      cache_read: 1848349
+      cache_write: 317467
+      cost: 1.2881
 ---
 # T-4749 kluster.AtHead judges a record by what differs between its commit's tree and the head's, whatever their history, by an ADR
 
