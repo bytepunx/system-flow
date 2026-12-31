@@ -7,7 +7,7 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:29Z
-updated: 2026-12-31T05:04:52Z
+updated: 2026-12-31T05:14:23Z
 transitions: []
 tags: [template]
 topics: [communication, documentation]
@@ -48,10 +48,10 @@ usage:
 draft: true
 forecast:
   duration: 37m
-  delivery: 2027-01-01T04:31:00Z
-  basis: "Median 129 s per unit of size over 13 done improvement stories on claude-opus-5-6 in the large band, times size 17 (8 criteria, 9 touches); 26th in the pull order with an in-progress limit of 2"
-  by: planner-S-1114
-  at: 2026-12-31T05:04:52Z
+  delivery: 2027-01-01T04:43:00Z
+  basis: "Its own forecast of 37m; 26th in the pull order with an in-progress limit of 2, behind S-1099, S-1106, S-1100, S-1107, S-1104, S-1109, S-1102, S-1105, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1108, S-1110, S-1111 and S-1113."
+  by: flai
+  at: 2026-12-31T05:14:23Z
 ---
 # S-1114 The communication and documentation conventions describe the reader and give each writing rule its reason
 

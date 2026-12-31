@@ -6,7 +6,7 @@ title: The close-out runs TestNoSourceFileIsOver2000Lines only when the branch c
 status: ready
 owner: alex
 created: 2026-12-30T15:04:57Z
-updated: 2026-12-31T04:43:09Z
+updated: 2026-12-31T05:14:23Z
 transitions:
   - to: ready
     at: 2026-12-31T04:42:10Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:21:27Z
 forecast:
   duration: 33m
-  delivery: 2026-12-31T05:24:00Z
-  basis: "Its own forecast of 33m; 1st in the pull order with an in-progress limit of 2, behind S-1098 and S-1099."
+  delivery: 2026-12-31T06:06:00Z
+  basis: "Its own forecast of 33m; 1st in the pull order with an in-progress limit of 2, behind S-1099."
   by: flai
-  at: 2026-12-31T04:43:09Z
+  at: 2026-12-31T05:14:23Z
 finalized:
   by: alex
   at: 2026-12-31T04:42:06Z
