@@ -1,8 +1,8 @@
 ---
 id: ADR-0422
 title: "A list that several stories add to is kept so that each addition is a unit of its own: a top-level declaration in Go, a line of one sorted table in the dashboard, a list item in a design document"
-status: proposed
-date: 2026-12-30
+status: accepted
+date: 2026-12-31
 supersedes: []
 superseded_by: []
 refines: [ADR-0326]
