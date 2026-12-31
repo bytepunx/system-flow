@@ -398,6 +398,30 @@ func TestCloseOutContinuesNothingWhenGitCannotStage(t *testing.T) {
 	lab.continued(job, staysInReviewNotes, resolved)
 }
 
+// ADR-0428 §4: when git cannot list what changed, the job stages nothing and
+// leaves the rebase with the agent, with git's words on the thread.
+func TestCloseOutContinuesNothingWhenGitCannotListTheChanges(t *testing.T) {
+	t.Parallel()
+	lab := closeOutContinuesLab(t, true)
+	run := lab.pass.run
+	lab.pass.run = func(ctx context.Context, dir string, env []string, out io.Writer, argv []string) (int, error) {
+		if argv[0] == "git" && slices.Contains(argv, "--name-only") && slices.Contains(argv, "--ignore-submodules=dirty") {
+			_, _ = io.WriteString(out, "fatal: the index is corrupt\n")
+			return 128, nil
+		}
+		return run(ctx, dir, env, out, argv)
+	}
+	lab.stop(staysInReviewNotes)
+	writeIn(t, lab.worktree, staysInReviewNotes, "settled\n")
+	job, _ := lab.closesOut()
+	if text := lab.waits(job); !strings.Contains(text, "git could not list the files that changed") || !strings.Contains(text, "fatal: the index is corrupt") {
+		t.Errorf("the thread:\n%s", text)
+	}
+	if len(lab.staged()) != 0 || !slices.Equal(lab.unmerged(), []string{staysInReviewNotes}) {
+		t.Errorf("staged %q, unmerged %q", lab.staged(), lab.unmerged())
+	}
+}
+
 // ADR-0274, ADR-0428 §4: git pointers the container changed refuse the
 // request while its container runs, as they do for any close-out, and
 // changed during the job they refuse before the host runs any git to stage.

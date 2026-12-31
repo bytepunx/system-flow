@@ -338,3 +338,26 @@ func TestLandSyncKeepsNoPathInConflict(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0428 §5: the story's container writes the folder the patches go in. A
+// link it left there is not followed out of the folder: nothing is written
+// where it leads, and the rebase waits with the edit in place.
+func TestLandSyncKeepsNoPatchThroughAContainersLink(t *testing.T) {
+	t.Parallel()
+	outside := t.TempDir()
+	r := keptEditSync(t, map[string]string{"notes.txt": "one\n"}, nil, nil, func(lab *verifyLab) {
+		writeIn(t, lab.worktree, "notes.txt", "the agent's\n")
+		dir := landSyncEditsDir(lab.repo.Root, lab.story)
+		if err := errors.Join(os.MkdirAll(filepath.Dir(dir), 0o700), os.Symlink(outside, dir)); err != nil {
+			t.Error(err)
+		}
+	})
+	if left, err := os.ReadDir(outside); err != nil || len(left) != 0 {
+		t.Errorf("written outside the story's folder: %v %v", left, err)
+	}
+	if !storygit.RebaseInProgress(execx.System{}, r.lab.worktree) {
+		t.Error("the rebase was aborted")
+	}
+	r.holds(t, "notes.txt", "the agent's\n")
+	r.says(t, "flai did not abort the rebase, so it waits in the worktree: ")
+}

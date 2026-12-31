@@ -343,14 +343,21 @@ func rebaseStoppedThreads(repo *workitem.Repo) []*threads.Thread {
 // newestStop is when the newest rebase's stop on th, a story's thread for
 // them (isRebaseStopped), was written, and whether it is a later one than the
 // stop that opened the thread: OpenRebaseStopped writes each later stop as a
-// reply on the thread still open (ADR-0428 §3). ok is false when th holds no
+// reply on the thread still open (ADR-0428 §3). An entry that says a
+// close-out did not continue the rebase (isUncontinued) counts as a stop
+// once, until the next real one: an agent that keeps asking for its close-out
+// and never settles the stop would otherwise be started without end. ok is
+// false when th holds no
 // stop, or its newest one's time cannot be read.
 func newestStop(th *threads.Thread) (at time.Time, later, ok bool) {
 	var stops []threads.Entry
+	again := false
 	for _, e := range th.Entries() {
-		if isStop(e) {
-			stops = append(stops, e)
+		if !isStop(e) || again && isUncontinued(e.Text) {
+			continue
 		}
+		again = isUncontinued(e.Text)
+		stops = append(stops, e)
 	}
 	if len(stops) == 0 {
 		return time.Time{}, false, false

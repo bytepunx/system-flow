@@ -2,13 +2,13 @@ package serve
 
 import (
 	"bytes"
+	"crypto/rand"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
-	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
@@ -29,6 +29,7 @@ type landSyncEdit struct {
 	path  string // as git names it, from the worktree's root
 	patch []byte // git's diff from the index to the worktree
 	file  string // where the patch is kept
+	kept  string // the same, from the story's agent cache folder
 }
 
 // landSyncEditsDir is where the patches of story's edits are kept, each
@@ -36,8 +37,11 @@ type landSyncEdit struct {
 // which its container mounts, so that its agent can read them there too, and
 // which flai host prune removes only once the story is finished.
 func landSyncEditsDir(root, story string) string {
-	return filepath.Join(harness.ContainerCache(root, story), "sync-edits")
+	return filepath.Join(harness.ContainerCache(root, story), landSyncEditsName)
 }
+
+// landSyncEditsName is that folder's name.
+const landSyncEditsName = "sync-edits"
 
 // abort aborts the rebase story's sync stopped at in worktree, with the
 // agent's edits kept across it, and says in n.Why what is not as the sync
@@ -162,24 +166,31 @@ func landSyncEdited(raw []byte) ([]string, error) {
 // keepEdits writes each of story's edits as a patch, in a new folder under
 // landSyncEditsDir, so that none is lost should flai serve die before it is
 // back in the worktree and no patch kept earlier is overwritten. When one
-// cannot be written it leaves none.
+// cannot be written it leaves none. The story's container writes the folder
+// above too, so a link it left there is not followed out of it.
 func (s *landSyncPass) keepEdits(story string, edits []landSyncEdit) error {
 	if len(edits) == 0 {
 		return nil
 	}
-	all := landSyncEditsDir(s.p.e.Root, story)
-	if err := os.MkdirAll(all, 0o700); err != nil {
+	cache := harness.ContainerCache(s.p.e.Root, story)
+	if err := os.MkdirAll(cache, 0o700); err != nil {
 		return fmt.Errorf("make the folder for the patches of them: %w", err)
 	}
-	dir, err := os.MkdirTemp(all, s.p.o.Now().UTC().Format("20060102T150405Z")+"-")
+	root, err := os.OpenRoot(cache)
 	if err != nil {
+		return fmt.Errorf("make the folder for the patches of them: %w", err)
+	}
+	defer func() { _ = root.Close() }()
+	dir := filepath.Join(landSyncEditsName, s.p.o.Now().UTC().Format("20060102T150405Z")+"-"+rand.Text())
+	if err := root.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("make the folder for the patches of them: %w", err)
 	}
 	for i := range edits {
 		e := &edits[i]
-		e.file = filepath.Join(dir, fmt.Sprintf("%d.patch", i+1))
-		if err := atomicfile.WriteFile(e.file, e.patch, 0o600); err != nil {
-			_ = os.RemoveAll(dir)
+		e.kept = filepath.Join(dir, fmt.Sprintf("%d.patch", i+1))
+		e.file = filepath.Join(cache, e.kept)
+		if err := root.WriteFile(e.kept, e.patch, 0o600); err != nil {
+			_ = root.RemoveAll(dir)
 			return fmt.Errorf("write the edit to %s as a patch: %w", e.path, err)
 		}
 	}
@@ -191,7 +202,20 @@ func (s *landSyncPass) keepEdits(story string, edits []landSyncEdit) error {
 // those and the edits that did not apply, whose files are as they were and
 // whose patches stay.
 func (s *landSyncPass) putEditsBack(git execx.Runner, story, worktree string, edits []landSyncEdit) (back []string, left []landSyncEdit) {
+	if len(edits) == 0 {
+		return nil, nil
+	}
 	p := s.p
+	root, rerr := os.OpenRoot(harness.ContainerCache(p.e.Root, story))
+	if rerr == nil {
+		defer func() { _ = root.Close() }()
+	}
+	remove := func(name string) error {
+		if rerr != nil {
+			return rerr
+		}
+		return root.Remove(name)
+	}
 	for _, e := range edits {
 		if _, err := git.RunInput(worktree, "git", string(e.patch), "apply", "--whitespace=nowarn", "--no-ignore-whitespace", "-"); err != nil {
 			p.o.Logger.Warn("edit made while a story in progress was synced did not apply after the abort; its patch is kept", "component", "serve", "root", p.e.Root, "story", story, "path", e.path, "patch", e.file, "err", err.Error())
@@ -199,15 +223,12 @@ func (s *landSyncPass) putEditsBack(git execx.Runner, story, worktree string, ed
 			continue
 		}
 		back = append(back, e.path)
-		if err := os.Remove(e.file); err != nil {
+		if err := remove(e.kept); err != nil {
 			p.o.Logger.Warn("patch of an edit put back not removed", "component", "serve", "root", p.e.Root, "story", story, "patch", e.file, "err", err.Error())
 		}
 	}
-	if len(edits) > 0 {
-		// each goes only when nothing is left in it
-		dir := filepath.Dir(edits[0].file)
-		_ = os.Remove(dir)
-		_ = os.Remove(filepath.Dir(dir))
-	}
+	// each goes only when nothing is left in it
+	_ = remove(filepath.Dir(edits[0].kept))
+	_ = remove(landSyncEditsName)
 	return back, left
 }

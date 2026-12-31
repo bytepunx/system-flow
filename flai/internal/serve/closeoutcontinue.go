@@ -211,13 +211,23 @@ func (r *branchRebase) leaveUnread(out io.Writer) {
 	})
 }
 
+// uncontinuedSays is what uncontinuedText says that no other text of a stop
+// does, for isUncontinued to know it by.
+const uncontinuedSays = " did not continue the rebase of `"
+
+// isUncontinued reports whether text is an entry uncontinuedText worded.
+func isUncontinued(text string) bool {
+	first, _, _ := strings.Cut(text, "\n")
+	return strings.HasPrefix(first, "flai serve's ") && strings.Contains(first, uncontinuedSays)
+}
+
 // uncontinuedText is what the story's thread for its rebase's stop tells its
 // agent when the job that who names did not continue the rebase: why, how the
 // agent settles it with file edits and the close-out alone, as one in a
 // container must, and, in log, where the job's output is. The story stays in
 // state (ADR-0428 §4).
 func (r *branchRebase) uncontinuedText(who, state, log string) string {
-	return fmt.Sprintf("flai serve's %s did not continue the rebase of `%s`, which still waits in `%s`. %s\n"+
+	return fmt.Sprintf("flai serve's %s"+uncontinuedSays+"%s`, which still waits in `%s`. %s\n"+
 		"This thread is for %s's agent, which settles it; the operator does not. "+
 		"Resolve each path in the worktree, delete a file the resolution drops, and leave no line that git reads as a conflict marker. "+
 		"Then ask for the close-out with the MCP tool `verify` again, which stages the paths and continues the rebase on the host. "+

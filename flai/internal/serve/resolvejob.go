@@ -237,7 +237,8 @@ func (r *resolveJob) left(ctx context.Context, step string) bool {
 // rebase runs this flai's flai stream sync of the story in its worktree, its
 // output to out, and answers its exit code. When the sync stops with a
 // rebase waiting, it reads the paths in conflict and aborts the rebase, but
-// one it found waiting before the sync, which it leaves as it was, and one
+// one it found waiting before the sync, which it leaves as it was unless its
+// merge has stalled and its agent cannot take it (abortStalled), and one
 // it hands to the merger while the merger can run (ADR-0400 §5), a rebase it
 // found waiting on the story's open rebase merge included, as the
 // continuation finds it (ADR-0401 §3), or else leaves for the story's agent
@@ -557,7 +558,7 @@ func OpenRebaseStopped(repo *workitem.Repo, story, text string, now time.Time) (
 func (r *branchRebase) rebaseStoppedText(who, branch, base, main, state, log string) string {
 	text := RebaseStoppedText(r.story, r.worktree, r.conflicts, who, branch, base, main, state, log)
 	if len(r.settled) > 0 {
-		text += fmt.Sprintf(" The merger settled `%s` before it stopped, and each is on disk as it left it: read it, and stage it with the rest once it is right.", strings.Join(r.settled, "`, `"))
+		text += fmt.Sprintf(" The merger settled `%s` before it stopped, and each is on disk as it left it: read it, and settle it with the rest.", strings.Join(r.settled, "`, `"))
 	}
 	return text
 }

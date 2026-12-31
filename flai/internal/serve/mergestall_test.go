@@ -259,15 +259,18 @@ const (
 )
 
 // mergeStallGit is the system's git, but that a git checkout -m fails while
-// noRestore is set.
+// noRestore is set, and a git rebase --abort while noAbort is.
 type mergeStallGit struct {
 	execx.System
-	noRestore *atomic.Bool
+	noRestore, noAbort *atomic.Bool
 }
 
 func (g mergeStallGit) Run(dir, name string, args ...string) (string, error) {
 	if g.noRestore.Load() && len(args) > 1 && args[0] == "checkout" && args[1] == "-m" {
 		return "error: path does not have all necessary versions", errors.New("exit status 1")
+	}
+	if g.noAbort.Load() && strings.Join(args, " ") == "rebase --abort" {
+		return "", errors.New("fatal: the abort is refused")
 	}
 	return g.System.Run(dir, name, args...)
 }
@@ -277,9 +280,9 @@ func (g mergeStallGit) Run(dir, name string, args ...string) (string, error) {
 // merger can run, for the pass and for the sync, while on is set.
 type mergeStallJobs struct {
 	*verifyLab
-	on, noRestore atomic.Bool
-	watch         *mergerWatch
-	ended         int
+	on, noRestore, noAbort atomic.Bool
+	watch                  *mergerWatch
+	ended                  int
 }
 
 func mergeStallJob(t *testing.T) *mergeStallJobs {
@@ -294,7 +297,7 @@ func mergeStallJob(t *testing.T) *mergeStallJobs {
 	runGit(t, lab.repo.Root, "add", mergeStallExtra)
 	runGit(t, lab.repo.Root, "commit", "-q", "--amend", "--no-edit")
 	lab.pass.o.Dir = Dir(t.TempDir())
-	lab.pass.o.Git = mergeStallGit{noRestore: &lab.noRestore}
+	lab.pass.o.Git = mergeStallGit{noRestore: &lab.noRestore, noAbort: &lab.noAbort}
 	lab.pass.o.Agent = func(string) AgentConfig {
 		return AgentConfig{RebaseMerge: lab.on.Load(), Command: []string{"true"}}
 	}
@@ -541,6 +544,55 @@ func TestMergeStallTheAgentCannotTakeSendsTheStoryBack(t *testing.T) {
 				t.Errorf("the send back does not say why the agent cannot be started:\n%s", lab.threadsOn()[0].Entries()[0].Text)
 			}
 		})
+	}
+}
+
+// ADR-0428 §2: a rebase git refuses to abort, with no agent to take it, still
+// waits as the story is sent back, and its merge ends as superseded, so that
+// the agent told of it can continue it.
+func TestMergeStallWhoseRebaseGitCannotAbortStillWaits(t *testing.T) {
+	t.Parallel()
+	lab := mergeStallJob(t)
+	lab.pass.agentCan = func(string) error { return errors.New("the agent host action is off") }
+	lab.noAbort.Store(true)
+	lab.recorded()
+	lab.on.Store(false)
+	lab.watch.look(context.Background())
+	job := lab.job()
+	if job.Outcome != closeout.OutcomeSentBack || !strings.Contains(job.Reason, "which still waits in the worktree: flai could not abort the rebase") {
+		t.Errorf("the job: %+v\n%s", job, lab.logged())
+	}
+	if status, _ := lab.status(); status != workitem.InProgress {
+		t.Errorf("the story is %s; want it sent back", status)
+	}
+	if !storygit.RebaseInProgress(execx.System{}, lab.worktree) {
+		t.Error("no rebase waits")
+	}
+	lab.noMerge(upgrade.RebaseSuperseded)
+}
+
+// ADR-0428 §2: a path both sides deleted has no file to put back. What the
+// merger left there is removed, but not through a folder the container made a
+// link out of the worktree.
+func TestMergeStallRemovesNothingOutsideTheWorktree(t *testing.T) {
+	t.Parallel()
+	worktree, outside := t.TempDir(), t.TempDir()
+	writeIn(t, worktree, "sub/gone.txt", "the merger's\n")
+	writeIn(t, outside, "kept.txt", "not the story's\n")
+	if err := os.Symlink(outside, filepath.Join(worktree, "link")); err != nil {
+		t.Skip("no symlinks here")
+	}
+	if err := removeIn(worktree, []string{"sub/gone.txt", "sub/never.txt"}); err != nil {
+		t.Error(err)
+	}
+	if _, err := os.Stat(filepath.Join(worktree, "sub", "gone.txt")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the file is still there: %v", err)
+	}
+	if err := removeIn(worktree, []string{"link/kept.txt"}); err == nil {
+		t.Error("a path through a link out of the worktree was taken")
+	}
+	if _, err := os.Stat(filepath.Join(outside, "kept.txt")); err != nil {
+		t.Errorf("the file outside the worktree is gone: %v", err)
 	}
 }
 

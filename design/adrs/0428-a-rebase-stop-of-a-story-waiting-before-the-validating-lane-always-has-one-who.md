@@ -1,7 +1,7 @@
 ---
 id: ADR-0428
 title: "A rebase stop of a story waiting before the validating lane always has one who can settle it: a stalled merge goes to the story's agent, each later stop starts it again, and its close-out continues the rebase"
-status: proposed
+status: accepted
 date: 2026-12-31
 supersedes: []
 superseded_by: []
@@ -53,6 +53,7 @@ A merge of a story in progress is not judged. Its agent's own sync says how to t
 
 - A stop is an entry by `flai` on the story's `Rebase stopped` thread, save the two that tell of none: the note that resolved the thread, and why a send-back on the operator's reply was refused. flai serve starts the agent once for each, not once for the thread.
 - It starts the agent for a later stop only while a rebase still waits in the worktree. A run live as the stop is written may settle it, and nothing is started beside that run.
+- An entry that says a close-out did not continue the rebase (§4) counts as a stop once, until the next real one. An agent that keeps asking and never settles the stop is so started once more for it, and not without end.
 - A close-out resolves the thread only when it ran after the newest stop.
 
 ### 4. A close-out continues the rebase
@@ -81,7 +82,7 @@ A merge of a story in progress is not judged. Its agent's own sync says how to t
 - Turning `rebase-merge` off hands every open merge of a waiting story to its agent. What the merger wrote in files not yet approved is dropped, and so are blocks it left open for the operator.
 - An agent in a container settles a stop with file edits and one MCP call. It needs no git write.
 - An agent that asks for its close-out before it settled the stop learns so from the thread, and nothing is staged. A file resolved wrongly with no marker left is staged, as the agent's own `git add` would, and the close-out judges it.
-- An agent whose run ends without settling its stop, and without failing, is not started again until a new stop is written.
+- An agent whose run ends without settling its stop, and without failing, is not started again until a new stop is written. The story then waits in review with its thread open, held from the lane.
 - ADR-0401's consequence that the race with a working agent costs a skipped sync and not lost work now holds for the abort too, save for the edits §5 names.
 
 ## Alternatives considered

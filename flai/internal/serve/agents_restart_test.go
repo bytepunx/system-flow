@@ -590,6 +590,30 @@ func TestLaterStopIsNoOtherEntryOnTheThread(t *testing.T) {
 	}
 }
 
+// ADR-0428 §3: an agent whose close-outs never continue the rebase is
+// started once more for the first that did not, and not for the next.
+func TestLaterStopIsNotEachCloseOutThatDidNotContinue(t *testing.T) {
+	lab := newLaterStopLab(t)
+	now := time.Now()
+	lab.rebaseWaits(true)
+	th := lab.stops(now.Add(-50 * time.Minute))
+	lab.started(th.ID, "for the stop")
+	lab.ends()
+	lab.endedAgo(lab.id, 40*time.Minute)
+	r := branchRebase{story: lab.id, worktree: lab.git.dir, uncontinued: &uncontinued{detail: "It staged nothing."}}
+	undone := r.uncontinuedText("rebase and resolve job 1", workitem.Review, "/log")
+	lab.stops(now.Add(-30 * time.Minute)) // a later stop, which the agent is started for
+	lab.started(th.ID, "for the later stop")
+	lab.ends()
+	lab.endedAgo(lab.id, 25*time.Minute)
+	lab.writes(th.ID, storygit.SentBackAuthor, undone, now.Add(-20*time.Minute))
+	lab.started(th.ID, "for the close-out that did not continue")
+	lab.ends()
+	lab.endedAgo(lab.id, 15*time.Minute)
+	lab.writes(th.ID, storygit.SentBackAuthor, undone, now.Add(-10*time.Minute))
+	lab.startsNothing("for the second close-out that did not continue")
+}
+
 // ADR-0428 §3: a refusal that a stop joins, both written by flai in one
 // second, is a stop, and a thread with no stop whose time can be read has
 // none.
@@ -598,17 +622,25 @@ func TestLaterStopIsReadFromTheThreadsEntries(t *testing.T) {
 	refused := refusedText("S-0001", workitem.Review, workitem.InProgress, "alex", "it is blocked")
 	entry := func(at, author, text string) string { return "### " + at + " " + author + "\n" + text + "\n\n" }
 	first := entry("2026-12-20T09:00:00Z", storygit.SentBackAuthor, "The rebase stopped.")
+	undone := func(hour string) string {
+		r := branchRebase{story: "S-0001", worktree: "/w", uncontinued: &uncontinued{detail: "It staged nothing."}}
+		return entry("2026-12-20T"+hour+":00:00Z", storygit.SentBackAuthor, r.uncontinuedText("rebase and resolve job S-0001-1", workitem.Review, "/log"))
+	}
 	for name, c := range map[string]struct {
 		body      string
 		at        string
 		later, ok bool
 	}{
-		"one stop":              {first, "2026-12-20T09:00:00Z", false, true},
-		"two stops":             {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, "It stopped again."), "2026-12-20T10:00:00Z", true, true},
-		"a refusal":             {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, refused), "2026-12-20T09:00:00Z", false, true},
-		"a stop on a refusal":   {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, refused+"\n\nIt stopped again."), "2026-12-20T10:00:00Z", true, true},
-		"no entry of flai's":    {entry("2026-12-20T09:00:00Z", "alex", "Hello."), "", false, false},
-		"a time that is no day": {entry("2026-13-40T09:00:00Z", storygit.SentBackAuthor, "The rebase stopped."), "", false, false},
+		"one stop":                          {first, "2026-12-20T09:00:00Z", false, true},
+		"two stops":                         {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, "It stopped again."), "2026-12-20T10:00:00Z", true, true},
+		"a refusal":                         {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, refused), "2026-12-20T09:00:00Z", false, true},
+		"a stop on a refusal":               {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, refused+"\n\nIt stopped again."), "2026-12-20T10:00:00Z", true, true},
+		"a close-out that did not continue": {first + undone("10"), "2026-12-20T10:00:00Z", true, true},
+		"two that did not":                  {first + undone("10") + undone("11"), "2026-12-20T10:00:00Z", true, true},
+		"two that did not, about a reply":   {first + undone("10") + entry("2026-12-20T10:30:00Z", "alex", "Go on.") + undone("11"), "2026-12-20T10:00:00Z", true, true},
+		"a stop between two that did not":   {first + undone("10") + entry("2026-12-20T11:00:00Z", storygit.SentBackAuthor, "It stopped again.") + undone("12"), "2026-12-20T12:00:00Z", true, true},
+		"no entry of flai's":                {entry("2026-12-20T09:00:00Z", "alex", "Hello."), "", false, false},
+		"a time that is no day":             {entry("2026-13-40T09:00:00Z", storygit.SentBackAuthor, "The rebase stopped."), "", false, false},
 	} {
 		at, later, ok := newestStop(&threads.Thread{Body: c.body})
 		if ok != c.ok || later != c.later || (ok && at.Format(time.RFC3339) != c.at) {

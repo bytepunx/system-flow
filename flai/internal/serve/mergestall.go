@@ -262,7 +262,7 @@ func putConflictsBack(git execx.Runner, worktree string, paths []string) error {
 			stages[path] += meta[len(meta)-1:]
 		}
 	}
-	args := map[string][]string{}
+	args, gone := map[string][]string{}, []string(nil)
 	for _, path := range paths {
 		has := stages[path]
 		ours, theirs := strings.Contains(has, "2"), strings.Contains(has, "3")
@@ -275,9 +275,7 @@ func putConflictsBack(git execx.Runner, worktree string, paths []string) error {
 		case theirs:
 			args["--theirs"] = append(args["--theirs"], path)
 		default:
-			if err := os.Remove(filepath.Join(worktree, filepath.FromSlash(path))); err != nil && !errors.Is(err, os.ErrNotExist) {
-				return err
-			}
+			gone = append(gone, path)
 		}
 	}
 	for _, how := range []string{"-m", "--ours", "--theirs"} {
@@ -286,6 +284,22 @@ func putConflictsBack(git execx.Runner, worktree string, paths []string) error {
 		}
 		if said, err := git.Run(worktree, "git", append([]string{"checkout", how, "--"}, args[how]...)...); err != nil {
 			return fmt.Errorf("%w: %s", err, strings.TrimSpace(said))
+		}
+	}
+	return removeIn(worktree, gone)
+}
+
+// removeIn removes each of paths from worktree, following no link out of it:
+// the story's container may have written the folders above them.
+func removeIn(worktree string, paths []string) error {
+	root, err := os.OpenRoot(worktree)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	for _, path := range paths {
+		if err := root.Remove(filepath.FromSlash(path)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
 		}
 	}
 	return nil
