@@ -6,7 +6,7 @@ title: flai issue new and bump write an instance whose markdown the project's li
 status: in-progress
 owner: alex
 created: 2026-12-30T15:05:03Z
-updated: 2026-12-31T07:19:55Z
+updated: 2026-12-31T07:31:30Z
 transitions:
   - to: ready
     at: 2026-12-31T04:42:34Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-1107
 tags: [cli, issues]
 topics: [testing, docs, issues, adr]
-touches: [design/adrs/README.md, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/issues_test.go, flai/internal/issues/record_test.go, flai/internal/issues/fold_test.go, flai/internal/issues/impact_test.go, flai/internal/issues/merge_test.go, flai/internal/issues/same_second_test.go, flai/internal/issues/stories_test.go, flai/internal/issues/usage_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/cmd/check.go, flai/cmd/check_test.go, flai/cmd/accept_summary_test.go, flai/cmd/stream_sync_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/serve/serve_test.go, docs/users/flai-reference.md, docs/users/flai.md, design/system/flai-cli.md, design/system/continuous-improvement.md, design/issues/I-0605-flai-issue-new-and-bump-write-an-instance-whose-markdown-the-project-s-lint.md, design/issues/I-0613-flai-issue-new-bump-and-close-write-a-title-note-or-reason-into-design-issues.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/issues_test.go, flai/internal/issues/record_test.go, flai/internal/issues/fold_test.go, flai/internal/issues/impact_test.go, flai/internal/issues/merge_test.go, flai/internal/issues/same_second_test.go, flai/internal/issues/stories_test.go, flai/internal/issues/usage_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/cmd/check.go, flai/cmd/check_test.go, flai/cmd/accept_summary_test.go, flai/cmd/stream_sync_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/serve/serve_test.go, docs/users/flai-reference.md, docs/users/flai.md, design/system/flai-cli.md, design/system/continuous-improvement.md, design/issues/I-0605-flai-issue-new-and-bump-write-an-instance-whose-markdown-the-project-s-lint.md, design/issues/I-0613-flai-issue-new-bump-and-close-write-a-title-note-or-reason-into-design-issues.md, design/issues/summary.md, design/adrs/0425-flai-issue-new-bump-and-close-refuse-an-issue-whose-markdown-the-project-s-lint.md, flai/internal/issues/lint_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -26,9 +26,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 688
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-31
+      test_runs: 6
+      work: 7
+  models:
+    - model: claude-opus-5-6
+      input: 28
+      output: 113
+      cache_read: 2818784
+      cache_write: 308341
+      cost: 2.5375
   strategic:
     - kind: planner
       seconds: 238
