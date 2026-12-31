@@ -1,6 +1,6 @@
 ---
 title: "Runbook: change the board"
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 ---
 
@@ -80,6 +80,12 @@ The rule `no-open-question` refuses a story whose narrative has an open question
 ```
 
 A rule applies only to the item types it names, and a move's `types` narrows it further. For a rule flai lacks, ask for a story that adds it.
+
+A story that adds a rule to flai may name it on the board in the same story ([ADR-0427](../../../design/adrs/0427-flai-runs-a-workflow-file-that-names-a-rule-it-does-not-implement-without-that.md)). This matters only in a repository that builds flai itself:
+
+1. The host's flai must carry ADR-0427: the first release whose notes name S-1109, or a newer one. An older flai refuses a file with a rule it does not know, and stops every command and `flai serve` on the project.
+2. From the acceptance until the release with the rule is installed, the host's flai makes the moves without the rule, and warns at each, naming it. `flai check` with that flai reports the error `workflow.rule` on main.
+3. Publish the release and install it. The first publish from it raises `flai.minimum`, and from then a flai that lacks the rule stops and names the release to install.
 
 The rule `verified` comes with a move's `verify` ([below](#name-the-suites-a-step-runs)): you need not list it. List it in `rules` to place it among the others; listed on a move with no `verify`, it needs every suite.
 
@@ -386,13 +392,13 @@ To recover:
 ## Before the story is accepted
 
 1. In the story's worktree, run `flai check --strict`. It checks the branch's file, and the items against it. The codes are `workflow.file`, `workflow.rule`, `workflow.timer`, `workflow.state`, `workflow.unreachable`, `workflow.dead-end`, `workflow.no-pull`, `workflow.no-accept`, `workflow.item`, `workflow.suite`, and `workflow.suite-unnamed`; what each means and what clears it is under [Check the repository](../../users/flai.md#check-the-repository).
-2. Fix every error. While the file has one, but `workflow.suite`, every command run in that checkout and `flai serve` refuse to open the project, and the MCP server refuses each tool call, naming the finding:
+2. Fix every error. While the file has one, but `workflow.rule` and `workflow.suite`, every command run in that checkout and `flai serve` refuse to open the project, and the MCP server refuses each tool call, naming the finding:
 
    ```text
    open the project at <root>: its workflow file cannot be run: <path>:<line>: <code>: <message>; fix the file, or remove it to run the baseline workflow flai carries
    ```
 
-   Only `flai check` still runs. A warning, `workflow.unreachable`, stops nothing. Neither does `workflow.item`, an item naming a state the file lacks: add that name to an `aliases`.
+   Only `flai check` still runs. With `workflow.rule`, a rule this flai does not implement, commands run, and each move skips the rule with a warning. Correct the name, or upgrade flai if a newer one has the rule. A warning, `workflow.unreachable`, stops nothing. Neither does `workflow.item`, an item naming a state the file lacks: add that name to an `aliases`.
 
    The two suite findings stop nothing either; `flai check` reports them, and `--strict` fails on them. `workflow.suite`, an error, is a suite the file names that no tier in `system-flow.yaml`'s `tests` has: name a suite a tier gives, add `suite: <name>` to the tier it belongs to, or give `all`. `workflow.suite-unnamed`, a warning, is a suite with a tier that is not `manual` which nothing in the file names, so no step runs it: name it in a `verify`, a `runs`, or `verify_at`, give `all` somewhere, or mark its tiers `manual: true`. A file that gives none of `verify`, `runs`, and `verify_at` reads as the baseline's and gets no `workflow.suite-unnamed`.
 3. Look at the board in the worktree: `flai board` there shows the branch's columns. A move made there follows the branch's file, but writes the item in the main checkout, where the old board still runs: an item moved into a new state is a `workflow.item` finding on main until the story is accepted. To try moves freely, copy the file into a scratch project made with `flai new`.

@@ -6,6 +6,7 @@ date: 2026-12-31
 supersedes: []
 superseded_by: []
 refines: [ADR-0301, ADR-0307]
+topics: [cli]
 ---
 
 # ADR-0427 flai runs a workflow file that names a rule it does not implement without that rule, warns at each move that skips it, and flai check still reports it as an error
