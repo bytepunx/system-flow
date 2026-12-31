@@ -8,23 +8,74 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
-// keptVersion is the format of a kept items file. Raise it whenever Item, or
-// a type it holds, changes in a way that the JSON of an older flai would not
-// restore exactly, or the file's lines change; a file of another version is
-// a miss. Version 1 was one JSON document, items-<folder>.json (S-0600);
-// version 2 is a line per item, items-<folder>.jsonl (S-0676).
-const keptVersion = 3
+// keptVersion is the format of a kept items file; a file of another version
+// is a miss. Raise it whenever the file's lines change, or ParseItem reads the
+// same front matter into the same fields differently. A field added to Item, or
+// to a type it holds, needs no raise: the header's fields differ then
+// (keptFields). Version 1 was one JSON document, items-<folder>.json (S-0600);
+// version 2 is a line per item, items-<folder>.jsonl (S-0676); version 4 has
+// the fields in its header (S-1099), which a flai of version 3 does not read.
+const keptVersion = 4
 
-// keptHeader is the first line of a kept items file: its format and the
-// absolute folder it describes.
+// keptHeader is the first line of a kept items file: its format, the absolute
+// folder it describes, and the fields the flai that wrote it reads
+// (keptFields).
 type keptHeader struct {
 	Version int    `json:"version"`
 	Dir     string `json:"dir"`
+	Fields  string `json:"fields"`
+}
+
+// keptFields stands for the fields this flai reads of an item, which a kept
+// items file names in its header. A flai that reads other fields sorts an
+// item's front matter otherwise into its known and unknown fields, so its file
+// is a miss as a whole: restored from it, a field that only the writer knows
+// would be on the item neither as a field nor as an unknown one, and the next
+// save would drop it from the file (I-0561).
+var keptFields = sync.OnceValue(func() string { return fieldsOf(reflect.TypeFor[Item]()) })
+
+// fieldsOf is a short hash of every field t reads from front matter, with its
+// type, and of those of every type it holds.
+func fieldsOf(t reflect.Type) string {
+	var b strings.Builder
+	writeShape(&b, t)
+	sum := sha256.Sum256([]byte(b.String()))
+	return hex.EncodeToString(sum[:8])
+}
+
+// writeShape writes t's kind, and for a struct each field front matter gives
+// it: its keys in YAML and in JSON and the shape of its type.
+func writeShape(b *strings.Builder, t reflect.Type) {
+	b.WriteString(t.Kind().String())
+	switch t.Kind() {
+	case reflect.Pointer, reflect.Slice, reflect.Array:
+		b.WriteByte(' ')
+		writeShape(b, t.Elem())
+	case reflect.Map:
+		b.WriteByte(' ')
+		writeShape(b, t.Key())
+		b.WriteByte(' ')
+		writeShape(b, t.Elem())
+	case reflect.Struct:
+		b.WriteByte('{')
+		for f := range t.Fields() {
+			key := f.Tag.Get("yaml")
+			if !f.IsExported() || key == "-" {
+				continue
+			}
+			b.WriteString(f.Name + " " + key + " " + f.Tag.Get("json") + " ")
+			writeShape(b, f.Type)
+			b.WriteByte(';')
+		}
+		b.WriteByte('}')
+	}
 }
 
 // keptRecord is one item file of a kept items file, one line of it (S-0676):
@@ -73,8 +124,9 @@ func keptItemsPath(cache, dir string) string {
 }
 
 // readKeptItems is the kept items file at path, by file name, when it is of
-// this format and describes dir. A file that is missing or cannot be read,
-// whose first line is not this format's header for dir, holds none; a line
+// this format, describes dir, and was written by a flai that reads the same
+// fields as this one. A file that is missing or cannot be read, or whose first
+// line is not such a header, holds none; a line
 // that does not split into a record is a miss for its file alone. The items
 // are left undecoded, each a slice of the file's bytes.
 func readKeptItems(path, dir string) map[string]keptRecord {
@@ -87,7 +139,7 @@ func readKeptItems(path, dir string) map[string]keptRecord {
 	}
 	head, rest, _ := bytes.Cut(data, []byte{'\n'})
 	var h keptHeader
-	if err := json.Unmarshal(head, &h); err != nil || h.Version != keptVersion || h.Dir != dir {
+	if err := json.Unmarshal(head, &h); err != nil || h.Version != keptVersion || h.Dir != dir || h.Fields != keptFields() {
 		return nil
 	}
 	out := make(map[string]keptRecord, bytes.Count(rest, []byte{'\n'}))
@@ -224,7 +276,7 @@ func (f *folder) writeKept(path, dir string) {
 
 // encodeKeptItems is the kept items file of dir holding recs.
 func encodeKeptItems(dir string, recs []keptRecord) ([]byte, error) {
-	head, err := json.Marshal(keptHeader{Version: keptVersion, Dir: dir})
+	head, err := json.Marshal(keptHeader{Version: keptVersion, Dir: dir, Fields: keptFields()})
 	if err != nil {
 		return nil, err
 	}

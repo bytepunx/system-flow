@@ -266,6 +266,15 @@ func TestAMissingDamagedForeignOrOlderKeptFileIsAMiss(t *testing.T) {
 				return strings.Replace(l, fmt.Sprintf(`"version":%d`, keptVersion), `"version":999`, 1)
 			})
 		}, 5},
+		{"a header without the writer's fields, as version 3 wrote it", func(t *testing.T, path string) {
+			spoilLine(t, path, 0, func(l string) string { return strings.Replace(l, `,"fields":"`+keptFields()+`"`, "", 1) })
+		}, 5},
+		{"the writer's fields damaged", func(t *testing.T, path string) {
+			spoilLine(t, path, 0, func(l string) string { return strings.Replace(l, `"fields":"`, `"fields":["`, 1) })
+		}, 5},
+		{"the fields of a flai that reads others", func(t *testing.T, path string) {
+			spoilLine(t, path, 0, func(l string) string { return strings.Replace(l, `"fields":"`, `"fields":"0`, 1) })
+		}, 5},
 		// Cut inside the third entry: the two before it still restore.
 		{"truncated", func(t *testing.T, path string) {
 			lines := keptLines(t, path)
@@ -326,6 +335,171 @@ func TestAVersion1KeptFileIsAMissAndTheNextListWritesTheNewOne(t *testing.T) {
 	}
 	if _, n := coldList(t, dir, cache); n != 0 {
 		t.Errorf("a second process parsed %d files", n)
+	}
+}
+
+// richProject is a project with a cache folder and one story, richDoc,
+// modified an hour ago, whose folder was listed once, so that its kept items
+// file is written.
+func richProject(t *testing.T) (r *Repo, dir, cache string) {
+	t.Helper()
+	r = newProject(t)
+	dir, cache = r.ItemDir(Story, false), r.CacheDir()
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "S-0007-rich.md")
+	mustWrite(t, path, richDoc)
+	past := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(path, past, past); err != nil {
+		t.Fatal(err)
+	}
+	coldList(t, dir, cache)
+	return r, dir, cache
+}
+
+// keepAs writes dir's kept items file as a flai that reads other fields would:
+// the one item's JSON changed by known and its unknown fields being unknown,
+// under a header naming fields.
+func keepAs(t *testing.T, cache, dir, fields string, known func(string) string, unknown []Field) {
+	t.Helper()
+	path := keptItemsPath(cache, dir)
+	spoilLine(t, path, 0, func(l string) string {
+		return strings.Replace(l, `"fields":"`+keptFields()+`"`, `"fields":"`+fields+`"`, 1)
+	})
+	raw, err := encodeUnknown(unknown)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw == nil {
+		raw = []byte("null")
+	}
+	spoilLine(t, path, 1, func(l string) string {
+		parts := strings.SplitN(l, "\t", 5)
+		parts[3], parts[4] = string(raw), known(parts[4])
+		return strings.Join(parts, "\t")
+	})
+}
+
+// fewerFieldsItem stands for the item of an older flai, which reads fewer fields
+// than Item, and moreFieldsItem for a newer one's, which reads a colour too.
+type fewerFieldsItem struct {
+	ID    string `yaml:"id" json:"id"`
+	Title string `yaml:"title" json:"title"`
+}
+
+type moreFieldsItem struct {
+	Item   `yaml:",inline"`
+	Colour string `yaml:"colour" json:"colour,omitempty"`
+}
+
+// I-0561: a story's worktree runs a flai that knows a field the installed one
+// does not, over the same items and the same kept files. A file the newer one
+// wrote holds the field in the item's JSON, not among its unknown fields, so
+// an older one that restored from it would lose the field, and a save would
+// drop it from the item's file. The header's fields make the file a miss.
+func TestAKeptFileOfAFlaiWithMoreFieldsLosesNoField(t *testing.T) {
+	newer := func(l string) string { return strings.Replace(l, "{", `{"colour":"blue\nand green\n",`, 1) }
+	restored := func(fields string) (*Repo, *Item, int) {
+		r, dir, cache := richProject(t)
+		keepAs(t, cache, dir, fields, newer, nil)
+		items, n := coldList(t, dir, cache)
+		if len(items) != 1 {
+			t.Fatalf("listed %d items, want 1", len(items))
+		}
+		return r, items[0], n
+	}
+
+	// Read as this flai's own, the file loses the field: what the header is for.
+	if _, it, n := restored(keptFields()); n != 0 || len(it.Unknown) != 0 || strings.Contains(it.Marshal(), "colour:") {
+		t.Fatalf("parsed %d files, unknown %v: the fixture is no file a newer flai would write", n, FieldNames(it.Unknown))
+	}
+
+	r, it, n := restored(fieldsOf(reflect.TypeFor[moreFieldsItem]()))
+	if n != 1 {
+		t.Errorf("parsed %d files, want the newer flai's file to be a miss", n)
+	}
+	if got := FieldNames(it.Unknown); !reflect.DeepEqual(got, []string{"colour"}) {
+		t.Errorf("unknown fields %v, want colour", got)
+	}
+	if err := r.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(it.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "\ncolour: |\n  blue\n  and green\n") {
+		t.Errorf("a save dropped or changed the field:\n%s", data)
+	}
+}
+
+// The other way: a file an older flai wrote has the field among the unknown
+// ones, and a flai that knows it reads the item again rather than find it
+// there.
+func TestAKeptFileOfAFlaiWithFewerFieldsIsAMiss(t *testing.T) {
+	_, dir, cache := richProject(t)
+	older := func(l string) string { return strings.Replace(l, `,"formula":"publish"`, "", 1) }
+	keepAs(t, cache, dir, fieldsOf(reflect.TypeFor[fewerFieldsItem]()), older,
+		[]Field{{Name: "formula", Raw: "formula: publish\n"}, {Name: "colour", Raw: "colour: |\n  blue\n  and green\n"}})
+	items, n := coldList(t, dir, cache)
+	if n != 1 {
+		t.Errorf("parsed %d files, want the older flai's file to be a miss", n)
+	}
+	if items[0].Formula != "publish" || !reflect.DeepEqual(FieldNames(items[0].Unknown), []string{"colour"}) {
+		t.Errorf("formula %q, unknown %v", items[0].Formula, FieldNames(items[0].Unknown))
+	}
+	sameItems(t, items, readAll(t, dir))
+}
+
+func TestTheKeptFieldsChangeWithAnyFieldOrBlocksKey(t *testing.T) {
+	type block struct {
+		At string `yaml:"at"`
+	}
+	type blockWithBy struct {
+		At string `yaml:"at"`
+		By string `yaml:"by"`
+	}
+	type item struct {
+		ID     string `yaml:"id"`
+		Blocks []block
+		Path   string `yaml:"-"`
+	}
+	type itemNoPath struct {
+		ID     string `yaml:"id"`
+		Blocks []block
+	}
+	type itemWithField struct {
+		ID     string `yaml:"id"`
+		Blocks []block
+		New    string `yaml:"new"`
+	}
+	type itemWithKey struct {
+		ID     string `yaml:"id"`
+		Blocks []blockWithBy
+	}
+	type itemWithMap struct {
+		ID     string `yaml:"id"`
+		Blocks map[string]*blockWithBy
+	}
+	was := fieldsOf(reflect.TypeFor[item]())
+	if got := fieldsOf(reflect.TypeFor[itemNoPath]()); got != was {
+		t.Errorf("a field no front matter gives changes the value: %s, was %s", got, was)
+	}
+	seen := map[string]string{was: "the item"}
+	for name, typ := range map[string]reflect.Type{
+		"a field more":          reflect.TypeFor[itemWithField](),
+		"a key more in a block": reflect.TypeFor[itemWithKey](),
+		"a map of blocks":       reflect.TypeFor[itemWithMap](),
+	} {
+		got := fieldsOf(typ)
+		if other, ok := seen[got]; ok {
+			t.Errorf("%s gives the value of %s, %s", name, other, got)
+		}
+		seen[got] = name
+	}
+	if keptFields() != fieldsOf(reflect.TypeFor[Item]()) || len(keptFields()) != 16 {
+		t.Errorf("this flai's value is %q", keptFields())
 	}
 }
 
