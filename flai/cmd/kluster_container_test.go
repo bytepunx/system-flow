@@ -255,39 +255,7 @@ func containerJobProject(t *testing.T) (main, wt string) {
 // only place it takes from, answers in, and writes the job states to.
 func serveKlusterIn(t *testing.T, r kluster.Requests, kind string, answer func(kluster.Request) kluster.Answer, jobs ...kluster.AskedJob) <-chan kluster.Request {
 	t.Helper()
-	got := make(chan kluster.Request, 1)
-	go func() {
-		deadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(deadline) {
-			req, ok, err := r.Take("S-0007", kind)
-			if err != nil {
-				t.Errorf("take the request: %v", err)
-				break
-			}
-			if !ok {
-				time.Sleep(2 * time.Millisecond)
-				continue
-			}
-			got <- req
-			if len(jobs) > 0 {
-				if err := r.WriteAskedJob(jobs[0]); err != nil {
-					t.Errorf("the job state: %v", err)
-				}
-			}
-			if err := r.WriteAnswer(answer(req)); err != nil {
-				t.Errorf("the answer: %v", err)
-			}
-			for _, j := range jobs[min(1, len(jobs)):] {
-				time.Sleep(30 * time.Millisecond)
-				if err := r.WriteAskedJob(j); err != nil {
-					t.Errorf("the job state: %v", err)
-				}
-			}
-			return
-		}
-		close(got)
-	}()
-	return got
+	return serveRequests(t, r, "S-0007", kind, answer, jobs...)
 }
 
 // assertNoHostKlusterFolder fails t when the main checkout's .flai-cache/kluster

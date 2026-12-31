@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/prompt"
 )
@@ -801,46 +803,78 @@ func jobProject(t *testing.T) string {
 	return root
 }
 
+// standIn runs a stand-in for flai serve until its test ends: it looks for a
+// request with take every 2ms, sends the one it took on the channel, and
+// hands it to serve. The channel is closed when no request came within five
+// seconds or before t ended. t does not end before the stand-in has: its
+// cleanup stops the wait for a request nobody made, and waits for serve to
+// return, so that serve's writes and errors never outlive t (I-0541).
+func standIn[R any](t *testing.T, take func() (R, bool, error), serve func(R)) <-chan R {
+	t.Helper()
+	got, stop, ended := make(chan R, 1), make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(ended)
+		deadline := time.After(5 * time.Second)
+		for {
+			req, ok, err := take()
+			if err != nil {
+				t.Errorf("take the request: %v", err)
+				close(got)
+				return
+			}
+			if ok {
+				got <- req
+				serve(req)
+				return
+			}
+			select {
+			case <-stop:
+				close(got)
+				return
+			case <-deadline:
+				close(got)
+				return
+			case <-time.After(2 * time.Millisecond):
+			}
+		}
+	}()
+	t.Cleanup(func() {
+		close(stop)
+		<-ended
+	})
+	return got
+}
+
 // serveKluster stands in for flai serve: it takes story's request of kind in
 // root's requests folder, writes jobs[0] as the story's job state, answers
 // with what answer makes of the request, and writes each later job state
 // 30ms after the one before. The request arrives on the channel, which is
-// closed when none came within five seconds.
+// closed when none came within five seconds. It ends before t does, as
+// standIn says.
 func serveKluster(t *testing.T, root, story, kind string, answer func(kluster.Request) kluster.Answer, jobs ...kluster.AskedJob) <-chan kluster.Request {
 	t.Helper()
-	got := make(chan kluster.Request, 1)
-	go func() {
-		deadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(deadline) {
-			req, ok, err := kluster.Take(root, story, kind)
-			if err != nil {
-				t.Errorf("take the request: %v", err)
-				break
+	return serveRequests(t, kluster.HostRequests(root), story, kind, answer, jobs...)
+}
+
+// serveRequests is serveKluster on the requests folder r.
+func serveRequests(t *testing.T, r kluster.Requests, story, kind string, answer func(kluster.Request) kluster.Answer, jobs ...kluster.AskedJob) <-chan kluster.Request {
+	t.Helper()
+	return standIn(t, func() (kluster.Request, bool, error) { return r.Take(story, kind) }, func(req kluster.Request) {
+		if len(jobs) > 0 {
+			if err := r.WriteAskedJob(jobs[0]); err != nil {
+				t.Errorf("the job state: %v", err)
 			}
-			if !ok {
-				time.Sleep(2 * time.Millisecond)
-				continue
-			}
-			got <- req
-			if len(jobs) > 0 {
-				if err := kluster.WriteAskedJob(root, jobs[0]); err != nil {
-					t.Errorf("the job state: %v", err)
-				}
-			}
-			if err := kluster.WriteAnswer(root, answer(req)); err != nil {
-				t.Errorf("the answer: %v", err)
-			}
-			for _, j := range jobs[min(1, len(jobs)):] {
-				time.Sleep(30 * time.Millisecond)
-				if err := kluster.WriteAskedJob(root, j); err != nil {
-					t.Errorf("the job state: %v", err)
-				}
-			}
-			return
 		}
-		close(got)
-	}()
-	return got
+		if err := r.WriteAnswer(answer(req)); err != nil {
+			t.Errorf("the answer: %v", err)
+		}
+		for _, j := range jobs[min(1, len(jobs)):] {
+			time.Sleep(30 * time.Millisecond)
+			if err := r.WriteAskedJob(j); err != nil {
+				t.Errorf("the job state: %v", err)
+			}
+		}
+	})
 }
 
 // queuedAt is when the jobs of the --job tests were queued.
@@ -857,6 +891,126 @@ func askedJob(kind string, started bool, outcome string) kluster.AskedJob {
 		j.EndedAt, j.Outcome, j.Commit = queuedAt.Add(time.Minute), outcome, klusterHead
 	}
 	return j
+}
+
+// standInCase is one of the helpers that stand in for flai serve: start starts
+// it on root and answers whether its request came, ask writes the request it
+// waits for, and wrote says what it has not written, "" once it wrote its
+// answer and, for a kluster helper, its last job state.
+type standInCase struct {
+	name  string
+	start func(t *testing.T, root string) (requested func() bool)
+	ask   func(root string) error
+	wrote func(root string) string
+}
+
+// standInCases are the four helpers of this package that stand in for flai
+// serve.
+func standInCases() []standInCase {
+	klusterCase := func(name string, r func(root string) kluster.Requests, serve func(t *testing.T, root string, answer func(kluster.Request) kluster.Answer, jobs ...kluster.AskedJob) <-chan kluster.Request) standInCase {
+		running, ended := askedJob(kluster.KindDeploy, true, ""), askedJob(kluster.KindDeploy, true, kluster.OutcomeFailed)
+		return standInCase{
+			name: name,
+			start: func(t *testing.T, root string) func() bool {
+				got := serve(t, root, func(r kluster.Request) kluster.Answer {
+					return kluster.Answer{Job: running.ID, Kind: r.Kind, Story: r.Story, Started: true}
+				}, running, running, ended)
+				return func() bool { _, ok := <-got; return ok }
+			},
+			ask: func(root string) error {
+				return r(root).WriteNew(kluster.Request{Story: "S-0007", Kind: kluster.KindDeploy, By: "agent-S-0007", At: queuedAt})
+			},
+			wrote: func(root string) string {
+				if _, err := os.Stat(r(root).File("S-0007", kluster.KindDeploy, kluster.AnswerSuffix)); err != nil {
+					return fmt.Sprintf("no answer: %v", err)
+				}
+				if j, ok, err := r(root).ReadAskedJob("S-0007"); err != nil || !ok || !j.Ended() {
+					return fmt.Sprintf("the last job state is not the ended one: %+v %v %v", j, ok, err)
+				}
+				return ""
+			},
+		}
+	}
+	closeOutCase := func(name, story string, take func(*testing.T, string, func(closeout.Request) closeout.Answer) <-chan closeout.Request) standInCase {
+		return standInCase{
+			name: name,
+			start: func(t *testing.T, root string) func() bool {
+				got := take(t, root, func(r closeout.Request) closeout.Answer {
+					// long enough that a test that does not wait ends first
+					time.Sleep(30 * time.Millisecond)
+					return closeout.Answer{Job: r.Story + "-20261031T090000Z", Story: r.Story, Started: true}
+				})
+				return func() bool { _, ok := <-got; return ok }
+			},
+			ask: func(root string) error {
+				data, err := json.Marshal(closeout.Request{Story: story, At: queuedAt})
+				if err != nil {
+					return err
+				}
+				if err := os.MkdirAll(closeout.Dir(root), 0o755); err != nil {
+					return err
+				}
+				return atomicfile.WriteFile(closeout.File(closeout.Dir(root), story, closeout.RequestSuffix), data, 0o644)
+			},
+			wrote: func(root string) string {
+				if _, err := os.Stat(closeout.File(closeout.Dir(root), story, closeout.AnswerSuffix)); err != nil {
+					return fmt.Sprintf("no answer: %v", err)
+				}
+				return ""
+			},
+		}
+	}
+	agentRequests := func(root string) kluster.Requests { return kluster.AgentRequests(root, "S-0007") }
+	return []standInCase{
+		klusterCase("serveKluster", kluster.HostRequests, func(t *testing.T, root string, answer func(kluster.Request) kluster.Answer, jobs ...kluster.AskedJob) <-chan kluster.Request {
+			return serveKluster(t, root, "S-0007", kluster.KindDeploy, answer, jobs...)
+		}),
+		klusterCase("serveKlusterIn", agentRequests, func(t *testing.T, root string, answer func(kluster.Request) kluster.Answer, jobs ...kluster.AskedJob) <-chan kluster.Request {
+			return serveKlusterIn(t, agentRequests(root), kluster.KindDeploy, answer, jobs...)
+		}),
+		closeOutCase("takeCloseOut", "S-004", takeCloseOut),
+		closeOutCase("takeResolve", "S-0001", takeResolve),
+	}
+}
+
+// I-0541: a helper that stands in for flai serve ends before the test that
+// started it, having written its answer and every job state, though the test
+// returns as soon as its request is taken. One left running reported its
+// errors on a test that had ended, which panics the test binary.
+func TestFlaiServeStandInsEndBeforeTheirTest(t *testing.T) {
+	t.Parallel()
+	for _, c := range standInCases() {
+		root := t.TempDir() // outlives the subtest, so what the helper wrote can be read
+		t.Run(c.name, func(t *testing.T) {
+			requested := c.start(t, root)
+			if err := c.ask(root); err != nil {
+				t.Fatal(err)
+			}
+			if !requested() {
+				t.Fatal("the request was not taken")
+			}
+		})
+		if missing := c.wrote(root); missing != "" {
+			t.Errorf("%s was still running when its test ended: %s", c.name, missing)
+		}
+	}
+}
+
+// I-0541: a helper whose request never comes stops waiting for it when its
+// test ends, not five seconds after it started, and closes its channel.
+func TestFlaiServeStandInsStopWaitingWhenTheirTestEnds(t *testing.T) {
+	t.Parallel()
+	for _, c := range standInCases() {
+		var requested func() bool
+		began := time.Now()
+		t.Run(c.name, func(t *testing.T) { requested = c.start(t, t.TempDir()) })
+		if requested() {
+			t.Errorf("%s took a request nobody made", c.name)
+		}
+		if took := time.Since(began); took > 3*time.Second {
+			t.Errorf("%s stopped waiting %s after its test ended, not with it", c.name, took)
+		}
+	}
 }
 
 // S-0660 criterion 1, ADR-0292 §1: flai kluster deploy --job runs nothing

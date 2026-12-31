@@ -67,39 +67,11 @@ func assertResolveChangedNothing(t *testing.T, root, head, mainBefore string, be
 	}
 }
 
-// takeResolve stands in for flai serve, as takeCloseOut does: it waits for
-// the request of the fixture's S-0001 in the project's cache dir, takes it,
-// and answers with what answer makes of it. The request it read arrives on
-// the channel, which is closed when none came within five seconds.
+// takeResolve stands in for flai serve, as takeCloseOut does, for the request
+// of the fixture's S-0001.
 func takeResolve(t *testing.T, cacheDir string, answer func(closeout.Request) closeout.Answer) <-chan closeout.Request {
-	const story = "S-0001"
 	t.Helper()
-	got := make(chan closeout.Request, 1)
-	dir := closeout.Dir(cacheDir)
-	go func() {
-		deadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(deadline) {
-			taken := closeout.File(dir, story, closeout.TakenSuffix)
-			if os.Rename(closeout.File(dir, story, closeout.RequestSuffix), taken) == nil {
-				var req closeout.Request
-				data, err := os.ReadFile(taken)
-				if err == nil {
-					err = json.Unmarshal(data, &req)
-				}
-				if err != nil {
-					t.Errorf("the request taken: %v", err)
-				}
-				got <- req
-				if err := closeout.WriteAnswer(dir, answer(req)); err != nil {
-					t.Errorf("the answer: %v", err)
-				}
-				return
-			}
-			time.Sleep(2 * time.Millisecond)
-		}
-		close(got)
-	}()
-	return got
+	return takeCloseOutOf(t, cacheDir, "S-0001", answer)
 }
 
 // refusedOf is the refusal flai accept --resolve --json printed in out.
