@@ -2,6 +2,7 @@ package issues
 
 import (
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -250,6 +251,37 @@ func TestATitlesTrailingPunctuationIsDropped(t *testing.T) {
 		if _, err := New(r, NewOptions{Title: title, Class: "defect", Now: t0}); err == nil || !strings.Contains(err.Error(), "title is required") {
 			t.Errorf("title %q: %v", title, err)
 		}
+	}
+}
+
+// summary.md holds every open issue's title, so a title that is clean in its
+// own file, but not beside another issue's, is refused too: the lint wants one
+// style of emphasis in a document (MD049).
+func TestATitleTheLintRejectsInTheSummaryIsRefused(t *testing.T) {
+	r := lintedRepo(t)
+	first, err := New(r, NewOptions{Title: "Slow *lint*", Class: "defect", Cost: "5m", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteSummary(r, t0); err != nil {
+		t.Fatal(err)
+	}
+	files := folder(t, r)
+	for _, cost := range []string{"1m", "1h"} { // below the first in the table, and above it
+		_, err := New(r, NewOptions{Title: "Slow _check_", Class: "defect", Cost: cost, Now: t0})
+		var lint *mdlint.Error
+		if !errors.As(err, &lint) || lint.Path != "design/issues/"+SummaryFile || lint.Findings[0].Rule != "MD049" {
+			t.Errorf("cost %s: %v, want MD049 in the summary", cost, err)
+		}
+	}
+	if got := folder(t, r); !maps.Equal(got, files) {
+		t.Errorf("a refusal changed the folder: %v", got)
+	}
+	if err := Close(r, first, "fixed", t0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New(r, NewOptions{Title: "Slow _check_", Class: "defect", Now: t0}); err != nil {
+		t.Errorf("beside a closed issue: %v", err)
 	}
 }
 

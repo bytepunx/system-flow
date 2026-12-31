@@ -20,7 +20,9 @@ refines: [ADR-0061, ADR-0318]
 
 `issues.New`, `Bump`, `BumpWith`, and `Close` lint the issue as they would write it with the project's markdownlint configuration, through `workitem.Repo.LintGuard`, before they write it. Each finding the write brings refuses it, with the rule and the line; nothing is written, and the issue in memory stays as it was. A finding the issue already had refuses nothing. Each takes the project, so that none can be called without the lint. A project with no markdownlint configuration is not linted, and a configuration that cannot be read refuses the write, naming the error.
 
-The text is refused, not put in backticks for its writer. A title is written as `workitem.CleanTitle` gives it, as a work item's is, so a full stop at its end is dropped (MD026), and an open issue is looked for under the cleaned title. `summary.md` escapes a pipe in a title, which would end the table's cell (MD056).
+`New` also lints `summary.md` as it would be with the new issue in it, and refuses a title that brings a finding there. The summary holds every open issue's title, and a rule can hold for a whole document, such as MD049, which wants one style of emphasis. Only a new issue adds a title, so a bump or a close needs no such check.
+
+The text is refused, not put in backticks for its writer. A title is written as `workitem.CleanTitle` gives it, as a work item's is, so a full stop, comma, semicolon, colon, or exclamation mark at its end is dropped (MD026), and an open issue is looked for under the cleaned title. `summary.md` escapes a pipe in a title, which would end the table's cell (MD056).
 
 `LinkStory`, `ChargeStrategic`, `Fold`, and the merge of an issue file at a rebase are not linted. They write no text from outside, and a refusal there would stop a sync or an acceptance over text already in the repository.
 
@@ -29,6 +31,7 @@ The text is refused, not put in backticks for its writer. A title is written as 
 - Text the lint rejects no longer reaches main through flai's issue commands, so it stops no other story in the validating lane. The writer is told the rule and the line, and writes it again with the pattern, the URL, or the address in backticks.
 - `flai check --record-issues` composes a note from other files' findings, so it puts each finding's message in a code span. Otherwise the refusal could stop a close-out.
 - A hand edit of an issue's body is still caught only by the project's own markdown lint.
+- `summary.md` is linted with the issues of one checkout. Titles that two branches add apart, with different styles of emphasis, can still bring a finding to the summary written when both have landed.
 
 ## Alternatives considered
 

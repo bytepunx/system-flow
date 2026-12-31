@@ -7,7 +7,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// FindOpenByTitle returns the open issue titled exactly title, the lowest
+// FindOpenByTitle returns the open issue of the title given, the lowest
 // numbered when several are, or nil when none is. Both titles are compared as
 // workitem.CleanTitle gives them, the form New writes, so that a title given
 // with a full stop at its end finds the issue New wrote without it, and an

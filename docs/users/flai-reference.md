@@ -3045,7 +3045,7 @@ Record a new issue (count 1), or a report's finding.
 flai issue new "<title>" [flags]
 ```
 
-Record a new issue with count 1. Its number is one past the highest issue on main, in any story worktree, and on any story branch, so stories worked in parallel do not take the same number. Punctuation that ends the title, except a question mark, is dropped.
+Record a new issue with count 1. Its number is one past the highest issue on main, in any story worktree, and on any story branch, so stories worked in parallel do not take the same number. A full stop, comma, semicolon, colon, or exclamation mark that ends the title is dropped.
 
 Text the project's markdown lint rejects, such as a bare URL, an email address, or a pattern with a loose asterisk, is refused with exit 4, naming each finding's line and rule, and nothing is written: put it in backticks. --json prints the refusal as refused, with the path, the reason, and the findings (ADR-0425).
 

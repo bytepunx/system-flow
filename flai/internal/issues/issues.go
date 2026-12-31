@@ -163,7 +163,8 @@ func (is *Issue) Marshal() string {
 // saveLinted writes the issue unless its markdown brings a finding of the
 // project's lint that before, the file's text until now, does not have
 // (S-1107, ADR-0425): it then returns the *mdlint.Error and writes nothing.
-// Every writer that takes text from outside saves through it.
+// Every write of text from outside to an issue there is saves through it; New
+// lints the issue and the summary with it itself.
 func (is *Issue) saveLinted(r *workitem.Repo, before string) error {
 	if r == nil {
 		return fmt.Errorf("no project given to lint %s in", is.ID)
@@ -332,8 +333,9 @@ func (opt NewOptions) check(r *workitem.Repo) (story, report string, err error) 
 
 // New creates an issue file with count 1; the issue's Changed reports it.
 // The title is written as workitem.CleanTitle gives it. Text the project's
-// markdown lint rejects is refused with an *mdlint.Error (S-1107). Anything it
-// refuses leaves nothing written.
+// markdown lint rejects, in the issue's file or its title in summary.md, is
+// refused with an *mdlint.Error (S-1107). Anything it refuses leaves nothing
+// written.
 func New(r *workitem.Repo, opt NewOptions) (*Issue, error) {
 	opt.Title = workitem.CleanTitle(opt.Title)
 	story, report, err := opt.check(r)
@@ -359,10 +361,29 @@ func New(r *workitem.Repo, opt NewOptions) (*Issue, error) {
 	if err := is.Validate(); err != nil {
 		return nil, err
 	}
-	if err := is.saveLinted(r, ""); err != nil {
+	if err := r.LintGuard(is.Path, "", is.Marshal()); err != nil {
+		return nil, err
+	}
+	if err := lintSummaryWith(r, is, opt.Now); err != nil {
+		return nil, err
+	}
+	if err := is.Save(); err != nil {
 		return nil, err
 	}
 	return is, nil
+}
+
+// lintSummaryWith refuses a new issue whose title brings a finding of the
+// project's lint to summary.md that its own file does not have (S-1107): the
+// summary holds every open issue's title, and a rule such as MD049 wants one
+// style of emphasis in a document. Only a new issue adds a title, so a bump
+// or a close needs no such check.
+func lintSummaryWith(r *workitem.Repo, is *Issue, now time.Time) error {
+	list, err := List(r)
+	if err != nil {
+		return err
+	}
+	return r.LintGuard(filepath.Join(Dir(r), SummaryFile), Summary(list, now), Summary(append(slices.Clone(list), is), now))
 }
 
 // BumpOptions describe another occurrence of an issue. Story is the story it
