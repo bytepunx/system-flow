@@ -530,10 +530,23 @@ func (a *app) reportRaise(r release.Raise) {
 // (ADR-0067), and from one that cannot ask its remote. A clone with no
 // remote publishes locally as before.
 func (a *app) remoteTagsInStep(root string, repo *workitem.Repo) error {
-	if refusal := release.CheckRemote(a.runner, root, repo.Manifest).Refusal(); refusal != "" {
-		return &exitError{code: exitPushDiverged, msg: refusal}
+	remote := release.CheckRemote(a.runner, root, repo.Manifest)
+	if refusal := remote.Refusal(); refusal != "" {
+		return withActions(&exitError{code: exitPushDiverged, msg: refusal}, publishOver(remote)...)
 	}
 	return nil
+}
+
+// publishOver are the operator's steps on a publish that remote refused: the
+// taking of its commits and release tags when it has some this clone lacks,
+// which main.update does, and then the publish again (ADR-0402 § 2). A remote
+// that could not be asked is not said to have any.
+func publishOver(remote *release.RemoteTags) []actions.Action {
+	var acts []actions.Action
+	if remote != nil {
+		acts = append(acts, remote.Actions...)
+	}
+	return append(acts, actions.Publish())
 }
 
 // exitReleasePushOff is flai release --pending's exit status when an agent
@@ -688,8 +701,8 @@ func (a *app) publishPending(dryRun, requirePending bool) error {
 		// commits it never got (S-0242).
 		if _, err := a.runner.Run(repo.Root, "git", append([]string{"push", "-q", "--atomic", u.Remote}, batch...)...); err != nil {
 			result["push_error"] = firstLine(err.Error())
-			// what stopped the push is put right in a shell (I-0490); the
-			// publish again is the operator's Publish (ADR-0402 § 2)
+			// the publish again, once what stopped the push is put right, is
+			// the operator's Publish (ADR-0402 § 2)
 			result["actions"] = []actions.Action{actions.Publish()}
 			// Only a push carrying commits can be refused because the
 			// remote's branch moved; tags alone tag what it already has.
@@ -738,10 +751,12 @@ func (a *app) publishPending(dryRun, requirePending bool) error {
 // next flai release --pending tags again. Tags of the batches before it did
 // reach the remote and are kept, which is why the advice is then to merge.
 // Exit 3, as for the remote-moved refusal. The refusal, and the --json
-// result, carry the operator's Publish, for once the git steps, which stay
-// in a shell (I-0490), are taken (ADR-0402 § 2).
+// result, carry the operator's taking of the remote's commits, a merge, which
+// keeps the commits of the tags that did reach it, and then Publish
+// (ADR-0402 § 2, S-1096).
 func (a *app) remoteMovedUnderPush(repo *workitem.Repo, remote string, moved *release.BranchLag, sent, unsent [][]string, result map[string]any) error {
 	kept, deleted := []string{}, []string{}
+	next := []actions.Action{actions.TakeRemote(), actions.Publish()}
 	for _, batch := range sent {
 		kept = append(kept, batch...)
 	}
@@ -751,7 +766,7 @@ func (a *app) remoteMovedUnderPush(repo *workitem.Repo, remote string, moved *re
 				continue
 			}
 			if _, err := a.runner.Run(repo.Root, "git", "tag", "-d", tag); err != nil {
-				return withActions(fmt.Errorf("the push was refused because %s moved (at %s), and deleting the release tag %s here failed: %s. Delete it with git tag -d %s, then fetch, rebase onto %s or merge it, verify, and run flai release --pending again", moved.Upstream, short(moved.Head), tag, firstLine(err.Error()), tag, moved.Upstream), actions.Publish())
+				return withActions(fmt.Errorf("the push was refused because %s moved (at %s), and deleting the release tag %s here failed: %s. Delete it with git tag -d %s, then fetch, rebase onto %s or merge it, verify, and run flai release --pending again", moved.Upstream, short(moved.Head), tag, firstLine(err.Error()), tag, moved.Upstream), next...)
 			}
 			deleted = append(deleted, tag)
 		}
@@ -759,6 +774,7 @@ func (a *app) remoteMovedUnderPush(repo *workitem.Repo, remote string, moved *re
 	result["remote_moved"] = true
 	result["deleted_tags"] = deleted
 	result["kept_tags"] = kept
+	result["actions"] = next
 	if a.jsonOut {
 		if err := a.printJSON(result); err != nil {
 			return err
@@ -771,12 +787,12 @@ func (a *app) remoteMovedUnderPush(repo *workitem.Repo, remote string, moved *re
 		fmt.Fprintf(&msg, "; deleted the release tags %s here, because they no longer tag what will be published", strings.Join(deleted, ", "))
 	}
 	if len(kept) > 0 {
-		fmt.Fprintf(&msg, ". Tags %s already reached %s and are kept, here and on %s. Run git fetch %s, then merge %s rather than rebase onto it, so the commits they tag stay in history", strings.Join(kept, ", "), remote, remote, remote, moved.Upstream)
+		fmt.Fprintf(&msg, ". Tags %s already reached %s and are kept, here and on %s. The button %s merges %s; in a shell, run git fetch %s, then merge %s rather than rebase onto it, so the commits they tag stay in history", strings.Join(kept, ", "), remote, remote, actions.TakeRemoteLabel, moved.Upstream, remote, moved.Upstream)
 	} else {
-		fmt.Fprintf(&msg, ". Run git fetch %s, then rebase onto %s or merge it", remote, moved.Upstream)
+		fmt.Fprintf(&msg, ". The button %s merges it; in a shell, run git fetch %s, then rebase onto %s or merge it", actions.TakeRemoteLabel, remote, moved.Upstream)
 	}
 	msg.WriteString("; resolve any conflicts, verify, and run flai release --pending again, which tags again")
-	return withActions(&exitError{code: exitPushDiverged, msg: msg.String()}, actions.Publish())
+	return withActions(&exitError{code: exitPushDiverged, msg: msg.String()}, next...)
 }
 
 func summarizePlans(plans []*release.PendingPlan) string {

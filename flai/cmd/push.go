@@ -77,7 +77,7 @@ told by the MCP inbox.`,
 			if preview.IsDiverged(err) {
 				// exit 3: a caller that is not a person (the dashboard's push
 				// action) tells a remote that moved from a failure of flai's
-				return &exitError{code: exitPushDiverged, msg: err.Error()}
+				return withActions(&exitError{code: exitPushDiverged, msg: err.Error()}, errorActions(err)...)
 			}
 			if err != nil {
 				return err

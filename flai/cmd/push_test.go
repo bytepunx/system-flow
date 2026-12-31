@@ -197,6 +197,40 @@ func TestPushPendingLeavesOrdinaryCommitsAndDivergenceAlone(t *testing.T) {
 	}
 }
 
+// S-1096 (row B92): the refusal of a push over a remote that has diverged
+// names the button that takes its commits and carries it, with the push run or
+// tried, and exits 3 as before; a push the remote refuses for a reason of its
+// own carries none.
+func TestPushPendingOverADivergedRemoteCarriesTheButtonThatTakesItsCommits(t *testing.T) {
+	t.Setenv("LOG_FORMAT", "json")
+	root, remote := pendingProject(t)
+	if _, errOut, code := runIn(t, root, "accept", "S-0001"); code != 0 {
+		t.Fatalf("accept: %s", errOut)
+	}
+	hook := filepath.Join(remote, "hooks", "pre-receive")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, errOut, code := runIn(t, root, "push", "--pending"); code == 0 || code == exitPushDiverged || strings.Contains(errOut, "main.update") {
+		t.Errorf("a push refused by a hook: %d %s, want a failure with no main.update", code, errOut)
+	}
+	if err := os.Remove(hook); err != nil {
+		t.Fatal(err)
+	}
+	other := filepath.Join(t.TempDir(), "other")
+	gitIn(t, filepath.Dir(other), "clone", "-q", remote, other)
+	gitIn(t, other, "commit", "-q", "--allow-empty", "-m", "docs: from elsewhere")
+	gitIn(t, other, "push", "-q", "origin", "main")
+	gitIn(t, root, "fetch", "-q", "origin")
+	for _, args := range [][]string{{"push", "--pending"}, {"push", "--pending", "--json"}, {"push", "--pending", "--dry-run"}} {
+		_, errOut, code := runIn(t, root, args...)
+		if code != exitPushDiverged || !strings.Contains(errOut, "the button Take the remote's commits") {
+			t.Fatalf("flai %v: %d %s", args, code, errOut)
+		}
+		onlyActionT4492(t, strings.Join(args, " "), fatalActionsT4404(t, errOut), "main.update")
+	}
+}
+
 // S-0144: with auto-publish turned on after an acceptance was pushed, the
 // next push tags it and sends the tag alone, since the remote has the commit.
 func TestPushPendingAutoPublishesAnAcceptanceAlreadyPushed(t *testing.T) {

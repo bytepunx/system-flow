@@ -358,9 +358,18 @@ func onlyActionT4492(t *testing.T, what string, acts []map[string]any, method st
 	return acts[0]
 }
 
+// takeThenPublish fails the test unless what carries the taking of the
+// remote's commits and then Publish, and nothing else (S-1096).
+func takeThenPublish(t *testing.T, what string, acts []map[string]any) {
+	t.Helper()
+	if len(acts) != 2 || acts[0]["method"] != "main.update" || acts[0]["label"] != "Take the remote's commits" || acts[1]["method"] != "publish.run" {
+		t.Errorf("%s carries %v, want Take the remote's commits and then Publish", what, acts)
+	}
+}
+
 // S-1035 (ADR-0402 § 2, row B14): a publish whose push fails keeps its words,
-// which leave putting the push right to a shell (I-0490), and carries the
-// operator's Publish, in the fatal event and in the --json result.
+// and carries the operator's Publish alone, since the remote has no commits
+// to take, in the fatal event and in the --json result.
 func TestReleasePendingWhosePushFailsCarriesPublishT4492(t *testing.T) {
 	t.Setenv("LOG_FORMAT", "json")
 	root, remote := pendingProject(t)

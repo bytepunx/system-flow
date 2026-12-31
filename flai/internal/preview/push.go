@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/pending"
 	"github.com/bytepunx/system-flow/flai/internal/release"
@@ -25,9 +26,17 @@ type Pushing struct {
 
 // Diverged is a remote with commits this clone lacks: nothing is pushed,
 // and fetching and merging is the way on.
-type Diverged struct{ Message string }
+type Diverged struct {
+	Message string
+	// Acts are the operator's steps on it (ADR-0402 § 2); none for a remote
+	// that could not be asked.
+	Acts []actions.Action
+}
 
 func (d *Diverged) Error() string { return d.Message }
+
+// Actions are the steps the operator can take about it.
+func (d *Diverged) Actions() []actions.Action { return d.Acts }
 
 // IsDiverged reports whether err is a remote that has moved.
 func IsDiverged(err error) bool {
@@ -62,7 +71,7 @@ func Push(r execx.Runner, root string, plans []*release.PendingPlan, tags []stri
 		p.Result["reason"] = fmt.Sprintf("%s is ahead of %s by %d commit(s), none of them an acceptance; that is yours to push with git", u.Branch, u.Upstream, u.Commits)
 		return p, nil
 	case u.Behind > 0:
-		return nil, &Diverged{Message: fmt.Sprintf("conflict: %s and %s have diverged: %d commit(s) here and %d there. Fetch and merge first (git fetch %s && git merge %s), then run this again; flai never forces a push", u.Branch, u.Upstream, u.Commits, u.Behind, u.Remote, u.Upstream)}
+		return nil, &Diverged{Message: fmt.Sprintf("conflict: %s and %s have diverged: %d commit(s) here and %d there. Bring them in first with the button %s (git fetch %s && git merge %s in a shell), then run this again; flai never forces a push", u.Branch, u.Upstream, u.Commits, u.Behind, actions.TakeRemoteLabel, u.Remote, u.Upstream), Acts: []actions.Action{actions.TakeRemote()}}
 	}
 	p.Unpushed = u
 	p.Result["unpushed"] = u
@@ -77,8 +86,9 @@ func Push(r execx.Runner, root string, plans []*release.PendingPlan, tags []stri
 func PushDryRun(r execx.Runner, root string, repo *workitem.Repo, autoPublish bool) (*Pushing, error) {
 	var plans []*release.PendingPlan
 	if autoPublish {
-		if refusal := release.CheckRemote(r, root, repo.Manifest).Refusal(); refusal != "" {
-			return nil, &Diverged{Message: refusal}
+		remote := release.CheckRemote(r, root, repo.Manifest)
+		if refusal := remote.Refusal(); refusal != "" {
+			return nil, &Diverged{Message: refusal, Acts: remote.Actions}
 		}
 		var err error
 		if plans, err = release.Pending(r, root, repo.Manifest, repo); err != nil {

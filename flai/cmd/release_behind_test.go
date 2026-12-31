@@ -74,3 +74,41 @@ func TestReleasePendingFromACloneBehindItsRemoteBranch(t *testing.T) {
 		t.Errorf("main reaches the remote too: %s vs %s", local, now)
 	}
 }
+
+// S-1096 (rows B14 and B117): the refusal of a publish over a remote that is
+// ahead, by commits or by a release tag alone, names the button beside the git
+// steps and carries it and then Publish; one over a remote that cannot be
+// asked carries Publish alone.
+func TestReleasePendingOverAMovedRemoteCarriesTheButtonThatTakesItsCommits(t *testing.T) {
+	t.Setenv("LOG_FORMAT", "json")
+	defer func(d time.Duration) { release.RemoteTTL = d }(release.RemoteTTL)
+	release.RemoteTTL = 0
+	root, remote := pendingProject(t)
+	if _, errOut, code := runIn(t, root, "accept", "S-0001"); code != 0 {
+		t.Fatalf("accept: %s", errOut)
+	}
+	refused := func(what string) []map[string]any {
+		t.Helper()
+		_, errOut, code := runIn(t, root, "release", "--pending")
+		if code != exitPushDiverged {
+			t.Fatalf("%s: exit %d, want 3: %s", what, code, errOut)
+		}
+		return fatalActionsT4404(t, errOut)
+	}
+	gitIn(t, remote, "tag", "cli/v1.4.0", "main")
+	takeThenPublish(t, "a remote ahead by a tag", refused("a remote ahead by a tag"))
+
+	other := filepath.Join(t.TempDir(), "other")
+	gitIn(t, filepath.Dir(other), "clone", "-q", remote, other)
+	gitIn(t, other, "commit", "-q", "--allow-empty", "-m", "docs: from elsewhere")
+	gitIn(t, other, "push", "-q", "origin", "main")
+	takeThenPublish(t, "a remote ahead by a commit", refused("a remote ahead by a commit"))
+	js, _, _ := runIn(t, root, "release", "--pending", "--dry-run", "--json")
+	var pub preview.Publishing
+	if err := json.Unmarshal([]byte(js), &pub); err != nil || len(pub.Remote.Actions) != 1 || pub.Remote.Actions[0].Method != "main.update" || !strings.Contains(pub.Remote.Message, "The button Take the remote's commits merges them") {
+		t.Errorf("dry run --json: %v %s", err, js)
+	}
+
+	gitIn(t, root, "remote", "set-url", "origin", filepath.Join(t.TempDir(), "missing.git"))
+	onlyActionT4492(t, "a remote that cannot be asked", refused("a remote that cannot be asked"), "publish.run")
+}

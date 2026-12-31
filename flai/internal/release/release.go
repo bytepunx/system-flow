@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -959,7 +960,7 @@ func fieldsChanged(r execx.Runner, root string, plan *PendingPlan, fields string
 	}
 	sort.Slice(tags, func(i, j int) bool { return less(tags[i], tags[j]) })
 	if len(tags) == 0 || tags[len(tags)-1] != plan.From {
-		return nil, fmt.Errorf("decide whether flai.minimum rises: the last release, tag %s%s, is not in this clone; fetch the tags (git fetch --tags) and publish again", prefix, plan.From)
+		return nil, actions.WithActions(fmt.Errorf("decide whether flai.minimum rises: the last release, tag %s%s, is not in this clone; fetch the tags with the button %s (git fetch --tags in a shell) and publish again", prefix, plan.From, actions.TakeRemoteLabel), actions.TakeRemote(), actions.Publish())
 	}
 	revs := make([]string, 0, len(tags)+1)
 	for _, v := range tags {

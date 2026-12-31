@@ -142,9 +142,9 @@ func TestReleasePendingJSONWhenTheRemoteMovesDuringThePush(t *testing.T) {
 }
 
 // S-1035 (ADR-0402 § 2, row B14): the refusal of a push the remote moved
-// under keeps its words, the git steps among them (I-0490), and its exit 3,
-// and carries the operator's Publish, in the fatal event and in the --json
-// result.
+// under keeps its words, the git steps among them, and its exit 3, and carries
+// the taking of the remote's commits and then Publish (S-1096), in the fatal
+// event and in the --json result.
 func TestReleasePendingWhenTheRemoteMovesCarriesPublishT4492(t *testing.T) {
 	t.Setenv("LOG_FORMAT", "json")
 	for _, jsonOut := range []bool{false, true} {
@@ -160,12 +160,12 @@ func TestReleasePendingWhenTheRemoteMovesCarriesPublishT4492(t *testing.T) {
 				t.Fatalf("exit 3 with a fatal event: %d %s", code, errOut)
 			}
 			msg, _ := fatal["err"].(string)
-			for _, s := range []string{"the push was refused because origin/main moved", "git fetch origin", "rebase onto origin/main or merge it", "flai release --pending again, which tags again"} {
+			for _, s := range []string{"the push was refused because origin/main moved", "git fetch origin", "rebase onto origin/main or merge it", "The button Take the remote's commits merges it", "flai release --pending again, which tags again"} {
 				if !strings.Contains(msg, s) {
 					t.Errorf("the words lack %q: %s", s, msg)
 				}
 			}
-			onlyActionT4492(t, "the remote-moved refusal's fatal event", fatalActionsT4404(t, errOut), "publish.run")
+			takeThenPublish(t, "the remote-moved refusal's fatal event", fatalActionsT4404(t, errOut))
 			continue
 		}
 		out, errOut, code := runIn(t, root, "release", "--pending", "--json")
@@ -179,6 +179,33 @@ func TestReleasePendingWhenTheRemoteMovesCarriesPublishT4492(t *testing.T) {
 		if err := json.Unmarshal([]byte(out), &result); err != nil || !result.RemoteMoved {
 			t.Fatalf("--json: %v %s", err, out)
 		}
-		onlyActionT4492(t, "the remote-moved --json result", result.Actions, "publish.run")
+		takeThenPublish(t, "the remote-moved --json result", result.Actions)
 	}
+}
+
+// S-1096: with tags of an earlier batch on the remote and kept, the refusal
+// carries the same two steps, since the merge keeps the commits they tag, and
+// its words name the button beside the git steps.
+func TestReleasePendingThatKeepsTagsCarriesTheMerge(t *testing.T) {
+	t.Setenv("LOG_FORMAT", "json")
+	root, remote := pendingProject(t)
+	if _, errOut, code := runIn(t, root, "accept", "S-0001"); code != 0 {
+		t.Fatalf("accept: %s", errOut)
+	}
+	for _, tag := range []string{"mine-1", "mine-2", "mine-3"} {
+		gitIn(t, root, "tag", tag)
+	}
+	moveRemoteDuringPush(t, root, remote)
+	_, errOut, code := runIn(t, root, "release", "--pending")
+	fatal := find(events(t, errOut), "command failed")
+	if code != exitPushDiverged || fatal == nil {
+		t.Fatalf("exit 3 with a fatal event: %d %s", code, errOut)
+	}
+	msg, _ := fatal["err"].(string)
+	for _, s := range []string{"are kept", "The button Take the remote's commits merges origin/main", "merge origin/main rather than rebase onto it"} {
+		if !strings.Contains(msg, s) {
+			t.Errorf("the words lack %q: %s", s, msg)
+		}
+	}
+	takeThenPublish(t, "the refusal that keeps tags", fatalActionsT4404(t, errOut))
 }

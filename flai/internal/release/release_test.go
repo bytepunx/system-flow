@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -609,6 +610,12 @@ func TestRaiseMinimum(t *testing.T) {
 	writeFields("item: id\n", "feat: [S-005] the fields file")
 	raise(plan(Version{0, 10, 0}, Version{0, 11, 0}), "0.11.0", Raise{}, "a fields file cli/v0.10.0 did not have")
 	raise(plan(Version{}, Version{0, 1, 0}), "0.1.0", Raise{}, "a first release")
+	// S-1096 (row B117): the last release's tag not in this clone is refused
+	// with the button that fetches it, and then Publish
+	var acts interface{ Actions() []actions.Action }
+	if _, err := RaiseMinimum(r, root, plan(Version{0, 10, 5}, Version{0, 11, 0}), "0.11.0"); !errors.As(err, &acts) || len(acts.Actions()) != 2 || acts.Actions()[0].Method != "main.update" || acts.Actions()[1].Method != "publish.run" || !strings.Contains(err.Error(), "the button Take the remote's commits") {
+		t.Errorf("a last release whose tag is not here: %v", err)
+	}
 	git("tag", "-a", "cli/v0.11.0", "-m", "cli 0.11.0")
 
 	// I-0107: flai 0.11.0 publishes 0.12.0, whose fields changed. 0.12.0's
