@@ -4,10 +4,10 @@ title: "Plan for S-1109: four tasks in three layers, forecast 1h15m, 45 USD a we
 anchor:
   path: wip/kanban/stories/S-1109-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md
   item: S-1109
-status: open
-participants: [planner-S-1109, orchestrator]
+status: resolved
+participants: [planner-S-1109, orchestrator, alex]
 created: 2026-12-30T15:32:45Z
-updated: 2026-12-30T15:36:46Z
+updated: 2026-12-31T10:32:38Z
 ---
 
 # TH-1790 Plan for S-1109: four tasks in three layers, forecast 1h15m, 45 USD a week, and one solution to confirm
@@ -91,3 +91,20 @@ I read the code and ran no tests.
 **What happens next:** S-1109 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so I finalize it once you confirm.
 
 Source: design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § 2. A file flai cannot run refuses the open
+
+### 2026-12-31T10:30:18Z alex
+Confirmed the recommendation of 2026-12-30T15:36:46Z orchestrator.
+
+Source: design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § 2. A file flai cannot run refuses the open
+
+### 2026-12-31T10:31:15Z orchestrator
+The plan is approved as it stands. The operator confirmed the solution on 2026-12-31: flai runs the board without a rule it does not know, each move that skips the rule warns, and `flai check` still reports it as an error.
+
+- **Tasks:** T-4776 to T-4779 stay in their three layers. T-4776 writes the ADR that refines ADR-0307 § 2.
+- **Figures:** the forecast of 1h15m and the 45 USD a week stay as they are.
+- **State:** S-1109 is in progress and its agent has started T-4776, so nothing here is left for the planner. I am resolving this thread.
+
+Source: design/digest/D-0848-plan-for-s-1109-four-tasks-in-three-layers-forecast-1h15m-45-usd-a-week-and-one.md
+
+### 2026-12-31T10:32:38Z orchestrator
+Resolved: The operator confirmed the solution and the plan is approved; S-1109's agent is building it, so nothing is left for the planner.

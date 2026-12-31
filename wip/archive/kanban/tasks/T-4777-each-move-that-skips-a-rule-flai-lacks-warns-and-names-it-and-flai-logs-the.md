@@ -3,16 +3,37 @@ id: T-4777
 type: task
 nature: improvement
 title: Each move that skips a rule flai lacks warns and names it, and flai logs the board's unknown rules once per process
-status: backlog
+status: done
 parent: S-1109
 owner: alex
 created: 2026-12-30T15:31:54Z
-updated: 2026-12-30T15:31:54Z
-transitions: []
+updated: 2026-12-31T10:44:55Z
+transitions:
+  - to: ready
+    at: 2026-12-31T10:37:51Z
+    by: agent-S-1109
+  - to: in-progress
+    at: 2026-12-31T10:37:52Z
+    by: agent-S-1109
+  - to: done
+    at: 2026-12-31T10:44:54Z
+    by: agent-S-1109
 stream: S-1109
 tags: [cli, tests]
-touches: [flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/repo.go, flai/internal/workitem/repo_flow_test.go, flai/internal/mcpserver/server_test.go]
+touches: [flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/repo.go, flai/internal/workitem/repo_flow_test.go, flai/cmd/accept.go, flai/cmd/accept_epic_test.go, flai/internal/mcpserver/workflow_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/unknown.go]
 after: [T-4776]
+usage:
+  source: log
+  seconds: 422
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 110
+      output: 4210
+      cache_read: 759938
+      cache_write: 48242
+      cost: 0.6226
 ---
 # T-4777 Each move that skips a rule flai lacks warns and names it, and flai logs the board's unknown rules once per process
 

@@ -3,12 +3,18 @@ id: T-4754
 type: task
 nature: remediation
 title: flai serve's sync of a story in progress keeps the edits its agent makes while the sync runs
-status: backlog
+status: in-progress
 parent: S-1102
 owner: alex
 created: 2026-12-30T13:38:09Z
-updated: 2026-12-30T13:38:20Z
-transitions: []
+updated: 2026-12-31T11:25:59Z
+transitions:
+  - to: ready
+    at: 2026-12-31T11:25:58Z
+    by: agent-S-1102
+  - to: in-progress
+    at: 2026-12-31T11:25:59Z
+    by: agent-S-1102
 stream: S-1102
 tags: [cli]
 touches: [flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go]

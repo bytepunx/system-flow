@@ -3,16 +3,37 @@ id: T-4778
 type: task
 nature: improvement
 title: The fields file lists the workflow rules flai implements, so the publish that adds one raises flai.minimum
-status: backlog
+status: done
 parent: S-1109
 owner: alex
 created: 2026-12-30T15:31:59Z
-updated: 2026-12-30T15:31:59Z
-transitions: []
+updated: 2026-12-31T10:45:16Z
+transitions:
+  - to: ready
+    at: 2026-12-31T10:37:52Z
+    by: agent-S-1109
+  - to: in-progress
+    at: 2026-12-31T10:37:52Z
+    by: agent-S-1109
+  - to: done
+    at: 2026-12-31T10:45:16Z
+    by: agent-S-1109
 stream: S-1109
 tags: [cli, tests]
 touches: [flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go]
 after: [T-4776]
+usage:
+  source: log
+  seconds: 444
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 110
+      output: 4210
+      cache_read: 759938
+      cache_write: 48242
+      cost: 0.6226
 ---
 # T-4778 The fields file lists the workflow rules flai implements, so the publish that adds one raises flai.minimum
 

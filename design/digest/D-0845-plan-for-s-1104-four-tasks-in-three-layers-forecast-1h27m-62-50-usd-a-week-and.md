@@ -2,12 +2,12 @@
 id: D-0845
 title: "Plan for S-1104: four tasks in three layers, forecast 1h27m, 62.50 USD a week, and one solution to confirm: Recommended: confirm the solution: the validating lane's job tells each suite's `flai…"
 kind: answer
-sources: [TH-1784]
+sources: [TH-1784, S-1104, I-0559]
 topics: [workflow, acceptance, flai, cli, go, code, all]
 paths: [design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/over_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/serve/statejob.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md, flai/internal/serve/lane_rework_test.go, design/adrs/0426-a-validating-lane-s-state-job-has-flai-verify-judge-the-branch-over-the-commit.md]
 date: 2026-12-31
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0426-a-validating-lane-s-state-job-has-flai-verify-judge-the-branch-over-the-commit.md#decision"
 asked_again: []
 cited: [TH-1784]
 ---
@@ -49,4 +49,6 @@ The answer:
 Source: design/adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md § 4. Main's move counts by any overlap, and a passed job that cannot land restarts once per head of main
 ```
 
-Source: TH-1784.
+S-1104 built this and closed I-0559. [ADR-0426](../adrs/0426-a-validating-lane-s-state-job-has-flai-verify-judge-the-branch-over-the-commit.md) records it.
+
+Sources: TH-1784, S-1104 (`wip/archive/agents/S-1104.md`), I-0559.

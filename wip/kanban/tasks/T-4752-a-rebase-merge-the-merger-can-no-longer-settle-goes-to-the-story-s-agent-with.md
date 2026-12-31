@@ -3,12 +3,18 @@ id: T-4752
 type: task
 nature: remediation
 title: A rebase merge the merger can no longer settle goes to the story's agent, with the story kept in review, by an ADR
-status: backlog
+status: in-progress
 parent: S-1102
 owner: alex
 created: 2026-12-30T13:37:52Z
-updated: 2026-12-30T13:38:43Z
-transitions: []
+updated: 2026-12-31T11:25:58Z
+transitions:
+  - to: ready
+    at: 2026-12-31T11:25:57Z
+    by: agent-S-1102
+  - to: in-progress
+    at: 2026-12-31T11:25:58Z
+    by: agent-S-1102
 stream: S-1102
 tags: [cli]
 touches: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go]

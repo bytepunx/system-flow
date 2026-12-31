@@ -3,17 +3,23 @@ id: S-1102
 type: story
 nature: remediation
 title: A story kept in review on a rebase's stop can still reach a send-back or a stall in three edge cases ADR-0401 leaves open
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T12:33:08Z
-updated: 2026-12-31T10:57:33Z
+updated: 2026-12-31T11:26:28Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:19Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T11:23:35Z
+    by: agent-S-1102
+blocked:
+  - from: 2026-12-31T11:23:36Z
+    reason: awaiting the operator on TH-1780
 tags: [cli]
 topics: [workflow, acceptance]
-touches: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/verify.go, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/agent-container.md, design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/verify.go, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/agent-container.md, design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md, design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -38,15 +44,15 @@ usage:
           cache_write: 390904
           cost: 5.0483
     - kind: orchestrator
-      seconds: 196
+      seconds: 200
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 30
-          output: 172
-          cache_read: 1303779
-          cache_write: 259515
-          cost: 1.9813
+          input: 31
+          output: 180
+          cache_read: 1330636
+          cache_write: 267785
+          cost: 2.0262
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m

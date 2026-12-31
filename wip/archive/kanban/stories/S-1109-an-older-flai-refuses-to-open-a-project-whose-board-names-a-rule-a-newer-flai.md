@@ -3,10 +3,10 @@ id: S-1109
 type: story
 nature: improvement
 title: An older flai refuses to open a project whose board names a rule a newer flai added, so a story cannot add a new rule to this repository's own board
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T15:05:13Z
-updated: 2026-12-31T08:52:52Z
+updated: 2026-12-31T11:34:52Z
 transitions:
   - to: ready
     at: 2026-12-31T04:42:56Z
@@ -14,12 +14,25 @@ transitions:
   - to: in-progress
     at: 2026-12-31T08:52:50Z
     by: agent-S-1109
+  - to: review
+    at: 2026-12-31T11:23:29Z
+    by: agent-S-1109
+  - to: validate
+    at: 2026-12-31T11:27:23Z
+    by: flai
+  - to: done
+    at: 2026-12-31T11:34:52Z
+    by: orchestrator
 blocked:
   - from: 2026-12-31T08:52:52Z
+    until: 2026-12-31T10:30:19Z
+    reason: awaiting the operator on TH-1790
+  - from: 2026-12-31T10:31:15Z
+    until: 2026-12-31T10:32:40Z
     reason: awaiting the operator on TH-1790
 tags: [cli]
 topics: [workflow, adr, release]
-touches: [design/adrs/README.md, flai/internal/workflow/workflow.go, flai/internal/workflow/rules.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/workflow_test.go, flai/internal/workflow/rules_test.go, flai/internal/workflow/load_test.go, flai/internal/workflow/baseline_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/repo.go, flai/internal/workitem/repo_flow_test.go, flai/internal/mcpserver/server_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/work-hierarchy.md, docs/users/flai.md, docs/operators/runbooks/change-the-board.md, design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/workflow/workflow.go, flai/internal/workflow/rules.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/rules_test.go, flai/internal/workflow/load_test.go, flai/internal/workflow/baseline_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/repo.go, flai/internal/workitem/repo_flow_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/work-hierarchy.md, docs/users/flai.md, docs/operators/runbooks/change-the-board.md, design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md, design/issues/summary.md, design/adrs/0427-flai-runs-a-workflow-file-that-names-a-rule-it-does-not-implement-without-that.md, flai/internal/workflow/baseline.go, flai/internal/workflow/migrate_test.go, flai/cmd/accept.go, flai/cmd/accept_epic_test.go, flai/internal/mcpserver/workflow_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/unknown.go, design/system/project-manifest.md, docs/operators/settings.md, docs/operators/index.md, flai/cmd/formula_stop.go, flai/cmd/formula_stop_workflow_test.go, flai/internal/itemedit/itemedit.go, flai/internal/itemedit/rules_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -30,18 +43,31 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 41
+  seconds: 3230
   priced_by: harness
   turns:
     - day: 2026-12-31
-      work: 6
+      test_runs: 4
+      work: 56
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 33
+      cost: 1.5369
+      last: 2026-12-31T11:19:09Z
   models:
     - model: claude-opus-5-6
-      input: 16
-      output: 3311
-      cache_read: 648993
-      cache_write: 158852
-      cost: 1.4669
+      input: 1863
+      output: 71386
+      cache_read: 12886844
+      cache_write: 818073
+      cost: 10.5571
+    - model: claude-sonnet-5-6
+      input: 72
+      output: 36422
+      cache_read: 3186147
+      cache_write: 341564
+      cost: 1.5369
   strategic:
     - kind: planner
       seconds: 240
@@ -54,15 +80,21 @@ usage:
           cache_write: 242934
           cost: 3.1138
     - kind: orchestrator
-      seconds: 81
+      seconds: 328
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 4
-          output: 16
-          cache_read: 208653
-          cache_write: 20060
-          cost: 0.2908
+          input: 26
+          output: 181
+          cache_read: 905924
+          cache_write: 215790
+          cost: 1.4315
+        - model: claude-sonnet-5-6
+          input: 24
+          output: 133
+          cache_read: 1128567
+          cache_write: 154123
+          cost: 0.6768
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 18m
@@ -80,6 +112,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-31T04:42:52Z
+evidence:
+  - criterion: The cause I-0518 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 7a4a00e475463ad89578da2c8efc252f82368aff
+    files: [flai/internal/workflow/workflow.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/load_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/repo_flow_test.go, flai/internal/mcpserver/workflow_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go]
+    test: "TestLoadRunsABoardThatNamesUnknownRules, which failed with I-0518's refusal while an unknown rule still refused the file; TestToolCallsGoOnWhenTheBoardGainsAnUnknownRule covers the MCP calls"
+    by: agent-S-1109
+    at: 2026-12-31T11:23:20Z
+  - criterion: "I-0518 is closed with `flai issue close I-0518 --reason` saying what fixed it"
+    commit: 7a4a00e475463ad89578da2c8efc252f82368aff
+    files: [design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md, design/issues/summary.md]
+    test: flai issue close I-0518 --reason, and flai check --strict in the close-out at the head
+    by: agent-S-1109
+    at: 2026-12-31T11:23:20Z
 ---
 # S-1109 An older flai refuses to open a project whose board names a rule a newer flai added, so a story cannot add a new rule to this repository's own board
 
@@ -88,8 +133,8 @@ finalized:
 This story remediates [I-0518](../../../design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md), "An older flai refuses to open a project whose board names a rule a newer flai added, so a story cannot add a new rule to this repository's own board". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0518 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0518 is closed with `flai issue close I-0518 --reason` saying what fixed it
+- [x] The cause I-0518 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0518 is closed with `flai issue close I-0518 --reason` saying what fixed it
 
 ## Tasks
 - T-4776 A workflow file that names a rule flai does not implement is run without that rule, by an ADR, and flai check still reports it as an error
@@ -136,3 +181,16 @@ Left out, with why:
 Forecast 1h15m: flai gave 1h2m, a median times the size. Raised, since the earlier stories on the workflow file, S-0741, S-0755, S-0806, and S-0917, took 1h19m, 1h30m, 1h38m, and 1h56m of agent time. Kept below them, since this one adds no key and no new reader of the file. The delivery moves by the same 13m.
 
 Cost of delay 45 USD a week: flai's figure, unchanged: 18m a cycle at 150 USD an hour, one cycle a week. It may be low, since S-1067 also planned around this limit and recorded no time for it.
+- 2026-12-31T11:27:23Z: moved to validate: approved by orchestrator at 2026-12-31T11:26:27Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 7a4a00e475463ad89578da2c8efc252f82368aff
+- Lane: S-1109-20261231T112724Z
+- Enqueued verified: 7a4a00e475463ad89578da2c8efc252f82368aff
+- At: 2026-12-31T11:34:52Z
+
+Verdict: pass. Criteria 1 and 2 are met at 7a4a00e475463ad89578da2c8efc252f82368aff, whose last flai verify passed every step.
+
+- 1: flai/internal/workflow/workflow.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/load_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/transition.go, flai/internal/workitem/repo_flow_test.go, flai/internal/mcpserver/workflow_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go
+- 2: design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md, design/issues/summary.md

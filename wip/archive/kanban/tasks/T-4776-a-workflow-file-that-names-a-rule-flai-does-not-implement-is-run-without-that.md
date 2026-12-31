@@ -3,15 +3,42 @@ id: T-4776
 type: task
 nature: improvement
 title: A workflow file that names a rule flai does not implement is run without that rule, by an ADR, and flai check still reports it as an error
-status: backlog
+status: done
 parent: S-1109
 owner: alex
 created: 2026-12-30T15:31:43Z
-updated: 2026-12-30T15:31:43Z
-transitions: []
+updated: 2026-12-31T10:37:22Z
+transitions:
+  - to: ready
+    at: 2026-12-31T10:30:55Z
+    by: agent-S-1109
+  - to: in-progress
+    at: 2026-12-31T10:30:56Z
+    by: agent-S-1109
+  - to: done
+    at: 2026-12-31T10:37:22Z
+    by: agent-S-1109
 stream: S-1109
 tags: [cli, tests]
-touches: [design/adrs/README.md, flai/internal/workflow/workflow.go, flai/internal/workflow/rules.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/workflow_test.go, flai/internal/workflow/rules_test.go, flai/internal/workflow/load_test.go, flai/internal/workflow/baseline_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go]
+touches: [design/adrs/README.md, flai/internal/workflow/workflow.go, flai/internal/workflow/rules.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/rules_test.go, flai/internal/workflow/load_test.go, flai/internal/workflow/baseline_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/workflow/baseline.go, flai/internal/workflow/migrate_test.go]
+usage:
+  source: log
+  seconds: 386
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 190
+      output: 7293
+      cache_read: 1316481
+      cache_write: 83572
+      cost: 1.0785
+    - model: claude-sonnet-5-6
+      input: 53
+      output: 26954
+      cache_read: 2357882
+      cache_write: 252772
+      cost: 1.1374
 ---
 # T-4776 A workflow file that names a rule flai does not implement is run without that rule, by an ADR, and flai check still reports it as an error
 

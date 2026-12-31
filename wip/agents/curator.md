@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 696.5978
-accrued_seconds: 122360
-tasks_completed: 496
-last_run: 2026-12-31T07:36:11Z
+accrued_cost: 697.9571
+accrued_seconds: 122841
+tasks_completed: 497
+last_run: 2026-12-31T09:12:46Z
 ---
 
 # Curator activity
@@ -3978,3 +3978,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0492, D-0554, D-0827, D-0844
 - Seconds: 281
 - Cost: 2.5218 USD, estimated
+
+### 2026-12-31T09:12:46Z
+
+- Summary: Took in S-1104, the only story with new candidates since the last run (S-1107's candidates were already in the digest): wrote D-0846 (when many packages import a changed Go package, their real-git tests run as several parallel `scripts/integration.sh --packages` calls) and D-0847 (a validating lane suite can still stop at its sync step on the main checkout's uncommitted files after ADR-0426); merged S-1104 into D-0821 (with TH-1784) and D-0845 (with I-0559); absorbed D-0845 into ADR-0426 § Decision; left out S-1104's other decisions, as the design already states them or they were one-off; absorbed nothing else, having run a design search on every active title, judged most by the headings it returned, and compared D-0678, D-0720, and D-0757 with the ADRs closest to them; `flai digest compact` compacted nothing and updated the citers on one entry.
+- Trigger: accepted S-1104
+- Items: D-0821, D-0845, D-0846, D-0847
+- Seconds: 481
+- Cost: 1.3593 USD, estimated
