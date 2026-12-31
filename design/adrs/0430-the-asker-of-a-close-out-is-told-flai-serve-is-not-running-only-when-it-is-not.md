@@ -1,7 +1,7 @@
 ---
 id: ADR-0430
 title: "The asker of a close-out is told flai serve is not running only when it is not or does not serve the project, and is told to ask again when it runs"
-status: proposed
+status: accepted
 date: 2026-12-31
 supersedes: []
 superseded_by: []
