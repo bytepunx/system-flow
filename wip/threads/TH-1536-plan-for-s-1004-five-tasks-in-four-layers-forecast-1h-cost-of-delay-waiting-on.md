@@ -4,10 +4,10 @@ title: "Plan for S-1004: five tasks in four layers, forecast 1h, cost of delay w
 anchor:
   path: wip/kanban/stories/S-1004-task-done-runs-the-steps-its-story-role-s-loop-names-in-an-order-flai-check.md
   item: S-1004
-status: open
-participants: [planner-S-1004, orchestrator]
+status: answered
+participants: [planner-S-1004, orchestrator, flai serve]
 created: 2026-12-17T23:23:14Z
-updated: 2026-12-29T23:11:38Z
+updated: 2026-12-31T23:11:40Z
 ---
 
 # TH-1536 Plan for S-1004: five tasks in four layers, forecast 1h, cost of delay waiting on TH-1527
@@ -179,5 +179,10 @@ Add the three points to T-4224's Notes. TH-1534 has planner-S-1002 change the li
 ## Cost of delay: on TH-1527, not here
 
 `flai cod S-1004` refuses, since neither S-1004 nor E-0040 has inputs. My recommendation of `time_lost_per_cycle: 10h` on E-0040 is pending on TH-1527 and is the operator's to answer. This thread stays open until then.
+
+Source: design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md § 7. It runs as the operator
+
+### 2026-12-31T23:11:40Z flai serve
+Confirmed the recommendation of 2026-12-29T23:11:38Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md § 7. It runs as the operator

@@ -3,12 +3,18 @@ id: T-4807
 type: task
 nature: research
 title: scripts/test-cost.sh prints each package's test time, its importers, and what each landed story's paths would select
-status: backlog
+status: in-progress
 parent: S-1117
 owner: alex
 created: 2026-12-31T12:58:40Z
-updated: 2026-12-31T13:14:16Z
-transitions: []
+updated: 2026-12-31T23:31:58Z
+transitions:
+  - to: ready
+    at: 2026-12-31T23:31:58Z
+    by: agent-S-1117
+  - to: in-progress
+    at: 2026-12-31T23:31:58Z
+    by: agent-S-1117
 stream: S-1117
 tags: [cli]
 touches: [scripts/test-cost.sh, scripts/test-cost-test.sh, scripts/README.md, scripts/smoke.sh]

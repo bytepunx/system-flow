@@ -29,15 +29,15 @@ usage:
           cache_write: 279130
           cost: 3.8888
     - kind: orchestrator
-      seconds: 111
+      seconds: 121
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 24
-          output: 161
-          cache_read: 730183
-          cache_write: 224076
-          cost: 1.2118
+          input: 27
+          output: 179
+          cache_read: 827341
+          cache_write: 253236
+          cost: 1.3738
 ---
 # E-0046 A delegate role decides for the operator on every thread but credentials, and reports each decision as one line the operator can open or overrule
 

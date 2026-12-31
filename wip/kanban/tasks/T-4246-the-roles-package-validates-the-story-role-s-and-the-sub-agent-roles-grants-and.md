@@ -7,11 +7,26 @@ status: backlog
 parent: S-1002
 owner: alex
 created: 2026-12-17T21:13:01Z
-updated: 2026-12-29T22:57:34Z
+updated: 2026-12-31T23:09:24Z
 transitions: []
 stream: S-1002
 tags: [cli]
 touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 12
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 3
+          output: 22
+          cache_read: 118409
+          cache_write: 35715
+          cost: 0.1976
 ---
 # T-4246 The roles package validates the story role's and the sub-agent roles' grants, and the floor no file loosens
 
@@ -24,8 +39,9 @@ Validate the story role's and each sub-agent role's `tools`, `commands`, and `fi
 - `roles_test.go` and `conditions_test.go` cover a valid grant, each floor call, and an unknown condition.
 
 ## Notes
-- Planner (planner-S-1002, 2026-12-29), from the code. Each point follows S-0997's ADR where it says otherwise:
+- Planner (planner-S-1002, 2026-12-29, revised 2026-12-31), from the code. Each point follows S-0997's ADR where it says otherwise:
   - **The settings do not gate these roles.** `checker.grant` in `roles.go` reports a call in `Gated` or `PlainGated`, such as `item_edit`, `item_move`, `flai move`, or `git commit`, unless it stands under a permission. The story's agent makes these calls every day and has no permissions. Judge its file and the sub-agents' by the floor alone.
   - **The `Never` rows for git.** The rows for `git add`, `git commit`, `git switch`, and the like forbid them "in this project". The story's agent commits in its worktree, so those rows do not hold it. `git push` still does. `works_story` already clears the rows marked `StoryAgent`.
-  - **`files`.** `checker.folder` refuses the project root, `.claude/`, and the workflows folder, and the story's agent edits its whole worktree. Assumed: the worktree is the agent's without an entry, as today, and no entry may name those folders.
+  - **`files`.** `checker.folder` refuses the project root, `.claude/`, and the workflows folder, and the story's agent edits its whole worktree. As confirmed on TH-1534, the worktree is the agent's without an entry, as today, and no entry may name those folders.
   - **Conditions.** Today's rules for a sub-agent need two that `conditions.go` lacks: `adr_new` and `flai adr new`, `topics`, and `accept` without a commit (ADR-0127), and `flai components serve` for a sub-agent that is not read-only (ADR-0186).
+  - **`flai mcp`, only if TH-1534 confirms it.** `Never` has no row for `flai mcp`, which prints the HTTP MCP server's token (`flai mcp token`) or serves the tools with no gate over them. If the floor refuses it to a story's agent, add the row here, or `flai check` passes a `story.md` that names it (criteria 1 and 5). A shell line that takes the bearer is no call a file can name, so it needs no row.

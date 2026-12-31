@@ -3,15 +3,18 @@ id: S-1117
 type: story
 nature: research
 title: Name flai's domains and what each may import, measure what a change to each package costs in tests, and propose the seams for serve, cmd, and hostapi
-status: ready
+status: in-progress
 parent: E-0048
 owner: alex
 created: 2026-12-31T12:58:26Z
-updated: 2026-12-31T19:09:00Z
+updated: 2026-12-31T23:31:13Z
 transitions:
   - to: ready
     at: 2026-12-31T13:21:50Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T23:31:13Z
+    by: agent-S-1117
 tags: [cli]
 topics: [testing, architecture, devex]
 touches: [scripts/test-cost.sh, scripts/test-cost-test.sh, scripts/README.md, scripts/smoke.sh, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, design/adrs/README.md, design/system/README.md]

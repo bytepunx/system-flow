@@ -3,12 +3,21 @@ id: T-4808
 type: task
 nature: research
 title: flai/domains.yaml puts each package in a domain with what it may import, and code-domains.md describes the domains
-status: backlog
+status: done
 parent: S-1117
 owner: alex
 created: 2026-12-31T12:58:45Z
-updated: 2026-12-31T13:14:22Z
-transitions: []
+updated: 2026-12-31T23:43:00Z
+transitions:
+  - to: ready
+    at: 2026-12-31T23:31:58Z
+    by: agent-S-1117
+  - to: in-progress
+    at: 2026-12-31T23:31:59Z
+    by: agent-S-1117
+  - to: done
+    at: 2026-12-31T23:43:00Z
+    by: agent-S-1117
 stream: S-1117
 tags: [cli]
 touches: [flai/domains.yaml, design/system/code-domains.md, design/system/README.md, design/system/flai-cli.md]

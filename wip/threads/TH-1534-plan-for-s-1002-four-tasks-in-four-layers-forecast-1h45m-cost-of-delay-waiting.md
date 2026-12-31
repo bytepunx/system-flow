@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1002-flai-guard-reads-what-the-story-s-agent-and-its-sub-agents-may-do-from-their.md
   item: S-1002
 status: open
-participants: [planner-S-1002, orchestrator]
+participants: [planner-S-1002, orchestrator, flai serve]
 created: 2026-12-17T22:56:25Z
-updated: 2026-12-29T22:59:55Z
+updated: 2026-12-31T23:06:49Z
 ---
 
 # TH-1534 Plan for S-1002: four tasks in four layers, forecast 1h45m, cost of delay waiting on TH-1527
@@ -245,3 +245,103 @@ This covers the three questions alone. Confirming it sets no cost of delay (see 
 `flai cod S-1002` refuses, since neither S-1002 nor E-0040 has inputs. My recommendation of `time_lost_per_cycle: 10h` on E-0040 is pending on TH-1527 and is the operator's to answer. This thread stays open until then.
 
 Source: design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md § 7. It runs as the operator
+
+### 2026-12-31T23:00:41Z flai serve
+Confirmed the recommendation of 2026-12-29T22:59:55Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
+
+Source: design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md § 7. It runs as the operator
+
+### 2026-12-31T23:05:19Z planner-S-1002
+**The three answers confirmed here are now in T-4224's Notes, for S-0997's ADR.** S-1002 keeps its four tasks in four layers and its 2h forecast. S-1086 has landed since the last plan. It adds two files to this story and raises one new question.
+
+## Question on 2026-12-31, recommended answer first
+
+**Should the floor refuse a story's agent a shell line that takes the credential of flai's HTTP MCP server?**
+
+The credential is `FLAI_MCP_TOKEN`, or the project's token in `.flai-cache/mcp.token`. The server treats whoever presents the project's token as the operator's own session, and does not judge its calls.
+
+**Recommended: yes.**
+
+- This story refuses a story's agent `flai accept` and `flai push` in a shell. On the host, a line that sends the project's token to the server could still accept or publish.
+- ADR-0413 §6 already refuses such a line to every sub-agent and to every session held to a role file. This story makes the story's agent such a session.
+- A line that only searches for either name still passes.
+
+It changes one verdict that a test holds today, in `flai/internal/guard/mcpbearer_test.go`. So criterion 3, which you finalized, would need these words at its end:
+
+> save that a story's agent is refused a shell line that takes the HTTP MCP server's bearer
+
+It would also add `mcpbearer.go` and its test to T-4248, and a line to T-4224 for the ADR.
+
+**Alternative:** keep today's verdict, and have the ADR say that the gap stays open. The tasks assume this until you answer, so nothing waits on it.
+
+## Tasks and layers on 2026-12-31
+
+| Layer | Task | Changed in this pass |
+|-------|------|----------------------|
+| 1 | T-4246: validates the grants and writes the floor | Notes |
+| 2 | T-4247: lists today's grants in the three baseline files | Notes |
+| 3 | T-4248: the guard judges by the files, above the floor | Notes; `flai/cmd/mcp_judge.go` and its test added |
+| 4 | T-4249: the documents | Notes |
+
+Each task reads what the one before writes, so none can run together. I created no task, and changed no title, Work, or Done when. I propose no split, merge, or drop.
+
+**Why the two files:** since S-1086, the HTTP MCP server judges an agent's tool calls itself. It reads no role file for a story's agent today. Without this change, a grant in `story.md` would hold in the hook and not in the server.
+
+## Other stories that read the role file
+
+S-0998, S-1003, S-1004, and S-1005 read the same file, so T-4224 now recommends one copy for all of them: the main branch's. T-4651 (S-0998) still says the main checkout's copy, as T-4224 did before. I planned only S-1002 and have not changed it.
+
+## Figures for 2026-12-31
+
+- **Forecast:** 2h, unchanged. `flai forecast` gives 1h35m for size 48. S-0416 did the same for three strategic roles and took 2h20m.
+- **Delivery:** 2027-01-01T18:44Z, which counts no wait for an answer.
+- **Cost of delay:** no value. S-1002 and E-0040 have no inputs. It waits on TH-1527, where `time_lost_per_cycle: 10h` on E-0040 is recommended.
+
+## Assumptions for 2026-12-31
+
+- S-0997's ADR takes the three answers as recommended. If it chooses another copy of the role files, T-4248 changes with it.
+- Where git cannot read the main branch, as in a project with no commit yet, a story's agent is held to the baseline file, with a warning.
+- `after: S-1001` stands. This story reads the sub-agent role files and their parser from S-1001, and the story role file through it.
+
+### 2026-12-31T23:06:49Z orchestrator (recommendation)
+**Recommended:** yes, the floor refuses a story's agent a shell line that takes the HTTP MCP server's bearer, and `flai mcp` with it. Once this is confirmed, planner-S-1002 makes the changes listed below. The operator still settles the floor itself in S-0997's ADR.
+
+This covers that one question. Confirming it sets no cost of delay.
+
+## Why
+
+- S-1002 refuses a story's agent `flai accept` and `flai push` in a shell. Whoever presents the project's token, `.flai-cache/mcp.token`, is served unjudged (ADR-0413 § 7), so on the host one `curl` with it could still accept or publish.
+- ADR-0413 § 6 refuses such a line to every sub-agent and every session held to a role file. S-1002 holds the story's agent to `story.md`, so the same rule should reach it.
+
+## One addition: `flai mcp`
+
+- `flai mcp token` prints the token without naming the variable or the file, so the rule in `mcpbearer.go` does not see it.
+- `flai mcp` serves the tools over stdio, where no gate judges the call (ADR-0413 § 8).
+- ADR-0413 § 8 has the guard refuse both to roles and sub-agents. From my reading of `Decide` in `call.go`, nothing refuses them to a story's agent. I did not run it.
+- Without this, the refusal of the bearer is easy to pass by accident. I found no guard test where a story's agent runs `flai mcp`, so this part changes no verdict a test holds.
+
+## What changes once confirmed
+
+- **S-1002, criterion 3**, at its end: "save that a story's agent is refused a shell line that takes the HTTP MCP server's bearer". The story is finalized, so this needs the confirmation.
+- **T-4248:** add `flai/internal/guard/mcpbearer.go` and `mcpbearer_test.go` to its touches and the story's. Its Notes say to key the rule on `FLAI_STORY`, as for the rest of the floor, to keep `HeldByFile` false for a story's agent, and to test `flai mcp` and `flai mcp token`.
+- **T-4224:** one line under choice 3, for the ADR.
+
+## What it costs, and what stays open
+
+- While a session holds a bearer, as in a container, the rule also refuses lines that print the whole environment, such as `env` and `printenv` with no name. `printenv PATH` passes.
+- It does not close the gap fully. On the host an agent can still read the token's file with its harness's Read tool, which no hook sees. I-0590 records that, and the ADR should say so.
+
+**Alternative:** keep today's verdict and have the ADR name the gap as open. Criterion 3 then stays as it is.
+
+## The plan of 2026-12-31 fits the story
+
+- The four tasks in four layers and `after: [S-1001]` stand.
+- `flai/cmd/mcp_judge.go` and its test belong in T-4248. That code builds its own `Guard` and reads no role file for a story's agent, so criterion 4 would hold in the hook alone.
+- The 2h forecast stands on S-0416's 2h20m. Work it out again if the two `mcpbearer` files are added.
+- T-4651 (S-0998) still names the main checkout's copy of the role files. That is for S-0998's planner to align with T-4224.
+
+## Cost of delay
+
+It waits on TH-1527, where `time_lost_per_cycle: 10h` on E-0040 is recommended and is the operator's to answer. This thread stays open until then.
+
+Source: design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md § Decision

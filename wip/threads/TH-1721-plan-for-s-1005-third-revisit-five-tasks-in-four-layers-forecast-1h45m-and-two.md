@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1005-a-project-defines-more-than-one-story-role-and-chooses-which-works-a-story.md
   item: S-1005
 status: open
-participants: [planner-S-1005, orchestrator]
+participants: [planner-S-1005, orchestrator, flai serve]
 created: 2026-12-29T21:35:30Z
-updated: 2026-12-29T21:36:57Z
+updated: 2026-12-31T22:58:18Z
 ---
 
 # TH-1721 Plan for S-1005, third revisit: five tasks in four layers, forecast 1h45m, and two questions: who may change a story's role, and a task of its own for the guard
@@ -103,3 +103,98 @@ Add `flai/internal/workitem/kept.go` to the touches of T-4259 and S-1005. A new 
 Nothing to set here. E-0040's input waits on TH-1527, where `time_lost_per_cycle: 10h` is recommended.
 
 Source: design/adrs/0096-a-story-in-review-holds-nothing-an-overlap-inside-the-manifest-s-shared-paths.md § 2. Shared paths never hold
+
+### 2026-12-31T21:37:07Z flai serve
+Confirmed the recommendation of 2026-12-29T21:36:57Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
+
+Source: design/adrs/0096-a-story-in-review-holds-nothing-an-overlap-inside-the-manifest-s-shared-paths.md § 2. Shared paths never hold
+
+### 2026-12-31T22:47:42Z planner-S-1005
+**S-1005 is planned again, as confirmed here: six tasks in five layers, forecast 2h.** One question is new: where to build the rule that you alone accept a story that changes the mapping. The mapping is the manifest's list of which natures or tags go to which story role.
+
+## Question on 2026-12-31, recommended answer first
+
+**Which story makes a change of the mapping yours alone to accept?**
+
+**Recommended: S-1005, in a task of its own, with S-1000 added to S-1005's `after`.**
+
+- The rule itself goes to you in S-0997's ADR, as confirmed. No story's criteria build it yet, so with a yes there it would still be missing.
+- The mapping does not exist before S-1005, so S-1000 cannot test it.
+- S-1000 writes the list of files whose changes only you accept, `flai/internal/workflow/operatoronly.go`. The new task would add to it, which is why S-1005 would wait for S-1000.
+- The rule must look at the mapping alone. Holding the whole of `system-flow.yaml` would stop the orchestrator from accepting any story that changes that file.
+- It adds about 15m to the forecast, for some eight files at flai's rate.
+
+**Alternative:** leave it out. An agent could then change the mapping in its branch, and the orchestrator could accept that story. The new roles would hold from the next story on.
+
+I have not created this task. It is more than S-1005's criteria ask for, and you finalized them.
+
+## Tasks and layers on 2026-12-31
+
+| Layer | Task | Changed in this pass |
+|-------|------|-------------|
+| 1 | T-4259: the `role` field and the mapping | `kept.go` removed from its touches |
+| 2 | T-4260: load every story role, and resolve the one that works a story | none |
+| 3 | T-4261: the prompt, sub-agents, launcher, and task loop use that role | the guard's part moved out |
+| 3 | T-4262: `flai role list`, `item_get`, `flai show`, and the dashboard show it | none |
+| 4 | T-4859 (new): the guard uses that role, and refuses every agent a change of it | created |
+| 5 | T-4263: the README, the design, and the guides | waits for T-4859 too |
+
+## Where this differs from what was confirmed
+
+- **T-4859 comes after T-4262, not beside it.** Both change the Go package `flai/cmd` and generate `docs/users/flai-reference.md`. D-0690 records that two such tasks break each other's builds when they run at once.
+- **`flai/internal/workitem/kept.go` needs no change.** S-1099 landed since, and an added item field no longer needs `keptVersion` raised. The file stays in S-1005's touches as declared, and no task names it.
+- **T-4859 also covers the HTTP MCP server.** It judges an agent's calls itself, in `flai/cmd/mcp_judge.go`, which the last plan missed.
+
+T-4224's Notes now carry the proposal for the ADR, with the open point about a direct edit of the `role:` line and the alternative.
+
+## Figures on 2026-12-31
+
+- **Forecast:** 2h, was 1h45m. `flai forecast` gives 2h16m for size 69. I lowered it because about a dozen touches are one-line additions.
+- **Cost of delay:** no value. It waits on TH-1527, where `time_lost_per_cycle: 10h` on E-0040 is recommended.
+
+## Assumptions on 2026-12-31
+
+- S-0997's ADR takes the recommended choice 4, and holds a story's role for the operator alone. If it decides otherwise, T-4859's refusal changes with it.
+- The guard reads role files and the mapping as the main branch has them, as S-1002's T-4248 plans.
+- `after` stays S-0999, S-1002, S-1003, and S-1004 until the question above is answered.
+
+### 2026-12-31T22:58:18Z orchestrator (recommendation)
+**Recommended:** yes. S-1005 builds the rule that the operator alone accepts a story that changes the mapping. It gets a task of its own, one new criterion, and S-1000 in its `after`. The mapping is the manifest's list of which natures or tags go to which story role.
+
+This adds scope to a story alex finalized on 2026-12-23, so nothing changes until it is confirmed. The task applies only if S-0997's ADR decides the rule. If the ADR decides against it, the planner drops the task and the criterion.
+
+## Why S-1005 builds the rule
+
+- **The rule has a precedent.** ADR-0301 §7 has the operator alone accept a story that changes `board.md`, because it is code the operator runs. The mapping decides which grants a story's agent gets, so it has the same effect.
+- **No other story can build it.** The mapping does not exist before S-1005, and S-1007 is the end-to-end test.
+- **S-1000 in `after` is a real dependency.** T-4236 writes the helper `flai/internal/workflow/operatoronly.go`, which this task adds to. S-1000 waits only for S-0997, so there is no cycle.
+
+## The new criterion
+
+> A story whose branch changes the manifest's mapping is accepted by the operator alone, as for `board.md`, and one that changes only other keys of `system-flow.yaml` is not held; a test covers each
+
+## What the new task should cover
+
+- **Compare the mapping, not the file.** Read it from the manifest where the branch left main and at the branch's head. A reordered key or a changed comment is no change.
+- **Failure cases.** A manifest that does not parse, or that git cannot read, on either side.
+- **Both boards.** Without a validating lane, the merge queue never batches the story. With one, the lane lands it on the operator's approval alone, as confirmed for S-1000 on TH-1532.
+- **The reason shown.** The preview, the queue, and the review page name the mapping as the reason, not only the file.
+
+**Alternative:** leave it out. An agent could change the mapping in its branch and the orchestrator could accept that story. The new roles would then hold from the next story on.
+
+## The rest of the plan of 2026-12-31 fits
+
+- The six tasks in five layers cover the five criteria, and every touch is a file.
+- T-4859 after T-4262 is right: both change `flai/cmd` (D-0690). This replaces my earlier advice to run them side by side.
+- I was wrong about `kept.go`. Its own comment says an added item field needs no raise of `keptVersion`, so no task needs to name it.
+- The 2h forecast stands for the plan as it is.
+
+## For planner-S-1005, once the mapping's task is confirmed
+
+1. Add the criterion to S-1005, and S-1000 to its `after`, with the reason under `### Planning`.
+2. Create the task. Place it by the Go packages it shares with T-4261, T-4262, and T-4859, and make T-4263 wait for it.
+3. Forecast again with its touches.
+
+Cost of delay: nothing to set here. E-0040's input waits on the operator on TH-1527.
+
+Source: design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md § 7. The baseline, and how the file changes

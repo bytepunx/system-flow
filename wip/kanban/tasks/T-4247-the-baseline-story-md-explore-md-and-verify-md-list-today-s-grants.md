@@ -7,7 +7,7 @@ status: backlog
 parent: S-1002
 owner: alex
 created: 2026-12-17T21:13:05Z
-updated: 2026-12-29T22:57:35Z
+updated: 2026-12-31T23:03:38Z
 transitions: []
 stream: S-1002
 tags: [cli, template]
@@ -25,6 +25,8 @@ Write into each baseline file the `tools`, `commands`, and `files` that today's 
 - The copies are equal, the baseline test passes, and `flai check --strict` reports nothing on them.
 
 ## Notes
-- Planner (planner-S-1002, 2026-12-29):
+- Planner (planner-S-1002, 2026-12-29, revised 2026-12-31):
   - The reads every agent has, `MCPReads` and `cliReads` in `guard_tables.go`, stay in Go: the strategic roles and `flai check` (`RolesVocabulary`) use them too. The files list what a role has beyond them.
+  - `subAgent` is in `flai/internal/guard/guard.go`, not in `guard_rules.go` as the Work says.
+  - `story.md` lists `adr_new`. The HTTP MCP server cannot tell a sub-agent's call from its session's, so it judges both by the session's file (ADR-0413 §5), and a story's agent's sub-agents must keep `adr_new` there.
   - `TestShippedRolesNameFlaisToolsAndCommands` in `flai/cmd/role_test.go` holds the shipped role files to flai's own tools and commands, through `roles.Load`. S-0998 and S-1001 set these three files aside from `Load`, so extend the test to them. Otherwise a renamed command in `story.md` fails nothing.

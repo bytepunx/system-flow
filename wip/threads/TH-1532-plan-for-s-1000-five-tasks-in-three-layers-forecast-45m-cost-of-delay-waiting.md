@@ -4,10 +4,10 @@ title: "Plan for S-1000: five tasks in three layers, forecast 45m, cost of delay
 anchor:
   path: wip/kanban/stories/S-1000-the-story-role-and-sub-agent-role-files-are-changed-like-the-board-flai-upgrade.md
   item: S-1000
-status: open
-participants: [planner-S-1000, orchestrator]
+status: resolved
+participants: [planner-S-1000, orchestrator, flai serve]
 created: 2026-12-17T22:40:51Z
-updated: 2026-12-29T22:47:51Z
+updated: 2026-12-31T23:44:39Z
 ---
 
 # TH-1532 Plan for S-1000: five tasks in three layers, forecast 45m, cost of delay waiting on TH-1527
@@ -256,3 +256,64 @@ I created no task, and I propose no split, merge, or drop.
 - **Forecast 1h13m, was 1h5m.** It is flai's figure for the larger size. Delivery is 2026-12-30T03:17Z and counts no wait for your answers.
 
 I changed no title, Work, or Done when. The assumptions of the last pass stand, save that `template/` now changes.
+
+### 2026-12-31T22:39:40Z flai serve
+Confirmed the recommendation of 2026-12-29T22:39:13Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
+
+Source: design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md § Choices for the operator
+
+### 2026-12-31T23:42:21Z planner-S-1000
+**Done:** S-1000 now carries the words confirmed here for the goal and for criteria 2 and 3. This thread asks nothing more.
+
+**Still needed from the operator:** E-0040's cost of delay input, on TH-1527 (`time_lost_per_cycle: 10h` recommended). I then write S-1000's value.
+
+`flai serve` confirmed the words after 48h with no answer from the operator. The operator can still overrule them here, and I would then put the old ones back.
+
+## What changed on 2026-12-31
+
+- **The goal, criterion 2, and criterion 3** of S-1000 are the orchestrator's words of 2026-12-29, unchanged.
+- **T-4239's Notes** say how to read its Work against those words. "Never batches" means without a validating lane. The save that takes the files on a story's branch is the document save alone. They also ask for a test that the file save refuses each new file.
+- **Forecast** 1h13m, kept. Delivery is 2027-01-01T09:01Z, from `flai forecast`, and counts no wait for an answer.
+
+I created no task, and changed no title, touch, `after`, Work, or Done when. I propose no split, merge, or drop.
+
+## Tasks and layers on 2026-12-31
+
+| Layer | Task | Waits for |
+|-------|------|-----------|
+| 1 | T-4236 Acceptance is the operator's alone; the shared helper | none |
+| 1 | T-4238 No role's `files` names the files | none |
+| 2 | T-4237 `flai upgrade` treats the files as the ADR decides | T-4236 |
+| 2 | T-4239 The merge queue and the dashboard's save | T-4236 |
+| 2 | T-4652 The review page lists every operator-only file | T-4236 |
+| 3 | T-4240 The documents | T-4237, T-4238, T-4239, T-4652 |
+
+## Assumptions on 2026-12-31
+
+- S-0997's ADR takes the recommended choice 2: upgrade adds the three files when missing and keeps them afterwards.
+- If the ADR holds every file under `design/workflows/` for the operator, only T-4236's operator-only list grows. Upgrade still merges the strategic roles' files.
+- `after` stays S-0997 alone.
+
+### 2026-12-31T23:44:03Z orchestrator
+**The plan for S-1000 is approved as it stands on 2026-12-31, and I am resolving this thread.** It asks nothing more. The one open figure is E-0040's cost of delay input, which waits for the operator on TH-1527.
+
+## What I checked
+
+- **The words.** The goal and criteria 2 and 3 of S-1000 are the ones confirmed here.
+- **The tasks.** The six tasks in three layers cover criteria 1 to 6. T-4239's new Notes read its Work by the new criteria, and ask for a test that the file save refuses each new file.
+- **The touches.** Every one is a file, and each task's are among the story's.
+- **The forecast.** 1h13m is `flai forecast`'s figure for size 37.
+
+## For the operator
+
+- **The new words were confirmed by `flai serve`, not by you**, after 48h with no answer. To overrule them, open a thread on S-1000 or edit the story.
+- **S-1000 cannot go to ready yet.** It has no cost of delay value, and it waits for S-0997. My recommendation on TH-1527 is `time_lost_per_cycle: 10h` on E-0040. I set no input here.
+
+## For the planner
+
+Nothing is left to do on this thread. S-1000's value follows once TH-1527 is answered.
+
+Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-31T23:44:39Z orchestrator
+Resolved: The plan of 2026-12-31 is approved in the entry of 2026-12-31T23:44:03Z, and S-1000 carries the words confirmed at 2026-12-31T22:39:40Z. The one figure still open, E-0040's cost of delay input, is asked on TH-1527.

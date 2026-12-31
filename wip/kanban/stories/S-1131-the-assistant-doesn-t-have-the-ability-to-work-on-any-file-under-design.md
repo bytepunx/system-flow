@@ -6,9 +6,11 @@ title: The assistant doesn't have the ability to work on any file under design
 status: backlog
 owner: alex
 created: 2026-12-31T23:46:32Z
-updated: 2026-12-31T23:46:32Z
+updated: 2026-12-31T23:54:47Z
 transitions: []
-tags: []
+tags: [flai]
+topics: [assistant]
+touches: [design/adrs/README.md, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/cmd/doc.go, flai/cmd/doc_test.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go, docs/operators/settings.md, docs/users/flai-reference.md, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/documents.go, flai/internal/guard/documents_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0624-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md, design/issues/I-0585-the-assistant-cannot-record-an-adr-even-when-the-operator-asks-it-to-write-the.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -18,6 +20,12 @@ agent:
     explore:
       model: claude-haiku-5-5
 draft: true
+forecast:
+  duration: 2h16m
+  delivery: 2027-01-03T01:01:00Z
+  basis: "flai forecast's figure, unchanged: median 208 s per unit of size over 15 done remediation stories on claude-opus-5-6 in the large band, times size 39 (2 criteria, 37 touches); 32nd in the pull order."
+  by: planner-S-1131
+  at: 2026-12-31T23:54:47Z
 ---
 # S-1131 The assistant doesn't have the ability to work on any file under design
 
@@ -30,5 +38,51 @@ This story remediates [I-0624](../../../design/issues/I-0624-the-assistant-doesn
 - [ ] I-0624 is closed with `flai issue close I-0624 --reason` saying what fixed it
 
 ## Tasks
+- T-4864 Decide in an ADR how the assistant edits a document under design and docs, under which permission, and which files stay closed
+- T-4865 flai doc save creates a markdown document that is absent when it is given no hash
+- T-4866 Add edit_documents to the assistant's permissions in the manifest and its settings
+- T-4867 Grant flai doc save, flai file save, and flai adr in the assistant's role files under edit_documents, with how to edit a document
+- T-4868 flai guard lets the assistant save documents under design and docs while edit_documents is on, and refuses the files the ADR keeps closed
+- T-4869 Document how the assistant edits design and docs in the design and the users' guide, and close I-0624 and I-0585
 
 ## Notes
+
+### Planning
+
+Planned by planner-S-1131 on 2026-12-31. The plan's thread is TH-1825, which asks the operator what the assistant may edit and for a cost of delay input.
+
+The cause, read in the code and not run. I-0624 gives no instance beyond its title.
+
+- The assistant's role file gives it no file tool, and grants none of `flai doc save`, `flai file save`, and `flai adr`.
+- With `run_commands` on, its shell can write most files under `design/`, but nothing checks or commits them, and it may not commit in this project.
+- `closed` in `flai/internal/guard/assist.go` refuses its shell every file under `design/workflows/roles`, and inline code whose text names a closed file such as `system-flow.yaml`.
+
+The proposed solution is a permission, `edit_documents`, off by default. It opens flai's own document commands under the design and docs folders, but for `design/workflows/`. Each checks the file and commits it on main, as the dashboard's editor does (ADR-0023).
+
+Touches, where each came from. The story declared none. `flai touches suggest` was seeded with `assist.go`, `docedit.go`, `baseline/assistant.md`, `manifest_roles.go`, and `doc.go`.
+
+| Touches | Source |
+|---------|--------|
+| `docedit.go`, `flai/cmd/doc.go`, and their tests | Goal: the save the assistant is to use, which makes no new document today. |
+| The three copies of `assistant.md` | Goal: what the role may do. Co-change, 24%. |
+| `manifest_roles.go`, `manifest_test.go`, `settings.go`, `flai/cmd/assistant.go`, and `docs/operators/settings.md` | Co-change, 16% to 27%, and layout: S-0976 added its permissions there. |
+| `conditions.go`, `conditions_test.go`, `roles_test.go`, and `baseline_test.go` | Co-change, and D-0689, which names the rows a granted command needs. |
+| `documents.go` and `documents_test.go` in `flai/internal/guard` | Layout: new files, beside `commit.go` and `import.go`. |
+| `roles.go`, `guard.go`, `guard_tables.go`, `guard_refusals.go`, and `assist_test.go` in `flai/internal/guard`, `flai/cmd/guard.go`, and `guard_test.go` | Co-change and layout: where S-0976 and S-0981 held their commands. |
+| `docs/users/flai-reference.md` | Co-change, 30%: generated from the commands' help. |
+| `strategic-agents.md`, `project-manifest.md`, `flai-cli.md`, both `roles/README.md`, `docs/users/flai.md`, and `template/CHANGELOG.md` | Design: they list the assistant's permissions. |
+| `design/adrs/README.md` | Design: the index row of the ADR T-4864 writes. |
+| I-0624's and I-0585's files, and `design/issues/summary.md` | Criterion 2, and I-0585, which this fixes too. |
+
+Left out, with why:
+
+- `flai/internal/hostapi/writes_streams.go`: the dashboard's `doc.save` still asks for a hash.
+- `flaiover/src`: the assistant's Settings tab draws the permissions flai lists, and S-0976 changed nothing there.
+- `flai/internal/roles/roles.go`, co-change 19%: it knows flai commands already, and needed a case only for git and npm.
+- `system-flow.yaml`: turning the permission on is the operator's.
+
+Forecast 2h16m, flai's figure, unchanged. S-0976, the nearest story, spent 1h52m in progress on two permissions with an older model. This one adds one permission, but also changes `flai doc save`.
+
+Cost of delay: no value yet. The story has no input and no epic. TH-1825 recommends `penalty_per_week` of 100 USD, as S-0976 and S-0981 have.
+
+No `after`: the story reads no other open story's output. S-1000, S-1002, and S-1005 change some of the same files, which a trial merge judges. S-1000 also keeps the story's role files from being saved on main, which agrees with leaving `design/workflows/` closed here.

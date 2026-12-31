@@ -3,14 +3,21 @@ id: S-1130
 type: story
 nature: remediation
 title: A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-31T23:45:43Z
-updated: 2026-12-31T23:51:40Z
+updated: 2026-12-31T23:52:24Z
 transitions:
   - to: ready
     at: 2026-12-31T23:51:23Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T23:51:48Z
+    by: agent-S-1130
+blocked:
+  - from: 2026-12-31T23:51:48Z
+    until: 2026-12-31T23:52:24Z
+    reason: awaiting the operator on TH-1824
 tags: [flai]
 touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md]
 agent:
@@ -37,15 +44,15 @@ usage:
           cache_write: 294063
           cost: 3.7514
     - kind: orchestrator
-      seconds: 27
+      seconds: 114
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 8
-          output: 62
-          cache_read: 206936
-          cache_write: 72526
-          cost: 0.3585
+          input: 30
+          output: 197
+          cache_read: 1279323
+          cache_write: 187012
+          cost: 1.8816
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5h

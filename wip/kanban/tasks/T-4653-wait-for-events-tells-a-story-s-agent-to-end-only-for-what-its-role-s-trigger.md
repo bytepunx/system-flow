@@ -7,7 +7,7 @@ status: backlog
 parent: S-1003
 owner: alex
 created: 2026-12-29T23:03:10Z
-updated: 2026-12-29T23:06:08Z
+updated: 2026-12-31T23:13:16Z
 transitions: []
 stream: S-1003
 tags: [cli]
@@ -29,8 +29,10 @@ Waits for T-4251, whose baseline entries and T-4250's judge it reads. It shares 
 - With the baseline, every existing test of `end` passes unchanged.
 - Tests cover a trigger without the message entry (a conversation alone keeps the hold), one without the thread entry (a question alone keeps the hold), and both waits open with only one entry named, which keeps the hold.
 - A test covers a `story.md` that does not parse, which keeps the hold, since `flai serve` starts nothing from it.
+- A test covers a copy of `story.md` changed in the story's worktree alone, which changes nothing, unless S-0997's ADR chooses the worktree's copy.
 
 ## Notes
 
 - Added by planner-S-1003 on 2026-12-29. The comment on `endWhy` says "an agent told to end is one serve restarts", and this keeps that true.
-- TH-1534 recommends the main branch's copy, read with git, for the guard, and T-4224 the main checkout's. The ADR decides; the orchestrator asked on TH-1535 that T-4252 and this task read the same one.
+- The copy, 2026-12-31: T-4224 now recommends the main branch's, read with git, for every reader of the role file, as confirmed on TH-1534. TH-1535 confirmed that T-4252 and this task read the same one. S-0997's ADR decides. The server may serve a story's worktree, so do not read the file beside the item files it serves.
+- `endWhy`'s text also says the agent starts again when a new message to its story comes. Say so only while the trigger names the message entry.

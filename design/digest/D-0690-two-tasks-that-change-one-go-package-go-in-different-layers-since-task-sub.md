@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi, flai/internal/upgrade, flai/internal/workitem]
 date: 2026-11-29
@@ -199,4 +199,6 @@ S-1102 kept the planner's first layer of three tasks that all change `flai/inter
 
 It wrote its ADR as `proposed` before that layer, "so that the three layer 1 sub-agents build to one text". So a decision that several tasks of a layer build to is written before the layer starts, as shared code is.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102.
+S-1096 kept the planner's order for the same reason. From its narrative (`wip/archive/agents/S-1096.md`, Decisions): "T-4725 and T-4726 run together, one in hostapi and one in cmd and release; T-4727 and T-4728 follow in turn, since both add to the same lists in hostapi".
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096.

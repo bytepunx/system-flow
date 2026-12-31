@@ -7,11 +7,26 @@ status: backlog
 parent: S-0997
 owner: alex
 created: 2026-12-17T21:07:23Z
-updated: 2026-12-29T22:17:30Z
+updated: 2026-12-31T23:13:54Z
 transitions: []
 stream: S-0997
 tags: [conventions]
 touches: [design/adrs/README.md]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 43
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 14
+          output: 92
+          cache_read: 496280
+          cache_write: 109399
+          cost: 0.7763
 ---
 # T-4224 Write the ADR, proposed, that makes the story's agent and its sub-agents built-in role files
 
@@ -47,8 +62,31 @@ Points the later stories assume and this ADR decides:
 - **S-0999:** the heading under `## Project additions` that adds to one situation.
 - **S-0998, S-1001:** whether `story.md`, `explore.md`, and `verify.md` stay out of the strategic roles' list (`roles.Load`, `roles.Baseline`), as both stories assume.
 - **S-1001:** `agent.roles.<role>.enabled: false` still turns a sub-agent off over the story role's list, in a story's session alone (ADR-0372 §4, TH-1533).
-- **S-1003:** the order of the restart limit. It assumes the manifest, the project's `story.md`, the host, then the baseline's 2.
-- **S-1002, S-1005:** which copy flai and the guard read. Recommend the main checkout's, since an agent may edit the copy in its worktree.
+- **S-1003:** the order of the restart limit. Recommend the order below, as confirmed on TH-1535. It replaces the one these Notes gave before, with the project's `story.md` always over the host.
+  1. The manifest's `agent.auto_restarts`.
+  2. The project's `story.md`, where its `auto_restarts` differs from the baseline's.
+  3. The host's `agent.auto_restarts`.
+  4. The baseline's 2.
+  - The template ships `story.md` with 2. Counted always, it would drop a host's 5 to 2 on upgrade, with nobody choosing it. ADR-0368 says nothing breaks for an existing host.
+  - One limit: a project that wants exactly 2 over its host's value sets it in the manifest.
+  - The alternative: the role's value under the host's. It is simpler, but editing `story.md` then does nothing on a host that sets a limit.
+  - This refines ADR-0368 too, which the Work does not list: its §2 fixes the order as manifest, host, then 2, and its §3 names only the sources `project`, `host`, and `default`.
 - **A project's file that does not parse.** A strategic role then runs the baseline (`roles.Builtin`), which could grant a story's agent more than the project's file does. Recommend refusing the start, naming the file, and holding a session under way to the guard's floor.
 
-TH-1721 asks who may change which role works a story. It is not settled yet. Read its answer before writing choices 3 and 4. With no answer, put its recommendation to the operator in those choices: the operator alone, for the item's `role` field, a direct edit of that line, and the manifest's mapping.
+What S-1002 assumes under choice 3. Added by planner-S-1002 on 2026-12-31, as confirmed on TH-1534. The operator still settles it with the six choices in T-4225.
+
+- **Which copy of the role files flai and the guard read.** Recommend the main branch's, read with git. This replaces the main checkout's copy, which these Notes recommended before.
+  - ADR-0207 §7 has a role file change only through a story the operator accepts. The worktree's copy breaks that, since the story's agent can edit it.
+  - A story's container mounts the main checkout's `.git` (ADR-0246) and not its `design/` (ADR-0253), so git reads the file there and on the host with no new mount.
+  - Name one copy for every reader, so that a session is not started from one text and held to another: `flai serve`'s start (S-0998), the guard (S-1002), the triggers (S-1003), the task loop (S-1004), and a second role (S-1005). ADR-0413 §2 has the HTTP MCP server judge by the main checkout's copy, so refine it for the story role.
+  - One effect: an uncommitted edit of a role file in the main checkout grants nothing until it is committed.
+  - The alternative: mount the main checkout's roles folder in the container. That needs a new ADR and one more task in S-1002.
+- **A sub-agent with no role file**, such as `general-purpose` or the fork. Recommend today's rules in Go, unchanged (ADR-0060). The alternative, refusing it everything but reads, would stop the task sub-agents from editing code.
+- **The story role's `files`.** Recommend that the worktree needs no entry, as today. ADR-0207 §2 refuses the project root, `.claude/`, and `design/workflows/` in `files`, so the story role could not list its own worktree. The floor still holds the protected paths inside it.
+
+Who may change which role works a story, under choices 3 and 4. Added by planner-S-1005 on 2026-12-31, as confirmed on TH-1721. The operator still settles it with the six choices in T-4225.
+
+- **Recommend the operator alone.** A role decides what an agent may do, so an agent that set its own story's role could widen its grants. ADR-0096 §2 is the precedent: no agent changes the shared paths. `flai guard` refuses the item's `role` field, in `flai edit` and `item_edit`, to every session flai serve started and to every sub-agent, whatever a role file grants.
+- **The manifest's mapping has the same effect.** Recommend that the operator alone accepts a story that changes it.
+- **A gap to settle.** An `Edit` of the `role:` line in the item's file passes the guard today, since ADR-0298 judges only a `Write` of the whole file. Refuse that edit too, or say it is left open. Say the same of a story created with a role, and of a write through the shell.
+- **The alternative:** planners may also set the field on a draft. The orchestrator can finalize drafts, so a role an agent chose could then stand without the operator seeing it.

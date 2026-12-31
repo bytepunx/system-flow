@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2455.1288
-accrued_seconds: 291251
-tasks_completed: 612
-last_run: 2026-12-31T15:21:32Z
+accrued_cost: 2472.4507
+accrued_seconds: 292758
+tasks_completed: 619
+last_run: 2026-12-31T23:50:36Z
 ---
 
 # Planner activity
@@ -4884,3 +4884,59 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1129, T-4858, T-4842, T-4843
 - Seconds: 422
 - Cost: 5.0230 USD, estimated
+
+### 2026-12-31T22:47:50Z
+
+- Summary: S-1005 planned again as confirmed on TH-1721: created T-4859 (the guard, cut from T-4261, plus its refusal of any agent's change to a story's role), changed T-4259, T-4261, and T-4263, reviewed T-4260 and T-4262 without changes, added the ADR proposal to T-4224's Notes (S-0997), eight touches added and forecast up from 1h45m to 2h, no cost of delay value until TH-1527 is answered, and one new question on TH-1721: whether S-1005 gets a task that makes changes to the manifest's role mapping the operator's alone to accept.
+- Trigger: backlog
+- Items: S-1005, T-4859, T-4259, T-4261, T-4263
+- Seconds: 289
+- Cost: 3.8977 USD, estimated
+
+### 2026-12-31T23:07:45Z
+
+- Summary: S-1002 replanned, still in the backlog and passing `flai check --strict`: created no tasks; revisited T-4246, T-4247, T-4248 and T-4249 (four layers unchanged); added `flai/cmd/mcp_judge.go` and its test to S-1002 and T-4248; wrote the three answers confirmed on TH-1534 into T-4224's Notes; forecast stays 2h, delivery now 2027-01-01T18:44Z; still waiting on the operator to confirm on TH-1534 whether the guard refuses a story's agent the HTTP MCP server's token and `flai mcp` (this rewords criterion 3), and to set E-0040's cost of delay input on TH-1527, without which S-1002 has no value.
+- Trigger: reply TH-1534
+- Items: S-1002, T-4246, T-4247, T-4248, T-4249
+- Seconds: 385
+- Cost: 3.0815 USD, estimated
+
+### 2026-12-31T23:10:43Z
+
+- Summary: S-1002 replanned (still in the backlog, `flai check --strict` 0 errors): no tasks created; revisited T-4246, T-4247, T-4248 and T-4249, whose four layers, touches and `after` stand since main has not moved; T-4246 and T-4248 now note what changes if the refusal of the HTTP MCP server's token and `flai mcp` to a story's agent is confirmed; forecast stays 2h, delivery now 2027-01-01T18:49Z; no new entry on TH-1534, whose plan still holds; the operator still needs to confirm that refusal on TH-1534 (it rewords criterion 3) and set E-0040's cost of delay input on TH-1527, without which S-1002 has no value.
+- Trigger: edited touches by system-flow
+- Items: S-1002, T-4246, T-4248
+- Seconds: 161
+- Cost: 1.8922 USD, estimated
+
+### 2026-12-31T23:15:55Z
+
+- Summary: Planned S-1003 again as confirmed on TH-1535: created no tasks; revisited T-4250 and T-4251 (unchanged), T-4252 (Work now has the restart limit's order and start paths), T-4253, T-4269 and T-4653; put the same order in T-4224's Notes for S-0997's ADR; added touches `docs/users/flai-reference.md` and `docs/operators/runbooks/migrate.md`; forecast now 1h33m; the orchestrator approved the plan; no cost of delay value until the operator answers TH-1527.
+- Trigger: reply TH-1535
+- Items: S-1003, T-4252, T-4253, T-4269, T-4653
+- Seconds: 283
+- Cost: 2.7822 USD, estimated
+
+### 2026-12-31T23:42:28Z
+
+- Summary: S-1000 planned again: I put the words confirmed on TH-1532 into its goal and criteria 2 and 3, refreshed its forecast (1h13m) and planning notes, and updated T-4239's Notes to match; I created no tasks and revisited T-4236, T-4237, T-4238, T-4239, T-4240, and T-4652; I ended without its cost of delay value, which still waits on the operator setting E-0040's input on TH-1527 (`time_lost_per_cycle: 10h` recommended).
+- Trigger: reply TH-1532; backlog
+- Items: S-1000, T-4239
+- Seconds: 111
+- Cost: 1.3361 USD, estimated
+
+### 2026-12-31T23:45:29Z
+
+- Summary: S-1000: no changes made and no tasks created, because its plan was approved and TH-1532 resolved at 23:44Z with nothing new from the operator there; I revisited T-4236, T-4237, T-4238, T-4239, T-4240 and T-4652, and their touches, `after`, three layers and the 1h13m forecast all stand; the cost of delay value is still missing until the operator sets E-0040's input on TH-1527 (`time_lost_per_cycle: 10h` recommended).
+- Trigger: reply TH-1532
+- Items: S-1000
+- Seconds: 43
+- Cost: 0.5808 USD, estimated
+
+### 2026-12-31T23:50:36Z
+
+- Summary: Planned draft story S-1130: created tasks T-4860, T-4861, T-4862 and T-4863 in three layers (none existed to revisit), wrote 24 file touches, a 1h31m forecast and a cost of delay of 750 USD a week, and opened TH-1824, which asks the operator to confirm that a story sent back with no thread still gets its agent started (T-4862, recommended).
+- Trigger: backlog
+- Items: S-1130, T-4860, T-4861, T-4862, T-4863
+- Seconds: 235
+- Cost: 3.7514 USD, estimated

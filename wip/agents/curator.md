@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 701.3284
-accrued_seconds: 123360
-tasks_completed: 499
-last_run: 2026-12-31T13:52:07Z
+accrued_cost: 702.9979
+accrued_seconds: 123771
+tasks_completed: 500
+last_run: 2026-12-31T19:15:58Z
 ---
 
 # Curator activity
@@ -4002,3 +4002,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0430, D-0449, D-0690, D-0773, D-0785, D-0821, D-0849
 - Seconds: 255
 - Cost: 1.7270 USD, estimated
+
+### 2026-12-31T19:15:58Z
+
+- Summary: Took in S-1096, the only story with candidates since the last run: wrote no new entry; merged S-1096 into D-0690 and D-0821 (with TH-1774), and rewrote D-0850 (with I-0490 and I-0621), D-0851 (with I-0621), and D-0852 to state their facts; absorbed D-0850 into ADR-0429 § Decision, D-0851 into `design/conventions/work-management.md` § Rules, and D-0852 into `design/system/flai-cli.md` § The host API's methods; absorbed nothing else, having run a design search on every active title, judged most by the headings it returned, and compared D-0766 and D-0768 with the ADRs closest to them; `flai digest compact` compacted nothing and updated the citers on one entry.
+- Trigger: accepted S-1096
+- Items: D-0690, D-0821, D-0850, D-0851, D-0852
+- Seconds: 411
+- Cost: 1.6695 USD, estimated

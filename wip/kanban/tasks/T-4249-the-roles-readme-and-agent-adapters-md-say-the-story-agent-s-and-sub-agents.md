@@ -7,7 +7,7 @@ status: backlog
 parent: S-1002
 owner: alex
 created: 2026-12-17T21:13:15Z
-updated: 2026-12-29T22:57:38Z
+updated: 2026-12-31T23:03:54Z
 transitions: []
 stream: S-1002
 tags: [template]
@@ -25,4 +25,7 @@ Write `## What the story's agent and its sub-agents may do` in the roles README 
 - The documents describe what T-4248 built, and the markdown lint and `flai check --strict` pass.
 
 ## Notes
-- Planner (planner-S-1002, 2026-12-29): say too which copy the guard reads, the main branch's, and that a sub-agent with no role file, such as `general-purpose`, is held by the rules in Go.
+- Planner (planner-S-1002, 2026-12-29, revised 2026-12-31): say too
+  - which copy the guard reads, the main branch's, so that an edit grants nothing until it is on main;
+  - that a sub-agent with no role file, such as `general-purpose`, is held by the rules in Go;
+  - that the HTTP MCP server judges a story's agent by the same file (ADR-0413), and its sub-agents' calls there as the agent's own.

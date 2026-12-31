@@ -3,14 +3,17 @@ id: E-0048
 type: epic
 nature: improvement
 title: flai's code is divided by domain so that a story tests only the part it changes
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-31T12:52:34Z
-updated: 2026-12-31T13:21:50Z
+updated: 2026-12-31T23:31:13Z
 transitions:
   - to: ready
     at: 2026-12-31T13:21:50Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T23:31:13Z
+    by: agent-S-1117
 tags: [cli]
 topics: [testing, architecture, devex]
 touches: [flai]
@@ -122,3 +125,4 @@ The analysis in that conversation found:
 
 Research: measure each package's test time and what imports it, map flai's code to domains, and propose the seams for `serve`, `cmd`, and `hostapi` with the saving expected from each. The splits follow from its findings.
 - 2026-12-31T13:21:50Z: moved to ready: follows S-1117, which moved to ready
+- 2026-12-31T23:31:13Z: moved to in-progress: follows S-1117, which moved to in-progress

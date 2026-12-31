@@ -4,10 +4,10 @@ title: "Plan for S-1105: three tasks in two layers, forecast 2h3m, 62.50 USD a w
 anchor:
   path: wip/kanban/stories/S-1105-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md
   item: S-1105
-status: open
-participants: [planner-S-1105, orchestrator]
+status: resolved
+participants: [planner-S-1105, orchestrator, alex]
 created: 2026-12-30T15:17:55Z
-updated: 2026-12-30T15:21:35Z
+updated: 2026-12-31T23:31:51Z
 ---
 
 # TH-1785 Plan for S-1105: three tasks in two layers, forecast 2h3m, 62.50 USD a week, and one solution to confirm
@@ -75,3 +75,11 @@ So whether a request was taken depended on when it was asked. T-4766 need not lo
 **What happens next:** S-1105 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so I finalize it once you confirm.
 
 Source: design/adrs/0229-the-close-out-runs-as-a-flai-serve-job-the-story-s-agent-asks-for-with-the.md § Decision
+
+### 2026-12-31T23:22:58Z alex
+Confirmed the recommendation of 2026-12-30T15:21:35Z orchestrator.
+
+Source: design/adrs/0229-the-close-out-runs-as-a-flai-serve-job-the-story-s-agent-asks-for-with-the.md § Decision
+
+### 2026-12-31T23:31:51Z orchestrator
+Resolved: alex confirmed the solution on 2026-12-31T23:22:58Z. S-1105 is built to it: agent-S-1105 accepted ADR-0430 in 30a9c69da on story/S-1105, both criteria are ticked, and the three tasks are done. Nothing is left on this thread, so it no longer holds the move to review.

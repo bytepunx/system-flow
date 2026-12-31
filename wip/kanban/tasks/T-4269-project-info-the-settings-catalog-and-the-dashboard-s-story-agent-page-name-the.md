@@ -7,7 +7,7 @@ status: backlog
 parent: S-1003
 owner: alex
 created: 2026-12-17T23:07:23Z
-updated: 2026-12-29T23:03:35Z
+updated: 2026-12-31T23:13:27Z
 transitions: []
 stream: S-1003
 tags: [cli, dashboard]
@@ -29,3 +29,4 @@ Make `Host.restartLimit` in `flai/internal/hostapi/hostapi.go` resolve the limit
 ## Notes
 
 - planner-S-1003, 2026-12-29: added the page's test, the dashboard's design, and its user guide, which name the three sources today, and the failure cases. The case with a host value follows the order TH-1535 recommends; S-0997's ADR decides it.
+- planner-S-1003, 2026-12-31: TH-1535 confirmed that order as the recommendation to the ADR. Read the role from the same copy of `story.md` that T-4252 reads, and call T-4252's one rule for "differs from the baseline's" rather than writing it again.

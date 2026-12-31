@@ -4,13 +4,12 @@ updated: 2026-12-31
 status: active
 wip_limits:
   ready: 10
-  in-progress: 1
+  in-progress: 2
   review: 2
   validate: 1
 order:
   - S-1108
   - S-1113
-  - S-1117
   - S-1014
   - S-0241
 placed:
@@ -23,9 +22,6 @@ placed:
   S-1113:
     by: flaiover
     at: 2026-12-31T08:16:25Z
-  S-1117:
-    by: flaiover
-    at: 2026-12-31T13:26:59Z
 ---
 
 # Board

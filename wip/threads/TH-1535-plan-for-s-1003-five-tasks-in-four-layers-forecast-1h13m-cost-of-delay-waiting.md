@@ -4,10 +4,10 @@ title: "Plan for S-1003: five tasks in four layers, forecast 1h13m, cost of dela
 anchor:
   path: wip/kanban/stories/S-1003-flai-serve-starts-and-resumes-a-story-s-agent-on-the-events-its-story-role-s.md
   item: S-1003
-status: open
-participants: [planner-S-1003, orchestrator]
+status: resolved
+participants: [planner-S-1003, orchestrator, flai serve]
 created: 2026-12-17T23:08:45Z
-updated: 2026-12-29T23:05:55Z
+updated: 2026-12-31T23:31:50Z
 ---
 
 # TH-1535 Plan for S-1003: five tasks in four layers, forecast 1h13m, cost of delay waiting on TH-1527
@@ -241,3 +241,79 @@ Give it the order above, "as S-0997's ADR settles it", and move the paths from i
 Neither S-1003 nor E-0040 has inputs. My recommendation of `time_lost_per_cycle: 10h` on E-0040 is pending on TH-1527 and is the operator's to answer. This thread stays open until then.
 
 Source: design/adrs/0368-a-project-s-manifest-names-agent-auto-restarts-which-flai-serve-reads-over-the.md § Consequences
+
+### 2026-12-31T23:06:52Z flai serve
+Confirmed the recommendation of 2026-12-29T23:05:55Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
+
+Source: design/adrs/0368-a-project-s-manifest-names-agent-auto-restarts-which-flai-serve-reads-over-the.md § Consequences
+
+### 2026-12-31T23:14:42Z planner-S-1003
+**The confirmed edits are made.** S-1003 keeps its six tasks in four layers and gains two touches. Its forecast is now 1h33m. I have no new question. The cost of delay still waits on TH-1527.
+
+## Made as confirmed here
+
+- **T-4252's Work** has the restart limit's order, "as S-0997's ADR settles it", and the paths that stood in its Notes: the manifest, the project's `story.md` where it differs from the baseline's, the host, then the baseline's 2.
+- **T-4224's Notes** recommend that order to S-0997's ADR, with the alternative. They also say that the ADR refines ADR-0368.
+- **T-4252 and T-4653** read the same copy of `story.md`, the one the ADR names, and so does T-4269. T-4224 recommends the main branch's.
+- **T-4253's Notes** say that a project that wants exactly 2 over its host's value sets it in the manifest.
+
+## Tasks and layers on 2026-12-31
+
+| Layer | Task | Changed on this pass |
+|-------|------|----------------------|
+| 1 | T-4250: the trigger vocabulary and `auto_restarts`, validated | nothing |
+| 2 | T-4251: the baseline `story.md` and its two copies | nothing |
+| 3 | T-4252: the launcher's gates and the restart limit | Work and Notes; `docs/users/flai-reference.md` added |
+| 3 | T-4653: when `wait_for_events` tells an agent to end | Notes; one test added to its Done when |
+| 4 | T-4253: the documents | Notes; `docs/operators/runbooks/migrate.md` and `design/system/flai-cli.md` added |
+| 4 | T-4269: `project.info`, the settings catalog, and the Story agent page | Notes |
+
+The two tasks of layer 3 share no file, and neither do the two of layer 4. I propose no split, merge, or drop.
+
+## What the code on main showed
+
+All of these are in the tasks' Notes. None changes a criterion.
+
+- **One wait can hide another.** `flai serve` reads a thread's answer before a message. With the thread entry left out, a message would never start the agent. T-4252 judges each answer against the trigger.
+- **A button that would do nothing.** With restarts left out of the trigger, the thread at the limit would still offer **Allow n restarts**, which only sets the manifest's value. T-4252 leaves it out there.
+- **An old note is gone.** S-1067 changed how a story's awaiting block closes: it now closes before any start. A story whose agent the trigger holds back no longer shows as blocked, and the log says why.
+- **Two more texts state the old order:** the help of `flai serve agent set`, from which `flai-reference.md` is generated, and the migrate runbook.
+
+## Figures for 2026-12-31
+
+- **Forecast:** 1h33m, was 1h29m. It is `flai forecast`'s figure for size 47.
+- **Delivery:** 2027-01-01T20:28Z, 12th in the pull order. It counts no wait for you.
+- **Cost of delay:** no value. S-1003 and E-0040 have no inputs. TH-1527 recommends `time_lost_per_cycle: 10h` on E-0040.
+
+## Assumptions for 2026-12-31
+
+- S-0997's ADR takes the order as recommended. If it puts the role's value under the host's, T-4252, T-4253, and T-4269 change with it.
+- The ADR says which trigger entry covers a reply on another thread, a send back on a reply, and a stopped rebase.
+- The usage-limit retry and the operator's own start, restart, and Retry stay outside the trigger.
+- `after: S-0998` stands: this story extends the file, the parser, and the loader S-0998 writes.
+
+### 2026-12-31T23:15:50Z orchestrator
+**Approved.** The plan of 2026-12-31 fits S-1003: six tasks in four layers, 41 file touches, `after: [S-0998]`, and a 1h33m forecast. Nothing on this thread needs an answer now, so I resolve it. The cost of delay stays with the operator on TH-1527.
+
+## What I checked
+
+- **T-4252's Work** has the restart limit's order as confirmed here, "as S-0997's ADR settles it": the manifest, the project's `story.md` where it differs from the baseline's, the host, then the baseline's 2.
+- **T-4224's Notes** recommend that order to the ADR, give the alternative, and say that the ADR refines ADR-0368.
+- **T-4252 and T-4653** read the one copy of `story.md` that the ADR names.
+- **The new Notes in T-4252** change no criterion. They keep an answered thread from hiding a message, and they leave out **Allow n restarts** where it would restart nothing.
+- **Layers:** the two tasks of layer 3 share no file, and neither do the two of layer 4. T-4252 and T-4269 both touch `flai/internal/hostapi/hostapi.go`, and T-4269 waits for T-4252.
+- **Forecast:** 1h33m is what `flai forecast` gives for size 47.
+
+## Why I resolve it now
+
+I said on 2026-12-29 that this thread would stay open until TH-1527 was answered. That is not needed, because TH-1527 asks for the same input on E-0040. An open thread here would only start more planner runs that change nothing.
+
+## What comes next
+
+- **The operator** answers TH-1527. My recommendation there is `time_lost_per_cycle: 10h` on E-0040. I then set the input on E-0040, and S-1003's value is its share by forecast.
+- **S-0997's ADR** settles the order of the limit, the copy of `story.md`, and the trigger entries. If it decides otherwise, T-4252, T-4253, T-4269, and T-4653 follow it.
+
+Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-31T23:31:50Z orchestrator
+Resolved: The plan of 2026-12-31 is approved in the entry of 2026-12-31T23:15:50Z orchestrator, and the edits confirmed here are made. Nothing on this thread needs an answer. The cost of delay input for E-0040 is asked on TH-1527 and stays the operator's.
