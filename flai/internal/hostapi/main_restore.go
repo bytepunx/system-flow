@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -164,16 +165,16 @@ func overStash(r execx.Runner, root string, s MainStashed) *channel.Error {
 	at := outLines(out)
 	var committed, changed, there []string
 	for _, p := range s.Paths {
-		_, err := os.Lstat(filepath.Join(root, filepath.FromSlash(p)))
 		switch {
 		case slices.Contains(made, p) && slices.Contains(at, p):
 			committed = append(committed, p)
-		case err == nil && !slices.Contains(at, p):
-			there = append(there, p)
+		case fileAt(root, p, at) != "":
+			there = append(there, fileAt(root, p, at))
 		case slices.Contains(dirty, p):
 			changed = append(changed, p)
 		}
 	}
+	there = slices.Compact(there) // several paths of one folder may meet one file
 	if len(committed) > 0 {
 		return mainRestoreRefused(MainRestoreConflict, committed, fmt.Sprintf("nothing was restored: the stash holds %s as new, and the main checkout has had it committed since. No button settles that: in a shell on the host, git show %s^3:<file> prints the stash's, to bring what you need of it into the main checkout's", workitem.Shorten(committed, 10), shortCommit(s.Commit)))
 	}
@@ -190,6 +191,21 @@ func overStash(r execx.Runner, root string, s MainStashed) *channel.Error {
 	paths := slices.Concat(changed, there)
 	slices.Sort(paths)
 	return mainRestoreRefused(MainRestoreUncommitted, paths, "nothing was restored: "+strings.Join(why, "; ")+"; then restore the changes again")
+}
+
+// fileAt is the file on disk at root where the path p, or a folder of it, goes
+// and that is none of committed, "" for none.
+func fileAt(root, p string, committed []string) string {
+	for at := p; at != "."; at = path.Dir(at) {
+		info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(at)))
+		if err == nil {
+			if info.IsDir() || slices.Contains(committed, at) {
+				return ""
+			}
+			return at
+		}
+	}
+	return ""
 }
 
 // mainRestoreRefused is main.restore's refusal for reason, naming paths.

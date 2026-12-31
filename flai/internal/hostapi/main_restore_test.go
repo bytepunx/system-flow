@@ -136,6 +136,15 @@ func TestMainRestoreRefusesAndChangesNothing(t *testing.T) {
 			c.write(c.root, "made.txt", "mine\n")
 			return staged.Commit
 		}, "a file of its own at made.txt", []any{"made.txt"}},
+		{"an ignored file where the stash has a folder", MainRestoreUncommitted, func(c *clone, s MainStash) string {
+			c.write(c.root, ".gitignore", ".flai-cache/\nnew\n")
+			c.commit(c.root, "ignore new")
+			if err := os.RemoveAll(filepath.Join(c.root, "new")); err != nil {
+				c.t.Fatal(err)
+			}
+			c.write(c.root, "new", "mine\n")
+			return s.Commit
+		}, "a file of its own at new, which", []any{"new"}},
 		{"mid-rebase", MainRestoreRebase, func(c *clone, s MainStash) string {
 			if err := os.Mkdir(filepath.Join(c.root, ".git", "rebase-merge"), 0o755); err != nil {
 				c.t.Fatal(err)

@@ -159,6 +159,11 @@ func TestMainSwitchRefusesAndChangesNothing(t *testing.T) {
 			c.git("commit", "-q", "--allow-empty", "-m", "main's own")
 			c.git("switch", "-q", "spike")
 		}, []string{"spike has 1 commit that main lacks (spike's)", "main has 1 of its own"}, []string{"Leave them on the branch (leave)"}, nil},
+		{"main has diverged from a commit on no branch", MainSwitchDiverged, "take", func(c *clone) {
+			c.git("switch", "-q", "--detach")
+			c.git("commit", "-q", "--allow-empty", "-m", "on no branch")
+			c.git("update-ref", "refs/heads/main", c.git("commit-tree", "-p", "main", "-m", "main's own", "main^{tree}"))
+		}, []string{"give them a branch, and merge them there"}, nil, nil},
 		{"uncommitted files in the way", MainSwitchUncommitted, "leave", func(c *clone) {
 			c.authstar("spike")
 			c.write(c.root, "docs/upgrade.md", "changed\n")
@@ -226,6 +231,7 @@ func TestMainSwitchsParamsAndDetail(t *testing.T) {
 		"The main checkout is on main, which has the 2 commits checked out before, on spike":      {From: "spike", Main: "main", Commits: 2, Taken: true},
 		"The main checkout is on main, and the 1 commit it lacks stays where it was, on spike":    {From: "spike", Main: "main", Commits: 1},
 		"The main checkout is on main, and the 2 commits it lacks stay where they were, on spike": {From: "spike", Main: "main", Commits: 2},
+		"The main checkout is on main, which has the 1 commit checked out before, on no branch":   {Main: "main", Commits: 1, Taken: true},
 		"The main checkout is back on main":                                                       {Main: "main"},
 	} {
 		raw, _ := json.Marshal(a)

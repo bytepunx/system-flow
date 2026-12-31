@@ -1391,7 +1391,7 @@ When main lacks no commit, the button is **Go back on main**.
 
 **The remote.** The page shows where publishing pushes. With no remote, type the URL of the repository on your forge, `https://`, `ssh://`, or `user@host:path`, and press **Add the remote**. Leave out any password or token: the host's git credentials sign in, and flai refuses a URL that holds one. It adds the remote once git can read it there, and pushes nothing. It needs the `push` host action.
 
-**Changes set aside.** Each stash that **Set the changes aside** made is listed with the story it was for, when, and its files. **Restore the changes** puts them back in the checkout and keeps the stash. It restores nothing when they conflict with what was committed since, when the stash holds a new file that was committed since, or when you have changed one of the files again. It names those files.
+**Changes set aside.** Each stash that **Set the changes aside** made is listed with the story it was for, when, and its files. **Restore the changes** puts them back in the checkout and keeps the stash. It restores nothing when they conflict with what was committed since, when the stash holds a new file that was committed since, when you have changed one of the files again, or when a file of your own stands where one would go. It names those files.
 
 **Branches left on origin.** Each done or cancelled story whose branch is still on `origin`, as the last fetch saw it, has **Delete the branch on origin**. It deletes the branch only while it is at the commit the page shows. When someone pushed to it since, it is kept, and the page shows the new commit. It needs the `forge` host action.
 
