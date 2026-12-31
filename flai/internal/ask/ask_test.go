@@ -393,7 +393,7 @@ func TestTheOwnersConfirmationAnswersAsTheRecommendationBegins(t *testing.T) {
 // thread awaiting the owner again, asked once; their plain allow is then the
 // answer.
 func TestAConfirmationThatIsNoAnswerSetsTheThreadBackToOpen(t *testing.T) {
-	const unclear = "alex confirmed a recommendation that does not say allow or refuse"
+	const unclear = "alex's confirmation is no answer, since it confirms no recommendation on the thread that begins with allow or refuse"
 	for _, c := range []struct {
 		name, owner string
 		confirm     func(t *testing.T, f *fixture, id string)
@@ -454,6 +454,32 @@ func TestAConfirmationThatIsNoAnswerSetsTheThreadBackToOpen(t *testing.T) {
 			}
 			f.settled(t, th.ID, "allowed by alex: claude may Write")
 		})
+	}
+}
+
+// The same while the write is held: the thread is set back to open under the
+// hold, which the owner's plain allow then ends.
+func TestAHeldWriteOutlastsAConfirmationThatIsNoAnswer(t *testing.T) {
+	f := setup(t, "alex", "")
+	got := f.hold(context.Background())
+	th := f.waitForThread(t)
+	f.recommend(t, th.ID, "Recommended for alex: reply `allow`.")
+	f.clock.set(t0.Add(4 * time.Minute))
+	f.confirm(t, th.ID, "alex")
+	held(t, got)
+	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		back, err := threads.Get(f.repo, th.ID)
+		if err == nil && back.Status == "open" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the held write does not set the thread back to open: %v %+v", err, back)
+		}
+	}
+	f.clock.set(t0.Add(6 * time.Minute))
+	f.reply(t, th.ID, "alex", "allow", 5*time.Minute)
+	if d := decided(t, got); !d.allowed {
+		t.Errorf("a plain allow then lets the held write through: %+v", d)
 	}
 }
 

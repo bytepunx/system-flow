@@ -131,7 +131,7 @@ func (a Asker) Hold(ctx context.Context, req Request, bound time.Duration) (allo
 	if got.answer == nil {
 		held := heldFor(bound)
 		if got.unclear != "" {
-			held = fmt.Sprintf("%s confirmed a recommendation that does not say allow or refuse, which is no answer, and a plain `allow` on the thread is what lets the write through; %s", got.unclear, held)
+			held = fmt.Sprintf("%s's confirmation is no answer, since it confirms no recommendation on the thread that begins with allow or refuse, and a plain `allow` there is what lets the write through; %s", got.unclear, held)
 		}
 		return false, fmt.Sprintf("No answer on %s yet, so %s was not written: %s. The thread stays open, and the owner's answer is taken when you make the same write again. Go on with work that does not need this write. When nothing else is left, write your narrative's Current state and Next steps naming %s, and end: flai serve starts you again when it is answered.", th.ID, req.Path, held, th.ID)
 	}
