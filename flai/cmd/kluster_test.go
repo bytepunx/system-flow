@@ -806,9 +806,10 @@ func jobProject(t *testing.T) string {
 // standIn runs a stand-in for flai serve until its test ends: it looks for a
 // request with take every 2ms, sends the one it took on the channel, and
 // hands it to serve. The channel is closed when no request came within five
-// seconds or before t ended. t does not end before the stand-in has: its
-// cleanup stops the wait for a request nobody made, and waits for serve to
-// return, so that serve's writes and errors never outlive t (I-0541).
+// seconds or before t ended, and when take failed, which t reports. t does
+// not end before the stand-in has: its cleanup stops the wait for a request
+// nobody made, and waits for serve to return, so that serve's writes and
+// errors never outlive t (I-0541).
 func standIn[R any](t *testing.T, take func() (R, bool, error), serve func(R)) <-chan R {
 	t.Helper()
 	got, stop, ended := make(chan R, 1), make(chan struct{}), make(chan struct{})
