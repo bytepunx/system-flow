@@ -24,7 +24,8 @@ and not pushed. Run this on the host, with your own credentials: when the
 main checkout's branch is ahead of its remote-tracking branch and the
 commits ahead include an acceptance or a release tagged here, it pushes the
 branch and the tags together. It never forces. When the remote has commits
-this clone lacks it refuses and says to fetch and merge first.
+this clone lacks it refuses, and says to bring them in first: with the
+dashboard's button Take the remote's commits, or git fetch and git merge.
 
 It releases nothing of its own accord: what is accepted waits, unreleased,
 to be published together by flai release --pending or the board's Publish

@@ -105,9 +105,10 @@ planning, --pending asks the remote the branch tracks (else origin) for its
 release tags (S-0174) and its head of that branch (ADR-0067). When it has a
 newer <name>/vX.Y.Z than this clone, or commits on the branch this clone
 lacks, nothing is planned, applied, committed, or tagged, and publishing is
-refused (exit 3), naming what to run: git fetch --tags for the tags; for the
-branch, git fetch, then git merge <remote>/<branch> or git rebase onto it,
-then flai release --pending again. When the branch moves after that check
+refused (exit 3), naming what brings the clone in step: on the dashboard, the
+button Take the remote's commits; in a shell, git fetch --tags for the tags,
+and for the branch git fetch, then git merge <remote>/<branch> or git rebase
+onto it. Then flai release --pending again. When the branch moves after that check
 and the push is refused, the release tags the push did not send are deleted
 here, since they no longer tag what will be published, and the exit is 3:
 git fetch, rebase onto the remote branch or merge it (merge when some tags
