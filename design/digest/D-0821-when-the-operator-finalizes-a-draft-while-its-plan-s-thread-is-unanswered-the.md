@@ -2,14 +2,14 @@
 id: D-0821
 title: When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
 kind: decision
-sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499, S-1095, TH-1773, S-1094, TH-1772, S-1097, TH-1775, S-1091, TH-1769, S-1092, TH-1770, S-1098, TH-1776, S-1101, TH-1779, S-1099, TH-1777, S-1106, TH-1787, S-1100, TH-1778, S-1107, TH-1788, S-1104, TH-1784]
+sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499, S-1095, TH-1773, S-1094, TH-1772, S-1097, TH-1775, S-1091, TH-1769, S-1092, TH-1770, S-1098, TH-1776, S-1101, TH-1779, S-1099, TH-1777, S-1106, TH-1787, S-1100, TH-1778, S-1107, TH-1788, S-1104, TH-1784, S-1109, TH-1790]
 topics: [threads, planning, orchestration, all]
 paths: [design/conventions/strategic-agents.md, design/conventions/work-management.md]
 date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [E-0047, S-1092, S-1095, S-1098, S-1099, S-1100, S-1104, S-1109, S-1114, T-4797]
+cited: [E-0047, S-1092, S-1095, S-1098, S-1099, S-1100, S-1102, S-1104, S-1109, S-1114, T-4797]
 ---
 
 # D-0821 When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
@@ -44,9 +44,9 @@ Earlier stories did the same, each from its own Decisions:
 This has limits:
 
 - It settles only what the finalized criteria, tasks, or Notes state. S-0628's cost of delay input, which no scope states, stayed with the operator.
-- It does not hold for a task that itself waits for the answer. T-4769 of S-1106 said "Build it only once the solution is confirmed on the plan's thread." alex finalized the draft and moved it to ready on 2026-12-31 with TH-1787 unanswered. The agent did not take that as the choice: "The operator moved the story to ready but did not confirm the solution on the thread, and the task requires that confirmation" (`wip/archive/agents/S-1106.md`, Decisions). The story was blocked as awaiting the operator from 05:14:48Z until alex confirmed at 06:23:51Z, 69 minutes later. T-4771, T-4776, and T-4783 carry the same sentence. The confirmation need not be the operator's: the orchestrator approved the plan of S-1107 on TH-1788 at 2026-12-30T15:28:54Z, citing ADR-0061 and ADR-0318, so its agent built T-4771 without a wait. The agents of T-4776 and T-4783 wait while their plan's thread has no answer.
+- It does not hold for a task that itself waits for the answer. T-4769 of S-1106 said "Build it only once the solution is confirmed on the plan's thread." alex finalized the draft and moved it to ready on 2026-12-31 with TH-1787 unanswered. The agent did not take that as the choice: "The operator moved the story to ready but did not confirm the solution on the thread, and the task requires that confirmation" (`wip/archive/agents/S-1106.md`, Decisions). The story was blocked as awaiting the operator from 05:14:48Z until alex confirmed at 06:23:51Z, 69 minutes later. S-1109's agent did the same with T-4776. alex finalized that draft and moved it to ready at 2026-12-31T04:42:56Z with TH-1790 unanswered: "That is not taken as confirming the solution, because T-4776 itself says to build only once the solution is confirmed on the plan's thread" (`wip/archive/agents/S-1109.md`, Decisions). The story was blocked from 08:52:52Z until alex confirmed at 10:30:18Z, 97 minutes later. T-4771 and T-4783 carry the same sentence. The confirmation need not be the operator's: the orchestrator approved the plan of S-1107 on TH-1788 at 2026-12-30T15:28:54Z, citing ADR-0061 and ADR-0318, so its agent built T-4771 without a wait. The agent of T-4783 waits while its plan's thread has no answer. So a planner who writes that sentence into a task makes the story hold its lane until the thread is answered, even once the operator has finalized it.
 - An ADR whose decision the thread asks for stays `proposed` until the thread is answered, as S-0893 and S-0978 kept theirs (D-0430). The confirmation may follow the finalizing by minutes, as it did for S-1095 and S-1094, so the agent reads the thread again before it leaves the ADR `proposed`.
 - The agent does not reply on a thread that holds another's pending recommendation (D-0743).
 - An open thread on the story still holds its move to review ([ADR-0410](../adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md)), so the thread is resolved with this reason by whoever may resolve it. S-1081's agent did so on TH-1724, and the orchestrator on TH-1378 and TH-1709.
 
-Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, S-0978, S-1095, S-1094, S-1097, S-1091, S-1092, S-1098, S-1101, S-1099, S-1106, S-1100, S-1107, and S-1104 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, TH-1499, TH-1773, TH-1772, TH-1775, TH-1769, TH-1770, TH-1776, TH-1779, TH-1777, TH-1787, TH-1778, TH-1788, and TH-1784.
+Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, S-0978, S-1095, S-1094, S-1097, S-1091, S-1092, S-1098, S-1101, S-1099, S-1106, S-1100, S-1107, S-1104, and S-1109 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, TH-1499, TH-1773, TH-1772, TH-1775, TH-1769, TH-1770, TH-1776, TH-1779, TH-1777, TH-1787, TH-1778, TH-1788, TH-1784, and TH-1790.

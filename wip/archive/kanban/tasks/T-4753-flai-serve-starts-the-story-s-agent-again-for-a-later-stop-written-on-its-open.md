@@ -3,11 +3,11 @@ id: T-4753
 type: task
 nature: remediation
 title: flai serve starts the story's agent again for a later stop written on its open Rebase stopped thread
-status: in-progress
+status: done
 parent: S-1102
 owner: alex
 created: 2026-12-30T13:38:03Z
-updated: 2026-12-31T11:25:58Z
+updated: 2026-12-31T12:13:03Z
 transitions:
   - to: ready
     at: 2026-12-31T11:25:58Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-31T11:25:58Z
     by: agent-S-1102
+  - to: done
+    at: 2026-12-31T12:13:03Z
+    by: agent-S-1102
 stream: S-1102
 tags: [cli]
-touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go]
+touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback.go, flai/internal/threads/owner.go, flai/internal/threads/threads.go, flai/internal/threads/waiverask_test.go]
+usage:
+  source: log
+  seconds: 2825
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 165
+      output: 22551
+      cache_read: 2059682
+      cache_write: 291637
+      cost: 2.4805
 ---
 # T-4753 flai serve starts the story's agent again for a later stop written on its open Rebase stopped thread
 

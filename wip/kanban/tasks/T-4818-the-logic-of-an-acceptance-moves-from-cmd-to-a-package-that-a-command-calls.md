@@ -1,0 +1,46 @@
+---
+id: T-4818
+type: task
+nature: improvement
+title: The logic of an acceptance moves from cmd to a package that a command calls
+status: backlog
+parent: S-1121
+owner: agent
+created: 2026-12-31T13:02:02Z
+updated: 2026-12-31T13:45:48Z
+transitions: []
+stream: S-1121
+tags: [cli]
+touches: [flai/cmd/accept.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_install.go, flai/cmd/accept_markdown.go, flai/cmd/accept_merger.go, flai/cmd/accept_overlap.go, flai/cmd/accept_refusal.go, flai/cmd/accept_remote.go, flai/cmd/accept_resolve.go, flai/cmd/accept_stop.go, flai/cmd/branch.go, flai/cmd/move.go, flai/cmd/queue.go, flai/cmd/accept_approve_test.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept_conflict_test.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_markdown_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/accept_overlap_test.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_test.go, flai/internal/serve/operator_text_test.go, flai/domains.yaml]
+after: [T-4845]
+---
+# T-4818 The logic of an acceptance moves from cmd to a package that a command calls
+
+## Work
+
+Criteria 1 and 2. It waits for T-4845, which moves what the acceptance shares with other parts below them.
+
+Make the package at the path `code-domains.md` names. Move into it the functions of `accept.go` and its neighbours that decide or write: the gate, the approval and the queue's place, the commit of the shared files, the merge, the archive, the send-back, the follow-up of the epic, and the messages to the other stories. 24 functions of `accept.go` are methods on `app`. Give the package a value of its own with what they read of it: git, docker, the configuration, the clock, and a logger.
+
+The package returns what happened as data, with typed refusals. A refusal carries its own words, as in flai's other packages. `cmd` prints the outcome and gives the exit codes and `--json`.
+
+`flai move` to done and `flai queue` use the acceptance too: point them at the package.
+
+## Done when
+
+- The package imports neither Cobra nor `cmd`, which `go list -deps` shows.
+- The tests of `cmd` pass, those that need real git too. They are the proof that behaviour is unchanged. Nine test files call functions that move. Only those calls change, and no assertion.
+
+## Notes
+
+Added by planner-S-1121 on 2026-12-31, from a scan of the names each file uses. Nothing was compiled. TH-1810 approved the changes to the Work and Done when.
+
+- **The merge is in `branch.go`.** `mergeStoryBranch`, `refuseConflictMarkers`, and `syncStoryBranch` rebase and fast-forward the story's branch. Only the acceptance calls `mergeStoryBranch`, so all three move.
+- **Import none of `serve`, `mcpserver`, and `hostapi`.** Take as functions, or as answers already read, what the acceptance still asks of them:
+  - whether the merger and the story's agent can run: `app` has `mergerCan` and `agentCan` for tests already;
+  - the merge on the forge: `acceptForge` and `acceptWait` are there for tests. When S-1119's forge package is on main, import that instead;
+  - whether a host action is on, whether the queue batches, and whether the caller is the orchestrator in a container, which `verify.go` answers.
+- **The operator text guard.** `flai/internal/serve/operator_text_test.go` reads the code of `flai/cmd` by folder. Text that leaves the folder leaves the guard with nothing failing. Add the new package to its `opScanned`, and rename the five entries of `notForTheOperator` whose functions move: `sentBackText`, `sentBackMergerText`, `app.acceptance`, `app.enqueuedEvidence`, and `notOrchestratorsToResume`. The guard also looks for helpers such as `acceptAgain` in the same package, so that one moves with its callers.
+- **Helpers of `accept*.go` that other commands use** stay in `cmd`, so their callers do not change: `warnSkipped` for `formula_stop.go`, `exists` for `stream.go`, `firstLine` for ten files, and `resolveRefused` for `thread.go`.
+- **The types that `--json` prints** can stay in `cmd`: 11 test files decode into `accepted`, `unfixedRefusal`, `resolveRefusal`, or `resolveAnswer`.
+- **What `--json` prints has a second reader.** `flai serve` lands a story by running `flai accept` and reads its answer, `sentBack` with `Returned` among it, to tell a story sent back from one returned to review.

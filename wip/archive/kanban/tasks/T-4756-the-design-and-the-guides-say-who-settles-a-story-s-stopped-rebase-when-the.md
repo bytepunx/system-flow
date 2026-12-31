@@ -3,16 +3,37 @@ id: T-4756
 type: task
 nature: remediation
 title: The design and the guides say who settles a story's stopped rebase when the merger, or the agent's container, cannot
-status: backlog
+status: done
 parent: S-1102
 owner: alex
 created: 2026-12-30T13:38:50Z
-updated: 2026-12-30T13:38:50Z
-transitions: []
+updated: 2026-12-31T13:08:53Z
+transitions:
+  - to: ready
+    at: 2026-12-31T13:03:28Z
+    by: agent-S-1102
+  - to: in-progress
+    at: 2026-12-31T13:03:29Z
+    by: agent-S-1102
+  - to: done
+    at: 2026-12-31T13:08:53Z
+    by: agent-S-1102
 stream: S-1102
 tags: [cli]
-touches: [design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/agent-container.md]
+touches: [design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/agent-container.md, design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md, docs/users/flaiover.md]
 after: [T-4752, T-4753, T-4754, T-4755]
+usage:
+  source: log
+  seconds: 324
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 206
+      output: 28106
+      cache_read: 2567039
+      cache_write: 363476
+      cost: 3.0916
 ---
 # T-4756 The design and the guides say who settles a story's stopped rebase when the merger, or the agent's container, cannot
 

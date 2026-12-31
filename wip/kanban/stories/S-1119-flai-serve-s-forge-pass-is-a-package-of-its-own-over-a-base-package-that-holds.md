@@ -7,11 +7,11 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T12:59:37Z
-updated: 2026-12-31T13:27:00Z
+updated: 2026-12-31T13:27:55Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, forge]
-touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/serve.go, flai/internal/serve/restart.go, flai/internal/serve/flow.go, flai/internal/serve/commit.go, flai/internal/serve/kinds.go, flai/cmd/forge.go, flai/cmd/accept_remote.go, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, flai/internal/serve/base.go, flai/internal/serve/base_test.go, flai/internal/serve/serve_test.go, flai/internal/serve/flow_test.go, flai/internal/serve/kinds_test.go, flai/internal/serve/kluster.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/candidates.go, flai/internal/serve/agents_restart.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/outdated_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/reads.go, flai/cmd/accept_remote_test.go, flai/cmd/root.go, flai/cmd/serve.go, design/system/flaiover-dashboard.md]
+touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/serve.go, flai/internal/serve/restart.go, flai/internal/serve/flow.go, flai/internal/serve/commit.go, flai/internal/serve/kinds.go, flai/cmd/forge.go, flai/cmd/accept_remote.go, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, flai/internal/serve/base.go, flai/internal/serve/base_test.go, flai/internal/serve/projects.go, flai/internal/serve/projects_test.go, flai/internal/serve/serve_test.go, flai/internal/serve/flow_test.go, flai/internal/serve/kinds_test.go, flai/internal/serve/kluster.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/candidates.go, flai/internal/serve/agents_restart.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/outdated_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/reads.go, flai/cmd/accept_remote_test.go, flai/cmd/root.go, flai/cmd/serve.go, design/system/flaiover-dashboard.md]
 after: [S-1118]
 agent:
   harness: claude-code
@@ -26,16 +26,26 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 77
+    - kind: planner
+      seconds: 523
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 17
-          output: 106
-          cache_read: 589847
-          cache_write: 137271
-          cost: 0.9335
+          input: 50
+          output: 51107
+          cache_read: 7712021
+          cache_write: 390100
+          cost: 5.6855
+    - kind: orchestrator
+      seconds: 207
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 46
+          output: 286
+          cache_read: 1823509
+          cache_write: 372819
+          cost: 2.8206
 draft: true
 forecast:
   duration: 2h
@@ -71,7 +81,7 @@ A story that changes how flai serve pushes, reads, or merges pull requests compi
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1119. TH-1806 summarises the plan.
+Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1119. TH-1806 summarises the plan, which the orchestrator approved there.
 
 - `after` S-1118: this story adds its two packages to `flai/domains.yaml`, in the form S-1118's check reads, and keeps that check passing. S-1118 waits for S-1117, so S-1117's `code-domains.md`, its targets, and `scripts/test-cost.sh` are on main by then too.
 - Why the forge pass first: it is the smallest part, 1,950 lines with 34 tests, and the fewest names cross its edge. S-1117's seams replace this reading where they differ.
@@ -79,14 +89,14 @@ Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S
   - The forge files use seven names of the rest of `serve`: `Entry`, `Options`, `openRepo`, `gitOf`, `withActions`, `carriedActions`, and `exists`. They use nothing of `Dir`.
   - The rest of `serve` uses helpers the forge files define, such as `mainCheckout`, `short`, `codeSpan`, `link`, `count`, and `forgeAuthor`. They belong in the base.
   - The launcher reads the forge's open send-back, in `agents_restart.go`. T-4814's Notes put that reading in the base.
-- `Dir` has 63 methods in 17 files outside `serve.go`, not the 31 T-4813 names. About 95 files declare or call them. TH-1806 asks whether `serve` keeps them on a `Dir` of its own, over the base's, until each part leaves. The touches and the forecast below are for that answer.
+- `Dir` has 63 methods in 17 files outside `serve.go`, not the 31 this plan first counted. As TH-1806 approved, `serve` keeps them on a `Dir` of its own, over the base's, and each later split converts its own. 31 of them are in files S-1122 moves.
 - A guard to carry along: `operator_text_test.go` reads `flai/internal/serve` by folder, so T-4814 adds both new packages to it.
 - Touches, all files:
   - Declared by planner-E-0048 and kept: the forge files and those that define the shared types are layout. `flai/cmd/forge.go` and `flai/cmd/accept_remote.go` use the forge's types. `commit.go` starts an agent and holds no shared helper, so it may stay as it is.
   - Added as callers, from `flai touches suggest --refs` on the names that move: `flai/cmd/root.go`, `flai/cmd/serve.go`, `accept_remote_test.go`, `agents_restart.go`, and `flai/internal/hostapi/reads.go`, whose comments name two of them.
-  - Added as layout: `base.go` and `base_test.go` are new files of `serve`, for what it keeps over the base and over the shared test helpers. `kluster.go`, `orchestrate_hold.go`, and `candidates.go` define helpers that move. `serve_test.go`, `flow_test.go`, `kinds_test.go`, `outdated_test.go`, and `agents_test.go` hold tests or test helpers that move.
+  - Added as layout: `base.go` and `base_test.go` are new files of `serve`, for what it keeps over the base and over the shared test helpers. `projects.go`, `kluster.go`, `orchestrate_hold.go`, and `candidates.go` define code that moves. `projects_test.go`, `serve_test.go`, `flow_test.go`, `kinds_test.go`, `outdated_test.go`, and `agents_test.go` hold tests or test helpers that move.
   - Added as design: `flaiover-dashboard.md`, nine rows of which name the moved files.
   - Left out: the new packages' folders, which S-1117 names, and the documents `flai touches suggest` lists, such as `docs/users/flai.md`. They change with a command, and this story changes none.
-- Forecast 2h, against the 1h23m `flai forecast` gives from the touches and the criteria. S-0631 split five files inside their packages in 43m of agent work. This story also exports names, moves test helpers, adds a boundary test, and measures the whole module's tests, at about 13 minutes a run. If TH-1806 keeps T-4813 as written, it is about 3h.
-- Delivery 2027-01-02T08:26:00Z is the playout's 07:49, moved by that difference. It counts the 24 stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer.
+- Forecast 2h, against the 1h27m `flai forecast` gives from the touches and the criteria. S-0631 split five files inside their packages in 43m of agent work. This story also exports names, moves test helpers, adds a boundary test, and measures the whole module's tests, at about 13 minutes a run.
+- Delivery is flai's own replan, which plays the 2h into the pull order at an in-progress limit of 1. It counts no wait for a finalized draft or an answer.
 - Cost of delay: no value yet. `flai cod` refuses while E-0048 has no input. TH-1802 recommends `time_lost_per_cycle: 8h` on the epic.

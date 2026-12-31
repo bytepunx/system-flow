@@ -3,10 +3,10 @@ id: S-1102
 type: story
 nature: remediation
 title: A story kept in review on a rebase's stop can still reach a send-back or a stall in three edge cases ADR-0401 leaves open
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T12:33:08Z
-updated: 2026-12-31T11:26:28Z
+updated: 2026-12-31T13:47:41Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:19Z
@@ -14,12 +14,25 @@ transitions:
   - to: in-progress
     at: 2026-12-31T11:23:35Z
     by: agent-S-1102
+  - to: review
+    at: 2026-12-31T13:35:07Z
+    by: agent-S-1102
+  - to: validate
+    at: 2026-12-31T13:40:22Z
+    by: flai
+  - to: done
+    at: 2026-12-31T13:47:41Z
+    by: orchestrator
 blocked:
   - from: 2026-12-31T11:23:36Z
+    until: 2026-12-31T13:17:23Z
+    reason: awaiting the operator on TH-1780
+  - from: 2026-12-31T13:18:26Z
+    until: 2026-12-31T13:18:53Z
     reason: awaiting the operator on TH-1780
 tags: [cli]
 topics: [workflow, acceptance]
-touches: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/verify.go, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/agent-container.md, design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md, design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md]
+touches: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/resolvejob.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/landsync.go, flai/internal/serve/verifyjob.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/verify.go, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/agent-container.md, design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md, design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md, flai/internal/serve/thread_sendback.go, flai/internal/threads/owner.go, flai/internal/threads/threads.go, flai/internal/threads/waiverask_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/internal/serve/landsync_edits.go, flai/internal/serve/landsync_edits_test.go, flai/internal/closeout/closeout.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go, docs/users/flaiover.md, design/issues/I-0620-the-work-management-convention-tells-every-agent-to-stage-and-sync-a-stopped.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -29,9 +42,38 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 7899
+  priced_by: harness
+  turns:
+    - day: 2026-12-31
+      test_runs: 1
+      hand_edits: 1
+      work: 61
+  subagents:
+    - type: general-purpose
+      runs: 5
+      calls: 73
+      cost: 14.0091
+      last: 2026-12-31T13:03:52Z
+    - type: verifier
+      runs: 4
+      calls: 46
+      cost: 2.1372
+      last: 2026-12-31T13:34:07Z
+  models:
+    - model: claude-opus-5-6
+      input: 2025
+      output: 276284
+      cache_read: 25234418
+      cache_write: 3573025
+      cost: 30.3905
+    - model: claude-sonnet-5-6
+      input: 100
+      output: 52806
+      cache_read: 4098429
+      cache_write: 479621
+      cost: 2.1372
   strategic:
     - kind: planner
       seconds: 333
@@ -44,15 +86,21 @@ usage:
           cache_write: 390904
           cost: 5.0483
     - kind: orchestrator
-      seconds: 200
+      seconds: 471
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 31
-          output: 180
-          cache_read: 1330636
-          cache_write: 267785
-          cost: 2.0262
+          input: 55
+          output: 273
+          cache_read: 3018120
+          cache_write: 325619
+          cost: 4.2694
+        - model: claude-sonnet-5-6
+          input: 30
+          output: 132
+          cache_read: 2187178
+          cache_write: 179062
+          cost: 1.2456
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -70,6 +118,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T14:55:57Z
+evidence:
+  - criterion: The cause I-0520 describes no longer occurs, with a test that reproduces it where one fits
+    commit: e3ea323d0449cb8c8d9e6d19a4c2338a63a6a131
+    files: [flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go, flai/internal/serve/landsync_edits.go, flai/internal/serve/landsync_edits_test.go, flai/internal/harness/harness.go]
+    test: "TestMergeStallGoesToTheStorysAgentWithTheStoryInReview, TestLaterStopOnTheOpenThreadStartsTheAgentOnceMore, TestCloseOutContinuesTheRebaseTheAgentSettled, TestLandSyncKeepsTheAgentsEditsAcrossTheAbort; the limit on edits to a path in conflict is confirmed on TH-1780"
+    by: agent-S-1102
+    at: 2026-12-31T13:35:03Z
+  - criterion: "I-0520 is closed with `flai issue close I-0520 --reason` saying what fixed it"
+    commit: e3ea323d0449cb8c8d9e6d19a4c2338a63a6a131
+    files: [design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md]
+    test: "flai issue close I-0520 --reason; flai check in the close-out at e3ea323d0"
+    by: agent-S-1102
+    at: 2026-12-31T13:35:03Z
 ---
 # S-1102 A story kept in review on a rebase's stop can still reach a send-back or a stall in three edge cases ADR-0401 leaves open
 
@@ -78,8 +139,8 @@ finalized:
 This story remediates [I-0520](../../../design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md), "A story kept in review on a rebase's stop can still reach a send-back or a stall in three edge cases ADR-0401 leaves open". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0520 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0520 is closed with `flai issue close I-0520 --reason` saying what fixed it
+- [x] The cause I-0520 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0520 is closed with `flai issue close I-0520 --reason` saying what fixed it
 
 ## Tasks
 - T-4752 A rebase merge the merger can no longer settle goes to the story's agent, with the story kept in review, by an ADR
@@ -135,3 +196,16 @@ Forecast 2h9m: flai's figure, unchanged. S-1081 and S-1073, smaller fixes in the
 Cost of delay 75 USD a week: flai's figure, unchanged. A verifier's review found the cases by reading the code, and the issue records no story stopped by them. The figure is an estimate, and nothing measured moves it.
 
 No `after`: the story reads no other open story's output. No folder touch.
+- 2026-12-31T13:40:22Z: moved to validate: approved by orchestrator at 2026-12-31T13:39:30Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: e3ea323d0449cb8c8d9e6d19a4c2338a63a6a131
+- Lane: S-1102-20261231T134023Z
+- Enqueued verified: e3ea323d0449cb8c8d9e6d19a4c2338a63a6a131
+- At: 2026-12-31T13:47:41Z
+
+Verdict: both criteria are met at commit e3ea323d0449cb8c8d9e6d19a4c2338a63a6a131, the head of story/S-1102; its close-out passed there, and all 36 changed files are under the story's touches.
+
+- 1: flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/resolvejob.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go, flai/internal/serve/verifyjob.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_edits.go, flai/internal/serve/landsync_edits_test.go
+- 2: design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md

@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2370.6283
-accrued_seconds: 282684
-tasks_completed: 593
-last_run: 2026-12-31T05:22:16Z
+accrued_cost: 2401.7741
+accrued_seconds: 285771
+tasks_completed: 601
+last_run: 2026-12-31T13:46:55Z
 ---
 
 # Planner activity
@@ -4732,3 +4732,67 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1116
 - Seconds: 60
 - Cost: 0.5166 USD, estimated
+
+### 2026-12-31T13:10:01Z
+
+- Summary: Planned E-0048: created 13 draft stories, S-1117 to S-1129, with 37 tasks, T-4807 to T-4843, each story with touches and a forecast; revisited none, as the epic had none; plan on TH-1803; no cost of delay values yet, because E-0048 has no input and TH-1802 (8h recommended) still awaits the operator, whose reply starts the planner again to write them.
+- Trigger: backlog
+- Items: E-0048, S-1117, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, T-4807, T-4808, T-4809, T-4810, T-4811, T-4812, T-4813, T-4814, T-4815, T-4816, T-4817, T-4818, T-4819, T-4820, T-4821, T-4822, T-4823, T-4824, T-4825, T-4826, T-4827, T-4828, T-4829, T-4830, T-4831, T-4832, T-4833, T-4834, T-4835, T-4836, T-4837, T-4838, T-4839, T-4840, T-4841, T-4842, T-4843
+- Seconds: 979
+- Cost: 7.7230 USD, estimated
+
+### 2026-12-31T13:12:54Z
+
+- Summary: Planned S-1117, with no cost of delay value until the operator answers TH-1802: created no tasks; revisited T-4807, T-4808, T-4809, and T-4810, adding notes to T-4807 and T-4808 (the rule for test files' imports that S-1118 enforces, among them) and `design/system/README.md` to the touches of T-4808 and the story; kept the forecast at 1h30m, moved delivery to 2027-01-02T07:15Z, and summarised the plan on TH-1804, which the orchestrator approved.
+- Trigger: backlog
+- Items: S-1117, T-4807, T-4808
+- Seconds: 167
+- Cost: 1.4749 USD, estimated
+
+### 2026-12-31T13:15:44Z
+
+- Summary: Planned S-1117 again, still a draft with no cost of delay value until the operator answers TH-1802 (8h a week recommended on E-0048): created no tasks; revisited T-4807, T-4808, T-4809, and T-4810, adding notes to T-4807 (time the tests with `-count=1`, so none comes from Go's cache) and T-4808 (settle whether `flai/internal/pilot` is an entry point, since a `harness` test imports it), and updated the story's Planning notes; the touches, layers, 1h30m forecast, and 2027-01-02T07:15Z delivery stand, and I opened no new thread, since TH-1804, approved and resolved by the orchestrator, already summarises the plan.
+- Trigger: edited touches by system-flow
+- Items: S-1117, T-4807, T-4808
+- Seconds: 143
+- Cost: 0.9841 USD, estimated
+
+### 2026-12-31T13:19:17Z
+
+- Summary: Planned S-1118: revisited T-4811 and T-4812 and created no tasks, added six files to the touches of S-1118 and T-4812, added notes to both tasks, raised the forecast from 26m to 30m (delivery 2027-01-02T12:15:00Z), and summarised the plan in TH-1805; S-1118 has no cost of delay value until the operator answers TH-1802, which asks for E-0048's input.
+- Trigger: backlog
+- Items: S-1118, T-4811, T-4812
+- Seconds: 194
+- Cost: 3.2079 USD, estimated
+
+### 2026-12-31T13:28:06Z
+
+- Summary: S-1119 planned: I created no tasks and revisited T-4813, T-4814, and T-4815, widening their touches and the story's (16 to 35 files) and adding Notes; T-4813's Work now leaves `Dir`'s 63 methods in `serve`, as approved on TH-1806; the forecast stays at 2h; there is no cost of delay value until the operator answers TH-1802; and T-4822 (S-1122) still needs the note on its 31 `Dir` methods that I left on TH-1806.
+- Trigger: backlog
+- Items: S-1119, T-4813, T-4814, T-4815
+- Seconds: 523
+- Cost: 5.6855 USD, estimated
+
+### 2026-12-31T13:35:02Z
+
+- Summary: Planned S-1120: created T-4844 (`serve`'s tests reach no host API handler) and revisited T-4816, T-4817, and T-4821 (notes, touches, and T-4821's `after`). Widened the story's touches, raised its forecast to 2h, and rewrote its planning notes; the orchestrator approved the plan on TH-1808. The cost of delay value still waits for the operator's answer on TH-1802.
+- Trigger: backlog
+- Items: S-1120, T-4844, T-4816, T-4817, T-4821
+- Seconds: 408
+- Cost: 4.0112 USD, estimated
+
+### 2026-12-31T13:37:37Z
+
+- Summary: Planned S-1120 again, still a draft: created no tasks and revisited T-4816, T-4817, T-4821, and T-4844, adding notes to T-4844 (keep the only check of `flai_outdated` in `project.info`, now in `flai/internal/hostapi/hostapi_test.go`, which I added to its touches) and to T-4821, and updating the story's Planning notes; the layers, 2h forecast, and 2027-01-02T10:38Z delivery stand, I opened no new thread because TH-1808, approved and resolved by the orchestrator, already summarises the plan, and there is no cost of delay value until the operator answers TH-1802 (8h a week recommended on E-0048).
+- Trigger: edited touches by system-flow
+- Items: S-1120, T-4821, T-4844
+- Seconds: 145
+- Cost: 1.7903 USD, estimated
+
+### 2026-12-31T13:46:55Z
+
+- Summary: S-1121: created T-4845 as its new first task; revisited T-4818 (three sentences corrected, approved on TH-1810), T-4819, and T-4820; the four tasks now form four layers, with 77 file touches and a forecast of 4h30m, up from 4h; no cost of delay value until the operator answers TH-1802.
+- Trigger: backlog
+- Items: S-1121, T-4845, T-4818, T-4819, T-4820
+- Seconds: 528
+- Cost: 6.2689 USD, estimated

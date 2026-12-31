@@ -3,16 +3,37 @@ id: T-4755
 type: task
 nature: remediation
 title: A close-out asked for while a rebase waits for the story's agent continues the rebase on the host, so an agent in a container can settle its stop
-status: backlog
+status: done
 parent: S-1102
 owner: alex
 created: 2026-12-30T13:38:29Z
-updated: 2026-12-30T13:38:29Z
-transitions: []
+updated: 2026-12-31T13:03:16Z
+transitions:
+  - to: ready
+    at: 2026-12-31T12:13:44Z
+    by: agent-S-1102
+  - to: in-progress
+    at: 2026-12-31T12:13:44Z
+    by: agent-S-1102
+  - to: done
+    at: 2026-12-31T13:03:16Z
+    by: agent-S-1102
 stream: S-1102
 tags: [cli]
-touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/verify.go]
+touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/resolvejob.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/verify.go, design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md, flai/internal/closeout/closeout.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go]
 after: [T-4752]
+usage:
+  source: log
+  seconds: 2972
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 477
+      output: 65116
+      cache_read: 5947365
+      cache_write: 842107
+      cost: 7.1626
 ---
 # T-4755 A close-out asked for while a rebase waits for the story's agent continues the rebase on the host, so an agent in a container can settle its stop
 

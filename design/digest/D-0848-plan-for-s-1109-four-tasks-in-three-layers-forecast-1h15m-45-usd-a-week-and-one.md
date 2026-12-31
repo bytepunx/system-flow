@@ -2,14 +2,14 @@
 id: D-0848
 title: "Plan for S-1109: four tasks in three layers, forecast 1h15m, 45 USD a week, and one solution to confirm: Recommended: confirm the solution: when the board names a rule this flai does not know, flai…"
 kind: answer
-sources: [TH-1790]
+sources: [TH-1790, S-1109, I-0518]
 topics: [workflow, adr, release, flai, cli, go, code, all]
 paths: [design/adrs/README.md, flai/internal/workflow/workflow.go, flai/internal/workflow/rules.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/workflow_test.go, flai/internal/workflow/rules_test.go, flai/internal/workflow/load_test.go, flai/internal/workflow/baseline_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/repo.go, flai/internal/workitem/repo_flow_test.go, flai/internal/mcpserver/server_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/work-hierarchy.md, docs/users/flai.md, docs/operators/runbooks/change-the-board.md, design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md, design/issues/summary.md]
 date: 2026-12-31
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0427-flai-runs-a-workflow-file-that-names-a-rule-it-does-not-implement-without-that.md#decision"
 asked_again: []
-cited: []
+cited: [TH-1790]
 ---
 
 # D-0848 Plan for S-1109: four tasks in three layers, forecast 1h15m, 45 USD a week, and one solution to confirm: Recommended: confirm the solution: when the board names a rule this flai does not know, flai…
@@ -58,4 +58,6 @@ I read the code and ran no tests.
 Source: design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § 2. A file flai cannot run refuses the open
 ```
 
-Source: TH-1790.
+S-1109 built it as confirmed. It closed I-0518, whose cause was that refusal: an older flai refused a project whose board named a rule a newer flai added, so a story could not add a rule and name it on this board. [ADR-0427](../adrs/0427-flai-runs-a-workflow-file-that-names-a-rule-it-does-not-implement-without-that.md) records the decision. It differs from the plan on one point: `flai.minimum` rises at the first publish from a flai that carries the new rule, or a newer one, not at the publish that adds the rule.
+
+Sources: TH-1790, S-1109, I-0518.

@@ -3,11 +3,11 @@ id: T-4754
 type: task
 nature: remediation
 title: flai serve's sync of a story in progress keeps the edits its agent makes while the sync runs
-status: in-progress
+status: done
 parent: S-1102
 owner: alex
 created: 2026-12-30T13:38:09Z
-updated: 2026-12-31T11:25:59Z
+updated: 2026-12-31T12:13:34Z
 transitions:
   - to: ready
     at: 2026-12-31T11:25:58Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-31T11:25:59Z
     by: agent-S-1102
+  - to: done
+    at: 2026-12-31T12:13:34Z
+    by: agent-S-1102
 stream: S-1102
 tags: [cli]
-touches: [flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go]
+touches: [flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/internal/serve/landsync_edits.go, flai/internal/serve/landsync_edits_test.go]
+usage:
+  source: log
+  seconds: 2855
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 129
+      output: 17621
+      cache_read: 1609434
+      cache_write: 227885
+      cost: 1.9383
 ---
 # T-4754 flai serve's sync of a story in progress keeps the edits its agent makes while the sync runs
 

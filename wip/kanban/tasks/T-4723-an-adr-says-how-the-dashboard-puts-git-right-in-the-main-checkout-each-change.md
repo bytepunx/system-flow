@@ -3,15 +3,36 @@ id: T-4723
 type: task
 nature: improvement
 title: "An ADR says how the dashboard puts git right in the main checkout: each change is tried first, a conflict changes nothing, and no commit, branch, or stash is lost"
-status: backlog
+status: done
 parent: S-1096
 owner: alex
 created: 2026-12-30T13:03:37Z
-updated: 2026-12-30T13:07:04Z
-transitions: []
+updated: 2026-12-31T13:38:03Z
+transitions:
+  - to: ready
+    at: 2026-12-31T13:36:15Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T13:36:15Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T13:38:02Z
+    by: agent-S-1096
 stream: S-1096
 tags: [cli, dashboard]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md]
+usage:
+  source: log
+  seconds: 107
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 16
+      output: 42
+      cache_read: 878454
+      cache_write: 138746
+      cost: 0.8343
 ---
 # T-4723 An ADR says how the dashboard puts git right in the main checkout: each change is tried first, a conflict changes nothing, and no commit, branch, or stash is lost
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2924.5518
-accrued_seconds: 1683782
-tasks_completed: 7109
-last_run: 2026-12-31T11:27:03Z
+accrued_cost: 2949.5054
+accrued_seconds: 1685928
+tasks_completed: 7166
+last_run: 2026-12-31T13:46:42Z
 ---
 
 # Orchestrator activity
@@ -49811,6 +49811,405 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 31
 - Cost: 0.2233 USD, estimated
 
+### 2026-12-31T11:35:50Z
+
+- Summary: Published flai 1.136.44 (from 1.136.43, patch), tag flai/v1.136.44, pushed, bundling S-1109. Policy threshold met: count 1 at or over the threshold of 1; value 45 USD a week against 1000.
+- Items: S-1109
+- Seconds: 18
+- Cost: 0.2195 USD, estimated
+
+### 2026-12-31T11:36:27Z
+
+- Summary: flai 1.136.44 is published, up from 1.136.43 as a patch release. The tag `flai/v1.136.44` is pushed.
+- Items: none
+- Seconds: 37
+- Cost: 0.1967 USD, estimated
+
+### 2026-12-31T12:58:11Z
+
+- Summary: Recommended an answer on TH-1802, citing design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+- Items: none
+- Seconds: 20
+- Cost: 0.3352 USD, estimated
+
+### 2026-12-31T12:58:40Z
+
+- Summary: Recommended time_lost_per_cycle 8h on E-0048 to the operator on TH-1802, for the operator alone since it is money, citing D-0773 (E-0041's 4h, about 600 USD a week); set no input. E-0048 has no cost of delay value until the operator answers: flai cod refuses it.
+- Items: E-0048, TH-1802
+- Seconds: 29
+- Cost: 0.0000 USD
+
+### 2026-12-31T12:59:20Z
+
+- Summary: E-0048 still has no cost of delay input. I recommended `time_lost_per_cycle: 8h` on TH-1802, as the planner proposed, and left the figure for you because it is money.
+- Items: none
+- Seconds: 40
+- Cost: 0.4321 USD, estimated
+
+### 2026-12-31T13:01:16Z
+
+- Summary: Left drafts S-1119, S-1120, and S-1121 (splits of serve, hostapi, and cmd) as they are: the planner for their epic E-0048 is still running and writing them (flai plan --candidates: started 2026-12-31T12:53:35Z). flai promote --drafts ranks them 7th, 8th, and 9th by wsjf, each incomplete with no forecast and no cost of delay value. The forecasts are the planner's to write; the value waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Opened no thread, since TH-1802 already asks. Promoted nothing: promote_candidates lists no candidate. flai guard refused one read command holding "flai serve agents" ("the orchestrator never does it, whatever its permissions"); not retried.
+- Items: S-1119, S-1120, S-1121
+- Seconds: 34
+- Cost: 0.5104 USD, estimated
+
+### 2026-12-31T13:01:54Z
+
+- Summary: I've finished checking the three edited drafts, S-1119, S-1120 and S-1121, and I'm ending this run. I changed none of them, because the planner for their epic, E-0048, is still writing them.
+- Items: none
+- Seconds: 38
+- Cost: 0.1811 USD, estimated
+
+### 2026-12-31T13:02:27Z
+
+- Summary: Left draft S-1122 (starting and watching agents becomes a package apart from serve) as it is: the planner for its epic E-0048 is still running and writing it (flai plan --candidates: started 2026-12-31T12:53:35Z). flai promote --drafts ranks it 10th by wsjf, incomplete: no forecast duration, no forecast delivery, no cost of delay value. The forecast is the planner's to write; the value waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Opened no thread, since TH-1802 already asks.
+- Items: S-1122
+- Seconds: 28
+- Cost: 0.5560 USD, estimated
+
+### 2026-12-31T13:03:01Z
+
+- Summary: S-1122, the story that moves starting, watching, and stopping agents into a package of its own, is still a draft. The planner for its epic, E-0048, is still running and writing the epic's stories and tasks.
+- Items: none
+- Seconds: 34
+- Cost: 0.3727 USD, estimated
+
+### 2026-12-31T13:05:21Z
+
+- Summary: Left draft S-1129 (the experiment comparing the weeks before and after flai's code was divided) as it is: the planner for its epic E-0048 is still running and writing it (flai plan --candidates: started 2026-12-31T12:53:35Z). flai promote --drafts ranks it 17th by wsjf, incomplete: no forecast duration, no forecast delivery, no cost of delay value. The forecast is the planner's to write; the value waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Opened no thread, since TH-1802 already asks. Promoted nothing: flai promote --candidates lists no candidate. flai guard refused one read command holding "flai serve agents" ("the orchestrator never does it, whatever its permissions"); not retried.
+- Items: S-1129
+- Seconds: 32
+- Cost: 0.5050 USD, estimated
+
+### 2026-12-31T13:05:55Z
+
+- Summary: S-1129, the experiment comparing the weeks before and after flai's code was divided, stays a draft. I changed nothing on it.
+- Items: none
+- Seconds: 34
+- Cost: 0.3164 USD, estimated
+
+### 2026-12-31T13:07:02Z
+
+- Summary: Left drafts S-1117 to S-1129 (all 13 stories of E-0048, dividing flai's code by domain) as they are after their forecasts were edited: the epic's planner is still running and writing them (flai plan --candidates: started 2026-12-31T12:53:35Z). flai promote --drafts ranks them 5th to 17th by wsjf, all incomplete: none has a cost of delay value, and S-1126 to S-1129 also had no forecast delivery yet. The deliveries are the planner's to write; the value waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended, for the operator alone). Opened no thread, since TH-1802 already asks. Promoted nothing: promote_candidates lists no candidate.
+- Items: S-1117, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129
+- Seconds: 34
+- Cost: 0.6611 USD, estimated
+
+### 2026-12-31T13:07:32Z
+
+- Summary: I've finished checking the 13 edited drafts, S-1117 to S-1129, and I'm ending this run. All of them stay drafts, and I changed none of them.
+- Items: none
+- Seconds: 30
+- Cost: 0.2793 USD, estimated
+
+### 2026-12-31T13:08:54Z
+
+- Summary: Recommended an answer on TH-1803, citing wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md § Likely first story
+- Items: none
+- Seconds: 77
+- Cost: 1.0919 USD, estimated
+
+### 2026-12-31T13:09:25Z
+
+- Summary: Left drafts S-1117 to S-1129 (E-0048, dividing flai's code by domain) as they are after the planner's edits: flai promote --drafts ranks them 5th to 17th by wsjf, each now complete but for a cost of delay value, which waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Opened no thread, since TH-1802 already asks. On the plan's thread, TH-1803, recommended to the operator: approve in two steps, finalize S-1117 (forecast 1h30m) and S-1118 (26m) first and keep the other 11 as drafts until S-1117's findings; and asked for T-4808 to write the rule for test files that S-1118's criterion 3 reads. Promoted nothing: promote_candidates lists no candidate.
+- Items: S-1117, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, TH-1803
+- Seconds: 31
+- Cost: 0.2341 USD, estimated
+
+### 2026-12-31T13:09:57Z
+
+- Summary: All 13 stories that divide flai's code by domain, S-1117 to S-1129, are still drafts and wait on two answers from you. Their only missing field is a cost of delay value, which depends on the figure you set for their epic, E-0048. I moved nothing to ready, because no backlog story qualifies.
+- Items: none
+- Seconds: 32
+- Cost: 0.2461 USD, estimated
+
+### 2026-12-31T13:10:14Z
+
+- Summary: Took no action on TH-1803 (the plan for E-0048, dividing flai's code by domain): my recommendation of 2026-12-31T13:08:54Z, to approve the plan in two steps with S-1117 and S-1118 first, is the thread's last entry and still awaits the operator. No draft finalized: the stories have no cost of delay value until TH-1802 is answered.
+- Items: E-0048, TH-1803
+- Seconds: 14
+- Cost: 0.3771 USD, estimated
+
+### 2026-12-31T13:10:47Z
+
+- Summary: I changed nothing on TH-1803, the plan for dividing flai's code by domain (E-0048). My last run already posted a recommendation there at 13:08 UTC, and it's waiting for your answer.
+- Items: none
+- Seconds: 33
+- Cost: 0.1697 USD, estimated
+
+### 2026-12-31T13:11:50Z
+
+- Summary: Acted on the planner's finished run for E-0048 (dividing flai's code by domain; 13 draft stories, S-1117 to S-1129, 37 tasks) and changed nothing. My recommendations already await the operator: time_lost_per_cycle 8h on TH-1802, and approving the plan in two steps, S-1117 and S-1118 first, on TH-1803. flai promote --drafts ranks the 13 drafts 5th to 17th by wsjf, each lacking only a cost of delay value, so none can be finalized. The gap I named on TH-1803 is closed: planner-S-1117 added the rule for test files to T-4808's Notes. Left draft S-1111 (50/h, complete) because its solution awaits the operator on TH-1792. Promoted nothing: flai promote --candidates lists no candidate. Started no planner: flai serve starts those itself.
+- Items: E-0048, S-1117, S-1118, T-4808, S-1111
+- Seconds: 33
+- Cost: 0.7224 USD, estimated
+
+### 2026-12-31T13:12:20Z
+
+- Summary: All 13 draft stories for E-0048 (dividing flai's code by domain), S-1117 to S-1129, are planned but can't start until you answer two threads. Each one lacks only a cost of delay value. I changed no stories this run and moved nothing to `ready`, because no backlog story qualifies.
+- Items: none
+- Seconds: 30
+- Cost: 0.3373 USD, estimated
+
+### 2026-12-31T13:12:48Z
+
+- Summary: Answered TH-1804, citing wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md § Likely first story
+- Items: S-1117
+- Seconds: 25
+- Cost: 0.3717 USD, estimated
+
+### 2026-12-31T13:13:17Z
+
+- Summary: Approved the plan for S-1117 on TH-1804 and resolved the thread: its four tasks cover the six criteria, and the touches and the 1h30m forecast fit. Left S-1117 a draft: flai promote --drafts lists it as incomplete, lacking a cost of delay value, which waits on the operator's answer on TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Opened no new thread, since TH-1802 already asks.
+- Items: S-1117
+- Seconds: 29
+- Cost: 0.2797 USD, estimated
+
+### 2026-12-31T13:13:46Z
+
+- Summary: The plan for S-1117 is approved, and I resolved its thread, TH-1804. S-1117 stays a draft because it has no cost of delay value.
+- Items: none
+- Seconds: 29
+- Cost: 0.1565 USD, estimated
+
+### 2026-12-31T13:14:35Z
+
+- Summary: Acted on the planner's finished run for S-1117 (naming flai's domains and measuring what a change to each package costs in tests) and changed nothing. Its plan is already approved and its thread, TH-1804, resolved; the notes it added to T-4807 and T-4808 fit the story, and T-4808 now writes the rule for test files that S-1118's criterion 3 reads. Left S-1117 a draft: flai promote --drafts ranks it 5th by wsjf, forecast 1h30m, incomplete only for a cost of delay value, which waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Opened no thread, since TH-1802 already asks. flai plan --candidates shows a planner running on S-1117 again, started 2026-12-31T13:13:16Z. Promoted nothing: flai promote --candidates lists no candidate. flai guard refused one read command holding "flai serve agents" ("the orchestrator never does it, whatever its permissions"); not retried.
+- Items: S-1117, T-4807, T-4808
+- Seconds: 44
+- Cost: 0.6727 USD, estimated
+
+### 2026-12-31T13:15:06Z
+
+- Summary: S-1117, the research story that names flai's domains and measures what a change to each package costs in tests, is planned but still a draft. It lacks only a cost of delay value, which depends on your answer on TH-1802. I changed nothing in this run.
+- Items: none
+- Seconds: 31
+- Cost: 0.1856 USD, estimated
+
+### 2026-12-31T13:16:25Z
+
+- Summary: Left S-1117 (naming flai's domains and measuring what a change to each package costs in tests) a draft after its planner's second revisit: flai promote --drafts ranks it 5th by wsjf, forecast 1h30m, incomplete only for a cost of delay value, which waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). The notes the revisit added fit the story: T-4807 times the tests with -count=1, and T-4808 settles whether flai/internal/pilot is an entry point, which a harness test does import. Opened no thread, since TH-1802 already asks.
+- Items: S-1117
+- Seconds: 23
+- Cost: 0.4892 USD, estimated
+
+### 2026-12-31T13:16:58Z
+
+- Summary: I've finished checking the edited draft S-1117, and I'm ending this run. It stays a draft because it still has no cost of delay value.
+- Items: none
+- Seconds: 33
+- Cost: 0.1645 USD, estimated
+
+### 2026-12-31T13:17:34Z
+
+- Summary: Checked the second revisit of S-1117 (planned: T-4807, T-4808) and changed nothing. It added Notes only, and they fit the story: harness/container_test.go does import flai/internal/pilot, and -count=1 is what the go-test tier in system-flow.yaml uses. The approval on TH-1804 stands: four tasks in three layers, forecast 1h30m. S-1117 stays a draft: flai promote --drafts ranks it 5th by wsjf and lists it as lacking only a cost of delay value, which waits for the operator's answer on TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Promoted nothing: flai promote --candidates lists no candidate. Left draft S-1111, complete, because its solution awaits the operator on TH-1792.
+- Items: S-1117, T-4807, T-4808, S-1111
+- Seconds: 32
+- Cost: 0.5562 USD, estimated
+
+### 2026-12-31T13:18:22Z
+
+- Summary: Answered TH-1780, citing design/adrs/0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md § 3. A conflicted rebase of a story waiting before the lane
+- Items: S-1102
+- Seconds: 48
+- Cost: 0.9067 USD, estimated
+
+### 2026-12-31T13:18:53Z
+
+- Summary: Approved S-1102's plan on TH-1780 and resolved the thread, after alex confirmed the solution at 2026-12-31T13:17:23Z: all four points, six tasks, forecast 2h9m, 75 USD a week. The story is in progress and its agent is running; it can now accept ADR-0428, and the thread no longer holds the move to review. flai guard refused one "flai serve agents" in the shell (the orchestrator never runs it, whatever its permissions); not retried.
+- Items: S-1102
+- Seconds: 31
+- Cost: 0.2004 USD, estimated
+
+### 2026-12-31T13:19:26Z
+
+- Summary: Both items are handled and logged, so I'm ending this run.
+- Items: none
+- Seconds: 33
+- Cost: 0.1446 USD, estimated
+
+### 2026-12-31T13:20:26Z
+
+- Summary: Answered TH-1805, citing wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md
+- Items: S-1118
+- Seconds: 43
+- Cost: 0.7922 USD, estimated
+
+### 2026-12-31T13:20:56Z
+
+- Summary: Approved the plan for S-1118 on TH-1805 and resolved the thread: its two tasks cover the five criteria, and the touches and the 30m forecast fit. Left S-1118 a draft: flai promote --drafts ranks it 6th by wsjf and lists it as lacking only a cost of delay value, which waits on the operator's answer on TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Opened no thread, since TH-1802 already asks. TH-1780 on S-1102 needed nothing: the operator confirmed its recommendation, and it was already answered and resolved. Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1118
+- Seconds: 30
+- Cost: 0.1922 USD, estimated
+
+### 2026-12-31T13:21:29Z
+
+- Summary: S-1118, the test tier that will fail forbidden imports between domains of flai's code, now has an approved plan. It stays a draft because it has no cost of delay value.
+- Items: none
+- Seconds: 33
+- Cost: 0.2143 USD, estimated
+
+### 2026-12-31T13:22:13Z
+
+- Summary: Applied the wsjf order to the ready column after the operator's reorder and their move of S-1117 to ready (13:21:50Z): S-1096 (15/h, placed by hand), S-1105 (30.49/h), S-1108 (13.93/h, placed by hand), S-1113 and S-1014 (no value, placed by hand), S-0241 (12.5/h), S-1117 (no value, so last). Ready holds 7 of 10. Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1096, S-1105, S-1108, S-1113, S-1014, S-0241, S-1117
+- Seconds: 39
+- Cost: 0.7105 USD, estimated
+
+### 2026-12-31T13:22:38Z
+
+- Summary: Acted on the planner's finished run for S-1118 (a test tier that fails a forbidden import between flai's domains; T-4811, T-4812) and changed nothing: its plan was approved and its thread, TH-1805, resolved at 13:20:54Z. Left S-1118 a draft: flai promote --drafts ranks it 5th by wsjf, forecast 30m, lacking only a cost of delay value, which waits on the operator's answer on TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Left draft S-1111, complete, because its solution awaits the operator on TH-1792.
+- Items: S-1118, T-4811, T-4812, S-1111
+- Seconds: 25
+- Cost: 0.0000 USD
+
+### 2026-12-31T13:23:12Z
+
+- Summary: I re-applied the `wsjf` order to the ready column. It now includes S-1117, the research story that names flai's domains, which you moved there at 13:21 UTC. The order places it last because it has no cost of delay value.
+- Items: none
+- Seconds: 34
+- Cost: 0.2206 USD, estimated
+
+### 2026-12-31T13:26:18Z
+
+- Summary: Answered TH-1806, citing wip/kanban/stories/S-1119-flai-serve-s-forge-pass-is-a-package-of-its-own-over-a-base-package-that-holds.md § Acceptance criteria
+- Items: S-1119
+- Seconds: 59
+- Cost: 0.6945 USD, estimated
+
+### 2026-12-31T13:26:53Z
+
+- Summary: Approved the plan of S-1119 (flai serve's forge pass becomes its own package) on TH-1806: serve keeps its own Dir over the base's, so T-4813 does not convert 63 methods; the count was checked on main. Corrected one point for the later splits: 31 of those methods are in files S-1122 moves, and T-4822 does not plan for them. Left the thread open so that flai serve starts the planner to change T-4813's Work. Left S-1119 a draft: flai promote --drafts ranks it 6th by wsjf, forecast 2h, incomplete for want of a cost of delay value, which waits on the operator's answer to TH-1802. Opened no thread, since TH-1802 already asks.
+- Items: S-1119, T-4813, T-4822, TH-1806
+- Seconds: 35
+- Cost: 0.1703 USD, estimated
+
+### 2026-12-31T13:27:33Z
+
+- Summary: TH-1806 is answered: I approved the planner's proposal for S-1119, the story that makes `flai serve`'s forge pass its own package. S-1119 itself stays a draft.
+- Items: none
+- Seconds: 40
+- Cost: 0.4649 USD, estimated
+
+### 2026-12-31T13:28:41Z
+
+- Summary: Answered TH-1806, citing wip/kanban/stories/S-1119-flai-serve-s-forge-pass-is-a-package-of-its-own-over-a-base-package-that-holds.md § Acceptance criteria
+- Items: S-1119
+- Seconds: 63
+- Cost: 0.9405 USD, estimated
+
+### 2026-12-31T13:29:13Z
+
+- Summary: Approved the edited plan of S-1119 (flai serve's forge pass becomes its own package) on TH-1806 and resolved the thread: T-4813's Work and the Notes of S-1119 and T-4815 now say what was agreed, and the added touches projects.go and projects_test.go fit. Opened TH-1807 on S-1122 for its planner: 31 methods on serve's Dir, counted on main, are in files that story moves, and T-4822 does not plan for them. Left S-1119 a draft: flai promote --drafts ranks it 6th by wsjf, forecast 2h, lacking only a cost of delay value, which waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended).
+- Items: S-1119, T-4813, T-4815, S-1122, T-4822
+- Seconds: 32
+- Cost: 0.4041 USD, estimated
+
+### 2026-12-31T13:29:39Z
+
+- Summary: Applied the wsjf order to the ready column after the operator's reorder at 13:26:59Z, which placed S-1117 fifth; the order did not change: S-1096 (15/h), S-1105 (30.49/h), S-1108 (13.93/h), S-1113, S-1117, and S-1014 (no value), S-0241 (12.5/h). All but S-1105 and S-0241 are kept where the operator placed them by hand within the last day. Promoted nothing: flai promote --candidates lists no candidate. Left draft S-1111, 1st by wsjf and complete, because its solution awaits the operator on TH-1792.
+- Items: S-1096, S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-1111
+- Seconds: 26
+- Cost: 0.0000 USD
+
+### 2026-12-31T13:30:10Z
+
+- Summary: S-1119, the story that makes `flai serve`'s forge pass its own package, now has an approved plan. It stays a draft because it has no cost of delay value, and that waits on your answer to TH-1802.
+- Items: none
+- Seconds: 31
+- Cost: 0.1984 USD, estimated
+
+### 2026-12-31T13:31:08Z
+
+- Summary: S-1119: no action left on the three reasons. TH-1806 was approved and resolved at 13:29:10Z, after the planner's last edits at 13:27:59Z, and nothing changed since. The story stays a draft: flai promote --drafts lists it 6th by wsjf, incomplete for want of a cost of delay value alone (forecast 2h), which waits for the operator's input on TH-1802, so no second thread was opened. flai promote --candidates lists no candidates.
+- Items: S-1119
+- Seconds: 23
+- Cost: 0.5906 USD, estimated
+
+### 2026-12-31T13:31:42Z
+
+- Summary: I'm wrapping up: S-1119's plan is approved, and the story stays a draft until you set a cost of delay for its epic, E-0048.
+- Items: none
+- Seconds: 34
+- Cost: 0.2244 USD, estimated
+
+### 2026-12-31T13:34:58Z
+
+- Summary: Answered TH-1808, citing wip/kanban/stories/S-1120-what-the-host-api-promises-is-a-package-apart-from-the-code-that-answers-it-so.md § Goal
+- Items: S-1120
+- Seconds: 63
+- Cost: 0.8863 USD, estimated
+
+### 2026-12-31T13:35:29Z
+
+- Summary: S-1120: approved its planner's four-task plan on TH-1808, keeping the new task T-4844, and resolved the thread; the import counts (6, 4, 3 and 46, 5, 3) match a scan of main. The story stays a draft: flai promote --drafts lists it 7th by wsjf, incomplete for want of a cost of delay value alone (forecast 2h), which waits for the operator's input on TH-1802, so no second thread was opened. flai promote --candidates lists none. flai guard refused one count run from a script file written on the same line; it was run in the inline form the guard names.
+- Items: S-1120
+- Seconds: 31
+- Cost: 0.3496 USD, estimated
+
+### 2026-12-31T13:36:00Z
+
+- Summary: S-1120, which separates what the host API promises from the code that answers it, now has an approved plan. It stays a draft because it has no cost of delay value, and that waits on your answer to TH-1802.
+- Items: none
+- Seconds: 31
+- Cost: 0.1671 USD, estimated
+
+### 2026-12-31T13:36:37Z
+
+- Summary: TH-1808 and S-1120's planner run (T-4844, T-4816, T-4817, T-4821) needed nothing more: the plan was approved with T-4844 kept and the thread resolved at 2026-12-31T13:35:27Z, and the four tasks match it. S-1120 stays a draft: flai promote --drafts ranks it 7th by wsjf, forecast 2h, lacking only a cost of delay value, which waits for the operator's answer on TH-1802. Promoted nothing: flai promote --candidates lists no candidate. The ready order is already the wsjf order.
+- Items: S-1120, TH-1808
+- Seconds: 31
+- Cost: 0.6974 USD, estimated
+
+### 2026-12-31T13:39:49Z
+
+- Summary: Enqueued S-1102 (a story in review whose rebase stopped always has someone who can settle it) for the validating lane, 1st and only in the queue, verified at e3ea323d0449cb8c8d9e6d19a4c2338a63a6a131: its close-out passed there, the verifier matched both criteria to changed files with success and failure tests, and the accept preview listed no blocker. Value 75 USD a week, forecast 2h9m. Two gaps that do not hold it are on a new thread on design/system/workflow.md, recommending one low-severity issue: a conflict without markers can be staged unsettled, and a stalled merge is handed over only once.
+- Items: S-1102
+- Seconds: 192
+- Cost: 2.3817 USD, estimated
+
+### 2026-12-31T13:40:20Z
+
+- Summary: S-1102, the fix for stories in review whose rebase stops on conflicts, is approved and queued for the validating lane. It is the only story in the queue, and `flai serve` lands it if its checks there pass.
+- Items: none
+- Seconds: 31
+- Cost: 0.2226 USD, estimated
+
+### 2026-12-31T13:40:56Z
+
+- Summary: S-1120: its planner's second run, after the approval on TH-1808, changed notes and touches only, and the approved plan stands: no task's Work, Done when, or layer changed, nor any figure. The run's one addition fits the story: T-4844 keeps the check of flai_outdated in what project.info answers by moving it to hostapi_test.go, and the code confirms that only serve's outdated_test.go checks it today. The story stays a draft: flai promote --drafts lists it 7th by wsjf, forecast 2h, lacking only a cost of delay value, which waits for the operator's input on TH-1802, so no second thread was opened. Promoted nothing: flai promote --candidates lists none.
+- Items: S-1120, T-4821, T-4844
+- Seconds: 27
+- Cost: 0.6108 USD, estimated
+
+### 2026-12-31T13:41:37Z
+
+- Summary: The plan for S-1120, which separates what the host API promises from the code that answers it, still stands after its planner's second run. The story stays a draft because it has no cost of delay value.
+- Items: none
+- Seconds: 41
+- Cost: 0.4152 USD, estimated
+
+### 2026-12-31T13:45:30Z
+
+- Summary: Answered TH-1810, citing wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md § Outcome
+- Items: S-1121
+- Seconds: 64
+- Cost: 1.1496 USD, estimated
+
+### 2026-12-31T13:46:05Z
+
+- Summary: Approved the plan of S-1121 (accepting a story becomes its own package) on TH-1810: the planner corrects three sentences of T-4818 and keeps the new first task, T-4845; the imports, callers, and test counts were checked on main. Asked for one more edit: flai/cmd/storycommit.go leaves the touches of T-4818 and S-1121, since the acceptance uses nothing in it. Left the thread open so that flai serve starts the planner to make the edits. Left S-1121 a draft: flai promote --drafts ranks it 8th by wsjf, forecast 4h30m, incomplete for want of a cost of delay value, which waits on the operator's answer to TH-1802 (time_lost_per_cycle 8h on E-0048 recommended). Opened no thread, since TH-1802 already asks. Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1121
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2026-12-31T13:46:42Z
+
+- Summary: I approved the plan for S-1121, the story that moves accepting a story out of `flai/cmd` into its own package. It stays a draft because it has no cost of delay value, and that waits on your answer to TH-1802.
+- Items: none
+- Seconds: 37
+- Cost: 0.3839 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -51321,4 +51720,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-31T08:03:11Z
 
 - Call: `$B a.md`
+- Needs: none
+
+### 2026-12-31T13:00:56Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-31T13:05:03Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-31T13:14:19Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-31T13:18:06Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-31T13:31:00Z
+
+- Call: `$F promote --drafts --json`
+- Needs: none
+
+### 2026-12-31T13:34:31Z
+
+- Call: `python3 -I /tmp/orch_reach.py`
 - Needs: none

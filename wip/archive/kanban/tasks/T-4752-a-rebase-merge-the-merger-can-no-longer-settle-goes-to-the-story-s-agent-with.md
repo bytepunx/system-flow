@@ -3,11 +3,11 @@ id: T-4752
 type: task
 nature: remediation
 title: A rebase merge the merger can no longer settle goes to the story's agent, with the story kept in review, by an ADR
-status: in-progress
+status: done
 parent: S-1102
 owner: alex
 created: 2026-12-30T13:37:52Z
-updated: 2026-12-31T11:25:58Z
+updated: 2026-12-31T12:12:39Z
 transitions:
   - to: ready
     at: 2026-12-31T11:25:57Z
@@ -15,9 +15,30 @@ transitions:
   - to: in-progress
     at: 2026-12-31T11:25:58Z
     by: agent-S-1102
+  - to: done
+    at: 2026-12-31T12:12:39Z
+    by: agent-S-1102
 stream: S-1102
 tags: [cli]
-touches: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go]
+touches: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/resolvejob.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md]
+usage:
+  source: log
+  seconds: 2801
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 237
+      output: 32360
+      cache_read: 2955579
+      cache_write: 418490
+      cost: 3.5595
+    - model: claude-sonnet-5-6
+      input: 44
+      output: 23003
+      cache_read: 1785352
+      cache_write: 208932
+      cost: 0.931
 ---
 # T-4752 A rebase merge the merger can no longer settle goes to the story's agent, with the story kept in review, by an ADR
 
