@@ -1044,6 +1044,33 @@ func TestTheMovesThatGoWithAMoveNameTheRulesTheySkip(t *testing.T) {
 	letThrough(t, res.Warnings, nil, skipWarning("E-0001", Cancelled, "signed-off", line), skipWarning("S-0001", Cancelled, "signed-off", line))
 }
 
+// S-1109 (ADR-0427): Transition, by which flai serve and the merge queue move
+// a story without reading its warnings, logs each rule the move skipped, once,
+// and no other warning.
+func TestTransitionLogsTheRulesItSkips(t *testing.T) {
+	logs := captureWarnings(t)
+	r := followProject(t, Backlog, Backlog)
+	skipBoard(t, r, "after-done]}", "after-done, signed-off]}", "not-draft,", "{rule: not-draft, severity: warn},")
+	s, err := r.Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Draft = true
+	logs.Reset()
+	warnings, err := r.Transition(s, Ready, "flai", "", t1)
+	if err != nil || len(warnings) != 3 {
+		t.Fatalf("the move: %q, %v; want the draft's warning and one skipped rule for the story and for its epic", warnings, err)
+	}
+	for _, want := range []string{skipWarning("S-0001", Ready, "signed-off", 13), skipWarning("E-0001", Ready, "signed-off", 13)} {
+		if n := strings.Count(logs.String(), want); n != 1 {
+			t.Errorf("the log says %q %d times, want once:\n%s", want, n, logs.String())
+		}
+	}
+	if n := strings.Count(logs.String(), "\n"); n != 2 {
+		t.Errorf("the log has %d lines, want the two skipped rules alone:\n%s", n, logs.String())
+	}
+}
+
 // Every rule of the vocabulary has its check, and nothing else has one.
 func TestEveryRuleHasACheck(t *testing.T) {
 	for _, rule := range workflow.Vocabulary {

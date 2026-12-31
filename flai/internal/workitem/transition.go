@@ -2,6 +2,7 @@ package workitem
 
 import (
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -171,6 +172,10 @@ func PermitMove(w workflow.Workflow, it *Item, to string, m workflow.Mover) erro
 // MoveResult is what a transition did beyond the item itself.
 type MoveResult struct {
 	Warnings []string
+	// Skipped are those of Warnings that name a rule a move skipped because
+	// this flai does not implement it (ADR-0427): the item's, those of what
+	// a cancellation took along, and its epic's.
+	Skipped []string
 	// Cancelled lists the items cancelled with the one that was moved, in
 	// the order of CancelPlan, each as it was before: a cancelled parent
 	// takes everything open under it along (S-0070).
@@ -225,11 +230,16 @@ func CancelPlan(items []*Item, id string) []*Item {
 // Transition is the shared implementation behind flai move and the MCP
 // item_move tool: load the context, apply the rules, save the item and the
 // board, and rewrite the stream index. It does not finalize a draft story;
-// TransitionAll does when asked.
+// TransitionAll does when asked. It logs each rule the move skipped (ADR-0427),
+// since flai serve, the merge queue, and an acceptance's stop, which move
+// stories by it, report no warnings of their own.
 func (r *Repo) Transition(it *Item, to, by, reason string, now time.Time) (warnings []string, err error) {
 	res, err := r.TransitionAll(it, to, by, reason, now, false)
 	if err != nil {
 		return nil, err
+	}
+	for _, w := range res.Skipped {
+		slog.Default().Warn("workflow policy warning", "component", "workitem", "item", it.ID, "detail", w)
 	}
 	return res.Warnings, nil
 }
@@ -306,6 +316,7 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 	}
 	// Move recorded the state's current name, never an alias (ADR-0301 §6)
 	to = it.Status
+	res.Skipped = r.skippedFrom(it, from, to)
 	wf := r.Flow()
 	changed := []*Item{it}
 	storyMoved := it.Type == Story
@@ -314,7 +325,8 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 	if IsKind(wf, to, workflow.KindCancelled) {
 		cause := fmt.Sprintf("%s cancelled: %s", it.ID, reason)
 		for _, c := range CancelPlan(items, it.ID) {
-			res.Warnings = append(res.Warnings, r.SkippedRules(c, to)...)
+			skipped := r.SkippedRules(c, to)
+			res.Warnings, res.Skipped = append(res.Warnings, skipped...), append(res.Skipped, skipped...)
 			was := Cascaded{ID: c.ID, Type: c.Type, Title: c.Title, From: c.Status}
 			if _, err := r.Move(c, to, MoveOptions{By: by, Reason: cause, Now: now, Items: items, Board: board, Cascade: true}); err != nil {
 				return nil, fmt.Errorf("%s cannot be cancelled with %s, so nothing was changed: %w", c.ID, it.ID, err)
@@ -333,7 +345,8 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 		if followed != nil {
 			changed = append(changed, epic)
 			res.Followed = followed
-			res.Warnings = append(res.Warnings, r.SkippedFollowing(epic, followed)...)
+			skipped := r.SkippedFollowing(epic, followed)
+			res.Warnings, res.Skipped = append(res.Warnings, skipped...), append(res.Skipped, skipped...)
 		}
 	}
 	// the move to review resolves the answered threads its agent opened, all

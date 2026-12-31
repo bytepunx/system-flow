@@ -221,17 +221,21 @@ func (a *app) formulaStop(id, step string, exit int, output string) error {
 		}
 	}
 	task.Body = appendNotes(task.Body, fmt.Sprintf("Stopped the run with exit %d:\n\n%s", exit, fenced(lastLines(output, stopOutputLines))))
-	if _, err := repo.TransitionAll(task, done, by, "", now, false); err != nil {
+	moved, err := repo.TransitionAll(task, done, by, "", now, false)
+	if err != nil {
 		return fmt.Errorf("moving %s, the task of step %s, to %s: %w", task.ID, step, done, err)
 	}
+	a.warnSkipped(task, moved.Skipped)
 	res := formulaStopResult{Story: story.ID, Step: step, Exit: exit, Done: task.ID, Cancelled: []string{}, Ticked: []int{at + 1}, Skipped: []int{}, ResolvedThreads: []string{}}
 	suffixes := map[int]string{}
 	evidence := map[int]workitem.Evidence{at + 1: {Task: task.ID}}
 	for _, other := range skip {
 		t := tasks[other.ID]
-		if _, err := repo.TransitionAll(t, cancelTo[t.ID], by, reason, now, false); err != nil {
+		moved, err := repo.TransitionAll(t, cancelTo[t.ID], by, reason, now, false)
+		if err != nil {
 			return fmt.Errorf("moving %s, the task of step %s, to %s, after %s went to %s: %w; cancel the rest by hand with the reason %q", t.ID, other.ID, cancelTo[t.ID], task.ID, done, err, reason)
 		}
+		a.warnSkipped(t, moved.Skipped)
 		n := slices.IndexFunc(f.Steps, func(s formulas.Step) bool { return s.ID == other.ID }) + 1
 		res.Cancelled = append(res.Cancelled, t.ID)
 		res.Ticked = append(res.Ticked, n)

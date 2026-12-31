@@ -27,14 +27,14 @@ flai runs a workflow file that names a rule it does not implement as if the file
 2. **Each move that skips a rule warns.** A move by a transition that lists an unknown rule is made when its other rules pass, with one warning for each rule skipped, naming it. The severity the file gives the rule changes nothing: flai cannot judge the rule, so a rule set to `refuse` is skipped with a warning too. Opening the project logs the board's unknown rules once per process.
 3. **`flai check` still fails.** An unknown rule stays the error `workflow.rule`, on the rule's own line. A misspelled rule therefore cannot land. The check goes on to judge the items and the suites against the project's board, since the project runs it.
 4. **Everything else ADR-0307 §2 refuses is still refused:** an unknown key, state kind, effect, `by`, or severity, a rule name that is not kebab-case, and a board with no pull or no acceptance.
-5. **The release ends the skip.** The names of the rules join the fields file, `flai/internal/workitem/front-matter-fields.txt`. A publish that adds a rule then raises `flai.minimum`, and a flai that lacks the rule stops on the manifest, naming the release to install.
+5. **The release ends the skip.** The names of the rules join the fields file, `flai/internal/workitem/front-matter-fields.txt`. The first publish from a flai that carries the new rule, or from a newer one, then raises `flai.minimum` to the release that added it. From then a flai that lacks the rule stops on the manifest, naming the release to install.
 
 This refines ADR-0307 §2, whose list of refusing findings loses `workflow.rule`, and ADR-0301 §4.
 
 ## Consequences
 
 - A story that adds a rule may name it in this repository's own board in the same story, once the host runs a release that carries this decision. A flai older than that still refuses the file.
-- Between that story's acceptance and the publish, the host's flai makes moves without the new rule. The warning says which rule was not checked.
+- Between that story's acceptance and the upgrade of the host to the release that carries the rule, the host's flai makes moves without it. The warning says which rule was not checked.
 - In that time `flai check` with the host's flai reports the error on main. The validating lane and the merge queue check main again with the flai main builds (ADR-0311), which knows the rule, so they are not held.
 - A misspelled rule on a board that was never checked lets moves through with a warning, where it used to stop the project.
 

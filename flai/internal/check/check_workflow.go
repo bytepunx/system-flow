@@ -16,14 +16,14 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// The codes flai check reports a workflow under besides workflow.file,
-// workflow.rule, and workflow.timer (ADR-0301 §2, §3, §6):
-// the workflow package's, which judges the workflow; workflow.item, a
-// finding on an item; and workflow.suite and workflow.suite-unnamed, which
+// The codes flai check reports a workflow under (ADR-0301 §2, §3, §6). The
+// workflow package has workflow.file, workflow.rule, and workflow.timer, and
+// the first five here, under which it judges a workflow. The rest are
+// workflow.item, a finding on an item; workflow.suite and workflow.suite-unnamed, which
 // hold the suites the file names against the manifest's test tiers
 // (ADR-0312 §9); and workflow.lane-merge-queue, the advice that the merge
 // queue's keys do nothing while the workflow has the validating lane
-// (ADR-0394 choice 5). The last three are flai check's alone: no
+// (ADR-0394 choice 5). The suite and lane codes are flai check's alone: no
 // workflow.Finding carries them, so none refuses the file (ADR-0307 §2).
 const (
 	codeState        = workflow.CodeState

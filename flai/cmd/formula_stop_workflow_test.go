@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -76,6 +78,42 @@ func TestFormulaStopRefusesAStepNotActiveOnTheWorkflow(t *testing.T) {
 	for path, was := range before {
 		if after[path] != was {
 			t.Errorf("a refused stop changed %s", path)
+		}
+	}
+}
+
+// S-1109 (ADR-0427): a formula's stop logs each rule its moves skipped
+// because this flai does not implement it: the step's task going to done, and
+// the skipped steps' tasks cancelled.
+func TestFormulaStopNamesTheRulesItSkips(t *testing.T) {
+	t.Parallel()
+	root := stopProject(t)
+	data, err := os.ReadFile("../internal/workflow/baseline/board.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	board := strings.NewReplacer(
+		"rules: [children-closed]", "rules: [children-closed, signed-off]",
+		"rules: [reason-given]", "rules: [reason-given, two-looks]",
+	).Replace(string(data))
+	path := filepath.Join(root, "design", "workflows", "board.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(board), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, errOut, code := runStdin(t, root, "not met\n", "formula", "stop", "S-0001", "--step", "evaluate", "--exit", "2")
+	if code != 0 {
+		t.Fatalf("formula stop: %d %s %s", code, out, errOut)
+	}
+	for _, says := range []string{
+		"T-0002 goes to done without rule signed-off",
+		"T-0003 goes to cancelled without rule two-looks",
+		"T-0004 goes to cancelled without rule two-looks",
+	} {
+		if n := strings.Count(errOut, says); n != 1 {
+			t.Errorf("the stop logs %q %d times, want once:\n%s", says, n, errOut)
 		}
 	}
 }

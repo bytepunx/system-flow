@@ -105,11 +105,12 @@ func warnUnknownRules(path string, w workflow.Workflow) {
 	if len(rules) == 0 {
 		return
 	}
+	slices.Sort(rules)
 	names := strings.Join(rules, ", ")
 	if _, seen := warned.LoadOrStore(path+"\x00rules\x00"+names, true); seen {
 		return
 	}
-	slog.Default().Warn("the workflow file names rules this flai does not implement; it runs the board without them. Upgrade flai to have them checked, or correct their names",
+	slog.Default().Warn("workflow file names rules this flai does not implement, and its moves skip them",
 		"component", "workitem", "path", path, "rules", names)
 }
 

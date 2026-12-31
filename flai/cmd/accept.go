@@ -1738,8 +1738,9 @@ func (a *app) followAccepted(repo *workitem.Repo, story *workitem.Item, from, by
 	return followed, nil
 }
 
-// warnSkipped logs, as flai move does, each rule an acceptance's move of it
-// skipped because this flai does not implement it (ADR-0427).
+// warnSkipped logs, as flai move does, each rule a move of it by an acceptance
+// or a formula's stop skipped because this flai does not implement it
+// (ADR-0427).
 func (a *app) warnSkipped(it *workitem.Item, skipped []string) {
 	for _, w := range skipped {
 		a.logger().Warn("workflow policy warning", "component", "workitem", "item", it.ID, "detail", w)
