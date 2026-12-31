@@ -2,12 +2,12 @@
 id: I-0572
 title: The MCP verify tool says flai serve is not running while it runs, and the request never reaches its journal
 class: defect
-status: open
+status: closed
 count: 2
 cost: 13m
 first_reported: 2026-12-29T03:07:37Z
 last_reported: 2026-12-30T16:46:11Z
-updated: 2026-12-30T16:46:11Z
+updated: 2026-12-31T18:32:11Z
 ---
 
 # I-0572 The MCP verify tool says flai serve is not running while it runs, and the request never reaches its journal
@@ -28,3 +28,4 @@ S-1112 asked for its close-out at 291c7d862 with the MCP tool verify while flai 
 ## Remediation
 
 Story S-1105 remediates this issue, created from it at 2026-12-30T15:04:50Z.
+Closed 2026-12-31T18:32:11Z: Fixed by S-1105. flai serve took close-out requests last in the one loop that also runs the validating lane's preflight, which takes longer than the ten seconds the asker waits. Both instances fit: S-1112's request was refused at 2026-12-30T16:44:45Z, between S-1103's approval at 16:44:04Z and its pull into the lane at 16:45:13Z. Requests are now taken in a loop of their own (`verifyPass.takeRequests`), and `TestARequestIsTakenAndAnsweredWhileTheLanesPreflightRuns` reproduces the cause. When a running flai serve still does not take a request, the answer names its process and says to ask again, not that it is not running (ADR-0430).
