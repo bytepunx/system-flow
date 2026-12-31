@@ -474,6 +474,127 @@ func TestAJobLeftRunningIsEndedInterruptedWhenServeStarts(t *testing.T) {
 	}
 }
 
+// answered is flai serve's answer to the lab's story's last request.
+func (lab *verifyLab) answered() closeout.Answer {
+	lab.t.Helper()
+	data, err := os.ReadFile(closeout.File(lab.pass.dir(), lab.story, closeout.AnswerSuffix))
+	var a closeout.Answer
+	if err == nil {
+		err = json.Unmarshal(data, &a)
+	}
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return a
+}
+
+// slowHeadGit is headGit whose first answer closes began and waits for
+// release.
+type slowHeadGit struct {
+	headGit
+	first          *sync.Once
+	began, release chan struct{}
+}
+
+func (g slowHeadGit) Run(dir, name string, args ...string) (string, error) {
+	g.first.Do(func() {
+		close(g.began)
+		<-g.release
+	})
+	return g.headGit.Run(dir, name, args...)
+}
+
+// S-1105: a request made before flai serve ended the jobs an earlier one left
+// waits for that: when it is taken, the story's job left running is recorded
+// interrupted, whether the loop that takes the requests ends the jobs itself
+// or the loop of the looks is ending them.
+func TestARequestWaitsUntilAnEarlierServesJobsAreEnded(t *testing.T) {
+	t.Parallel()
+	newLab := func(t *testing.T) (*verifyLab, chan string) {
+		t.Helper()
+		lab := newVerifyLab(t, true)
+		lab.release()
+		lab.leave(lab.leftJob("", "agent-"+lab.story))
+		lab.waiting(closeout.RequestSuffix, "waiting")
+		verdict := make(chan string, 1)
+		lab.pass.recorded = func(*workitem.Repo, string, string, bool) (verify.Report, bool, error) {
+			j, _, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story)
+			verdict <- fmt.Sprintf("%s %v", j.Verdict, err)
+			return verify.Report{}, false, nil
+		}
+		return lab, verdict
+	}
+	want := closeout.VerdictInterrupted + " <nil>"
+
+	t.Run("the requests are taken first", func(t *testing.T) {
+		t.Parallel()
+		lab, verdict := newLab(t)
+		lab.pass.takeRequests(context.Background())
+		lab.wg.Wait()
+		if got := <-verdict; got != want {
+			t.Errorf("the job left running was %q as the request was answered, want %q", got, want)
+		}
+	})
+	t.Run("the looks are ending the jobs", func(t *testing.T) {
+		t.Parallel()
+		lab, verdict := newLab(t)
+		git := slowHeadGit{first: &sync.Once{}, began: make(chan struct{}), release: make(chan struct{})}
+		lab.pass.o.Git = git
+		lab.start()
+		lab.await(git.began, "the earlier flai serve's job is being ended")
+		if !requestWaits(lab.pass.dir(), lab.story) {
+			t.Error("the request was taken before the job was ended")
+		}
+		close(git.release)
+		lab.awaitVerified(2)
+		if got := <-verdict; got != want {
+			t.Errorf("the job left running was %q as the request was answered, want %q", got, want)
+		}
+	})
+}
+
+// S-1105: a job of the story that started after its request was looked at is
+// answered as one running before it: a close-out by its id, a state job and
+// the sync of a landing by why nothing starts beside them; and it stays the
+// story's job.
+func TestAJobThatStartedSinceTheRequestWasLookedAtIsAnswered(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, id, state, says string }{
+		{name: "a close-out", id: "other-job"},
+		{name: "a state job", id: "state-job", state: "integration", says: "job state-job for "},
+		{name: "the sync of a landing", id: landSyncJob, says: "flai serve is syncing "},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab := newVerifyLab(t, true)
+			lab.pass.recorded = func(*workitem.Repo, string, string, bool) (verify.Report, bool, error) {
+				lab.pass.mu.Lock()
+				defer lab.pass.mu.Unlock()
+				lab.pass.running[lab.story] = c.id
+				if c.state != "" {
+					lab.pass.states[lab.story] = c.state
+				}
+				return verify.Report{}, false, nil
+			}
+			lab.waiting(closeout.RequestSuffix, "close out")
+			lab.pass.takeRequests(context.Background())
+			a := lab.answered()
+			if a.Started || a.Held || a.Refused() != (c.says != "") || !strings.Contains(a.Reason, c.says) || c.says == "" && a.Job != c.id {
+				t.Errorf("the answer: %+v, want job %s, or refused saying %q", a, c.id, c.says)
+			}
+			if _, ok := lab.held(); ok {
+				t.Error("the request was held as though an upgrade waited")
+			}
+			if _, ok, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story); ok || err != nil {
+				t.Errorf("a job was recorded beside it: %v %v", ok, err)
+			}
+			if lab.pass.running[lab.story] != c.id || lab.jobs() != 0 {
+				t.Errorf("the story's job is %q, %d counted; want %q left and none counted", lab.pass.running[lab.story], lab.jobs(), c.id)
+			}
+		})
+	}
+}
+
 // ADR-0320 §5: a job that was itself asked again and is interrupted too is
 // not asked again: a job is asked again at most once.
 func TestAJobAskedAgainIsNotAskedAgainWhenInterruptedToo(t *testing.T) {

@@ -34,7 +34,10 @@ import (
 // writes a request under .flai-cache/verify/jobs (package closeout, which
 // both sides import), which flai serve's verify pass takes by renaming it, as the merge pass takes a merge request, and
 // answers at once with the job's id, or with the verdict the verify record
-// holds for the commit. The job runs the project's close-out in the story's
+// holds for the commit. The pass takes the requests in a loop of their own,
+// beside its looks at the project, since the validating lane's look may run
+// the landing's preflight for longer than closeout.Ask waits (I-0572). The
+// job runs the project's close-out in the story's
 // worktree with no model; its end is journaled and announced by a verified
 // event in the project's event log, which the agent waits for. While flai
 // serve's upgrade waits for the jobs to end, a request that would start one
@@ -132,7 +135,11 @@ func closeOutEnv(env []string, by, job string) []string {
 // verifyPass takes the close-out requests of one served project every second
 // and answers each: from the verify record, with the id of the story's job
 // that runs, by starting one, or, while an upgrade waits on the drain, by
-// holding it. Jobs of different stories run side by side.
+// holding it (takeRequests). In a loop beside that one it looks at the
+// project's stories and its own jobs (look). Jobs of different stories run
+// side by side, those of one story never: running holds a story's one job,
+// and claims a story whose next job is being decided. A field below that
+// names no loop and no lock is set before start and only read after it.
 type verifyPass struct {
 	o  Options
 	e  Entry
@@ -154,26 +161,30 @@ type verifyPass struct {
 	recorded func(repo *workitem.Repo, story, worktree string, all bool) (verify.Report, bool, error)
 	keepAt   func(repo *workitem.Repo, commit string, rep verify.Report) error
 
-	// swept is whether the jobs an earlier flai serve left running were
-	// ended; only the pass's own loop reads and writes it.
-	swept bool
+	// sweepMu guards swept, whether the jobs an earlier flai serve left
+	// running were ended, which each loop asks before it does anything else
+	// (earlierEnded); it is held while they are ended.
+	sweepMu sync.Mutex
+	swept   bool
 	// stateEvery is how often the pass looks for a story that entered a
 	// state whose runs name something, and statesAt when it last did; only
-	// the pass's own loop reads and writes statesAt.
+	// the loop of the looks reads and writes statesAt.
 	stateEvery time.Duration
 	statesAt   time.Time
 	// auto is what the look for stories behind the main branch in a state
-	// their acceptance leaves from keeps between looks (lookBehind); only the pass's own loop reads and
-	// writes it.
+	// their acceptance leaves from keeps between looks (lookBehind); only the
+	// loop of the looks reads and writes it.
 	auto autoResolve
 	// waits is what the look at the waits of the pass's jobs keeps between
-	// looks (watchWaits).
+	// looks (watchWaits); only the loop of the looks reads and writes it.
 	waits jobWaits
 	// lane is what the validating lane's pull keeps between looks
-	// (lookLane).
+	// (lookLane); only the loop of the looks reads and writes it, but for its
+	// preflight, which a landing runs too and nothing sets after start.
 	lane lanePull
 	// landing is how the validating lane lands a story its state job
-	// verified, and what it logged of each story waiting to land (landLane).
+	// verified, and what it logged of each story waiting to land (landLane),
+	// under a lock of its own.
 	landing *laneLanding
 	// notify tells the dashboard of a rebase and resolve job's steps
 	// (tellResolve), as the project's client's Notify; nil tells nothing.
@@ -191,11 +202,18 @@ type verifyPass struct {
 	// StoryAgentCanRun over the pass's options when nil. Tests answer it.
 	agentCan func(story string) error
 
+	// mu guards the maps below, which both loops, the jobs, and the pass that
+	// syncs the stories in progress (landSyncPass) read and write.
 	mu sync.Mutex
 	// running is counted in drain: track adds to it and forget and
 	// forgetState delete from it.
 	running map[string]string // story → id of its job that runs
-	states  map[string]string // story → the state its state job that runs is for
+	// claims holds each story one of the loops claimed while it decides what
+	// starts or moves next: from before its request is taken until that is
+	// answered, or while the validating lane pulls it. No state job, landing,
+	// or sync of a landing starts for it meanwhile (track, landSyncPass).
+	claims map[string]string // story → what claimed it, claimRequest or claimLane
+	states map[string]string // story → the state its state job that runs is for
 	// stops holds the stop of each rebase and resolve job whose body runs,
 	// which stopLeft calls when its story left the states its acceptance
 	// leaves from (ADR-0325).
@@ -209,6 +227,32 @@ type jobStop struct {
 	stop context.CancelCauseFunc
 }
 
+// What claims a story (verifyPass.claims), as a text's clause.
+const (
+	claimRequest = "a close-out or a rebase and resolve of it that was asked for is about to start"
+	claimLane    = "the validating lane is pulling it"
+)
+
+// errDrainHolds is track's refusal of a job while an upgrade waits on the
+// drain.
+var errDrainHolds = errors.New("an upgrade of flai waits for the jobs flai serve runs to end")
+
+// storyBusy is track's refusal of a job of a story that has one, or that is
+// claimed.
+type storyBusy struct {
+	// id and state are the job that runs and the state it is for, "" for a
+	// close-out or a rebase and resolve; both "" for a story only claimed.
+	id, state string
+	claim     string // what claimed the story; "" while a job of it runs
+}
+
+func (b *storyBusy) Error() string {
+	if b.claim != "" {
+		return b.claim
+	}
+	return "job " + b.id + " of the story runs"
+}
+
 // errLeftReview is the cause of a rebase and resolve job's context that the
 // verify pass ended because the job's story left the states its acceptance
 // leaves from, review with the baseline (ADR-0325).
@@ -218,7 +262,7 @@ func newVerifyPass(o Options, e Entry, wg *sync.WaitGroup, drain *jobDrain) *ver
 	p := &verifyPass{o: o, e: e, wg: wg, drain: drain, every: verifyEvery, limit: verifyJobLimit, run: runCloseOut, exe: os.Executable, stateEvery: stateEvery,
 		auto:    autoResolve{every: autoResolveEvery, asked: map[string]string{}},
 		waits:   jobWaits{every: jobWaitEvery},
-		running: map[string]string{}, states: map[string]string{}, stops: map[string]jobStop{}, recorded: recordedFor(o, e), keepAt: verify.KeepAt}
+		running: map[string]string{}, claims: map[string]string{}, states: map[string]string{}, stops: map[string]jobStop{}, recorded: recordedFor(o, e), keepAt: verify.KeepAt}
 	p.lane, p.landing = newLanePull(p), newLaneLanding()
 	return p
 }
@@ -248,51 +292,66 @@ func recordedFor(o Options, e Entry) func(*workitem.Repo, string, string, bool) 
 	}
 }
 
-// start looks now and then every second in the background until ctx ends;
-// a job running is stopped with ctx and waited for through the pass's group.
+// start looks at the project (look) and takes the requests (takeRequests) now
+// and then every second, each in a loop of its own in the background until ctx
+// ends, so that a look that takes long, as the validating lane's preflight
+// may, holds up no request (I-0572). Both loops, and a job running, which is
+// stopped with ctx, are waited for through the pass's group.
 func (p *verifyPass) start(ctx context.Context) {
-	p.wg.Add(1)
-	go func() {
-		defer p.wg.Done()
-		for {
-			p.look(ctx)
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(p.every):
+	for _, once := range []func(context.Context){p.look, p.takeRequests} {
+		p.wg.Add(1)
+		go func() {
+			defer p.wg.Done()
+			for {
+				once(ctx)
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(p.every):
+				}
 			}
-		}
-	}()
+		}()
+	}
 }
 
 // dir is the project's verify jobs folder: the served root is the main
 // checkout, whose .flai-cache is the project's cache.
 func (p *verifyPass) dir() string { return closeout.Dir(filepath.Join(p.e.Root, ".flai-cache")) }
 
-// look ends, at its first, the jobs an earlier flai serve left running,
-// asking again for those it may, which this look takes (sweep), stops each
-// rebase and resolve job whose story left the states its acceptance leaves
-// from (stopLeft), starts, every
-// stateEvery once they are, the state jobs of the stories that
+// earlierEnded ends, the first time it can, the jobs an earlier flai serve
+// left running (sweep), and reports whether they are ended. Either loop of the
+// pass does nothing until they are; the one that asks while the other ends
+// them waits for it.
+func (p *verifyPass) earlierEnded() bool {
+	p.sweepMu.Lock()
+	defer p.sweepMu.Unlock()
+	if !p.swept {
+		p.swept = p.sweep(p.dir())
+	}
+	return p.swept
+}
+
+// look, once the jobs an earlier flai serve left running are ended
+// (earlierEnded), stops each rebase and resolve job whose story left the
+// states its acceptance leaves from (stopLeft), starts, every
+// stateEvery, the state jobs of the stories that
 // entered a state whose runs name something (lookStates), and then pulls
 // approved stories into the validating lane while it has room (lookLane),
 // so that a story's state job starts at the next such look after its
 // entry, and lands each story in the lane whose job passed and which has
 // not landed, as one the main checkout held (lookLanding), asks, every
-// auto.every once they are, for the rebase and resolve of each story in a
-// state its acceptance leaves from behind the main branch (lookBehind),
-// reports, every waits.every
-// once they are, each of its jobs that has waited on another job past
-// jobWaitLimit (watchWaits), puts back the requests held while no upgrade
-// waits on the drain, then takes each request waiting and answers it; a
-// request another look took first is left to it.
+// auto.every, for the rebase and resolve of each story in a
+// state its acceptance leaves from behind the main branch (lookBehind), and
+// reports, every waits.every, each of its jobs that has waited on another job
+// past jobWaitLimit (watchWaits). It may take as long as the landing's
+// preflight, a minute or so; the requests, those lookBehind writes included,
+// are taken beside it (takeRequests).
 func (p *verifyPass) look(ctx context.Context) {
-	dir := p.dir()
-	if !p.swept {
-		p.swept = p.sweep(dir)
+	if !p.earlierEnded() {
+		return
 	}
 	p.stopLeft()
-	if now := p.o.Now(); p.swept && now.Sub(p.statesAt) >= p.stateEvery {
+	if now := p.o.Now(); now.Sub(p.statesAt) >= p.stateEvery {
 		p.statesAt = now
 		p.lookStates(ctx)
 		// a landing moved main: ask the rebases of the stories waiting before
@@ -305,14 +364,24 @@ func (p *verifyPass) look(ctx context.Context) {
 		p.lookLane(ctx)
 		p.lookLanding(ctx)
 	}
-	if now := p.o.Now(); p.swept && now.Sub(p.auto.at) >= p.auto.every {
+	if now := p.o.Now(); now.Sub(p.auto.at) >= p.auto.every {
 		p.auto.at = now
 		p.lookBehind(ctx)
 	}
-	if now := p.o.Now(); p.swept && now.Sub(p.waits.at) >= p.waits.every {
+	if now := p.o.Now(); now.Sub(p.waits.at) >= p.waits.every {
 		p.waits.at = now
 		p.watchWaits(now)
 	}
+}
+
+// takeRequests, once the jobs an earlier flai serve left running are ended
+// (earlierEnded), puts back the requests held while no upgrade waits on the
+// drain, then takes each request waiting and answers it.
+func (p *verifyPass) takeRequests(ctx context.Context) {
+	if !p.earlierEnded() {
+		return
+	}
+	dir := p.dir()
 	if _, holding := p.drain.holding(); !holding {
 		p.putBack(dir)
 	}
@@ -329,16 +398,48 @@ func (p *verifyPass) look(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		story := strings.TrimSuffix(filepath.Base(request), closeout.RequestSuffix)
-		taken := closeout.File(dir, story, closeout.TakenSuffix)
-		if err := os.Rename(request, taken); err != nil {
-			continue
-		}
-		a := p.answer(ctx, repo, dir, story, taken)
-		if err := closeout.WriteAnswer(dir, a); err != nil {
-			p.o.Logger.Warn("close-out answer not written", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())
-		}
+		p.take(ctx, repo, dir, request)
 	}
+}
+
+// take takes the request at request, in dir, and answers it, its story claimed
+// from before the request is renamed until it is answered: a job it starts is
+// among the running ones by then. A request whose story the validating lane is
+// pulling is left for the next second's look, and one withdrawn first, or that
+// another look took, is left to it.
+func (p *verifyPass) take(ctx context.Context, repo *workitem.Repo, dir, request string) {
+	story := strings.TrimSuffix(filepath.Base(request), closeout.RequestSuffix)
+	if !p.claim(story, claimRequest) {
+		return
+	}
+	defer p.unclaim(story)
+	taken := closeout.File(dir, story, closeout.TakenSuffix)
+	if err := os.Rename(request, taken); err != nil {
+		return
+	}
+	a := p.answer(ctx, repo, dir, story, taken)
+	if err := closeout.WriteAnswer(dir, a); err != nil {
+		p.o.Logger.Warn("close-out answer not written", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())
+	}
+}
+
+// claim claims story for by, claimRequest or claimLane, and reports whether it
+// did: false while it is claimed already.
+func (p *verifyPass) claim(story, by string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if _, claimed := p.claims[story]; claimed {
+		return false
+	}
+	p.claims[story] = by
+	return true
+}
+
+// unclaim gives back the claim on story.
+func (p *verifyPass) unclaim(story string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.claims, story)
 }
 
 // stopLeft reads the state of the story of each rebase and resolve job whose
@@ -408,7 +509,8 @@ func (p *verifyPass) unstoppable(story, id string) {
 // acceptance leaves from (resolveRefusal) and no job of it runs, never from the record (S-0804); a
 // close-out asked for while a rebase waits for the story's agent is one of
 // those (agentsStop, ADR-0428 §4); a job it would start
-// while an upgrade waits on the drain is held instead (ADR-0320).
+// while an upgrade waits on the drain is held instead (ADR-0320). The caller
+// holds the claim on story (take).
 func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story, taken string) closeout.Answer {
 	refused := func(why string) closeout.Answer {
 		p.o.Logger.Warn("close-out request refused", "component", "serve", "root", p.e.Root, "story", story, "reason", why)
@@ -452,16 +554,8 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 	id, running := p.running[story]
 	state := p.states[story]
 	p.mu.Unlock()
-	if running && id == landSyncJob {
-		return refused(fmt.Sprintf("flai serve is syncing %s's branch over the main branch in its worktree, as main moved (ADR-0401 §4), so no %s starts beside it: ask again in a moment; the sync's outcome reaches the story's inbox as a change of kind synced",
-			story, jobName(req.Kind)))
-	}
-	if running && state != "" {
-		return refused(fmt.Sprintf("flai serve's job %s for %s's entry into %s runs, rebasing its branch and running what %s runs in its worktree, so no %s starts beside it: ask again once it ended; its output is in %s",
-			id, story, state, state, jobName(req.Kind), closeout.File(dir, story, closeout.StateLogSuffix)))
-	}
 	if running {
-		return closeout.Answer{Job: id, Story: story, Log: closeout.File(dir, story, closeout.LogSuffix)}
+		return besideJob(dir, req, id, state, refused)
 	}
 	// A story whose agent runs in a container is closed out in it (ADR-0274):
 	// the record is not asked through git files the container may have
@@ -509,6 +603,23 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 	return p.startJob(ctx, dir, worktree, req, ca, fixes, refused)
 }
 
+// besideJob answers req while its story's job id runs, for its entry into
+// state when it is a state job or its landing: with the id for a close-out or
+// a rebase and resolve, and with why nothing starts beside it for a state job
+// or the sync of a landing.
+func besideJob(dir string, req closeout.Request, id, state string, refused func(string) closeout.Answer) closeout.Answer {
+	story := req.Story
+	switch {
+	case id == landSyncJob:
+		return refused(fmt.Sprintf("flai serve is syncing %s's branch over the main branch in its worktree, as main moved (ADR-0401 §4), so no %s starts beside it: ask again in a moment; the sync's outcome reaches the story's inbox as a change of kind synced",
+			story, jobName(req.Kind)))
+	case state != "":
+		return refused(fmt.Sprintf("flai serve's job %s for %s's entry into %s runs, rebasing its branch and running what %s runs in its worktree, so no %s starts beside it: ask again once it ended; its output is in %s",
+			id, story, state, state, jobName(req.Kind), closeout.File(dir, story, closeout.StateLogSuffix)))
+	}
+	return closeout.Answer{Job: id, Story: story, Log: closeout.File(dir, story, closeout.LogSuffix)}
+}
+
 // hold keeps req as its story's held request, for the look after the drain
 // lifts to put back, and answers that it is held, saying until when; the
 // upgrade waits for version, "" when it is not known.
@@ -531,7 +642,7 @@ func (p *verifyPass) hold(dir string, req closeout.Request, version string, refu
 }
 
 // putBack renames each request held in dir back to its story's request, for
-// this look to take, unless the story has a request waiting already, which
+// takeRequests to take, unless the story has a request waiting already, which
 // is newer and wins: the held one is removed.
 func (p *verifyPass) putBack(dir string) {
 	held, _ := filepath.Glob(filepath.Join(dir, "*"+closeout.HeldSuffix))
@@ -587,7 +698,10 @@ type jobBody func(ctx context.Context, out io.Writer) (int, error)
 // commit and sync on the host (ADR-0274); any other story's runs command's
 // argv on the host. A rebase and resolve runs this flai's flai stream sync on
 // the host before that close-out (resolveJob). fixed is the container story's
-// git pointers the request put right, which begin the job's log (S-1057).
+// git pointers the request put right, which begin the job's log (S-1057). A
+// job of the story that started since answer looked is answered as answer
+// would (besideJob), and an upgrade that began to wait on the drain since
+// holds req.
 func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req closeout.Request, ca *containerAgent, fixed []gitPointerFix, refused func(string) closeout.Answer) closeout.Answer {
 	story := req.Story
 	started := p.o.Now().UTC()
@@ -618,13 +732,16 @@ func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req clo
 	body = withFixesSaid(body, req.Kind, fixed)
 	job := closeout.Job{ID: id, Story: story, Kind: req.Kind, By: req.By, Message: req.Message, All: req.All, Fresh: req.Fresh, Settled: req.Settled, Again: req.Again, Started: started,
 		ServePID: os.Getpid(), ServeStart: Started(os.Getpid())}
-	if !p.track(story, job.ID, "") {
-		// the upgrade began to wait on the drain since answer looked
+	if err := p.track(story, job.ID, ""); err != nil {
+		var busy *storyBusy
+		if errors.As(err, &busy) {
+			return besideJob(dir, req, busy.id, busy.state, refused)
+		}
 		version, _ := p.drain.holding()
 		return p.hold(dir, req, version, refused)
 	}
 	if err := closeout.WriteJob(dir, job); err != nil {
-		p.forget(story)
+		p.forget(story, job.ID)
 		return refused(fmt.Sprintf("flai serve could not start %s's %s: %v", story, jobName(req.Kind), err))
 	}
 	detail := story + " job " + job.ID
@@ -737,7 +854,7 @@ func (p *verifyPass) runJob(ctx context.Context, dir, worktree string, job close
 	}
 	p.unstoppable(job.Story, job.ID)
 	if ctx.Err() != nil {
-		p.forget(job.Story)
+		p.forget(job.Story, job.ID)
 		p.o.Logger.Info("close-out job stopped with flai serve", "component", "serve", "root", p.e.Root, "story", job.Story, "job_id", job.ID)
 		return
 	}
@@ -776,7 +893,7 @@ func (p *verifyPass) runJob(ctx context.Context, dir, worktree string, job close
 	}
 	// forgotten before the event, so that a request its reader makes on
 	// reading it starts a new job rather than being answered this one's id
-	p.forget(job.Story)
+	p.forget(job.Story, job.ID)
 	duration := time.Duration(job.DurationMS) * time.Millisecond
 	detail := fmt.Sprintf("%s job %s: %s%s in %s", job.Story, job.ID, job.Verdict, atStep(job.StoppedAt), duration.Round(time.Second))
 	switch {
@@ -823,42 +940,54 @@ func (p *verifyPass) keep(job closeout.Job, rep verify.Report) {
 }
 
 // track marks story's job id as running, for its entry into state when it
-// is a state job, and counts it in the drain; it reports false and marks
-// nothing while an upgrade waits on the drain.
-func (p *verifyPass) track(story, id, state string) bool {
+// is a state job or its landing, and counts it in the drain. It marks and
+// counts nothing, and answers why, for a story that has a job, a *storyBusy;
+// for a claimed story too when state names one, since the job of a request,
+// which has none, starts under the claim its taking holds; and while an
+// upgrade waits on the drain, errDrainHolds.
+func (p *verifyPass) track(story, id, state string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if _, ok := p.running[story]; !ok && !p.drain.begin() {
-		return false
+	if runs, ok := p.running[story]; ok {
+		return &storyBusy{id: runs, state: p.states[story]}
+	}
+	if by, claimed := p.claims[story]; claimed && state != "" {
+		return &storyBusy{claim: by}
+	}
+	if !p.drain.begin() {
+		return errDrainHolds
 	}
 	p.running[story] = id
 	if state != "" {
 		p.states[story] = state
 	}
-	return true
+	return nil
 }
 
-// forget marks story's job as no longer running.
-func (p *verifyPass) forget(story string) {
+// forget marks story's job id as no longer running; another job of the story
+// is left.
+func (p *verifyPass) forget(story, id string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.untrack(story)
+	p.untrack(story, id)
 }
 
-// untrack deletes story from running, counting its job's end in the drain;
-// p.mu is held.
-func (p *verifyPass) untrack(story string) {
-	if _, ok := p.running[story]; ok {
-		delete(p.running, story)
-		p.drain.end()
+// untrack deletes story from running while its job there is id, counting the
+// job's end in the drain, and reports whether it did; p.mu is held.
+func (p *verifyPass) untrack(story, id string) bool {
+	if runs, ok := p.running[story]; !ok || runs != id {
+		return false
 	}
+	delete(p.running, story)
+	p.drain.end()
+	return true
 }
 
 // sweep ends interrupted each job in dir that an earlier flai serve left
 // running, its state job too, and reports whether it is done: false when
 // there were some and the project could not be opened, to try again at the
 // next look. Nothing is sent back; a close-out or resolve job's end is
-// announced and the job asked again (askAgain), for this look to take, and
+// announced and the job asked again (askAgain), for takeRequests to take, and
 // an interrupted state job's entry runs again (lookStates).
 func (p *verifyPass) sweep(dir string) bool {
 	paths, _ := filepath.Glob(filepath.Join(dir, "*"+closeout.JobSuffix))

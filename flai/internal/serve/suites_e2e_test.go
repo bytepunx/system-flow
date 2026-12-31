@@ -386,11 +386,11 @@ func (p *suitesE2EProject) enter(t *testing.T) {
 	}
 }
 
-// round is one pass of flai serve's loop over the project: the verify pass
-// looks, and the kluster pass, when there is one, looks and runs what it
+// round is one pass of flai serve's loops over the project: the verify pass
+// looks and takes the requests, and the kluster pass, when there is one, looks and runs what it
 // queued; then it waits for the state jobs started.
 func (p *suitesE2EProject) round() {
-	p.lab.pass.look(context.Background())
+	p.lab.lookAndTake()
 	if p.kluster != nil {
 		klusterRound(p.kluster)
 	}

@@ -136,8 +136,8 @@ func TestAJobsWaitThreadIsOneForEachWaitAndEndsWithIt(t *testing.T) {
 		}
 	}
 	write(job)
-	if !lab.pass.track(lab.story, job.ID, job.State) {
-		t.Fatal("the job is not tracked")
+	if err := lab.pass.track(lab.story, job.ID, job.State); err != nil {
+		t.Fatalf("the job is not tracked: %v", err)
 	}
 
 	lab.pass.watchWaits(since.Add(20 * time.Minute))
@@ -183,7 +183,7 @@ func TestAJobsWaitThreadIsOneForEachWaitAndEndsWithIt(t *testing.T) {
 	}
 	klusterActSame(t, "the new deploy's wait's thread", got[2].Entries()[0].Actions, []actions.Action{actions.Deploy(lab.story)})
 
-	lab.pass.forgetState(lab.story)
+	lab.pass.forgetState(lab.story, job.ID)
 	job.WaitsOn, job.Ended, job.Verdict, job.Outcome = nil, since.Add(47*time.Minute), closeout.VerdictStopped, closeout.OutcomeMoved
 	write(job)
 	lab.pass.watchWaits(since.Add(48 * time.Minute))

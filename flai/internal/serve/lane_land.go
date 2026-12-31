@@ -140,8 +140,8 @@ func flaiLaneLander(run commandRunner, exe func() (string, error)) laneLander {
 
 // laneLanding is what the verify pass keeps for the lane's landing: how it
 // lands, what it reads to judge a refusal, and what it last logged of each
-// story waiting to land. The state job's goroutine and the pass's own loop
-// both land, never the same story at once (busy).
+// story waiting to land. The state job's goroutine and the one lookLanding
+// starts both land, never the same story at once (track).
 type laneLanding struct {
 	// accept lands a story; flaiLaneLander but in a test.
 	accept laneLander
@@ -251,7 +251,7 @@ func laneJobPassed(it *workitem.Item, j closeout.Job) bool {
 // the lane it lands nothing: the lane's pull runs the preflight again and
 // clears the hold once main is clean (lookLane). It lands nothing while an
 // upgrade waits on the drain (ADR-0320), and a story whose job runs, or
-// whose landing does, is left to it.
+// whose landing does, or a request of which is being answered, is left to it.
 func (p *verifyPass) lookLanding(ctx context.Context) {
 	if _, holding := p.drain.holding(); holding {
 		return
@@ -286,13 +286,17 @@ func (p *verifyPass) lookLanding(ctx context.Context) {
 		if err != nil || !ok || !laneJobPassed(it, j) || p.landing.saidKey(it.ID) == landRefused+" "+j.ID {
 			continue
 		}
-		if !p.track(it.ID, j.ID, it.Status) {
-			return
+		if err := p.track(it.ID, j.ID, it.Status); err != nil {
+			var busy *storyBusy
+			if errors.As(err, &busy) {
+				continue // it lands on the look after what has it now
+			}
+			return // the drain's: no story lands until it lifts
 		}
 		p.wg.Add(1)
 		go func() {
 			defer p.wg.Done()
-			defer p.forgetState(j.Story)
+			defer p.forgetState(j.Story, j.ID)
 			p.landLane(ctx, j)
 		}()
 	}

@@ -322,8 +322,13 @@ func TestAStoryBehindMainIsNotAskedForWhileSomethingElseHasIt(t *testing.T) {
 		set  func(lab *verifyLab)
 	}{
 		{name: "a job runs", set: func(lab *verifyLab) {
-			if !lab.pass.track(lab.story, lab.story+"-job", "") {
-				lab.t.Fatal("the job was not tracked")
+			if err := lab.pass.track(lab.story, lab.story+"-job", ""); err != nil {
+				lab.t.Fatalf("the job was not tracked: %v", err)
+			}
+		}},
+		{name: "a request of it is being answered", set: func(lab *verifyLab) {
+			if !lab.pass.claim(lab.story, claimRequest) {
+				lab.t.Fatal("the story was not claimed")
 			}
 		}},
 		{name: "a request is held", set: func(lab *verifyLab) {
@@ -467,7 +472,7 @@ func (t *resolveTells) all() []map[string]string {
 
 // S-0867 criteria 1 and 5: the verify pass looks for stories behind main no
 // more often than every autoResolveEvery; once it looks, the request it
-// writes is taken in the same look and runs a rebase and resolve by flai,
+// writes is taken and runs a rebase and resolve by flai,
 // which tells the dashboard as it starts its rebase, starts its close-out,
 // and ends, with its verdict and outcome.
 func TestTheVerifyPassAsksForARebaseAndResolveOnItsOwnAndTellsTheDashboardItsSteps(t *testing.T) {
@@ -476,17 +481,16 @@ func TestTheVerifyPassAsksForARebaseAndResolveOnItsOwnAndTellsTheDashboardItsSte
 	tells := &resolveTells{}
 	lab.pass.notify = tells.notify
 	t.Cleanup(lab.wg.Wait)
-	ctx := context.Background()
 	// main's head is where the pass last read it, so the look asks no
 	// rebase ahead of the interval (mainMoved)
 	lab.pass.auto.at, lab.pass.auto.seen = time.Now(), "main-1"
-	lab.pass.look(ctx)
+	lab.lookAndTake()
 	if n := len(lab.askedEntries()); n != 0 || len(fake.ran()) != 0 {
 		t.Fatalf("looked within %s of the last look: %d asks, ran %q", autoResolveEvery, n, argvs(fake.ran()))
 	}
 
 	lab.pass.auto.at = time.Now().Add(-autoResolveEvery)
-	lab.pass.look(ctx)
+	lab.lookAndTake()
 	job := lab.endedJob()
 	if job.Kind != closeout.KindResolve || job.By != autoResolveBy || job.Verdict != closeout.VerdictPassed || job.Outcome != closeout.OutcomeStayed {
 		t.Fatalf("the ended job: %+v", job)

@@ -74,7 +74,7 @@ const (
 )
 
 // autoResolve is what the verify pass's look for stories behind the main
-// branch keeps between looks; only the pass's own loop reads and writes it.
+// branch keeps between looks; only the loop of the looks reads and writes it.
 type autoResolve struct {
 	every time.Duration
 	// at is when it last looked.
@@ -105,8 +105,9 @@ func (p *verifyPass) mainMoved() bool {
 // (ADR-0401 §1), whose branch lacks commits of the main branch that
 // behindMain says its acceptance would stop on (S-1010), unless the story was
 // asked for at the main branch's head already, a job of it runs, a request of
-// it waits or is held, a thread on it or one of its tasks is not resolved or
-// cannot be read (ADR-0376), or it has no worktree or a rebase waits in it;
+// it waits, is held, or is being answered, a thread on it or one of its tasks
+// is not resolved or cannot be read (ADR-0376), or it has no worktree or a
+// rebase waits in it;
 // in a project without the lane, unless the merge queue enqueued it or its
 // batch holds it (ADR-0395 §2), where with the lane the enqueue is the
 // story's approval and skips nothing; and none at all while an upgrade waits
@@ -209,8 +210,8 @@ func mainHead(git execx.Runner, root string) (string, string, error) {
 
 // requestWaits reports whether a request of story waits in dir, the jobs
 // folder, to be taken, or is held until an upgrade's restart. A taken one is
-// not: the pass answers what it takes in the same look, and nothing removes
-// what it took for a request no agent waits on.
+// not, since nothing removes what the pass took for a request no agent waits
+// on: the pass's claim on its story tells that it is being answered (busy).
 func requestWaits(dir, story string) bool {
 	for _, suffix := range []string{closeout.RequestSuffix, closeout.HeldSuffix} {
 		if _, err := os.Stat(closeout.File(dir, story, suffix)); err == nil {
@@ -338,7 +339,7 @@ func foldersAsk(behind string, paths, own, folders []string) (string, bool) {
 }
 
 // askBehind writes story's rebase and resolve request by flai in dir, the
-// jobs folder, for this look to take, remembers that it asked at head, and
+// jobs folder, for takeRequests to take, remembers that it asked at head, and
 // journals why it asked. A request written there meanwhile wins, and the
 // story is looked at again at the next look.
 func (p *verifyPass) askBehind(dir, story, head, why string) {

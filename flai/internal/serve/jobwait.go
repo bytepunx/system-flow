@@ -34,7 +34,7 @@ const (
 )
 
 // jobWaits is what the verify pass's look at its jobs' waits keeps between
-// looks; only the pass's own loop reads and writes it.
+// looks; only the loop of the looks reads and writes it.
 type jobWaits struct {
 	every time.Duration
 	at    time.Time

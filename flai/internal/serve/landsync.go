@@ -280,11 +280,11 @@ func (s *landSyncPass) sync(ctx context.Context, repo *workitem.Repo, git execx.
 		if !p.drain.begin() {
 			return false
 		}
-		if id, ok := s.claim(story); ok {
+		if why := s.claim(story); why == "" {
 			s.run(ctx, git, story, worktree, container, &n)
 			s.release(story)
 		} else {
-			n.Outcome, n.Why = itemedit.SyncNotRun, fmt.Sprintf("flai serve's job %s runs in its worktree", id)
+			n.Outcome, n.Why = itemedit.SyncNotRun, why
 		}
 		p.drain.end()
 	}
@@ -302,17 +302,27 @@ func (s *landSyncPass) sync(ctx context.Context, repo *workitem.Repo, git execx.
 const landSyncJob = "the sync of a landing"
 
 // claim marks story's worktree as taken by the sync among the verify pass's
-// running jobs, and answers true, unless a job of it runs already, whose id
-// it answers.
-func (s *landSyncPass) claim(story string) (string, bool) {
+// running jobs, and answers "", unless something has the story already, which
+// it answers (taken).
+func (s *landSyncPass) claim(story string) string {
 	p := s.p
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if id, running := p.running[story]; running {
-		return id, false
+	if why := s.taken(story); why != "" {
+		return why
 	}
 	p.running[story] = landSyncJob
-	return "", true
+	return ""
+}
+
+// taken says why the verify pass has story: a job of it runs, or one of the
+// pass's loops claimed it, as while a request of it is being answered; ""
+// when it has not. The verify pass's mu is held.
+func (s *landSyncPass) taken(story string) string {
+	if id, running := s.p.running[story]; running {
+		return fmt.Sprintf("flai serve's job %s runs in its worktree", id)
+	}
+	return s.p.claims[story]
 }
 
 // release gives back the claim on story's worktree.
@@ -334,10 +344,10 @@ func (s *landSyncPass) leftAlone(git execx.Runner, story, worktree string) strin
 		return "a rebase waits in its worktree, which its agent or the merger settles"
 	}
 	p.mu.Lock()
-	id, running := p.running[story]
+	why := s.taken(story)
 	p.mu.Unlock()
-	if running {
-		return fmt.Sprintf("flai serve's job %s runs in its worktree", id)
+	if why != "" {
+		return why
 	}
 	if requestWaits(p.dir(), story) {
 		return "a close-out of it is asked for and waits to start"

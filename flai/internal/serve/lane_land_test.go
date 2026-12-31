@@ -684,3 +684,52 @@ func TestFlaiLaneLanderRunsFlaiAcceptLane(t *testing.T) {
 		})
 	}
 }
+
+// S-1105: a story the main checkout held is not landed while a request of it
+// is being answered; while its landing runs, a close-out asked for is refused
+// with its reason, and no second landing starts; the landing is counted in
+// the drain until it ends.
+func TestALandingAndARequestedJobNeverRunSideBySide(t *testing.T) {
+	t.Parallel()
+	lab := newLandLab(t)
+	lab.set(func() { lab.overwritten = []string{"flai/x.go"} })
+	j := lab.inLaneWithJob("alex", nil)
+	lab.set(func() { lab.overwritten = nil })
+	ctx := context.Background()
+
+	if !lab.pass.claim(lab.story, claimRequest) {
+		t.Fatal("the story was not claimed")
+	}
+	lab.pass.lookLanding(ctx)
+	lab.wg.Wait()
+	if got := lab.landed(); len(got) != 0 {
+		t.Fatalf("landed %q while a request of the story was being answered", got)
+	}
+	lab.pass.unclaim(lab.story)
+
+	landing, release := make(chan struct{}), make(chan struct{})
+	lab.pass.landing.accept = func(ctx context.Context, dir, story, by, job string) error {
+		close(landing)
+		<-release
+		return lab.accept(ctx, dir, story, by, job)
+	}
+	lab.pass.lookLanding(ctx)
+	lab.await(landing, "the landing runs")
+	lab.pass.lookLanding(ctx)
+	lab.waiting(closeout.RequestSuffix, "close out")
+	lab.pass.takeRequests(ctx)
+	if a := lab.answered(); !a.Refused() || !strings.Contains(a.Reason, "job "+j.ID+" for "+lab.story+"'s entry into validating runs") {
+		t.Errorf("a close-out asked for while the landing runs: %+v", a)
+	}
+	if n := lab.jobs(); n != 1 {
+		t.Errorf("%d jobs counted, want the landing alone", n)
+	}
+	close(release)
+	lab.wg.Wait()
+	if got := lab.landed(); len(got) != 1 {
+		t.Errorf("the landings: %q, want one", got)
+	}
+	if n := lab.jobs(); n != 0 || lab.pass.busy(lab.story) {
+		t.Errorf("once landed, %d jobs counted, busy %v", n, lab.pass.busy(lab.story))
+	}
+}

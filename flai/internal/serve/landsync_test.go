@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
@@ -536,21 +537,68 @@ func TestALandSyncRefusalSaysTheSyncsLastLine(t *testing.T) {
 	}
 }
 
+// S-1105: while the sync of a landing runs, a close-out asked for the story
+// is refused with its reason, and nothing runs beside the sync; while a
+// request of the story is being answered, the sync leaves the story alone and
+// its agent is told why.
+func TestALandingsSyncAndARequestedJobNeverRunSideBySide(t *testing.T) {
+	t.Parallel()
+	lab, fake, s := landSyncLab(t)
+	root, ctx := lab.repo.Root, context.Background()
+	landSyncCommit(t, root, landSyncShared, landSyncLines("5", "main's five"), "feat: main's line")
+	syncing, release := make(chan struct{}), make(chan struct{})
+	fake.answer = func(_ []string, out io.Writer) int {
+		close(syncing)
+		<-release
+		return lab.streamSync(out, "")
+	}
+	looked := make(chan struct{})
+	go func() {
+		defer close(looked)
+		s.look(ctx)
+	}()
+	lab.await(syncing, "the landing's sync runs")
+	lab.waiting(closeout.RequestSuffix, "close out")
+	lab.pass.takeRequests(ctx)
+	if a := lab.answered(); !a.Refused() || !strings.Contains(a.Reason, "flai serve is syncing "+lab.story+"'s branch") {
+		t.Errorf("a close-out asked for while the sync runs: %+v", a)
+	}
+	close(release)
+	lab.await(looked, "the pass's look ends")
+	if n := len(fake.ran()); n != 1 || lab.jobs() != 0 {
+		t.Errorf("%d commands ran, %d jobs counted; want the sync alone, ended", n, lab.jobs())
+	}
+
+	if !lab.pass.claim(lab.story, claimRequest) {
+		t.Fatal("the story was not claimed")
+	}
+	landSyncCommit(t, root, landSyncShared, landSyncLines("4", "main's four", "5", "main's five"), "feat: main's other line")
+	s.look(ctx)
+	notices := landSyncNotices(lab)
+	if len(fake.ran()) != 1 || len(notices) != 2 || notices[1].Outcome != itemedit.SyncNotRun || notices[1].Why != claimRequest {
+		t.Errorf("while a request is being answered: ran %v, notices %+v", argvs(fake.ran()), notices)
+	}
+}
+
 // ADR-0401 §4: the sync of a landing claims its story's worktree among the
 // verify pass's running jobs, so that no job starts beside it, and gives the
-// claim back; it claims nothing while a job of the story runs.
+// claim back; it claims nothing while a job of the story runs, nor while the
+// verify pass answers a request of it, which may start one.
 func TestLandSyncClaimsTheWorktreeWhileItSyncs(t *testing.T) {
-	s := &landSyncPass{p: &verifyPass{running: map[string]string{"S-0002": "S-0002-job"}}}
-	if id, ok := s.claim("S-0002"); ok || id != "S-0002-job" {
-		t.Errorf("claimed a worktree a job runs in: %q %v", id, ok)
+	s := &landSyncPass{p: &verifyPass{running: map[string]string{"S-0002": "S-0002-job"}, claims: map[string]string{"S-0003": claimRequest}}}
+	if why := s.claim("S-0002"); !strings.Contains(why, "job S-0002-job runs") {
+		t.Errorf("claimed a worktree a job runs in: %q", why)
 	}
-	if _, ok := s.claim("S-0001"); !ok || s.p.running["S-0001"] != landSyncJob {
-		t.Fatalf("the sync did not claim S-0001: %v", s.p.running)
+	if why := s.claim("S-0003"); why != claimRequest || s.p.running["S-0003"] != "" {
+		t.Errorf("claimed a worktree whose story's request is being answered: %q, %v", why, s.p.running)
+	}
+	if why := s.claim("S-0001"); why != "" || s.p.running["S-0001"] != landSyncJob {
+		t.Fatalf("the sync did not claim S-0001: %q, %v", why, s.p.running)
 	}
 	if !s.p.busy("S-0001") {
 		t.Error("a story the sync claims is not busy to the verify pass")
 	}
-	if _, ok := s.claim("S-0001"); ok {
+	if s.claim("S-0001") == "" {
 		t.Error("claimed S-0001 twice")
 	}
 	s.release("S-0001")

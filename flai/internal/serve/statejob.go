@@ -94,8 +94,9 @@ const (
 // state whose runs name something and whose entry into it has had no job,
 // or one that flai serve's restart interrupted, that ended as its branch
 // moved (closeout.OutcomeMoved), or that main's move restarted in the
-// validating lane (closeout.OutcomeMainMoved); a story a job of which runs
-// is left to it and looked at again at a later look. While an upgrade waits on the drain
+// validating lane (closeout.OutcomeMainMoved); a story a job of which runs,
+// or a request of which is being answered, is left to it and looked at again
+// at a later look. While an upgrade waits on the drain
 // it starts none: the entries run once it lifts (ADR-0320).
 func (p *verifyPass) lookStates(ctx context.Context) {
 	if _, holding := p.drain.holding(); holding {
@@ -133,12 +134,14 @@ func (p *verifyPass) lookStates(ctx context.Context) {
 	}
 }
 
-// busy reports whether a job of story runs.
+// busy reports whether a job of story runs, or the story is claimed, as while
+// a request of it is being answered and may start one.
 func (p *verifyPass) busy(story string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	_, ok := p.running[story]
-	return ok
+	_, runs := p.running[story]
+	_, claimed := p.claims[story]
+	return runs || claimed
 }
 
 // entryHadJob reports whether story's entry into state at entry had a state
@@ -317,7 +320,8 @@ func (j *stateJob) records() []closeout.StateStep {
 // step skipped with its reason, nothing rebased, journaled, or announced;
 // any other is recorded and journaled as it starts, told to the dashboard
 // (tellResolve, ADR-0355), and runs in the background, the story's one job
-// meanwhile.
+// meanwhile. None starts while another job of the story does or an upgrade
+// waits on the drain: a later look starts the entry's job.
 func (p *verifyPass) startState(ctx context.Context, repo *workitem.Repo, it *workitem.Item, runs *workflow.Runs, entry time.Time) {
 	dir := p.dir()
 	started := p.o.Now().UTC()
@@ -343,13 +347,13 @@ func (p *verifyPass) startState(ctx context.Context, repo *workitem.Repo, it *wo
 		return
 	}
 	job.StateSteps = j.records()
-	// marked running before it is recorded, so that an entry the drain
-	// holds back is not recorded as a job that runs
-	if !p.track(it.ID, job.ID, j.state) {
+	// marked running before it is recorded, so that an entry the drain or
+	// another job of the story holds back is not recorded as a job that runs
+	if err := p.track(it.ID, job.ID, j.state); err != nil {
 		return
 	}
 	if err := closeout.WriteJob(dir, job); err != nil {
-		p.forgetState(it.ID)
+		p.forgetState(it.ID, job.ID)
 		p.o.Logger.Warn("state job not started", "component", "serve", "root", p.e.Root, "story", it.ID, "state", j.state, "err", err.Error())
 		return
 	}
@@ -416,7 +420,7 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 		write()
 		outcome, reason := s.run(jctx, out)
 		if ctx.Err() != nil {
-			p.forgetState(story)
+			p.forgetState(story, job.ID)
 			p.o.Logger.Info("state job stopped with flai serve", "component", "serve", "root", p.e.Root, "story", story, "job_id", job.ID)
 			return
 		}
@@ -474,15 +478,17 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 	if job.Outcome == closeout.OutcomeStayedInState {
 		p.landLane(ctx, job)
 	}
-	p.forgetState(story)
+	p.forgetState(story, job.ID)
 }
 
-// forgetState marks story's state job as no longer running.
-func (p *verifyPass) forgetState(story string) {
+// forgetState marks story's state job id, or its landing, as no longer
+// running; another job of the story is left.
+func (p *verifyPass) forgetState(story, id string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.untrack(story)
-	delete(p.states, story)
+	if p.untrack(story, id) {
+		delete(p.states, story)
+	}
 }
 
 // runRebase is the job's rebase step: this flai's flai stream sync of the

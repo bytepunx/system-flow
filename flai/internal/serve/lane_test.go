@@ -2,10 +2,12 @@ package serve
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -531,5 +533,256 @@ func TestTheLanesLimitIsBoardsOrOne(t *testing.T) {
 		if got, err := laneLimit(lab.repo, lane); err != nil || got != c.want {
 			t.Errorf("board.md gives %d: limit %d, %v; want %d", c.set, got, err, c.want)
 		}
+	}
+}
+
+// slowPreflight has the lab's first preflight close began and then run until
+// release is closed or its context ends, as one that takes a minute does;
+// each finds what the lab's preflight finds.
+func (lab *laneLab) slowPreflight() (began, release chan struct{}) {
+	began, release = make(chan struct{}), make(chan struct{})
+	finds := lab.pass.lane.preflight
+	var first sync.Once
+	lab.pass.lane.preflight = func(ctx context.Context, repo *workitem.Repo) (mergequeue.PreflightReport, error) {
+		first.Do(func() {
+			close(began)
+			select {
+			case <-release:
+			case <-ctx.Done():
+			}
+		})
+		return finds(ctx, repo)
+	}
+	return began, release
+}
+
+// I-0572: while the lane's preflight runs, longer than closeout.Ask waits, a
+// story's request for its close-out is taken and answered, and its job runs
+// to its end; the lane then pulls the story it ran the preflight for. Before
+// S-1105 one loop looked at the lane and took the requests, so the request was
+// withdrawn untaken and the asker told that flai serve is not running.
+func TestARequestIsTakenAndAnsweredWhileTheLanesPreflightRuns(t *testing.T) {
+	t.Parallel()
+	lab := newLaneLab(t, true)
+	approved := lab.laneStory("Approved")
+	lab.laneApprove(approved, "alex", time.Now())
+	began, release := lab.slowPreflight()
+	lab.start()
+	lab.await(began, "the lane's preflight runs")
+
+	a := lab.ask(closeout.Request{Message: "close out"})
+	if !a.Started || a.Refused() || a.Job == "" {
+		t.Fatalf("a close-out asked for while the preflight runs: %+v, want its job started", a)
+	}
+	if e := lab.awaitVerified(1); e.To != closeout.VerdictPassed {
+		t.Errorf("the job's verified event: %+v", e)
+	}
+	if got := lab.laneJournal(); len(got) != 0 {
+		t.Fatalf("the lane pulled a story before its preflight ended: %+v", got)
+	}
+
+	close(release)
+	waitFor(t, "the lane pulls the approved story", func() bool { return len(lab.laneJournal()) > 0 })
+	if got := lab.laneJournal()[0]; got.Method != laneEnteredMethod || !strings.HasPrefix(got.Detail, approved+" entered validating") {
+		t.Errorf("the lane's first journal entry: %+v, want %s's entry", got, approved)
+	}
+}
+
+// ADR-0320, I-0572: a request held as an upgrade waits on the drain is put
+// back and its job started once the drain lifts, though the lane's preflight
+// still runs.
+func TestAHeldRequestIsPutBackWhileTheLanesPreflightRuns(t *testing.T) {
+	t.Parallel()
+	lab := newLaneLab(t, true)
+	lab.laneApprove(lab.laneStory("Approved"), "alex", time.Now())
+	began, _ := lab.slowPreflight()
+	lab.start()
+	lab.await(began, "the lane's preflight runs")
+
+	lab.drain.hold("9.9.9")
+	if a := lab.ask(closeout.Request{Message: "held"}); !a.Held || a.Started {
+		t.Fatalf("a request while an upgrade waits: %+v, want it held", a)
+	}
+	if n := len(lab.fake.ran()); n != 0 {
+		t.Fatalf("the held request ran %d commands", n)
+	}
+	lab.drain.lift()
+	lab.awaitVerified(1)
+	if j, ok, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story); err != nil || !ok || j.Message != "held" {
+		t.Errorf("the job once the drain lifted: %+v %v %v, want the held request's", j, ok, err)
+	}
+	if _, ok := lab.held(); ok {
+		t.Error("the held request was kept after it was put back")
+	}
+}
+
+// ADR-0401 §3, S-1105: a story the lane found eligible is judged again after
+// the preflight, just before it is moved: it is not pulled once a job of it
+// runs, a request of it waits, is held, or is being answered, or it is no
+// longer eligible or approved, and it is pulled at a later look once that is
+// over, its approval kept.
+func TestAStoryThatChangedDuringThePreflightIsNotPulled(t *testing.T) {
+	t.Parallel()
+	request := func(lab *laneLab, suffix string) string { return closeout.File(lab.pass.dir(), lab.story, suffix) }
+	resolve := func(lab *laneLab, suffix string) {
+		lab.writeCache(request(lab, suffix), `{"story":"`+lab.story+`","kind":"resolve","by":"alex"}`)
+	}
+	remove := func(lab *laneLab, suffix string) {
+		if err := os.Remove(request(lab, suffix)); err != nil {
+			lab.t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		name string
+		// change is what happens to the story while the preflight runs, and
+		// answers what ends it.
+		change func(lab *laneLab) (settle func())
+		says   string // what the log gives as the reason; "" when it says nothing
+	}{
+		{name: "its rebase and resolve runs", says: "of it runs", change: func(lab *laneLab) func() {
+			rebasing, hold := make(chan struct{}), make(chan struct{})
+			lab.fake.answer = func(argv []string, _ io.Writer) int {
+				if strings.Join(argv, " ") == syncArgv(lab.story) {
+					close(rebasing)
+					<-hold
+				}
+				return 0
+			}
+			resolve(lab, closeout.RequestSuffix)
+			lab.pass.takeRequests(context.Background())
+			lab.await(rebasing, "the rebase and resolve's rebase")
+			return func() { close(hold); lab.wg.Wait() }
+		}},
+		{name: "its rebase and resolve is asked for", says: "is asked for and waits to start", change: func(lab *laneLab) func() {
+			resolve(lab, closeout.RequestSuffix)
+			return func() { remove(lab, closeout.RequestSuffix) }
+		}},
+		{name: "its rebase and resolve is held", says: "is asked for and waits to start", change: func(lab *laneLab) func() {
+			resolve(lab, closeout.HeldSuffix)
+			return func() { remove(lab, closeout.HeldSuffix) }
+		}},
+		{name: "a request of it is being answered", change: func(lab *laneLab) func() {
+			if !lab.pass.claim(lab.story, claimRequest) {
+				lab.t.Fatal("the story was not claimed")
+			}
+			return func() { lab.pass.unclaim(lab.story) }
+		}},
+		{name: "it is no longer eligible, as once a rebase moved its head", says: "a thread on ", change: func(lab *laneLab) func() {
+			lab.ineligible[lab.story] = true
+			return func() { delete(lab.ineligible, lab.story) }
+		}},
+		{name: "its approval is withdrawn", says: "it is no longer approved", change: func(lab *laneLab) func() {
+			if _, err := mergequeue.Update(lab.repo.CacheDir(), func(s *mergequeue.State) error { s.Dequeue(lab.story); return nil }); err != nil {
+				lab.t.Fatal(err)
+			}
+			return func() { lab.laneApprove(lab.story, "alex", time.Now()) }
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab := newLaneLab(t, true)
+			lab.laneApprove(lab.story, "alex", time.Now())
+			began, release := lab.slowPreflight()
+			looked := make(chan struct{})
+			go func() {
+				defer close(looked)
+				lab.laneLook()
+			}()
+			lab.await(began, "the lane's preflight runs")
+			settle := c.change(lab)
+			close(release)
+			lab.await(looked, "the lane's look ends")
+
+			if status, _ := lab.laneStatus(lab.story); status != workitem.Review {
+				t.Errorf("%s is %s, want it left in review", lab.story, status)
+			}
+			if got := lab.laneJournal(); len(got) != 0 {
+				t.Errorf("the lane journalled %+v, want nothing", got)
+			}
+			if c.says != "" && !strings.Contains(lab.logs.String(), c.says) {
+				t.Errorf("the log does not say %q:\n%s", c.says, lab.logs.String())
+			}
+
+			settle()
+			lab.laneLook()
+			if status, _ := lab.laneStatus(lab.story); status != "validating" {
+				t.Errorf("%s is %s, want it pulled at the look after:\n%s", lab.story, status, lab.logs.String())
+			}
+		})
+	}
+}
+
+// S-1105: a request written while the lane is about to move its story is
+// left where it is until the story has moved, and taken then: a rebase and
+// resolve of it is refused, as the story is in the lane.
+func TestARequestWaitsWhileTheLanePullsItsStory(t *testing.T) {
+	t.Parallel()
+	lab := newLaneLab(t, true)
+	lab.laneApprove(lab.story, "alex", time.Now())
+	ctx := context.Background()
+	left := false
+	lab.pass.lane.queue = func(r execx.Runner, repo *workitem.Repo, now time.Time) (mergequeue.Queue, error) {
+		if lab.queues.Load() == 1 { // the story judged again, just before its move
+			lab.writeCache(closeout.File(lab.pass.dir(), lab.story, closeout.RequestSuffix), `{"story":"`+lab.story+`","kind":"resolve","by":"alex"}`)
+			lab.pass.takeRequests(ctx)
+			left = requestWaits(lab.pass.dir(), lab.story)
+		}
+		return lab.queue(r, repo, now)
+	}
+	lab.laneLook()
+	if !left {
+		t.Error("the request was taken while the lane pulled its story")
+	}
+	if status, _ := lab.laneStatus(lab.story); status != "validating" {
+		t.Fatalf("%s is %s, want it pulled:\n%s", lab.story, status, lab.logs.String())
+	}
+	lab.pass.takeRequests(ctx)
+	if a := lab.answered(); !a.Refused() || !strings.Contains(a.Reason, "validating") {
+		t.Errorf("the answer once the story moved: %+v, want it refused as the story is in validating", a)
+	}
+	if n := len(lab.fake.ran()); n != 0 {
+		t.Errorf("a job ran %d commands", n)
+	}
+}
+
+// S-1105: both loops of the pass end with its context, and its group waits
+// for them: for the look whose preflight still runs, and for the request
+// being answered.
+func TestBothLoopsOfThePassEndWithItsContextAndAreWaitedFor(t *testing.T) {
+	t.Parallel()
+	lab := newLaneLab(t, true)
+	lab.laneApprove(lab.laneStory("Approved"), "alex", time.Now())
+	looking, answering, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	var looked, answered atomic.Bool
+	// neither ends with the context by itself, as git does not
+	lab.pass.lane.preflight = func(context.Context, *workitem.Repo) (mergequeue.PreflightReport, error) {
+		close(looking)
+		<-release
+		looked.Store(true)
+		return mergequeue.PreflightReport{}, nil
+	}
+	lab.pass.recorded = func(*workitem.Repo, string, string, bool) (verify.Report, bool, error) {
+		close(answering)
+		<-release
+		answered.Store(true)
+		return verify.Report{}, false, nil
+	}
+	lab.waiting(closeout.RequestSuffix, "close out")
+	lab.start()
+	lab.await(looking, "the lane's preflight runs")
+	lab.await(answering, "the request is being answered")
+	lab.stop()
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		lab.wg.Wait()
+		if !looked.Load() || !answered.Load() {
+			t.Errorf("the group was done with the look ended %v and the request answered %v", looked.Load(), answered.Load())
+		}
+	}()
+	close(release)
+	lab.await(ended, "both loops end")
+	if got := lab.laneJournal(); len(got) != 0 {
+		t.Errorf("the lane pulled a story once the context ended: %+v", got)
 	}
 }

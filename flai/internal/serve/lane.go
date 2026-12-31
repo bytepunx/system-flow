@@ -3,6 +3,7 @@ package serve
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -21,7 +22,8 @@ import (
 // state before the lane into the lane, by the lane's transition, as flai,
 // and the next while room is left. The approval order is the merge queue's
 // (mergequeue.Queue.Approvals): first approved first. An approved story
-// that is not eligible, such as one a thread holds, is passed over and keeps
+// that is not eligible, such as one a thread holds, or that a job of flai
+// serve's runs for or is asked for, is passed over and keeps
 // its place; a story not approved stays where it is. The state job starts on
 // the story's entry at the next look for state jobs, and flai accept --lane
 // lands it as its approver once that job passes.
@@ -33,6 +35,10 @@ import (
 // finds main clean resolves before the lane pulls again. The merge queue's
 // pass builds no batch in a project with the lane, so the lane alone follows
 // the hold there.
+//
+// The preflight may take a minute, and requests are taken and jobs start
+// meanwhile (verifyPass.start), so a story is judged again just before it is
+// moved, claimed so that no job of it starts until it has moved (enterLane).
 //
 // The approval, the merge queue's enqueue of the story (mergequeue.Enqueued:
 // who approved it and when, and for the orchestrator the commit it verified
@@ -71,7 +77,9 @@ const (
 )
 
 // lanePull is what the verify pass keeps for the validating lane's pull
-// between looks; only the pass's own loop reads and writes it.
+// between looks; only the loop of the looks reads and writes it, but for
+// preflight, which a landing runs too (landLane) and nothing sets once the
+// pass runs.
 type lanePull struct {
 	// queue is repo's merge queue as it stands at now, mergequeue.ComputeAt
 	// but in a test.
@@ -85,8 +93,8 @@ type lanePull struct {
 	// said is the reason last logged for the lane pulling nothing, "" when it
 	// last could pull.
 	said string
-	// refused is, by story, why the move into the lane was last refused, as
-	// logged, so that a refusal that stands is logged once.
+	// refused is, by story, why it was last not moved into the lane, as
+	// logged, so that a reason that stands is logged once.
 	refused map[string]string
 }
 
@@ -147,7 +155,8 @@ func (p *verifyPass) lookLane(ctx context.Context) {
 			return
 		}
 		for _, a := range q.Approvals() {
-			if len(a.Reasons) == 0 {
+			// one a job runs for or is asked for is not worth a preflight
+			if len(a.Reasons) == 0 && !p.busy(a.Story) && !requestWaits(p.dir(), a.Story) {
 				next = append(next, a)
 			}
 		}
@@ -182,14 +191,28 @@ func (p *verifyPass) lookLane(ctx context.Context) {
 
 // enterLane moves approved story a from the state before the lane into it,
 // by the lane's transition, as flai, the lane then holding in of its limit,
-// and journals the entry; it reports whether the story entered. A story no
-// longer in the state before the lane is left as it is, and a move the
-// workflow's rules refuse is logged at warn, once while the refusal stands,
+// and journals the entry; it reports whether the story entered. The story is
+// claimed meanwhile, so that no request of it is taken and no sync of a
+// landing starts in its worktree. A story no
+// longer in the state before the lane is left as it is; one the look may no
+// longer pull, as the preflight ran for a while since it was found eligible
+// (laneJudgedAgain), is logged, and a move the
+// workflow's rules refuse is logged at warn, each once while the reason stands,
 // the story keeping its approval and its place for a later look.
 func (p *verifyPass) enterLane(repo *workitem.Repo, flow workflow.Workflow, lane workflow.Lane, a mergequeue.Approval, in, limit int) bool {
 	warn := func(msg string, err error) {
 		p.o.Logger.Warn(msg, "component", "serve", "root", p.e.Root, "key", p.e.Key, "story", a.Story, "lane", lane.State, "err", err.Error())
 	}
+	leftOnce := func(why string, log func()) {
+		if p.lane.refused[a.Story] != why {
+			p.lane.refused[a.Story] = why
+			log()
+		}
+	}
+	if !p.claim(a.Story, claimLane) {
+		return false // a request of it is being answered, and may start a job
+	}
+	defer p.unclaim(a.Story)
 	it, err := repo.Get(a.Story)
 	if err != nil {
 		warn("approved story not read; the validating lane pulls it at a later look", err)
@@ -198,15 +221,28 @@ func (p *verifyPass) enterLane(repo *workitem.Repo, flow workflow.Workflow, lane
 	if s, ok := flow.State(it.Status); !ok || s.Name != lane.Approve {
 		return false
 	}
+	a, why, err := p.laneJudgedAgain(repo, a)
+	switch {
+	case err != nil:
+		leftOnce(err.Error(), func() {
+			warn("approved story not judged again after the preflight, so not moved into the validating lane; a later look tries again", err)
+		})
+		return false
+	case why != "":
+		leftOnce(why, func() {
+			p.o.Logger.Info("approved story not moved into the validating lane; it changed while the preflight ran", "component", "serve", "root", p.e.Root, "key", p.e.Key,
+				"story", a.Story, "lane", lane.State, "reason", why)
+		})
+		return false
+	}
 	at := p.o.Now().UTC()
 	approved := fmt.Sprintf("approved by %s at %s", a.Approved.By, a.Approved.At.UTC().Format(time.RFC3339))
 	reason := fmt.Sprintf("%s; flai serve pulled it into the validating lane %s, first in approval order among the eligible, the lane then holding %d of its limit of %d (ADR-0394)",
 		approved, lane.State, in, limit)
 	if _, err := repo.Transition(it, lane.State, workflow.MoverFlai, reason, at); err != nil {
-		if p.lane.refused[a.Story] != err.Error() {
-			p.lane.refused[a.Story] = err.Error()
+		leftOnce(err.Error(), func() {
 			warn("approved story not moved into the validating lane; it keeps its approval and its place", err)
-		}
+		})
 		return false
 	}
 	delete(p.lane.refused, a.Story)
@@ -215,6 +251,40 @@ func (p *verifyPass) enterLane(repo *workitem.Repo, flow workflow.Workflow, lane
 	p.o.Logger.Info("story entered the validating lane", "component", "serve", "root", p.e.Root, "key", p.e.Key, "story", a.Story, "lane", lane.State,
 		"from", lane.Approve, "approved_by", a.Approved.By, "approved_at", a.Approved.At.UTC().Format(time.RFC3339), "in", in, "limit", limit)
 	return true
+}
+
+// laneJudgedAgain judges approved story a, which the look found eligible
+// before the preflight, as it stands now: its approval, and "" when the lane
+// may pull it, or a as given and why it may not: a job of it runs, a request
+// of it waits or is held, its approval was withdrawn, or the merge queue finds
+// it no longer eligible, as while its rebase is unsettled or once a rebase
+// moved its head. The caller holds the claim on it, so that no job of flai
+// serve's changes the answer until it has moved.
+func (p *verifyPass) laneJudgedAgain(repo *workitem.Repo, a mergequeue.Approval) (mergequeue.Approval, string, error) {
+	p.mu.Lock()
+	id, running := p.running[a.Story]
+	p.mu.Unlock()
+	if running {
+		return a, "flai serve's job " + id + " of it runs", nil
+	}
+	if requestWaits(p.dir(), a.Story) {
+		return a, "a close-out or a rebase and resolve of it is asked for and waits to start", nil
+	}
+	q, err := p.lane.queue(gitOf(p.o), repo, p.o.Now())
+	if err != nil {
+		return a, "", fmt.Errorf("work out whether %s is still eligible: %w", a.Story, err)
+	}
+	for _, now := range q.Approvals() {
+		if now.Story != a.Story {
+			continue
+		}
+		var why []string
+		for _, r := range now.Reasons {
+			why = append(why, r.Text)
+		}
+		return now, strings.Join(why, "; "), nil
+	}
+	return a, "it is no longer approved", nil
 }
 
 // laneEnteredDetail is the journal's detail of approved story a's entry into

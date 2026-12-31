@@ -2,7 +2,6 @@ package serve
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -24,6 +23,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -88,9 +88,17 @@ func newStateLabOn(t *testing.T, flow string) (*verifyLab, *fakeCloseOut, *resol
 	return lab, fake, git
 }
 
-// lookOnce runs one look of the pass and waits for the jobs it started.
-func (lab *verifyLab) lookOnce() {
+// lookAndTake runs one turn of each of the pass's loops, the looks at the
+// project and then the requests, those the looks wrote among them.
+func (lab *verifyLab) lookAndTake() {
 	lab.pass.look(context.Background())
+	lab.pass.takeRequests(context.Background())
+}
+
+// lookOnce runs one turn of each of the pass's loops and waits for the jobs
+// they started.
+func (lab *verifyLab) lookOnce() {
+	lab.lookAndTake()
 	lab.wg.Wait()
 }
 
@@ -638,30 +646,124 @@ func TestACloseOutWhileAStateJobRunsIsRefused(t *testing.T) {
 	lab.moveStory(integration)
 	lab.pass.lookStates(context.Background())
 	waitFor(t, "the first suite runs", func() bool { return len(fake.ran()) == 2 })
-	dir := closeout.Dir(lab.repo.CacheDir())
-	data, err := json.Marshal(closeout.Request{Story: lab.story, By: "agent-" + lab.story, At: time.Now()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(closeout.File(dir, lab.story, closeout.RequestSuffix), data, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	lab.pass.look(context.Background())
+	lab.waiting(closeout.RequestSuffix, "")
+	lab.pass.takeRequests(context.Background())
 	close(hold)
 	lab.wg.Wait()
-	answer, err := os.ReadFile(closeout.File(dir, lab.story, closeout.AnswerSuffix))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var a closeout.Answer
-	if err := json.Unmarshal(answer, &a); err != nil {
-		t.Fatal(err)
-	}
+	a := lab.answered()
 	if !a.Refused() || a.Job != "" || !strings.Contains(a.Reason, "entry into "+integration+" runs") || !strings.Contains(a.Reason, closeout.StateLogSuffix) {
 		t.Errorf("the answer: %+v", a)
 	}
 	if n := len(fake.ran()); n != 3 {
 		t.Errorf("a close-out ran beside the state job: %d calls", n)
+	}
+}
+
+// S-1105: no state job of a story starts while a close-out asked for it is
+// being answered, its request taken and its job not yet recorded, nor while
+// that job runs, though the looks and the requests have loops of their own;
+// the entry gets its job at the look after.
+func TestNoStateJobStartsBesideARequestedJob(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newStateLab(t)
+	answering, answer, hold := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	lab.pass.recorded = func(*workitem.Repo, string, string, bool) (verify.Report, bool, error) {
+		close(answering)
+		<-answer
+		return verify.Report{}, false, nil
+	}
+	pass, closingOut := passing(lab), make(chan struct{})
+	fake.answer = func(argv []string, out io.Writer) int {
+		if slices.Equal(argv, []string{hostFlai, "verify", lab.story, "--record-issues"}) {
+			close(closingOut)
+			<-hold
+		}
+		return pass(argv, out)
+	}
+	ctx := context.Background()
+	lab.moveStory(integration)
+	lab.waiting(closeout.RequestSuffix, "close out")
+	taken := make(chan struct{})
+	go func() {
+		defer close(taken)
+		lab.pass.takeRequests(ctx)
+	}()
+	lab.await(answering, "the request is being answered")
+	if _, ok, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story); ok || err != nil || requestWaits(lab.pass.dir(), lab.story) {
+		t.Fatalf("the request is not taken, or its job is recorded already: %v %v", ok, err)
+	}
+	lab.pass.lookStates(ctx)
+	if j, ok := lab.stateJob(); ok {
+		t.Fatalf("a state job started while the request was being answered: %+v", j)
+	}
+	close(answer)
+	lab.await(taken, "the request is answered")
+	lab.await(closingOut, "the close-out runs")
+	if a := lab.answered(); !a.Started {
+		t.Errorf("the answer: %+v, want the close-out started", a)
+	}
+	lab.pass.lookStates(ctx)
+	if j, ok := lab.stateJob(); ok {
+		t.Fatalf("a state job started beside the close-out: %+v", j)
+	}
+	if n := lab.jobs(); n != 1 {
+		t.Errorf("%d jobs counted, want the close-out alone", n)
+	}
+	close(hold)
+	lab.wg.Wait()
+	lab.lookOnce()
+	if j, ok := lab.stateJob(); !ok || j.State != integration || j.Verdict != closeout.VerdictPassed {
+		t.Errorf("the entry's job once the close-out ended: %+v %v", j, ok)
+	}
+	if n := lab.jobs(); n != 0 {
+		t.Errorf("%d jobs counted once all ended", n)
+	}
+}
+
+// S-1105: a story's second job is not tracked, whichever kind either is, and
+// the answer names the first; what forgets the second leaves the first and
+// the drain's count as they are. A claimed story tracks the job of its
+// request alone, and the drain's refusal is one of its own.
+func TestAStorysSecondJobIsNotTrackedAndLeavesTheFirst(t *testing.T) {
+	t.Parallel()
+	lab := newVerifyLab(t, false)
+	p, story := lab.pass, lab.story
+	for _, c := range []struct{ first, second string }{{"", integration}, {integration, ""}, {integration, staging}, {"", ""}} {
+		if err := p.track(story, "one", c.first); err != nil {
+			t.Fatalf("the first job, for %q: %v", c.first, err)
+		}
+		err := p.track(story, "two", c.second)
+		var busy *storyBusy
+		if !errors.As(err, &busy) || busy.id != "one" || busy.state != c.first {
+			t.Errorf("a second job for %q beside one for %q: %v, want it refused naming the first", c.second, c.first, err)
+		}
+		p.forgetState(story, "two")
+		p.forget(story, "two")
+		if p.running[story] != "one" || p.states[story] != c.first || lab.jobs() != 1 {
+			t.Errorf("the first job once the second was forgotten: %v, %v, %d counted", p.running, p.states, lab.jobs())
+		}
+		p.forgetState(story, "one")
+		if p.busy(story) || len(p.states) != 0 || lab.jobs() != 0 {
+			t.Errorf("once the first was forgotten: %v, %v, %d counted", p.running, p.states, lab.jobs())
+		}
+	}
+
+	if !p.claim(story, claimRequest) || p.claim(story, claimLane) {
+		t.Fatal("a story is claimed once, not twice")
+	}
+	var busy *storyBusy
+	if err := p.track(story, "state", integration); !errors.As(err, &busy) || busy.claim != claimRequest || lab.jobs() != 0 {
+		t.Errorf("a state job of a claimed story: %v, %d counted", err, lab.jobs())
+	}
+	if err := p.track(story, "asked", ""); err != nil {
+		t.Errorf("the job of the claim's own request: %v", err)
+	}
+	p.forget(story, "asked")
+	p.unclaim(story)
+
+	lab.drain.hold("9.9.9")
+	if err := p.track(story, "late", integration); !errors.Is(err, errDrainHolds) || p.busy(story) || lab.jobs() != 0 {
+		t.Errorf("a job while an upgrade waits: %v, busy %v, %d counted", err, p.busy(story), lab.jobs())
 	}
 }
 
