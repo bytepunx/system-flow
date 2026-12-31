@@ -6,7 +6,7 @@ title: Git state in the main checkout that stops a publish or a landing is put r
 status: ready
 owner: alex
 created: 2026-12-30T12:33:00Z
-updated: 2026-12-31T06:57:38Z
+updated: 2026-12-31T07:31:22Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:13Z
@@ -58,10 +58,10 @@ cost_of_delay:
   at: 2026-12-30T13:05:55Z
 forecast:
   duration: 5h
-  delivery: 2027-01-01T01:15:00Z
-  basis: "Its own forecast of 5h; 7th in the pull order with an in-progress limit of 1, behind S-1110, S-1107, S-1104, S-1109, S-1102 and S-1105."
+  delivery: 2027-01-01T00:57:00Z
+  basis: "Its own forecast of 5h; 5th in the pull order with an in-progress limit of 1, behind S-1107, S-1104, S-1109, S-1102 and S-1105."
   by: flai
-  at: 2026-12-31T06:57:38Z
+  at: 2026-12-31T07:31:22Z
 finalized:
   by: alex
   at: 2026-12-30T13:16:04Z
