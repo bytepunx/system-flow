@@ -2,12 +2,12 @@
 id: I-0561
 title: A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released
 class: efficiency
-status: open
+status: closed
 count: 2
 cost: 18m
 first_reported: 2026-12-28T23:13:54Z
 last_reported: 2026-12-29T06:56:25Z
-updated: 2026-12-30T12:33:04Z
+updated: 2026-12-31T05:23:08Z
 ---
 
 # I-0561 A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released
@@ -28,3 +28,4 @@ S-1076, the story that fixes the CI failures blocking every flai release since 1
 ## Remediation
 
 Story S-1099 remediates this issue, created from it at 2026-12-30T12:33:04Z.
+Closed 2026-12-31T05:23:08Z: Fixed by S-1099. By ADR-0424, `flai check` passes over a work item's unknown field that main's flai or the flai of the item's own story branch knows, so the merge queue's preflight and the validating lane no longer hold on it. `TestAStoryUsesTheFieldItsBranchAdds` reproduces the cause against git, and `TestThePreflightDoesNotHoldOnAFieldAStorysBranchAdds` the hold. A kept items file written by a flai that reads other fields is a miss, so neither flai loses the other's field. The second instance, S-1076's send-back, has the cause S-1097 remediates too. This outdates two digest entries: D-0804, which tells agents not to write a new field on its own story, and D-0807, which tells them to raise `keptVersion` for one. The steps are in design/system/work-hierarchy.md, under "A story uses the field it adds".
