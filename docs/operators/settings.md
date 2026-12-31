@@ -1,6 +1,6 @@
 ---
 title: Settings index
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 ---
 
@@ -328,10 +328,10 @@ The strategic agents' settings, the `orchestration` keys but `agent`, the `plann
 | `FLAI_SLOW_REQUEST` | `500ms` | How long a request to `flai serve` or `flai mcp` may take before its `request answered` event is logged at `info` rather than `debug` ([Request timing](../users/flai.md#request-timing-s-0152)) |
 | `FLAI_PPROF_ADDR` | none | A loopback address, such as `127.0.0.1:6060`, where `flai serve` offers Go's CPU, heap, and goroutine profiles at `/debug/pprof/`; an address beyond this machine is refused ([Request timing](../users/flai.md#request-timing-s-0152)) |
 | `FLAI_HOST_ADDR` | `127.0.0.1:4241` | Where `flai host` listens; set it for every flai you run when another program holds the port ([flai host](index.md#flai-host-the-process-that-runs-the-others-s-0106)) |
-| `FLAI_RELEASES_API` | `https://api.github.com` | Another source of releases for `flai self-upgrade`, `flai host check`, and `flai host upgrade` |
+| `FLAI_RELEASES_API` | `https://api.github.com` | Another source of releases for `flai self-upgrade`, `flai host check`, and `flai host upgrade`, and of the releases and their workflow runs `flai serve` reads |
 | `FLAI_INSTALL_DIR` | `~/.flai/bin` | Where `flai self-upgrade`, run from a checkout's own build, installs a release |
 | `CLAUDE_PROJECT_DIR` | the working directory's project | Set by Claude Code for its hooks, not by you: `flai guard` reads it in the assistant's turn as the project the turn was started in, outside which the assistant writes nothing through flai but an issue with `--upstream` ([What the assistant may do for you](../users/flai.md#what-the-assistant-may-do-for-you)) |
-| `GITHUB_TOKEN`, `GH_TOKEN` | `gh auth token` when neither is set | GitHub API and registry authentication for `flai self-upgrade`, `flai host upgrade`, and `flai dashboard`'s image pull |
+| `GITHUB_TOKEN`, `GH_TOKEN` | `gh auth token` when neither is set | GitHub API and registry authentication for `flai self-upgrade`, `flai host upgrade`, the releases and workflow runs `flai serve` reads, and `flai dashboard`'s image pull |
 | `USER` | none | The `author` written when the configuration file is created, when the system cannot name the login |
 | `GITHUB_ACTOR` | a placeholder | The user name `flai dashboard` logs in to `ghcr.io` with; the registry checks only the token |
 | The variable a harness's provider's `key_env` names, such as `LITELLM_API_KEY` | none | The provider's key, read by `flai serve` at each start of an agent on the harness; a start is refused while it is unset or empty. Set it in the environment `flai host` or `flai serve` runs in ([Starting an agent](index.md#starting-an-agent-when-a-story-becomes-ready)) |

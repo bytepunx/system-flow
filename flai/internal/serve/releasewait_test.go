@@ -148,7 +148,7 @@ func TestAReleaseNeverPublishedIsRaisedToTheOperator(t *testing.T) {
 				t.Errorf("the thread is %+v", th)
 			}
 			said := th.Entries()[0]
-			for _, want := range []string{"`flai/v1.49.0`", "at 2026-10-15T09:00:00Z, 1h0m ago", "The host runs flai 1.48.0", "ended with `failure`", "[Open the run](" + failedRunURL + ")", "resolves this thread once"} {
+			for _, want := range []string{"`flai/v1.49.0`", "published at 2026-10-15T09:00:00Z, 1h0m ago", "The host runs flai 1.48.0", "ended with `failure`", "[Open the run](" + failedRunURL + ")", "resolves this thread once"} {
 				if !strings.Contains(said.Text, want) {
 					t.Errorf("the thread does not say %q:\n%s", want, said.Text)
 				}
@@ -276,7 +276,8 @@ func TestTheThreadSaysWhatBecameOfTheRun(t *testing.T) {
 		"passed":     {run: selfupgrade.WorkflowRun{Found: true, Ended: true, Conclusion: "success", URL: at}, want: "passed, yet the release is not there", link: true},
 		"none found": {want: "started no run"},
 		"unlinked":   {run: selfupgrade.WorkflowRun{Found: true, Ended: true, Conclusion: "failure"}, want: "Open the run to see why"},
-		"error":      {err: errors.New("read the run of flai/v1.49.0:\n403 from https://api.github.com/repos/x"), want: "`read the run of flai/v1.49.0: 403 from https://api.github.com/repos/x`"},
+		// GitHub's answer to a host out of requests names the host's address
+		"error": {err: errors.New("https://api.github.com/x: 403: {\"message\":\"API rate limit exceeded for 203.0.113.7\"}"), want: "could not read the run"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			lab := newWaitLab(t)
@@ -286,8 +287,14 @@ func TestTheThreadSaysWhatBecameOfTheRun(t *testing.T) {
 			if !strings.Contains(text, c.want) || strings.Contains(text, "[Open the run]("+at+")") != c.link {
 				t.Errorf("want %q, linked %v:\n%s", c.want, c.link, text)
 			}
-			if c.err != nil && !strings.Contains(lab.logs.String(), `level=WARN msg="flai release run not read"`) {
+			if c.err == nil {
+				return
+			}
+			if !strings.Contains(lab.logs.String(), `level=WARN msg="flai release run not read"`) {
 				t.Errorf("the failed read is logged at warn:\n%s", lab.logs.String())
+			}
+			if strings.Contains(text, "203.0.113.7") || strings.Contains(text, "rate limit") {
+				t.Errorf("the thread, which is committed, quotes GitHub's answer:\n%s", text)
 			}
 		})
 	}
@@ -501,6 +508,24 @@ func TestALookListsThePublishedReleasesOnce(t *testing.T) {
 	lab.look(first, second)
 	if lab.checked != 63 {
 		t.Errorf("listed %d times, want none once every release is known to be published", lab.checked)
+	}
+}
+
+// ADR-0421 §6: a list that failed answers the whole look too: the upgrade
+// threads of two projects and their waits ask for no second one.
+func TestAFailedListAnswersTheWholeLook(t *testing.T) {
+	lab := newWaitLab(t)
+	first := lab.root
+	second, _ := lab.project()
+	lab.public, lab.unlisted = map[string]bool{}, errors.New("503")
+	lab.restart()
+	lab.newest[second] = "1.50.0"
+	lab.look(first, second)
+	if lab.checked != 1 {
+		t.Errorf("listed %d times, want once", lab.checked)
+	}
+	if all, err := threads.List(lab.repo); err != nil || len(all) != 1 || len(lab.waitThreads()) != 0 {
+		t.Errorf("the first project has %d threads, want the upgrade's alone: %v", len(all), err)
 	}
 }
 

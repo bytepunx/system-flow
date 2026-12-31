@@ -1246,7 +1246,7 @@ The flai on the host serves MCP and starts agents. When a flai release is accept
   - **The run has not ended.** It is queued, waiting, or still running on GitHub. Open it to follow it.
   - **The run passed, but there is no release.** Open it to see what it did.
   - **The tag started no run.** GitHub starts no workflow when more than three tags are pushed at once. The tag must be pushed again on its own, or a later release tagged.
-  - **The run could not be read.** The thread gives the error. The release still is not published.
+  - **The run could not be read.** The error is in `serve.log`, at `flai release run not read`, and not on the thread, which is committed with the project. Look for the run on GitHub, under the Actions of flai's repository.
 
   Another release that waits an hour adds an entry to the same thread. You need not close it: `flai serve` resolves it once a release at or above every one it names is published, or runs on the host. If you resolve it yourself, it is not opened again for those releases. `flai serve` keeps the waits in `release-waits.json` in its `serve` folder.
 - **A host older than flai 1.50.1.** Such a host has no minute check, so it never upgrades itself and never asks. Run `flai host upgrade` once by hand (I-0149). From then on the rest of this section holds.

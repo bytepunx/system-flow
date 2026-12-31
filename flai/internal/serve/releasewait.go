@@ -282,7 +282,7 @@ func (u *upgrader) tellRelease(ctx context.Context, now time.Time, e Entry, vers
 	if said == nil {
 		return
 	}
-	text := releaseWaitText(u.running, version, since, now, run, runErr)
+	text := releaseWaitText(u.running, version, since, now, run, runErr != nil)
 	var id string
 	var err error
 	if len(said.open) > 0 {
@@ -388,15 +388,17 @@ func releasesNamed(th *threads.Thread) map[string]time.Time {
 // releaseWaitText tells the operator that version is tagged but not
 // published, and what became of the workflow run its tag started, linked. It
 // names version's tag, and no other, in a code span of its own, which
-// releasesNamed reads back.
-func releaseWaitText(running, version string, since, now time.Time, run selfupgrade.WorkflowRun, runErr error) string {
-	text := fmt.Sprintf("The tag `%s%s` is in this project's history, but no release of it is published: flai serve first found it so at %s, %s ago. The host runs flai %s, and stays on it until this release or a later one is published.\n\n",
+// releasesNamed reads back. A run that could not be read, unread, is said to
+// be so without the error, which can quote GitHub's answer and in it the
+// host's address: a thread is committed with the project, and the log has it.
+func releaseWaitText(running, version string, since, now time.Time, run selfupgrade.WorkflowRun, unread bool) string {
+	text := fmt.Sprintf("flai serve found the tag `%s%s` in this project's history with no release of it published at %s, %s ago, and still finds none. The host runs flai %s, and stays on it until this release or a later one is published.\n\n",
 		selfupgrade.TagPrefix, version, since.UTC().Format(time.RFC3339), strings.TrimSuffix(now.Sub(since).Round(time.Minute).String(), "0s"), running)
 	open := link("Open the run", run.URL)
 	workflow := codeSpan(selfupgrade.ReleaseWorkflow)
 	switch {
-	case runErr != nil:
-		return text + fmt.Sprintf("flai serve could not read the run of %s that the tag started, so it does not know why: %s", workflow, codeSpan(oneLine(runErr.Error())))
+	case unread:
+		return text + fmt.Sprintf("flai serve could not read the run of %s that the tag started, so it does not know why. Its log on the host has the error. The run is on GitHub, under the Actions of flai's repository.", workflow)
 	case !run.Found:
 		return text + fmt.Sprintf("The tag started no run of %s, which publishes it. GitHub starts none when more than three tags are pushed at once. The tag has to be pushed again on its own, or a later release tagged.", workflow)
 	case !run.Ended:
