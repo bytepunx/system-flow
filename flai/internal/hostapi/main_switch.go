@@ -152,6 +152,10 @@ func (st *MainStatus) mayDo(commits string) *channel.Error {
 		return nil
 	}
 	held := fmt.Sprintf("%d %s", st.AheadCount, plural(st.AheadCount, "commit"))
+	merge := "leave them on their branch, and merge them there"
+	if st.Checked == "" {
+		merge = "give them a branch, and merge them there"
+	}
 	refused := func(reason, msg string) *channel.Error {
 		return mainSwitchRefused(MainSwitchRefusal{Reason: reason, Commits: st.Ahead, Actions: st.backOnMain()}, msg)
 	}
@@ -161,7 +165,7 @@ func (st *MainStatus) mayDo(commits string) *channel.Error {
 	case commits == actions.TakeCommits && st.onStory():
 		return refused(MainSwitchStory, fmt.Sprintf("%s is a story's branch, and a story's commits reach %s only when the story is accepted; leave its %s on the branch", st.Checked, st.Main, held))
 	case commits == actions.TakeCommits && !st.FastForward:
-		return refused(MainSwitchDiverged, fmt.Sprintf("%s has %s that %s lacks (%s), and %s has %d of its own that they lack, so it cannot be brought to them as it is; leave them on their branch, and merge them there in a shell on the host", st.where(), held, st.Main, st.subjects(), st.Main, st.behind))
+		return refused(MainSwitchDiverged, fmt.Sprintf("%s has %s that %s lacks (%s), and %s has %d of its own that they lack, so it cannot be brought to them as it is; %s, in a shell on the host", st.where(), held, st.Main, st.subjects(), st.Main, st.behind, merge))
 	case commits == actions.LeaveCommits && !st.AheadKept:
 		return refused(MainSwitchNoBranch, fmt.Sprintf("no branch or tag holds the %s checked out that %s lacks (%s), so leaving them would lose them", held, st.Main, st.subjects()))
 	}
@@ -314,7 +318,7 @@ func mainSwitchRan(res any) string {
 	case a.From == a.Main:
 		return "The main checkout is on " + a.Main + " already"
 	case a.Taken:
-		return fmt.Sprintf("The main checkout is on %s, which has the %s of %s", a.Main, held, from)
+		return fmt.Sprintf("The main checkout is on %s, which has the %s checked out before, on %s", a.Main, held, from)
 	case a.Commits > 0:
 		stay := "stay where they were"
 		if a.Commits == 1 {

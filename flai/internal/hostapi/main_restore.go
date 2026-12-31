@@ -141,9 +141,9 @@ func tryStash(r execx.Runner, root, head string, s MainStashed) *channel.Error {
 }
 
 // overStash refuses s where the main checkout at root has what its files would
-// overwrite: a file that git restores none over, since the stash holds it as
-// new, whether it was committed since, which no button settles, or is
-// uncommitted or ignored; and uncommitted changes to a file the stash changes.
+// overwrite: a file the stash holds as new that was committed since, which no
+// button settles; a file no commit has, ignored ones too, which git may write
+// over without a word; and uncommitted changes to a file that was committed.
 func overStash(r execx.Runner, root string, s MainStashed) *channel.Error {
 	dirty, err := storygit.DirtyFiles(r, root)
 	if err != nil {
@@ -168,7 +168,7 @@ func overStash(r execx.Runner, root string, s MainStashed) *channel.Error {
 		switch {
 		case slices.Contains(made, p) && slices.Contains(at, p):
 			committed = append(committed, p)
-		case slices.Contains(made, p) && err == nil:
+		case err == nil && !slices.Contains(at, p):
 			there = append(there, p)
 		case slices.Contains(dirty, p):
 			changed = append(changed, p)
@@ -185,7 +185,7 @@ func overStash(r execx.Runner, root string, s MainStashed) *channel.Error {
 		why = append(why, fmt.Sprintf("the main checkout has changes of its own to %s, which the stash would overwrite: commit them", workitem.Shorten(changed, 10)))
 	}
 	if len(there) > 0 {
-		why = append(why, fmt.Sprintf("the main checkout has a file of its own at %s, which the stash holds as new: move it away", workitem.Shorten(there, 10)))
+		why = append(why, fmt.Sprintf("the main checkout has a file of its own at %s, which the stash would overwrite: move it away", workitem.Shorten(there, 10)))
 	}
 	paths := slices.Concat(changed, there)
 	slices.Sort(paths)

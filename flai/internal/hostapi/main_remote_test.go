@@ -147,6 +147,17 @@ func TestMainRemoteSaysWhyItAddedNothing(t *testing.T) {
 	}
 }
 
+// S-1096: a tag of the clone that the new origin has at another commit is kept
+// and holds back nothing.
+func TestMainRemoteWithATagTheOriginHasElsewhere(t *testing.T) {
+	const clash = " ! [rejected]        latest     -> latest  (would clobber existing tag)"
+	g := &remoteGitFake{stashGit: stashGit{answers: map[string]string{"for-each-ref": "refs/heads/main *", "refs/remotes/origin/main": "0a1b2c3d"}}, fails: map[string]string{"get-url": "error: No such remote 'origin'", "fetch": clash}}
+	res, e := addOrigin(g, "/srv/quay", quayURL)
+	if e != nil || slices.Contains(g.asked, "remote remove origin") || !strings.Contains(string(res.(Written).Data), `"tracks":"origin/main"`) {
+		t.Errorf("answered %+v %+v, and git was asked %q", res, e, g.asked)
+	}
+}
+
 func TestRemoteGitWaitsNoLongerThanItMay(t *testing.T) {
 	defer func(d time.Duration) { mainFetchTimeout = d }(mainFetchTimeout)
 	mainFetchTimeout = time.Millisecond

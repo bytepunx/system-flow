@@ -193,6 +193,7 @@ func TestForgeBranchDeleteRefusesWhatIsNotAStoryOrACommit(t *testing.T) {
 type vanishing struct {
 	movingGit
 	slow, keeps bool
+	done        chan struct{}
 }
 
 func (g *vanishing) Run(dir, name string, args ...string) (string, error) {
@@ -203,7 +204,7 @@ func (g *vanishing) Run(dir, name string, args ...string) (string, error) {
 		gitIn(g.c.t, g.c.origin, "update-ref", "-d", "refs/heads/story/S-0001")
 	}
 	if g.slow {
-		time.Sleep(mainFetchTimeout + time.Second)
+		<-g.done
 	}
 	return "error: failed to push some refs", errors.New("exit status 1")
 }
@@ -215,7 +216,9 @@ func TestForgeBranchDeleteThatOriginDoesNotConfirm(t *testing.T) {
 	ask := forgeBranchAsk{ID: "S-0001", Commit: shown}
 	defer func(d time.Duration) { mainFetchTimeout = d }(mainFetchTimeout)
 	mainFetchTimeout = 2 * time.Second
-	_, e := deleteOnOrigin(&vanishing{movingGit: movingGit{c: c}, slow: true, keeps: true}, c.root, ask)
+	done := make(chan struct{})
+	defer close(done)
+	_, e := deleteOnOrigin(&vanishing{movingGit: movingGit{c: c}, slow: true, keeps: true, done: done}, c.root, ask)
 	refusedAs(t, e, OriginBranchAsked)
 	if strings.Contains(e.Message, "nothing was deleted") || !strings.Contains(e.Message, "is not known") {
 		t.Errorf("a deletion with no answer: %q", e.Message)

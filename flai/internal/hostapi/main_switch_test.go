@@ -223,7 +223,7 @@ func TestMainSwitchsParamsAndDetail(t *testing.T) {
 	}
 	for want, a := range map[string]MainSwitched{
 		"The main checkout is on main already":                                                    {From: "main", Main: "main"},
-		"The main checkout is on main, which has the 2 commits of spike":                          {From: "spike", Main: "main", Commits: 2, Taken: true},
+		"The main checkout is on main, which has the 2 commits checked out before, on spike":      {From: "spike", Main: "main", Commits: 2, Taken: true},
 		"The main checkout is on main, and the 1 commit it lacks stays where it was, on spike":    {From: "spike", Main: "main", Commits: 1},
 		"The main checkout is on main, and the 2 commits it lacks stay where they were, on spike": {From: "spike", Main: "main", Commits: 2},
 		"The main checkout is back on main":                                                       {Main: "main"},

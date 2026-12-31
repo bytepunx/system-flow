@@ -112,7 +112,7 @@ func TestMainRestoreRefusesAndChangesNothing(t *testing.T) {
 		{"an untracked file in the way", MainRestoreUncommitted, func(c *clone, s MainStash) string {
 			c.write(c.root, "new/ö.txt", "mine\n")
 			return s.Commit
-		}, "a file of its own at new/ö.txt, which the stash holds as new: move it away", []any{"new/ö.txt"}},
+		}, "a file of its own at new/ö.txt, which the stash would overwrite: move it away", []any{"new/ö.txt"}},
 		{"a new file committed since", MainRestoreConflict, func(c *clone, s MainStash) string {
 			c.write(c.root, "new/ö.txt", "landed\n")
 			c.commit(c.root, "since")
@@ -124,6 +124,18 @@ func TestMainRestoreRefusesAndChangesNothing(t *testing.T) {
 			c.write(c.root, "new/ö.txt", "mine\n")
 			return s.Commit
 		}, "new/ö.txt", []any{"new/ö.txt"}},
+		{"an ignored file where the stash has one staged as new", MainRestoreUncommitted, func(c *clone, s MainStash) string {
+			c.write(c.root, "made.txt", "made\n")
+			c.git("add", "made.txt")
+			var staged MainStash
+			if e := c.call(methodMainStash, map[string]any{"paths": []string{"made.txt"}, "hold": "dirty_main"}, &staged); e != nil {
+				c.t.Fatal(e)
+			}
+			c.write(c.root, ".gitignore", ".flai-cache/\nmade.txt\n")
+			c.commit(c.root, "ignore made.txt")
+			c.write(c.root, "made.txt", "mine\n")
+			return staged.Commit
+		}, "a file of its own at made.txt", []any{"made.txt"}},
 		{"mid-rebase", MainRestoreRebase, func(c *clone, s MainStash) string {
 			if err := os.Mkdir(filepath.Join(c.root, ".git", "rebase-merge"), 0o755); err != nil {
 				c.t.Fatal(err)
