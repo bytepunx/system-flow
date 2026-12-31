@@ -1,6 +1,8 @@
 package itemedit
 
 import (
+	"bytes"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -115,6 +117,49 @@ func TestAReparentBringingAKeptRulesFindingIsRefused(t *testing.T) {
 	_, err = Apply(repo, nil, task.ID, Change{Parent: &b.ID, After: &[]string{other.ID}}, Options{By: "alex", NoCommit: true, Now: ruleAt})
 	refusedOn(t, err, "task.after")
 	sameFiles(t, was)
+}
+
+// S-1109 (ADR-0427): a story in progress that an edit gives to another epic
+// takes that epic along, and the edit logs, once each, the rules this flai does
+// not implement that the epic's steps skipped.
+func TestAReparentLogsTheRulesTheEpicsWalkSkips(t *testing.T) {
+	repo, a, _, _, _ := raceRepo(t)
+	epic, err := repo.Create(workitem.NewOptions{Type: workitem.Epic, Title: "Another epic", Owner: "alex", Now: ruleAt})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("../workflow/baseline/board.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	board := strings.NewReplacer("not-draft, after-done]}\n  - {from: ready", "not-draft, after-done, signed-off]}\n  - {from: ready", "not-held, task-after]", "not-held, task-after, two-looks]").Replace(string(data))
+	path := filepath.Join(repo.Root, "design", "workflows", "board.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(board), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.ReloadFlow(); err != nil {
+		t.Fatal(err)
+	}
+	var logged bytes.Buffer
+	was := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+	t.Cleanup(func() { slog.SetDefault(was) })
+
+	res, err := Apply(repo, nil, a.ID, Change{Parent: &epic.ID}, Options{By: "alex", NoCommit: true, Now: ruleAt})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Followed) != 1 || res.Followed[0].ID != epic.ID || res.Followed[0].To != workitem.InProgress {
+		t.Fatalf("the edit moved %+v, want %s to in-progress", res.Followed, epic.ID)
+	}
+	for _, says := range []string{epic.ID + " goes to ready without rule signed-off", epic.ID + " goes to in-progress without rule two-looks"} {
+		if n := strings.Count(logged.String(), says); n != 1 {
+			t.Errorf("the edit logs %q %d times, want once:\n%s", says, n, logged.String())
+		}
+	}
 }
 
 // A wip.overlap an edit brings is advisory: the edit stands, with the

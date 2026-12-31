@@ -188,11 +188,11 @@ func TestOpenRunsABoardWithUnknownRules(t *testing.T) {
 	if n := says("signed-off"); n != 1 || !strings.Contains(logged.String(), "level=WARN") || !strings.Contains(logged.String(), filepath.Join(root, filepath.FromSlash(flowBoardRel))) {
 		t.Errorf("three opens warn of signed-off %d times, want once, naming the file:\n%s", n, logged.String())
 	}
-	writeBoard(t, root, strings.Replace(one, "signed-off", "signed-off, two-looks", 1))
+	writeBoard(t, root, strings.Replace(one, "signed-off", "signed-off, a-look", 1))
 	if err := repo.ReloadFlow(); err != nil || repo.FlowErr() != nil {
 		t.Fatalf("after an edit naming a second unknown rule: %v, %v; want no refusal", err, repo.FlowErr())
 	}
-	if n := says(`"signed-off, two-looks"`); n != 1 || strings.Count(logged.String(), "\n") != 2 {
+	if n := says(`"a-look, signed-off"`); n != 1 || strings.Count(logged.String(), "\n") != 2 {
 		t.Errorf("the second set of rules is warned of %d times, want once, beside the first:\n%s", n, logged.String())
 	}
 }

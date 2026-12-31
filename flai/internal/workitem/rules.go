@@ -3,6 +3,7 @@ package workitem
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"regexp"
 	"slices"
 	"strconv"
@@ -277,6 +278,15 @@ func (r *Repo) SkippedFollowing(epic *Item, walked *Followed) []string {
 		}
 	}
 	return out
+}
+
+// LogSkipped logs, as flai move logs a warning, each of skipped, the rules the
+// moves made for the item id skipped, for a write that reports no warning of
+// a move.
+func LogSkipped(id string, skipped []string) {
+	for _, w := range skipped {
+		slog.Default().Warn("workflow policy warning", "component", "workitem", "item", id, "detail", w)
+	}
 }
 
 // moveCheck is the move a rule's check reads: the transition, the item, the

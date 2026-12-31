@@ -40,7 +40,7 @@ flai reads a project's own file in place of the baseline (S-0755, [ADR-0307](../
 A rule flai does not implement does not refuse the file ([ADR-0427](../adrs/0427-flai-runs-a-workflow-file-that-names-a-rule-it-does-not-implement-without-that.md), S-1109). flai runs the board without that rule, so a story can add a rule and name it on this repository's own board, and the host's older flai goes on serving the project until the release:
 
 - The other rules of the transition run as the file lists them.
-- Each move by the transition is made with one warning for each rule skipped, naming it, whatever severity the file gives it. The epic that follows the story, the items a cancellation takes along, an acceptance, and the moves `flai serve` and the merge queue make warn too, the last two in their log.
+- Each move by the transition is made with one warning for each rule skipped, naming it, whatever severity the file gives it. So do the moves flai makes on its own: an epic that follows its story or a changed parent, the items a cancellation takes along, an acceptance, and the moves of `flai serve` and the merge queue, which log the warning.
 - Opening the project logs the file and its unknown rules at warn, once per process.
 - `flai check` reports each as the error `workflow.rule` on the rule's own line, so a misspelled rule does not land. It still judges the items and the suites against the file.
 - The names of the rules are in the fields file, so the first publish from a flai that carries a new one raises `flai.minimum`, and from then a flai that lacks it stops on the manifest ([Fields an older flai does not know](work-hierarchy.md#fields-an-older-flai-does-not-know)).

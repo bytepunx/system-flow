@@ -623,6 +623,7 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 	changed = append(changed, planned...)
 	var newParent, formerParent *workitem.Item
 	var followed []*workitem.Followed
+	var skipped []string // the rules the epics' walks skipped (ADR-0427)
 	if ch.Parent != nil && workitem.CanonicalID(*ch.Parent) != workitem.CanonicalID(it.Parent) {
 		want := parentType(it.Type)
 		if want == "" {
@@ -648,7 +649,7 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 		it.Parent = p.ID
 		changed = append(changed, "parent")
 		if it.Type == workitem.Story {
-			if followed, err = followParent(repo, it, former, newParent, formerParent, opt); err != nil {
+			if followed, skipped, err = followParent(repo, it, former, newParent, formerParent, opt); err != nil {
 				return nil, err
 			}
 		}
@@ -865,6 +866,7 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 	}
 	// the check kept the edit: a reader under the lock may see it now
 	release()
+	workitem.LogSkipped(it.ID, skipped)
 	res.Path, res.Hash, res.Files = own, docedit.Hash(string(data)), files
 	note(repo, Notice{At: now, By: opt.By, ID: it.ID, Title: it.Title, Type: it.Type, Changed: changed})
 
@@ -888,11 +890,12 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 
 // followParent moves in memory the epics story left and joined, the very
 // items the edit saves with their lists of stories, so that each follows its
-// stories (S-0200).
-func followParent(repo *workitem.Repo, story *workitem.Item, former string, joined, left *workitem.Item, opt Options) ([]*workitem.Followed, error) {
+// stories (S-0200). It answers their walks, and the warnings of the rules the
+// walks skipped.
+func followParent(repo *workitem.Repo, story *workitem.Item, former string, joined, left *workitem.Item, opt Options) ([]*workitem.Followed, []string, error) {
 	all, err := repo.List(true)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for i, x := range all {
 		switch {
@@ -902,8 +905,15 @@ func followParent(repo *workitem.Repo, story *workitem.Item, former string, join
 			all[i] = left
 		}
 	}
-	_, walks, err := repo.FollowParent(all, story, former, opt.By, opt.Now)
-	return walks, err
+	epics, walks, err := repo.FollowParent(all, story, former, opt.By, opt.Now)
+	if err != nil {
+		return nil, nil, err
+	}
+	var skipped []string
+	for i, epic := range epics {
+		skipped = append(skipped, repo.SkippedFollowing(epic, walks[i])...)
+	}
+	return walks, skipped, nil
 }
 
 // applyPlanning makes the change's draft flag, cost of delay, and forecast

@@ -2,7 +2,6 @@ package workitem
 
 import (
 	"fmt"
-	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -238,9 +237,7 @@ func (r *Repo) Transition(it *Item, to, by, reason string, now time.Time) (warni
 	if err != nil {
 		return nil, err
 	}
-	for _, w := range res.Skipped {
-		slog.Default().Warn("workflow policy warning", "component", "workitem", "item", it.ID, "detail", w)
-	}
+	LogSkipped(it.ID, res.Skipped)
 	return res.Warnings, nil
 }
 
