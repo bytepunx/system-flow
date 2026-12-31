@@ -6,7 +6,7 @@ title: Git state in the main checkout that stops a publish or a landing is put r
 status: in-progress
 owner: alex
 created: 2026-12-30T12:33:00Z
-updated: 2026-12-31T18:00:59Z
+updated: 2026-12-31T18:20:33Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:13Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-31T13:35:14Z
     by: agent-S-1096
+  - to: review
+    at: 2026-12-31T18:02:17Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T18:20:33Z
+    by: flai
 blocked:
   - from: 2026-12-31T13:35:15Z
     until: 2026-12-31T17:59:06Z
@@ -22,6 +28,7 @@ blocked:
     until: 2026-12-31T18:00:07Z
     reason: awaiting the operator on TH-1818
   - from: 2026-12-31T18:00:25Z
+    until: 2026-12-31T18:01:19Z
     reason: awaiting the operator on TH-1818
 tags: [cli, dashboard]
 topics: [dashboard, release, git]
@@ -37,12 +44,12 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 9120
+  seconds: 9173
   priced_by: harness
   turns:
     - day: 2026-12-31
       test_runs: 15
-      work: 118
+      work: 121
   subagents:
     - type: verifier
       runs: 5
@@ -51,11 +58,11 @@ usage:
       last: 2026-12-31T15:33:13Z
   models:
     - model: claude-opus-5-6
-      input: 31343
-      output: 277183
-      cache_read: 29824391
-      cache_write: 1634862
-      cost: 24.7128
+      input: 31351
+      output: 279253
+      cache_read: 31191347
+      cache_write: 1642341
+      cost: 25.0875
     - model: claude-sonnet-5-6
       input: 84
       output: 71786
@@ -74,15 +81,21 @@ usage:
           cache_write: 426860
           cost: 6.5088
     - kind: orchestrator
-      seconds: 248
+      seconds: 482
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 71
-          output: 489
-          cache_read: 2724330
-          cache_write: 662696
-          cost: 4.3064
+          input: 101
+          output: 683
+          cache_read: 3811426
+          cache_write: 917733
+          cost: 6.0241
+        - model: claude-sonnet-5-6
+          input: 22
+          output: 120
+          cache_read: 827357
+          cache_write: 148512
+          cost: 0.5099
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -107,11 +120,11 @@ waivers:
     at: 2026-12-31T18:00:59Z
 evidence:
   - criterion: "I-0490 is closed with `flai issue close I-0490 --reason` saying what fixed it"
-    commit: 1c796707233fddb11068fbb9870cc295704bb47b
+    commit: 0a33b9ffad6d553502cc9abad7b6890af770c024
     files: [design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md]
-    test: "flai check in the close-out passed at 565e88115; I-0490 is closed with a reason naming what fixed each instance and I-0621 for the rest"
-    by: agent-S-1096
-    at: 2026-12-31T16:05:55Z
+    test: "flai check in the close-out passed at d2276ab86; I-0490 is closed with a reason naming what fixed each instance and I-0621 for the rest"
+    by: system-flow
+    at: 2026-12-31T18:02:11Z
 ---
 # S-1096 Git state in the main checkout that stops a publish or a landing is put right only in a shell
 
@@ -197,3 +210,4 @@ Left out, with why:
 Forecast 5h, raised from flai's 2h48m. The eight finished stories S-1039 to S-1046 each added one or two host methods with their button and took 1h01m to 4h03m of agent time, median 2h17m. This one adds five writes, a read, and a page. Delivery is flai's, moved by the 2h12m added.
 
 Cost of delay 75 USD a week, flai's figure unchanged: 30m a cycle at 150 USD an hour. The issue's first instance measured no cost, so the 30m rests on the second.
+- 2026-12-31T18:20:33Z: moved to in-progress: the operator alex replied on TH-1821: "fix it"
