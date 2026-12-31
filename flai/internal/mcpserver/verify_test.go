@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -61,35 +62,27 @@ func verifyFixtureWith(t *testing.T, with func(*Options)) (f *fixture, change fu
 // takeCloseOut stands in for flai serve: it waits for story's close-out
 // request in the project's cache dir, takes it, and answers with what answer
 // makes of it. The request it read arrives on the channel, which is closed
-// when none came within five seconds.
+// when none came within five seconds. It ends before t does, as standIn says.
 func takeCloseOut(t *testing.T, cacheDir, story string, answer func(closeout.Request) closeout.Answer) <-chan closeout.Request {
 	t.Helper()
-	got := make(chan closeout.Request, 1)
 	dir := closeout.Dir(cacheDir)
-	go func() {
-		deadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(deadline) {
-			taken := closeout.File(dir, story, closeout.TakenSuffix)
-			if os.Rename(closeout.File(dir, story, closeout.RequestSuffix), taken) == nil {
-				var req closeout.Request
-				data, err := os.ReadFile(taken)
-				if err == nil {
-					err = json.Unmarshal(data, &req)
-				}
-				if err != nil {
-					t.Errorf("the request taken: %v", err)
-				}
-				got <- req
-				if err := closeout.WriteAnswer(dir, answer(req)); err != nil {
-					t.Errorf("the answer: %v", err)
-				}
-				return
-			}
-			time.Sleep(2 * time.Millisecond)
+	return standIn(t, func() (req closeout.Request, ok bool, err error) {
+		taken := closeout.File(dir, story, closeout.TakenSuffix)
+		if err := os.Rename(closeout.File(dir, story, closeout.RequestSuffix), taken); errors.Is(err, os.ErrNotExist) {
+			return req, false, nil
+		} else if err != nil {
+			return req, false, err
 		}
-		close(got)
-	}()
-	return got
+		data, err := os.ReadFile(taken)
+		if err == nil {
+			err = json.Unmarshal(data, &req)
+		}
+		return req, err == nil, err
+	}, func(req closeout.Request) {
+		if err := closeout.WriteAnswer(dir, answer(req)); err != nil {
+			t.Errorf("the answer: %v", err)
+		}
+	})
 }
 
 // S-0546 criterion 1, ADR-0229 §1: the tool is listed, saying that it asks

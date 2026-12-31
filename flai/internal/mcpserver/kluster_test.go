@@ -2,12 +2,15 @@ package mcpserver
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 )
 
@@ -27,46 +30,72 @@ func klusterFixture(t *testing.T, with func(*Options)) *fixture {
 	})
 }
 
+// standIn runs a stand-in for flai serve until its test ends: it looks for a
+// request with take every 2ms, sends the one it took on the channel, and
+// hands it to serve. The channel is closed when no request came within five
+// seconds or before t ended. t does not end before the stand-in has: its
+// cleanup stops the wait for a request nobody made, and waits for serve to
+// return, so that serve's writes and errors never outlive t (I-0541).
+func standIn[R any](t *testing.T, take func() (R, bool, error), serve func(R)) <-chan R {
+	t.Helper()
+	got, stop, ended := make(chan R, 1), make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(ended)
+		deadline := time.After(5 * time.Second)
+		for {
+			req, ok, err := take()
+			if err != nil {
+				t.Errorf("take the request: %v", err)
+				close(got)
+				return
+			}
+			if ok {
+				got <- req
+				serve(req)
+				return
+			}
+			select {
+			case <-stop:
+				close(got)
+				return
+			case <-deadline:
+				close(got)
+				return
+			case <-time.After(2 * time.Millisecond):
+			}
+		}
+	}()
+	t.Cleanup(func() {
+		close(stop)
+		<-ended
+	})
+	return got
+}
+
 // takeKluster stands in for flai serve: it takes story's request of kind in
 // the project at root, writes jobs[0] as the story's job state, answers with
 // what answer makes of the request, and writes each later job state 30ms
 // after the one before. The request arrives on the channel, which is closed
-// when none came within five seconds.
+// when none came within five seconds. It ends before t does, as standIn says.
 func takeKluster(t *testing.T, root, story, kind string, answer func(kluster.Request) kluster.Answer, jobs ...kluster.AskedJob) <-chan kluster.Request {
 	t.Helper()
-	got := make(chan kluster.Request, 1)
-	go func() {
-		deadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(deadline) {
-			req, ok, err := kluster.Take(root, story, kind)
-			if err != nil {
-				t.Errorf("take the request: %v", err)
-				break
+	r := kluster.HostRequests(root)
+	return standIn(t, func() (kluster.Request, bool, error) { return r.Take(story, kind) }, func(req kluster.Request) {
+		if len(jobs) > 0 {
+			if err := r.WriteAskedJob(jobs[0]); err != nil {
+				t.Errorf("the job state: %v", err)
 			}
-			if !ok {
-				time.Sleep(2 * time.Millisecond)
-				continue
-			}
-			got <- req
-			if len(jobs) > 0 {
-				if err := kluster.WriteAskedJob(root, jobs[0]); err != nil {
-					t.Errorf("the job state: %v", err)
-				}
-			}
-			if err := kluster.WriteAnswer(root, answer(req)); err != nil {
-				t.Errorf("the answer: %v", err)
-			}
-			for _, j := range jobs[min(1, len(jobs)):] {
-				time.Sleep(30 * time.Millisecond)
-				if err := kluster.WriteAskedJob(root, j); err != nil {
-					t.Errorf("the job state: %v", err)
-				}
-			}
-			return
 		}
-		close(got)
-	}()
-	return got
+		if err := r.WriteAnswer(answer(req)); err != nil {
+			t.Errorf("the answer: %v", err)
+		}
+		for _, j := range jobs[min(1, len(jobs)):] {
+			time.Sleep(30 * time.Millisecond)
+			if err := r.WriteAskedJob(j); err != nil {
+				t.Errorf("the job state: %v", err)
+			}
+		}
+	})
 }
 
 // klusterQueuedAt is when the jobs of these tests were queued.
@@ -83,6 +112,113 @@ func askedKlusterJob(kind string, started bool, outcome string) kluster.AskedJob
 		j.EndedAt, j.Outcome, j.Commit = klusterQueuedAt.Add(time.Minute), outcome, "0123456789abcdef0123456789abcdef01234567"
 	}
 	return j
+}
+
+// standInCase is one of the helpers that stand in for flai serve: start starts
+// it on root and answers whether its request came, ask writes the request it
+// waits for, and wrote says what it has not written, "" once it wrote its
+// answer and, for takeKluster, its last job state.
+type standInCase struct {
+	name  string
+	start func(t *testing.T, root string) (requested func() bool)
+	ask   func(root string) error
+	wrote func(root string) string
+}
+
+// standInCases are the two helpers of this package that stand in for flai
+// serve.
+func standInCases() []standInCase {
+	running, ended := askedKlusterJob(kluster.KindDeploy, true, ""), askedKlusterJob(kluster.KindDeploy, true, kluster.OutcomeFailed)
+	return []standInCase{
+		{
+			name: "takeKluster",
+			start: func(t *testing.T, root string) func() bool {
+				got := takeKluster(t, root, "S-0001", kluster.KindDeploy, func(r kluster.Request) kluster.Answer {
+					return kluster.Answer{Job: running.ID, Kind: r.Kind, Story: r.Story, Started: true}
+				}, running, running, ended)
+				return func() bool { _, ok := <-got; return ok }
+			},
+			ask: func(root string) error {
+				return kluster.HostRequests(root).WriteNew(kluster.Request{Story: "S-0001", Kind: kluster.KindDeploy, By: "claude", At: klusterQueuedAt})
+			},
+			wrote: func(root string) string {
+				if _, err := os.Stat(kluster.RequestFile(root, "S-0001", kluster.KindDeploy, kluster.AnswerSuffix)); err != nil {
+					return fmt.Sprintf("no answer: %v", err)
+				}
+				if j, ok, err := kluster.ReadAskedJob(root, "S-0001"); err != nil || !ok || !j.Ended() {
+					return fmt.Sprintf("the last job state is not the ended one: %+v %v %v", j, ok, err)
+				}
+				return ""
+			},
+		},
+		{
+			name: "takeCloseOut",
+			start: func(t *testing.T, root string) func() bool {
+				got := takeCloseOut(t, root, "S-0001", func(r closeout.Request) closeout.Answer {
+					// long enough that a test that does not wait ends first
+					time.Sleep(30 * time.Millisecond)
+					return closeout.Answer{Job: r.Story + "-20261031T090000Z", Story: r.Story, Started: true}
+				})
+				return func() bool { _, ok := <-got; return ok }
+			},
+			ask: func(root string) error {
+				data, err := json.Marshal(closeout.Request{Story: "S-0001", At: klusterQueuedAt})
+				if err != nil {
+					return err
+				}
+				if err := os.MkdirAll(closeout.Dir(root), 0o755); err != nil {
+					return err
+				}
+				return atomicfile.WriteFile(closeout.File(closeout.Dir(root), "S-0001", closeout.RequestSuffix), data, 0o644)
+			},
+			wrote: func(root string) string {
+				if _, err := os.Stat(closeout.File(closeout.Dir(root), "S-0001", closeout.AnswerSuffix)); err != nil {
+					return fmt.Sprintf("no answer: %v", err)
+				}
+				return ""
+			},
+		},
+	}
+}
+
+// I-0541: a helper that stands in for flai serve ends before the test that
+// started it, having written its answer and every job state, though the test
+// returns as soon as its request is taken. One left running reported its
+// errors on a test that had ended, which panics the test binary.
+func TestFlaiServeStandInsEndBeforeTheirTest(t *testing.T) {
+	t.Parallel()
+	for _, c := range standInCases() {
+		root := t.TempDir() // outlives the subtest, so what the helper wrote can be read
+		t.Run(c.name, func(t *testing.T) {
+			requested := c.start(t, root)
+			if err := c.ask(root); err != nil {
+				t.Fatal(err)
+			}
+			if !requested() {
+				t.Fatal("the request was not taken")
+			}
+		})
+		if missing := c.wrote(root); missing != "" {
+			t.Errorf("%s was still running when its test ended: %s", c.name, missing)
+		}
+	}
+}
+
+// I-0541: a helper whose request never comes stops waiting for it when its
+// test ends, not five seconds after it started, and closes its channel.
+func TestFlaiServeStandInsStopWaitingWhenTheirTestEnds(t *testing.T) {
+	t.Parallel()
+	for _, c := range standInCases() {
+		var requested func() bool
+		began := time.Now()
+		t.Run(c.name, func(t *testing.T) { requested = c.start(t, t.TempDir()) })
+		if requested() {
+			t.Errorf("%s took a request nobody made", c.name)
+		}
+		if took := time.Since(began); took > 3*time.Second {
+			t.Errorf("%s stopped waiting %s after its test ended, not with it", c.name, took)
+		}
+	}
 }
 
 // S-0660 criterion 1, ADR-0292 §1, §5: the tools are listed, saying what
