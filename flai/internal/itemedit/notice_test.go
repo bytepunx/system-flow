@@ -267,6 +267,11 @@ func TestSyncNoticesAreALogOfTheirOwnAndSayWhatTheSyncDid(t *testing.T) {
 	if s := unaborted.Summary(); !strings.Contains(s, "and flai could not abort the rebase: boom") || strings.Contains(s, "as it was") {
 		t.Errorf("a rebase not aborted: %s", s)
 	}
+	edited := stopped
+	edited.Aborted, edited.Why = true, "flai aborted it, so the branch is as it was; flai put back, not staged, the edits made meanwhile to a.txt"
+	if s := edited.Summary(); !strings.Contains(s, "stopped on conflicts in ci.yml, and "+edited.Why+". Your next task_done or flai stream sync S-0002 meets the same stop") || strings.Contains(s, "Settle it") {
+		t.Errorf("a rebase aborted with an edit put back: %s", s)
+	}
 }
 
 // S-1076 criterion 4: a sync git stopped with no path in conflict says so,

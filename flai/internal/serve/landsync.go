@@ -35,11 +35,13 @@ import (
 // no rebase waits under a working agent: the agent's next task_done or flai
 // stream sync meets the same stop and hands it to the merger or keeps it. A
 // sync git stops with no path in conflict is aborted the same way, and its
-// notice gives what git said, as the sync's report gives it. A story not
-// synced is synced at its agent's next sync, as before. Either way
-// its agent is told by a sync notice in its inbox (itemedit.SyncNotice),
-// beside the overlapped change: what landed, main's head, the stories its
-// commits name, and the paths that overlap the story, and what the sync did.
+// notice gives what git said, as the sync's report gives it. An edit its
+// agent made while the sync ran is kept across the abort (landsync_edits.go,
+// ADR-0428 §5). A story not synced is synced at its agent's next sync, as
+// before. Either way its agent is told by a sync notice in its inbox
+// (itemedit.SyncNotice), beside the overlapped change: what landed, main's
+// head, the stories its commits name, and the paths that overlap the story,
+// and what the sync did.
 // Each sync and each story left alone is journalled under landSyncMethod.
 //
 // It runs as a pass of its own beside the verify pass, every autoResolveEvery,
@@ -354,8 +356,9 @@ func (s *landSyncPass) leftAlone(git execx.Runner, story, worktree string) strin
 // and sets n's outcome by what it did: synced cleanly, onto main's commit
 // the branch is now on; stopped on conflicts, or by git with no path in
 // conflict, with what git said as the sync's report gives it, which it
-// aborts, finishing as aborted the rebase merge the sync recorded for the
-// merger, if it did, so that no rebase waits under the working agent; or
+// aborts, with the agent's edits kept (abort), finishing as aborted the
+// rebase merge the sync recorded for the merger, if it did, so that no rebase
+// waits under the working agent; or
 // refused, with the sync's last words as why. A sync is not cut short by ctx: a rebase cut short
 // would leave the worktree mid-rebase.
 func (s *landSyncPass) run(ctx context.Context, git execx.Runner, story, worktree string, container bool, n *itemedit.SyncNotice) {
@@ -387,11 +390,7 @@ func (s *landSyncPass) run(ctx context.Context, git execx.Runner, story, worktre
 			said := landSyncGitSaid(out.String(), branch)
 			n.GitSaid = &said
 		}
-		if err := storygit.AbortRebase(git, worktree, branch); err != nil {
-			n.Why = fmt.Sprintf("flai could not abort the rebase, so it waits in the worktree: %v", err)
-			return
-		}
-		s.finishAborted(story)
+		s.abort(git, story, worktree, branch, n)
 		return
 	}
 	if code != 0 {

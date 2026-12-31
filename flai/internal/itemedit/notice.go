@@ -295,9 +295,14 @@ type SyncNotice struct {
 	// notice written before it has none, and says only that the sync stopped.
 	GitSaid *string `json:"git_said,omitempty"`
 	// Why is, with SyncNotRun, why the sync did not run or what refused it;
-	// with SyncStopped, set only when the rebase could not be aborted, and
-	// then says so.
+	// with SyncStopped, set only when the rebase could not be aborted, or
+	// when the agent edited the worktree meanwhile, and then says so and what
+	// became of the edits (ADR-0428 §5).
 	Why string `json:"why,omitempty"`
+	// Aborted is, with SyncStopped, whether the rebase was aborted, so that
+	// nothing waits in the worktree. A notice written before it has none, and
+	// an empty Why says the same.
+	Aborted bool `json:"aborted,omitempty"`
 }
 
 // The outcomes of a SyncNotice.
@@ -394,10 +399,13 @@ func (s SyncNotice) stopped() string {
 	case len(s.Conflicts) > 0:
 		stop = sync + " stopped on conflicts in " + workitem.Shorten(s.Conflicts, 10)
 	}
-	if s.Why == "" {
+	if s.Why == "" || s.Aborted {
 		next := fmt.Sprintf("Your next task_done or flai stream sync %s meets the same stop", s.ID)
 		if cleared != "" {
 			next += " until " + cleared
+		}
+		if s.Why != "" {
+			return stop + ", and " + s.Why + said + ". " + next
 		}
 		return stop + join + " flai aborted it, so the branch is as it was" + said + ". " + next
 	}
