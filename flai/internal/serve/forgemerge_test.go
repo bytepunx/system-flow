@@ -256,6 +256,22 @@ func TestMergeStoryReportsABranchItCouldNotDelete(t *testing.T) {
 	if a.Outcome != MergeMerged || a.BranchDeleted || !strings.Contains(a.BranchReason, "the merge stands") || !strings.Contains(a.BranchReason, "Permission to o/r.git denied") {
 		t.Fatalf("a branch git could not delete: %+v", a)
 	}
+	// S-1096 (row B87): the page lists the branch and deletes it
+	if !strings.Contains(a.BranchReason, "Ops › Main checkout") || strings.Contains(a.BranchReason, "git push") {
+		t.Errorf("the branch's reason: %q", a.BranchReason)
+	}
+}
+
+// S-1096 (row B6): a merge with no origin names the page that adds it.
+func TestMergeStoryWithNoOriginNamesThePageThatAddsIt(t *testing.T) {
+	lab, git := newMergeLab(t)
+	git.mu.Lock()
+	git.noOrigin = true
+	git.mu.Unlock()
+	a := lab.merge(git, headA, forge.MergeMerge)
+	if a.Outcome != MergeRefused || !strings.Contains(a.Reason, "no origin remote") || !strings.Contains(a.Reason, "Ops › Main checkout") || strings.Contains(a.Reason, "git remote add") {
+		t.Errorf("with no origin: %+v", a)
+	}
 }
 
 // S-0397 criterion 1, against a scratch bare remote: the merge deletes

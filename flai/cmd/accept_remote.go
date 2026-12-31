@@ -135,7 +135,7 @@ func (a *app) remotePreflight(repo *workitem.Repo, id, main string, route remote
 		}
 	}
 	if out, err := a.runner.Run(root, "git", "remote", "get-url", "origin"); err != nil {
-		return acceptAgain(id, fmt.Errorf("the project has no origin remote, so flai accept can neither merge %s's pull request through it nor bring %s up to origin's, and nothing changed (%s): add the forge's repository with git remote add origin <url>, then accept again", id, main, gitSaid(out, err)))
+		return acceptAgain(id, fmt.Errorf("the project has no origin remote, so flai accept can neither merge %s's pull request through it nor bring %s up to origin's, and nothing changed (%s): add the forge's repository on the dashboard's %s page, then accept again", id, main, gitSaid(out, err), actions.MainCheckoutPage))
 	}
 	if out, err := a.fetchMain(root, main); err != nil {
 		return acceptAgain(id, fmt.Errorf("fetch %s from origin before merging %s's pull request, so nothing changed (%s): check that origin is reachable from here and has %s, then accept again", main, id, gitSaid(out, err), main))

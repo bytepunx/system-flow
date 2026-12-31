@@ -125,7 +125,7 @@ func TestForgeCheck(t *testing.T) {
 		{
 			name: "no origin", token: true, code: 1, noCalls: true,
 			out:    "forge: github\ntoken: read from GITHUB_TOKEN\n",
-			errHas: []string{"no origin remote", "git remote add origin"},
+			errHas: []string{"no origin remote", "on the dashboard's Ops › Main checkout page"},
 		},
 		{
 			name: "origin on another forge", remote: "https://oauth2:" + forgeSentinel + "@gitlab.com/acme/widgets.git", token: true, code: 1, noCalls: true,

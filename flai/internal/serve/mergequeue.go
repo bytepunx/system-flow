@@ -885,16 +885,16 @@ func (w holdWords) text(hold *mergequeue.PreflightHold) string {
 
 // setAsideWords say what the hold thread's Set the changes aside does with
 // paths, the files the lint fails on, and how they come back, naming no
-// command: no button restores a stash, so the restore is a step in a shell
-// on the host (ADR-0402 § 3).
+// command: Restore the changes on the Main checkout page brings them back
+// (ADR-0429).
 func setAsideWords(paths []string) string {
 	spans := make([]string, len(paths))
 	for i, p := range paths {
 		spans[i] = codeSpan(spanText(p))
 	}
 	return fmt.Sprintf("Or set them aside with **%s**: it keeps the uncommitted changes to %s in a stash named for this hold, and the dashboard asks first. "+
-		"To get them back, restore them from that stash, found by its name, in a shell on the host, and fix them before they are committed: no button restores a stash. ",
-		actions.SetChangesAsideLabel, strings.Join(spans, ", "))
+		"To get them back, press **%s** at that stash on the page %s, and fix them before they are committed. ",
+		actions.SetChangesAsideLabel, strings.Join(spans, ", "), actions.RestoreStashLabel, actions.MainCheckoutPage)
 }
 
 // behind says, in w's words, that a hold's findings may be the installed

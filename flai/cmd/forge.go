@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -445,7 +446,7 @@ func (a *app) checkForge(root, name string, cfg config.Config) forgeCheck {
 	r := forgeCheck{Forge: name, TokenEnv: cfg.ForgeTokenEnv(name)}
 	remote, err := a.runner.Run(root, "git", "remote", "get-url", "origin")
 	if err != nil {
-		r.Reason = fmt.Sprintf("the project has no origin remote to read its repository from (%s): add the forge's repository with git remote add origin <url>", gitSaid(remote, err))
+		r.Reason = fmt.Sprintf("the project has no origin remote to read its repository from (%s): add the forge's repository on the dashboard's %s page", gitSaid(remote, err), actions.MainCheckoutPage)
 		return r
 	}
 	token := forge.TokenFunc(cfg.ForgeTokenFunc(name, os.Getenv))

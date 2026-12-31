@@ -280,7 +280,7 @@ func (p ForgePush) adapter(git execx.Runner, root, story string) (forge.Forge, e
 	}
 	url, err := git.Run(root, "git", "remote", "get-url", "origin")
 	if err != nil {
-		return nil, fmt.Errorf("the project has no origin remote to push %s to (%s): add the forge's repository with git remote add origin, then its URL", storygit.Branch(story), gitSaid(url, err))
+		return nil, fmt.Errorf("the project has no origin remote to push %s to (%s): add the forge's repository on the dashboard's %s page", storygit.Branch(story), gitSaid(url, err), actions.MainCheckoutPage)
 	}
 	return p.newForge(name, strings.TrimSpace(url))
 }
@@ -473,7 +473,9 @@ const (
 // (empty when origin has none), is pushed; isAncestor says whether remote
 // is in the local branch, asked only when the heads differ. A branch whose
 // origin head is not in it and that flai never pushed is refused: flai
-// cannot tell the commits it would force over are its own.
+// cannot tell the commits it would force over are its own. The refusal keeps
+// the commands the story's agent runs, and carries the operator's Delete the
+// branch on origin at remote, the head those commits were read at.
 func planPush(story, local, remote, lastPushed string, isAncestor func() bool) (pushKind, error) {
 	branch := storygit.Branch(story)
 	switch {
@@ -484,15 +486,19 @@ func planPush(story, local, remote, lastPushed string, isAncestor func() bool) (
 	case isAncestor():
 		return pushPlain, nil
 	case lastPushed == "":
-		return pushNone, fmt.Errorf("origin's %[1]s is at %[2]s, which is not in the local branch at %[3]s, and flai has not pushed %[4]s before, so it does not know those commits are its own and will not force over them: "+
-			"bring them into the story's branch (git fetch origin %[1]s, then rebase it onto them or merge them), or, when they are not wanted, delete origin's branch with git push origin --delete %[1]s; flai pushes it at its next look",
-			branch, short(remote), short(local), story)
+		drop := actions.DeleteOriginBranch(story, remote)
+		return pushNone, actions.WithActions(fmt.Errorf("origin's %[1]s is at %[2]s, which is not in the local branch at %[3]s, and flai has not pushed %[4]s before, so it does not know those commits are its own and will not force over them: "+
+			"bring them into the story's branch (git fetch origin %[1]s, then rebase it onto them or merge them), or, when they are not wanted, have the operator press **%[5]s**; flai pushes it at its next look",
+			branch, short(remote), short(local), story, drop.Label), drop)
 	}
 	return pushLease, nil
 }
 
 // pushBranch pushes local to origin's branch of story, plainly or with a
-// lease on lastPushed; it never forces without the lease, nor any other branch.
+// lease on lastPushed; it never forces without the lease, nor any other
+// branch. A lease refused because origin's branch is at a head flai did not
+// push carries the operator's Delete the branch on origin at that head; any
+// other refusal is the credentials' or the connection's, and carries none.
 func pushBranch(git execx.Runner, root, story, local, remote, lastPushed string, kind pushKind) error {
 	branch := storygit.Branch(story)
 	ref := "refs/heads/" + branch
@@ -505,10 +511,11 @@ func pushBranch(git execx.Runner, root, story, local, remote, lastPushed string,
 	if err == nil {
 		return nil
 	}
-	if kind == pushLease {
-		return fmt.Errorf("git refused to push %[1]s, which a sync rebased, over origin's at %[2]s with a lease on %[3]s, the head flai last pushed (%[4]s): someone pushed to origin's %[1]s since. "+
-			"Bring their commits into the story's branch (git fetch origin %[1]s, then rebase it onto them or merge them), or, when they are not wanted, put origin's branch back with git push --force-with-lease=%[5]s:%[2]s origin %[3]s:%[5]s; flai pushes it at its next look",
-			branch, short(remote), lastPushed, gitSaid(out, err), ref)
+	if kind == pushLease && remote != lastPushed {
+		drop := actions.DeleteOriginBranch(story, remote)
+		return actions.WithActions(fmt.Errorf("git refused to push %[1]s, which a sync rebased, over origin's at %[2]s with a lease on %[3]s, the head flai last pushed (%[4]s): someone pushed to origin's %[1]s since. "+
+			"Bring their commits into the story's branch (git fetch origin %[1]s, then rebase it onto them or merge them), or, when they are not wanted, have the operator press **%[5]s**; flai pushes it at its next look",
+			branch, short(remote), short(lastPushed), gitSaid(out, err), drop.Label), drop)
 	}
 	return fmt.Errorf("git refused to push %s to origin (%s): give the host's git credentials push access to origin's repository; flai tries again at its next look", branch, gitSaid(out, err))
 }

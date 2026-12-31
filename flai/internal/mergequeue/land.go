@@ -529,9 +529,9 @@ func HeldBackText(story string, paths []string) string {
 }
 
 // RestoreWords say, for the operator, how changes a dirty-main hold's Set the
-// changes aside kept in a stash come back once the story has landed: no
-// button restores a stash, so it is a step in a shell on the host.
-const RestoreWords = "To get them back once the story has landed, restore them from that stash, found by its name, in a shell on the host: no button restores a stash."
+// changes aside kept in a stash come back once the story has landed: with
+// Restore the changes on the Main checkout page (ADR-0429).
+const RestoreWords = "To get them back once the story has landed, press " + actions.RestoreStashLabel + " at that stash on the page " + actions.MainCheckoutPage + "."
 
 // HeldBackActions are the steps HeldBackText names for story, held back by
 // paths, as actions: Set the changes aside of those paths.

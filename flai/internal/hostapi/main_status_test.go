@@ -3,6 +3,7 @@ package hostapi
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -119,8 +120,9 @@ func TestMainStatusListsTheStashesFlaiMade(t *testing.T) {
 		}
 	}
 	c.write(c.root, "a.txt", "changed\n")
-	c.git("rm", "-q", "--cached", "b.txt")
-	c.git("clean", "-fq", "b.txt")
+	if err := os.Remove(filepath.Join(c.root, "b.txt")); err != nil {
+		t.Fatal(err)
+	}
 	c.write(c.root, "new/ö.txt", "new\n")
 	stash(stashAt, `{"paths":["a.txt","b.txt","new/ö.txt"],"hold":"dirty_main","story":"S-0123",`+rid+`}`)
 	c.write(c.root, "a.txt", "by hand\n")

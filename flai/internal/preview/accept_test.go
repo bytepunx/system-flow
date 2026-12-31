@@ -1869,7 +1869,7 @@ func TestTheDirtyMainBlockerCarriesSetTheChangesAsideWithItsPaths(t *testing.T) 
 		a.Label != "Set the changes aside" || a.Follow.Kind != actions.FollowRun || a.Confirm == "" {
 		t.Errorf("the action is %+v, want main.stash of the two paths for the dirty_main hold of %s, labelled Set the changes aside, asked first and followed as a run", a, id)
 	}
-	for _, want := range []string{"cli/feature.go, docs/b.md", "git stash push -- cli/feature.go docs/b.md", "the operator's Set the changes aside", "a stash named for this hold", "git stash apply", "(ADR-0248)"} {
+	for _, want := range []string{"cli/feature.go, docs/b.md", "git stash push -- cli/feature.go docs/b.md", "the operator's Set the changes aside", "a stash named for this hold", "git stash apply or the operator's Restore the changes on the page Ops › Main checkout", "(ADR-0248)"} {
 		if !strings.Contains(b.Message, want) {
 			t.Errorf("the blocker does not say %q: %s", want, b.Message)
 		}

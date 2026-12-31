@@ -173,6 +173,7 @@ type fakeGit struct {
 	mu       sync.Mutex
 	local    string
 	remote   string
+	noOrigin bool
 	ancestor bool
 	pushErr  error
 	calls    int
@@ -188,6 +189,9 @@ func (g *fakeGit) Run(_, name string, args ...string) (string, error) {
 	}
 	switch args[0] {
 	case "remote":
+		if g.noOrigin {
+			return "error: No such remote 'origin'", errors.New("exit status 2")
+		}
 		return "git@github.com:o/r.git", nil
 	case "rev-parse":
 		if args[1] == "--abbrev-ref" {
@@ -368,9 +372,10 @@ func TestPlanPushPushesPlainlyWithALeaseOrNotAtAll(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := planPush("S-0001", c.local, c.remote, c.last, c.ancestor)
 			if c.refused != "" {
-				if err == nil || !strings.Contains(err.Error(), c.refused) || !strings.Contains(err.Error(), "git push origin --delete story/S-0001") {
+				if err == nil || !strings.Contains(err.Error(), c.refused) || !strings.Contains(err.Error(), "git fetch origin story/S-0001") || !strings.Contains(err.Error(), "**Delete the branch on origin**") || strings.Contains(err.Error(), "--delete") {
 					t.Fatalf("want a refusal saying %q and what clears it, got %v, %v", c.refused, got, err)
 				}
+				forgeActsWant(t, "the refusal", carriedActs(t, err), actions.DeleteOriginBranch("S-0001", c.remote))
 				return
 			}
 			if err != nil || got != c.want {
@@ -596,6 +601,56 @@ func TestAFailedPushOpensOneThreadThatASuccessfulOneResolves(t *testing.T) {
 	st = lab.look()
 	if ths = lab.threadsOn(); ths[1].Open() || st.Thread != "" {
 		t.Fatalf("the thread of a story that left review: %+v, state %+v", ths[1], st)
+	}
+}
+
+// S-1096 (rows A24, A25): the failure thread of a push over commits flai did
+// not push carries Delete the branch on origin at their head, before Push to
+// the forge; one refused for the credentials, a lease's among them, carries
+// no deletion; and one with no origin names the page that adds it. None gives
+// the operator a command that deletes or adds.
+func TestAFailedPushsThreadCarriesTheDeletionOnlyOverCommitsNotFlais(t *testing.T) {
+	theirs := strings.Repeat("0a1b", 10)
+	denied := errors.New("remote: Permission to o/r.git denied")
+	for _, c := range []struct {
+		name string
+		git  *fakeGit
+		// pushed is the head flai pushed first, "" for none
+		pushed, says string
+		drop         bool
+	}{
+		{"flai never pushed the branch", &fakeGit{local: "b", remote: theirs}, "", "will not force over them", true},
+		{"someone pushed since", &fakeGit{local: "c", remote: theirs, pushErr: errors.New("! [rejected] (stale info)")}, "a", "someone pushed", true},
+		{"a lease refused for the credentials", &fakeGit{local: "c", remote: "a", pushErr: denied}, "a", "push access", false},
+		{"a first push refused for the credentials", &fakeGit{local: "c", pushErr: denied}, "", "push access", false},
+		{"no origin", &fakeGit{local: "c", noOrigin: true}, "", "Ops › Main checkout", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			git := &fakeGit{local: c.pushed}
+			lab := newForgeLab(t, "pull-request", git)
+			if c.pushed != "" {
+				if st := lab.look(); st.Outcome != ForgePushed {
+					t.Fatalf("the first push: %+v", st)
+				}
+			}
+			git.local, git.remote, git.noOrigin, git.pushErr = c.git.local, c.git.remote, c.git.noOrigin, c.git.pushErr
+			st := lab.look()
+			ths := lab.threadsOn()
+			if st.Outcome != ForgeFailed || !strings.Contains(st.Reason, c.says) || len(ths) != 1 {
+				t.Fatalf("%+v with threads %+v, want a failure saying %q on one", st, ths, c.says)
+			}
+			want := []actions.Action{actions.PushStory(lab.story)}
+			if c.drop {
+				want = []actions.Action{actions.DeleteOriginBranch(lab.story, theirs), want[0]}
+			}
+			entry := ths[0].Entries()[0]
+			forgeActsWant(t, "the thread", entry.Actions, want...)
+			for _, not := range []string{"--delete", "--force-with-lease", "git remote add"} {
+				if strings.Contains(entry.Text, not) {
+					t.Errorf("the thread names %q: %s", not, entry.Text)
+				}
+			}
+		})
 	}
 }
 

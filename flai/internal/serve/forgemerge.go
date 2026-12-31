@@ -217,7 +217,7 @@ func (m ForgeMerge) adapter(git execx.Runner, root, story string) (forge.Forge, 
 	}
 	url, err := git.Run(root, "git", "remote", "get-url", "origin")
 	if err != nil {
-		return nil, fmt.Errorf("the project has no origin remote whose pull request for %s flai could merge (%s): add the forge's repository with git remote add origin, then its URL", storygit.Branch(story), gitSaid(url, err))
+		return nil, fmt.Errorf("the project has no origin remote whose pull request for %s flai could merge (%s): add the forge's repository on the dashboard's %s page", storygit.Branch(story), gitSaid(url, err), actions.MainCheckoutPage)
 	}
 	if m.NewForge == nil {
 		return forge.New(name, strings.TrimSpace(url), m.Token.Read, forge.GitHubAPI)
@@ -295,13 +295,13 @@ func deleteStoryBranch(git execx.Runner, root, story string) (bool, string) {
 	branch := storygit.Branch(story)
 	remote, err := remoteHead(git, root, branch)
 	if err != nil {
-		return false, fmt.Sprintf("the merge stands, but %s; delete the branch with git push origin --delete %s", err, branch)
+		return false, fmt.Sprintf("the merge stands, but %s; once origin can be read, delete %s from it on the dashboard's %s page", err, branch, actions.MainCheckoutPage)
 	}
 	if remote == "" {
 		return false, fmt.Sprintf("origin has no %s to delete: the forge deleted it on the merge, or it was deleted before", branch)
 	}
 	if out, err := git.Run(root, "git", "push", "--quiet", "origin", "--delete", "refs/heads/"+branch); err != nil {
-		return false, fmt.Sprintf("the merge stands, but git could not delete %s on origin (%s): give the host's git credentials push access to origin, or delete it with git push origin --delete %s", branch, gitSaid(out, err), branch)
+		return false, fmt.Sprintf("the merge stands, but git could not delete %s on origin (%s): give the host's git credentials push access to origin, then delete it on the dashboard's %s page", branch, gitSaid(out, err), actions.MainCheckoutPage)
 	}
 	return true, ""
 }

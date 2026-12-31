@@ -73,6 +73,7 @@ func sameAnswer(t *testing.T, root string, host hostapi.Host, method, params str
 	if err := json.Unmarshal(w.Data, &got); err != nil {
 		t.Fatalf("%s: %v\n%s", method, err, w.Data)
 	}
+	unserved(got)
 	if !reflect.DeepEqual(want, got) {
 		t.Errorf("%s: flai %v printed\n%s\nthe read answered\n%s", method, args, out, w.Data)
 	}
@@ -80,6 +81,25 @@ func sameAnswer(t *testing.T, root string, host hostapi.Host, method, params str
 		t.Errorf("%s: flai warned %q, the read %q", method, warnings, w.Warnings)
 	}
 	return string(w.Data), nil
+}
+
+// unserved takes from the actions in v, a read's answer, what the host API
+// alone says of each: its host action and whether it is on (ADR-0402 § 1).
+func unserved(v any) {
+	switch v := v.(type) {
+	case []any:
+		for _, x := range v {
+			unserved(x)
+		}
+	case map[string]any:
+		if _, action := v["method"]; action {
+			delete(v, "host_action")
+			delete(v, "enabled")
+		}
+		for _, x := range v {
+			unserved(x)
+		}
+	}
 }
 
 // S-0217: the orchestrator's reads answer as flai order --by, flai promote

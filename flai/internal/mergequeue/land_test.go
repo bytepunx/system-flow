@@ -804,7 +804,7 @@ func TestAnUncommittedSharedFileAStoryChangesHoldsNothingBack(t *testing.T) {
 func TestTheHeldBackWordsNameTheButtonAndNoCommand(t *testing.T) {
 	paths := []string{"a.txt", "docs/it's here.md"}
 	text := HeldBackText("S-0001", paths)
-	for _, want := range []string{"S-0001's change would overwrite a.txt, docs/it's here.md, which the main checkout has not committed", "Set the changes aside", "a stash named for this hold", "the queue batches S-0001", "restore them from that stash", "in a shell on the host", "(ADR-0178)"} {
+	for _, want := range []string{"S-0001's change would overwrite a.txt, docs/it's here.md, which the main checkout has not committed", "Set the changes aside", "a stash named for this hold", "the queue batches S-0001", "press Restore the changes at that stash on the page Ops › Main checkout", "(ADR-0178)"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("HeldBackText does not say %q: %s", want, text)
 		}

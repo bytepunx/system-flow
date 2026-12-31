@@ -687,11 +687,11 @@ func dirtyMainBlocker(r execx.Runner, repo *workitem.Repo, id string, rest []str
 // shared set, which every acceptance leaves as they are. A story's agent and
 // the orchestrator read it as well as the operator, so it keeps the commands
 // they run, git stash push of the paths and git stash apply to restore them,
-// and names the operator's button, DirtyMainActions', by its label
-// (ADR-0248, ADR-0402 § 3).
+// and names the operator's buttons by their labels: DirtyMainActions', and
+// Restore the changes on the Main checkout page (ADR-0248, ADR-0402 § 3).
 func DirtyMainMessage(id string, paths []string) string {
-	return fmt.Sprintf("%s's change would overwrite %s, which the main checkout has not committed and the acceptance leaves as they are, so it is not accepted: commit them, or set them aside with %s or the operator's %s, which keeps them in a stash named for this hold, and accept again once they are clean; once %s is accepted, restore them from that stash, found by its name in git stash list, with git stash apply (ADR-0248)",
-		id, strings.Join(paths, ", "), mergequeue.FreeCommand(paths), actions.SetChangesAsideLabel, id)
+	return fmt.Sprintf("%s's change would overwrite %s, which the main checkout has not committed and the acceptance leaves as they are, so it is not accepted: commit them, or set them aside with %s or the operator's %s, which keeps them in a stash named for this hold, and accept again once they are clean; once %s is accepted, restore them from that stash, found by its name in git stash list, with git stash apply or the operator's %s on the page %s (ADR-0248)",
+		id, strings.Join(paths, ", "), mergequeue.FreeCommand(paths), actions.SetChangesAsideLabel, id, actions.RestoreStashLabel, actions.MainCheckoutPage)
 }
 
 // DirtyMainActions are the steps DirtyMainMessage names for the operator on

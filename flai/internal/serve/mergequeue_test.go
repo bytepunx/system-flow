@@ -1426,7 +1426,7 @@ func holdSetAsideActs(t *testing.T, acts []actions.Action, paths ...string) {
 func holdSetAsideWords(t *testing.T, text string, spans ...string) {
 	t.Helper()
 	for _, want := range []string{"until these are fixed or set aside", "**Set the changes aside**", "keeps the uncommitted changes to " + strings.Join(spans, ", ") + " in a stash named for this hold",
-		"restore them from that stash, found by its name, in a shell on the host"} {
+		"press **Restore the changes** at that stash on the page Ops › Main checkout"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the thread does not say %q:\n%s", want, text)
 		}

@@ -652,3 +652,18 @@ func TestCatchUpAndRemoveFailuresCarryAcceptT4404(t *testing.T) {
 		t.Errorf("the branch's failure must carry Accept S-0001: %+v", acts)
 	}
 }
+
+// S-1096 (row B87): an acceptance with no origin names the page that adds it
+// and no command, and carries Accept.
+func TestAnAcceptanceWithNoOriginNamesThePageThatAddsIt(t *testing.T) {
+	t.Parallel()
+	repo, _ := projectT4404(t)
+	a := &app{out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, runner: failRunnerT4404{fails: map[string]bool{" remote get-url ": true}}}
+	err := a.remotePreflight(repo, "S-0001", "main", remoteRoute{})
+	if err == nil || !strings.Contains(err.Error(), "no origin remote") || !strings.Contains(err.Error(), "on the dashboard's Ops › Main checkout page") || strings.Contains(err.Error(), "git remote add") {
+		t.Errorf("with no origin: %v", err)
+	}
+	if acts := errorActions(err); len(acts) != 1 || !hasAcceptT4404(acts, "S-0001") {
+		t.Errorf("the refusal must carry Accept S-0001: %+v", acts)
+	}
+}
