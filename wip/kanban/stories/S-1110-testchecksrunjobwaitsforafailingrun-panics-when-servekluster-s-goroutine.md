@@ -3,14 +3,17 @@ id: S-1110
 type: story
 nature: remediation
 title: TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine reports after its test ended
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T15:05:18Z
-updated: 2026-12-31T06:57:38Z
+updated: 2026-12-31T06:57:45Z
 transitions:
   - to: ready
     at: 2026-12-31T05:17:11Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-31T06:57:45Z
+    by: agent-S-1110
 tags: [cli, tests]
 topics: [testing]
 touches: [flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/kluster_test.go, flai/internal/mcpserver/verify_test.go, design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md, design/issues/summary.md]
