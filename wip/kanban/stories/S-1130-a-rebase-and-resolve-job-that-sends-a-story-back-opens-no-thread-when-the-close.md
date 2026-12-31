@@ -3,11 +3,14 @@ id: S-1130
 type: story
 nature: remediation
 title: A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-31T23:45:43Z
-updated: 2026-12-31T23:51:18Z
-transitions: []
+updated: 2026-12-31T23:51:33Z
+transitions:
+  - to: ready
+    at: 2026-12-31T23:51:23Z
+    by: alex
 tags: [flai]
 touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md]
 agent:
@@ -53,10 +56,10 @@ cost_of_delay:
   at: 2026-12-31T23:50:14Z
 forecast:
   duration: 1h31m
-  delivery: 2027-01-02T22:22:00Z
-  basis: Median 208 s per unit of size over 15 done remediation stories on claude-opus-5-6 in the large band, times size 26 (2 criteria, 24 touches), unadjusted.
-  by: planner-S-1130
-  at: 2026-12-31T23:50:14Z
+  delivery: 2027-01-01T04:50:00Z
+  basis: "Its own forecast of 1h31m; 4th in the pull order with an in-progress limit of 2, behind S-1117, S-1108, S-1113 and S-1014."
+  by: flai
+  at: 2026-12-31T23:51:33Z
 finalized:
   by: alex
   at: 2026-12-31T23:51:18Z

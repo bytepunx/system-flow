@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:13Z
-updated: 2026-12-31T19:09:00Z
+updated: 2026-12-31T23:51:33Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
-touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, template/root/design/workflows/roles/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md, flai/internal/guard/guard.go, flai/internal/guard/guard_test.go, flai/internal/guard/call.go, flai/internal/guard/call_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/subagents_test.go, flai/internal/guard/writes.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/agent-adapters.md, design/system/flai-cli.md, template/CHANGELOG.md, flai/cmd/role_test.go, flai/cmd/guard_roles_test.go]
+touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, template/root/design/workflows/roles/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md, flai/internal/guard/guard.go, flai/internal/guard/guard_test.go, flai/internal/guard/call.go, flai/internal/guard/call_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/subagents_test.go, flai/internal/guard/writes.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/agent-adapters.md, design/system/flai-cli.md, template/CHANGELOG.md, flai/cmd/role_test.go, flai/cmd/guard_roles_test.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_judge_test.go]
 after: [S-1001]
 agent:
   harness: claude-code
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 1298
+      seconds: 1459
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -34,13 +34,13 @@ usage:
           cache_write: 148400
           cost: 2.699
         - model: claude-opus-5-6
-          input: 56
-          output: 32543
-          cache_read: 6226377
-          cache_write: 292070
-          cost: 4.2329
+          input: 88
+          output: 53077
+          cache_read: 7985721
+          cache_write: 433262
+          cost: 6.1251
     - kind: orchestrator
-      seconds: 178
+      seconds: 299
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -50,11 +50,11 @@ usage:
           cache_write: 335180
           cost: 0.6875
         - model: claude-opus-5-6
-          input: 22
-          output: 126
-          cache_read: 848425
-          cache_write: 230622
-          cost: 1.3607
+          input: 60
+          output: 379
+          cache_read: 2338915
+          cache_write: 595856
+          cost: 3.7387
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -63,10 +63,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 2h
-  delivery: 2027-01-01T15:49:00Z
-  basis: "Its own forecast of 2h; 11th in the pull order with an in-progress limit of 1, behind S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000 and S-1001."
+  delivery: 2027-01-01T14:22:00Z
+  basis: "Its own forecast of 2h; 11th in the pull order with an in-progress limit of 2, behind S-1117, S-1108, S-1113, S-1014, S-1130, S-0241, S-0997, S-0998, S-0999, S-1000 and S-1001."
   by: flai
-  at: 2026-12-31T19:09:00Z
+  at: 2026-12-31T23:51:33Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:55Z
@@ -100,11 +100,16 @@ What the story's agent and each sub-agent may do is data. The story role's and e
 
 ### Planning
 
-- Revisited on 2026-12-29 by planner-S-1002, after planner-E-0040 the same day, against main at `ba366f8ac`. The four tasks, their layers, and `after` stand. Two touches were added, the forecast went up to 2h, and each task gained Notes. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
-- Found in the code on this pass, with the detail in each task's Notes:
-  - **Which copy the guard reads.** The hook opens the worktree, whose role files the story's agent may edit, and a container mounts no `design/` of the main checkout. So the guard reads the files as the main branch has them, with git (T-4248). S-0997's ADR decides this, and T-4224 recommends the main checkout's copy.
+- Checked again later on 2026-12-31 by planner-S-1002, its fifth pass. Main is still at `342f203e4`, so the tasks, layers, touches, and `after` stand. T-4246 and T-4248 now say what changes in each if the question open on TH-1534 is confirmed: a `Never` row for `flai mcp` in T-4246, and the two refusals in T-4248.
+- Revisited on 2026-12-31 by planner-S-1002, its fourth pass, against main at `342f203e4`, after flai serve confirmed the orchestrator's recommendation on TH-1534. The four tasks, their layers, and `after` stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood. What changed:
+  - The three answers confirmed on TH-1534 are in T-4224's Notes, for S-0997's ADR, and the tasks' Notes here follow them. The operator still settles them with the ADR.
+  - Two touches are added, `flai/cmd/mcp_judge.go` and its test. S-1086 landed since the last pass, and the HTTP MCP server now judges a run's tool calls itself (ADR-0413).
+  - Open on TH-1534: whether the floor refuses a story's agent a shell line that takes the HTTP MCP server's bearer, and `flai mcp`. The orchestrator recommends both, and the operator has not confirmed it. Until it is answered the tasks assume today's verdict, which allows them, since criterion 3 keeps every verdict.
+- What the plan rests on, with the detail in each task's Notes:
+  - **Which copy the guard reads.** The main branch's, with git. The hook opens the worktree, whose role files the story's agent may edit, and a container mounts no `design/` of the main checkout (T-4248).
+  - **Two readers.** The hook and the HTTP server's judge load the file through one function, or a grant holds in one and not in the other (T-4248).
   - **Sub-agents with no role file.** `general-purpose`, the fork, `Explore`, and `Plan` keep today's rules in Go (T-4248).
-  - **The floor is wider than today's Go.** The guard refuses a story's agent the MCP tools that accept and publish, but not `git push`, `flai push`, `flai release`, or `flai accept` in a shell. Criterion 2 adds those refusals. No existing case runs one as a story's agent, so criterion 3 holds too (T-4248).
+  - **The floor is wider than today's Go.** The guard refuses a story's agent the MCP tools that accept and publish, but not `git push`, `flai push`, `flai release`, or `flai accept` in a shell. Criterion 2 adds those refusals. No existing case runs one as a story's agent, so criterion 3 holds too. The floor goes by `FLAI_STORY`, not by the role's name (T-4248).
   - **Checks made for a strategic role.** `checker.grant`, `checker.folder`, and the `Never` rows for git would refuse what a story's agent does every day, such as `item_edit` and a commit in its worktree (T-4246).
   - **`flai criteria waive` and `unwaive`** are refused to every agent in Go (ADR-0379), so T-4246 names them in the floor.
 - Touches, all files:
@@ -112,23 +117,25 @@ What the story's agent and each sub-agent may do is data. The story role's and e
   - `flai/internal/roles/story.go`, `story_test.go`: layout. S-0998 sets the story role aside from `Load` there and S-1001 parses the sub-agent roles there, so `Validate` does not reach their grants until this story validates them beside the parse. Neither file exists yet.
   - `flai/internal/check/check_roles.go`, `flai/internal/check/roles_test.go`: layout. `flai check` runs `roles.Validate` over the strategic list only; the story and sub-agent roles set aside from it need their own call for `roles.grant` (criterion 1).
   - The three baseline files, their template and repository copies, and `baseline_test.go`: design (criterion 3).
-  - `flai/cmd/role_test.go`: layout, added on this pass. Its test holds the shipped role files to flai's own tools and commands, and reaches these three only once it is extended (T-4247).
+  - `flai/cmd/role_test.go`: layout. Its test holds the shipped role files to flai's own tools and commands, and reaches these three only once it is extended (T-4247).
   - `flai/internal/guard/call.go`, `call_test.go`, `roles.go`, `roles_test.go`, `guard_rules.go`, `guard_tables.go`, `guard_refusals.go`, `subagents_test.go`, `writes.go`: layout. The story agent's and sub-agents' rules move from tables to the files' entries.
   - `flai/internal/guard/guard.go`, `guard_test.go`: co-change (18%). The `Guard` value carries the role files it judges by, and `subAgent`'s rules are there (`guard.go`, not `guard_rules.go` as the Notes above say).
   - `flai/cmd/guard.go`, `flai/cmd/guard_test.go`: layout. `cmd/guard.go` is where the hook loads a role's file into `Guard.RoleFile`, so it must load the story role and the sub-agent roles too, and its help describes the story agent's rules.
-  - `flai/cmd/guard_roles_test.go`: layout, added on this pass. Its `guardedProject` makes a project with role files, which the tests of criteria 4 and 5 need.
+  - `flai/cmd/guard_roles_test.go`: layout. Its `guardedProject` makes a project with role files, which the tests of criteria 4 and 5 need.
+  - `flai/cmd/mcp_judge.go`, `flai/cmd/mcp_judge_test.go`: layout, added on the fourth pass. `mcpJudge` builds a `Guard` of its own and reads no role file for a story's agent today (criterion 4).
   - `docs/users/flai-reference.md`: layout. It is generated from the commands' help, and `reference_test.go` fails while it is stale once `flai guard`'s help changes.
   - `design/workflows/roles/README.md` and its template copy, `design/system/agent-adapters.md`: design (criterion 7). Its own README section.
   - `design/system/flai-cli.md`: co-change (26%). Its guard lines name where the grants come from.
   - `template/CHANGELOG.md`: co-change (12%). The template's role files change.
-  - Left out from `flai touches suggest`: the user and operator guides (17% to 46%) and `settings.md` (19%), since no setting changes; `design/system/strategic-agents.md` (9%), which S-1007 writes; the dashboard, workflow, and convention documents (4% to 11%), which no criterion changes.
+  - Left out from `flai touches suggest`: the user and operator guides (17% to 46%) and `settings.md` (19%), since no setting changes; `design/system/strategic-agents.md` (10%), which S-1007 writes; the dashboard, workflow, and convention documents (4% to 12%), which no criterion changes.
   - Left out on purpose:
+    - `flai/internal/guard/mcpbearer.go` and `mcpbearer_test.go`, unless the question open on TH-1534 is answered with a refusal.
     - `flai/internal/guard/shared.go` and `hostconfig.go`, which refuse the shared paths and host settings in Go before `Decide` reads any file's entry.
-    - `flai/internal/guard/push.go`, whose rules are the assistant's alone. The earlier note that it refuses a sub-agent's pushes was wrong: `subAgent` in `guard.go` does.
+    - `flai/internal/guard/push.go`, whose rules are the assistant's alone. `subAgent` in `guard.go` refuses a sub-agent's pushes.
     - `flai/internal/guard/subagents.go`, which records the sub-agents running in a session and holds no rule.
     - `flai/internal/roles/baseline.go`, where S-0998 and S-1001 embed the three baselines this story only fills.
     - `flai/internal/storygit/mounts.go` and `flai/internal/harness/container.go`. A container needs no new mount while the guard reads the files with git.
 - `after`: S-1001. This story reads the grants from the sub-agent role files and their parser S-1001 writes, and from the story role file and `story.go` S-0998 writes, which S-1001 follows. The floor is the one S-0997's ADR settles, which S-0998 follows.
-- Tasks, one per layer, since each reads the one before: T-4246 (validation and the floor), T-4247 (the baseline grants it validates), T-4248 (the guard and the hook read them), T-4249 (the documents).
-- Forecast 2h, over the 1h31m `flai forecast` gives for size 46 (118 s per unit over 197 done feature stories in the large band, 7 criteria and 39 touches). S-0416 moved the planner's, orchestrator's, and analyzer's rules into their files with their guard tests unchanged, and took 2h20m of agent time over 44 touches. This story reuses its `judge`, so it should take less, but it adds the floor's new refusals and the read from the main branch. It was 1h45m before this pass. The delivery, 2026-12-30T08:27Z, is flai's 07:58Z plus the 29m added. It counts no wait for the operator.
-- Cost of delay: no value yet. `flai cod S-1002` finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended, and TH-1534 asks again. Once they are set, this story's value is its share of E-0040's by forecast.
+- Tasks, one per layer, since each reads the one before: T-4246 (validation and the floor), T-4247 (the baseline grants it validates), T-4248 (the hook and the HTTP server's judge read them), T-4249 (the documents).
+- Forecast 2h, over the 1h35m `flai forecast` gives for size 48 (118 s per unit over 197 done feature stories in the large band, 7 criteria and 41 touches). S-0416 moved the planner's, orchestrator's, and analyzer's rules into their files with their guard tests unchanged, and took 2h20m of agent time over 44 touches. This story reuses its `judge`, so it should take less, but it adds the floor's new refusals and the read from the main branch. The two touches added on the fourth pass call the function the hook calls, and flai counts 4m for them, so the 2h stands. The delivery, 2027-01-01T18:49Z, is flai's 18:24Z plus the 25m added. It counts no wait for the operator.
+- Cost of delay: no value yet. `flai cod S-1002` finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.
