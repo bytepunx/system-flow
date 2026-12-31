@@ -156,6 +156,9 @@ func (f *flowFile) read(st fileStamp) error {
 	if err != nil {
 		w = f.state.Load().flow
 	}
+	if err == nil && w != nil {
+		warnUnknownRules(filepath.Join(f.root, filepath.FromSlash(workflow.Rel(f.design))), *w)
+	}
 	f.state.Store(&flowRead{stamp: st, flow: w, err: err})
 	return err
 }

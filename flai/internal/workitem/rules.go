@@ -188,6 +188,7 @@ func (r *Repo) Move(it *Item, to string, opt MoveOptions) (warnings []string, er
 			warnings = append(warnings, f.warning)
 		}
 	}
+	warnings = append(warnings, skippedRules(wf, t, it.ID, to)...)
 	if it.Type == Story && opt.Board != nil {
 		if limit, ok := opt.Board.WIPLimits[to]; ok && limit > 0 {
 			count := 1
@@ -231,6 +232,51 @@ func (r *Repo) Move(it *Item, to string, opt MoveOptions) (warnings []string, er
 		}
 	}
 	return warnings, nil
+}
+
+// skippedRules are the warnings of a move of the item id to the state to by
+// t in wf: one for each rule t lists that this flai does not implement, which
+// the move skips whatever its severity (ADR-0427).
+func skippedRules(wf workflow.Workflow, t workflow.Transition, id, to string) []string {
+	var out []string
+	for _, r := range t.Unknown {
+		out = append(out, fmt.Sprintf("%s goes to %s without rule %s, which this flai does not implement (%s:%d, ADR-0427): upgrade flai to have it checked, or correct the rule's name", id, to, r.Rule, wf.Path, r.Line))
+	}
+	return out
+}
+
+// SkippedRules are the warnings of the rules a move of it to the state to
+// skips because this flai does not implement them, as Move gives them, for a
+// caller that reports no other warning of the move, such as an acceptance.
+func (r *Repo) SkippedRules(it *Item, to string) []string {
+	return r.skippedFrom(it, it.Status, to)
+}
+
+func (r *Repo) skippedFrom(it *Item, from, to string) []string {
+	wf := r.Flow()
+	t, _ := wf.Find(it.Type, from, to)
+	return skippedRules(wf, t, it.ID, to)
+}
+
+// SkippedFollowing are the warnings of the rules an epic's walk after a
+// story's move skipped, as SkippedRules gives them: walked is the walk epic
+// has just made, nil for none.
+func (r *Repo) SkippedFollowing(epic *Item, walked *Followed) []string {
+	if epic == nil || walked == nil {
+		return nil
+	}
+	var out []string
+	for i := len(epic.Transitions) - 1; i >= 0; i-- {
+		from := walked.From
+		if i > 0 {
+			from = epic.Transitions[i-1].To
+		}
+		out = append(r.skippedFrom(epic, from, epic.Transitions[i].To), out...)
+		if from == walked.From {
+			break
+		}
+	}
+	return out
 }
 
 // moveCheck is the move a rule's check reads: the transition, the item, the

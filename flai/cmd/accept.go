@@ -798,9 +798,11 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	from := it.Status
 	done := func(items []*workitem.Item, board *workitem.Board) error {
 		for _, st := range preview.StepsToAccept(repo.Flow(), it.Type, it.Status) {
+			skipped := repo.SkippedRules(it, st)
 			if _, err := repo.Move(it, st, workitem.MoveOptions{By: orDefault(o.by, a.author()), Now: a.now(), Items: items, Board: board}); err != nil {
 				return err
 			}
+			a.warnSkipped(it, skipped)
 		}
 		// the orchestrator's evidence goes into the acceptance commit with
 		// the story (ADR-0093)
@@ -1731,8 +1733,17 @@ func (a *app) followAccepted(repo *workitem.Repo, story *workitem.Item, from, by
 	if err := repo.Save(epic); err != nil {
 		return nil, err
 	}
+	a.warnSkipped(epic, repo.SkippedFollowing(epic, followed))
 	a.acceptStep(story, "epic", fmt.Sprintf("%s followed %s to %s", epic.ID, story.ID, epic.Status))
 	return followed, nil
+}
+
+// warnSkipped logs, as flai move does, each rule an acceptance's move of it
+// skipped because this flai does not implement it (ADR-0427).
+func (a *app) warnSkipped(it *workitem.Item, skipped []string) {
+	for _, w := range skipped {
+		a.logger().Warn("workflow policy warning", "component", "workitem", "item", it.ID, "detail", w)
+	}
 }
 
 // acceptStep logs one completed step of an acceptance as an info event with

@@ -1,7 +1,9 @@
 package workitem_test
 
 import (
+	"bytes"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -156,5 +158,41 @@ func TestReloadFlowFollowsTheFile(t *testing.T) {
 	}
 	if got := repo.Flow().Path; got != workflow.BaselinePath {
 		t.Errorf("after the file's removal the repository runs %s; want the baseline", got)
+	}
+}
+
+// S-1109 (I-0518, ADR-0427): a board that names rules this flai lacks opens
+// and reloads, with nothing refused, and flai logs the rules once per process
+// for each file and set of them.
+func TestOpenRunsABoardWithUnknownRules(t *testing.T) {
+	var logged bytes.Buffer
+	was := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+	t.Cleanup(func() { slog.SetDefault(was) })
+
+	one := strings.Replace(parkedBoard(t), "after-done]}", "after-done, signed-off]}", 1)
+	root := flowProject(t, one)
+	var repo *workitem.Repo
+	for range 3 {
+		var err error
+		if repo, err = workitem.Open(root); err != nil {
+			t.Fatalf("a board naming an unknown rule is refused: %v", err)
+		}
+	}
+	if repo.FlowErr() != nil || !slices.Contains(repo.Flow().Names(), "parked") {
+		t.Errorf("FlowErr %v, running %s; want the project's own board", repo.FlowErr(), repo.Flow().Names())
+	}
+	says := func(rules string) int {
+		return strings.Count(logged.String(), "rules="+rules+"\n")
+	}
+	if n := says("signed-off"); n != 1 || !strings.Contains(logged.String(), "level=WARN") || !strings.Contains(logged.String(), filepath.Join(root, filepath.FromSlash(flowBoardRel))) {
+		t.Errorf("three opens warn of signed-off %d times, want once, naming the file:\n%s", n, logged.String())
+	}
+	writeBoard(t, root, strings.Replace(one, "signed-off", "signed-off, two-looks", 1))
+	if err := repo.ReloadFlow(); err != nil || repo.FlowErr() != nil {
+		t.Fatalf("after an edit naming a second unknown rule: %v, %v; want no refusal", err, repo.FlowErr())
+	}
+	if n := says(`"signed-off, two-looks"`); n != 1 || strings.Count(logged.String(), "\n") != 2 {
+		t.Errorf("the second set of rules is warned of %d times, want once, beside the first:\n%s", n, logged.String())
 	}
 }

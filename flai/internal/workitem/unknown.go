@@ -5,9 +5,12 @@ import (
 	"log/slog"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
 
 // Field is a top-level front-matter key this flai does not know, kept as it
@@ -69,8 +72,8 @@ func UnknownFieldErrors(fields []Field) []string {
 	return errs
 }
 
-// warned is what WarnUnknown has said, by path and field names, so that a
-// long-running flai that lists often says it once.
+// warned is what WarnUnknown and warnUnknownRules have said, by path and
+// names, so that a long-running flai that reads often says it once.
 var warned sync.Map
 
 // WarnUnknown logs that a listing read past the unknown fields of the file at
@@ -85,6 +88,29 @@ func WarnUnknown(path string, fields []Field) {
 	}
 	slog.Default().Warn("front matter has fields this flai does not know; it reads past them and keeps them on write. Upgrade flai to act on them",
 		"component", "workitem", "path", path, "fields", strings.Join(FieldNames(fields), ", "))
+}
+
+// warnUnknownRules logs that the workflow file at path, read as w, names
+// rules this flai does not implement, which each move that lists one skips
+// (ADR-0427), once per process for each file and set of rules.
+func warnUnknownRules(path string, w workflow.Workflow) {
+	var rules []string
+	for _, t := range w.Transitions {
+		for _, r := range t.Unknown {
+			if !slices.Contains(rules, r.Rule) {
+				rules = append(rules, r.Rule)
+			}
+		}
+	}
+	if len(rules) == 0 {
+		return
+	}
+	names := strings.Join(rules, ", ")
+	if _, seen := warned.LoadOrStore(path+"\x00rules\x00"+names, true); seen {
+		return
+	}
+	slog.Default().Warn("the workflow file names rules this flai does not implement; it runs the board without them. Upgrade flai to have them checked, or correct their names",
+		"component", "workitem", "path", path, "rules", names)
 }
 
 // WriteFields appends the kept fields to front matter being written.

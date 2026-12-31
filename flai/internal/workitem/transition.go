@@ -314,6 +314,7 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 	if IsKind(wf, to, workflow.KindCancelled) {
 		cause := fmt.Sprintf("%s cancelled: %s", it.ID, reason)
 		for _, c := range CancelPlan(items, it.ID) {
+			res.Warnings = append(res.Warnings, r.SkippedRules(c, to)...)
 			was := Cascaded{ID: c.ID, Type: c.Type, Title: c.Title, From: c.Status}
 			if _, err := r.Move(c, to, MoveOptions{By: by, Reason: cause, Now: now, Items: items, Board: board, Cascade: true}); err != nil {
 				return nil, fmt.Errorf("%s cannot be cancelled with %s, so nothing was changed: %w", c.ID, it.ID, err)
@@ -332,6 +333,7 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 		if followed != nil {
 			changed = append(changed, epic)
 			res.Followed = followed
+			res.Warnings = append(res.Warnings, r.SkippedFollowing(epic, followed)...)
 		}
 	}
 	// the move to review resolves the answered threads its agent opened, all

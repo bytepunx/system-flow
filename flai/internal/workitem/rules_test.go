@@ -3,6 +3,7 @@ package workitem
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -946,6 +947,101 @@ func TestMoveRunsTheRepositorysOwnRules(t *testing.T) {
 		w, err = moveWith(t, r, tk, Backlog, MoveOptions{})
 		letThrough(t, w, err) // parent-open: S-0002 is cancelled
 	})
+}
+
+// skipBoard has newProject's repository run the baseline with each pair of
+// old and new strings replaced once, as its own workflow file, and gives the
+// file's text.
+func skipBoard(t *testing.T, r *Repo, edits ...string) string {
+	t.Helper()
+	data, err := os.ReadFile("../workflow/baseline/board.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for i := 0; i+1 < len(edits); i += 2 {
+		if !strings.Contains(text, edits[i]) {
+			t.Fatalf("the baseline lacks %q", edits[i])
+		}
+		text = strings.Replace(text, edits[i], edits[i+1], 1)
+	}
+	path := filepath.Join(r.Root, "design", "workflows", "board.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.ReloadFlow(); err != nil {
+		t.Fatalf("the board is refused: %v", err)
+	}
+	return text
+}
+
+// skipWarning is the warning of a move of id to the state to that skipped
+// rule, listed on line of the project's workflow file.
+func skipWarning(id, to, rule string, line int) string {
+	return fmt.Sprintf("%s goes to %s without rule %s, which this flai does not implement (design/workflows/board.md:%d, ADR-0427): upgrade flai to have it checked, or correct the rule's name", id, to, rule, line)
+}
+
+// S-1109 (I-0518, ADR-0427): a move by a transition that lists rules this
+// flai lacks is made with a warning naming each, whatever severity the file
+// gives it; the transition's other rules still refuse, and a move by another
+// transition warns of nothing.
+func TestAMoveSkipsAnUnknownRuleWithAWarning(t *testing.T) {
+	captureWarnings(t)
+	for _, entry := range []string{"signed-off", "{rule: signed-off, severity: warn}", "{rule: signed-off, severity: refuse}"} {
+		t.Run(entry, func(t *testing.T) {
+			r := newProject(t)
+			skipBoard(t, r, "rules: [criteria-present, not-draft, after-done]}", "rules: ["+entry+", criteria-present, not-draft, after-done, two-looks]}")
+			mustCreate(t, r, Epic, "E", "")
+			s := mustCreate(t, r, Story, "S", "E-0001")
+			body := s.Body
+			s.Body = strings.Replace(body, "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n", 1)
+			if w, err := moveWith(t, r, s, Ready, MoveOptions{}); err == nil || !strings.HasPrefix(err.Error(), "rule: ") || len(w) != 0 {
+				t.Errorf("a story with no criteria: %q, %v; want criteria-present's refusal alone", w, err)
+			}
+			if s.Status != Backlog || len(s.Transitions) != 0 {
+				t.Errorf("a refused move left the story %s with %d transitions", s.Status, len(s.Transitions))
+			}
+			s.Body = strings.Replace(body, "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [ ] one\n", 1)
+			w, err := moveWith(t, r, s, Ready, MoveOptions{})
+			letThrough(t, w, err, skipWarning("S-0001", Ready, "signed-off", 13), skipWarning("S-0001", Ready, "two-looks", 13))
+			w, err = moveWith(t, r, s, InProgress, MoveOptions{})
+			letThrough(t, w, err)
+		})
+	}
+}
+
+// S-1109 (ADR-0427): the moves flai makes with a story's or an epic's say
+// what they skipped too: the walk of the epic that follows its story, and
+// each item a cancellation takes along.
+func TestTheMovesThatGoWithAMoveNameTheRulesTheySkip(t *testing.T) {
+	captureWarnings(t)
+	r := followProject(t, Backlog, Backlog)
+	text := skipBoard(t, r, "after-done]}", "after-done, signed-off]}", "task-after]}", "task-after, two-looks]}")
+	for _, l := range []string{"signed-off", "two-looks"} {
+		if strings.Count(text, l) != 1 {
+			t.Fatalf("the board names %s %d times, want once", l, strings.Count(text, l))
+		}
+	}
+	letThrough(t, move(t, r, "S-0001", Ready, "").Warnings, nil, skipWarning("S-0001", Ready, "signed-off", 13), skipWarning("E-0001", Ready, "signed-off", 13))
+
+	r = newProject(t)
+	mustCreate(t, r, Epic, "E", "")
+	mustCreate(t, r, Story, "S", "E-0001")
+	text = skipBoard(t, r, "rules: [reason-given]}", "rules: [reason-given, signed-off]}")
+	line := 0
+	for i, l := range strings.Split(text, "\n") {
+		if strings.Contains(l, "signed-off") {
+			line = i + 1
+		}
+	}
+	res := move(t, r, "E-0001", Cancelled, "not wanted")
+	if len(res.Cancelled) != 1 || res.Cancelled[0].ID != "S-0001" {
+		t.Fatalf("the cancellation took %+v, want S-0001", res.Cancelled)
+	}
+	letThrough(t, res.Warnings, nil, skipWarning("E-0001", Cancelled, "signed-off", line), skipWarning("S-0001", Cancelled, "signed-off", line))
 }
 
 // Every rule of the vocabulary has its check, and nothing else has one.

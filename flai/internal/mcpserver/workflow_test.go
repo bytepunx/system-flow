@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -59,5 +60,30 @@ func TestEachToolCallFollowsTheWorkflowFile(t *testing.T) {
 	}
 	if out, failed := f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"}); failed != "" || out["status"] != "acceptance-review" {
 		t.Errorf("after the fix the story moves on by the file: %v %s", out, failed)
+	}
+}
+
+// S-1109 (I-0518, ADR-0427): a board that gains, while the server runs, a
+// rule only a newer flai has does not refuse the tool calls: the move that
+// lists it is made with a warning naming it. A board with no pull is still
+// refused, whether or not it names such a rule.
+func TestToolCallsGoOnWhenTheBoardGainsAnUnknownRule(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	board := strings.Replace(mcpOtherWorkflow, "{from: in-progress, to: testing}", "{from: in-progress, to: testing, rules: [signed-off]}", 1)
+	if board == mcpOtherWorkflow {
+		t.Fatal("the test's board has no move to testing where the test puts the rule")
+	}
+	writeProjectBoard(t, f.repo.Root, board)
+	out, failed := f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "testing"})
+	if failed != "" || out["status"] != "testing" {
+		t.Fatalf("a call after the board gains an unknown rule: %v %s", out, failed)
+	}
+	if says := fmt.Sprint(out["warnings"]); !strings.Contains(says, "goes to testing without rule signed-off") {
+		t.Errorf("the move's warnings are %s; want the skipped rule named", says)
+	}
+	writeProjectBoard(t, f.repo.Root, strings.Replace(board, "effects: [pull]", "effects: []", 1))
+	if _, failed := f.call(t, "item_get", map[string]any{"id": f.story.ID}); !strings.Contains(failed, workflow.CodeNoPull) {
+		t.Errorf("a board with no pull that names an unknown rule answers %q; want the %s refusal", failed, workflow.CodeNoPull)
 	}
 }

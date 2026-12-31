@@ -206,3 +206,31 @@ func TestCancellingAStoryReportsTheEpicFollowing(t *testing.T) {
 		t.Errorf("cancel: %d %q %s", code, out, errOut)
 	}
 }
+
+// S-1109 (I-0518, ADR-0427): an acceptance by a transition that lists a rule
+// this flai lacks goes through, and logs a warning naming the rule for the
+// story and for the epic it takes with it.
+func TestAnAcceptanceNamesTheRulesItSkips(t *testing.T) {
+	t.Parallel()
+	root, _ := researchProject(t, "remediation", true)
+	data, err := os.ReadFile("../internal/workflow/baseline/board.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const acceptance = "effects: [accept], rules: [children-closed, criteria-ticked]"
+	board := strings.Replace(string(data), acceptance, "effects: [accept], rules: [children-closed, criteria-ticked, signed-off]", 1)
+	if board == string(data) {
+		t.Fatalf("the baseline lacks %q", acceptance)
+	}
+	commitOnMain(t, root, "design/workflows/board.md", board, "chore: the acceptance needs a sign-off")
+
+	out, errOut, code := runIn(t, root, "accept", "S-0001")
+	if code != 0 || !strings.Contains(out, "E-0001 followed it from review to done, archived") {
+		t.Fatalf("accept: %d %s %s", code, out, errOut)
+	}
+	for _, id := range []string{"S-0001", "E-0001"} {
+		if says := id + " goes to done without rule signed-off, which this flai does not implement"; strings.Count(errOut, says) != 1 {
+			t.Errorf("the acceptance says %q %d times, want once:\n%s", says, strings.Count(errOut, says), errOut)
+		}
+	}
+}
