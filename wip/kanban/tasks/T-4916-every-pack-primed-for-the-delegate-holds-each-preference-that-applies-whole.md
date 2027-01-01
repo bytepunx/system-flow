@@ -3,16 +3,37 @@ id: T-4916
 type: task
 nature: feature
 title: Every pack primed for the delegate holds each preference that applies, whole, whatever the budget
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:26:15Z
-updated: 2027-01-01T02:26:15Z
-transitions: []
+updated: 2027-01-01T14:01:21Z
+transitions:
+  - to: ready
+    at: 2027-01-01T13:46:17Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T13:46:18Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T14:01:20Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli]
-touches: [flai/internal/context/strategic.go, flai/internal/context/strategic_test.go]
+touches: [flai/internal/context/strategic.go, flai/internal/context/preferences.go, flai/internal/context/preferences_test.go, flai/internal/context/context.go, flai/internal/context/design.go, flai/internal/context/story.go]
 after: [T-4912]
+usage:
+  source: log
+  seconds: 902
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 227
+      output: 5310
+      cache_read: 683849
+      cache_write: 28820
+      cost: 0.4744
 ---
 # T-4916 Every pack primed for the delegate holds each preference that applies, whole, whatever the budget
 

@@ -2,7 +2,7 @@
 id: D-0724
 title: "A bound HTTP MCP server gets the orchestrator's role by its run's name alone, never by a liveness check when it is built: mcpBind proves the run live at every request"
 kind: decision
-sources: [S-0897, T-3824, S-0974, S-1086]
+sources: [S-0897, T-3824, S-0974, S-1086, S-1136]
 topics: [mcp, security, flai, go]
 paths: [flai/cmd/mcp_http.go, flai/internal/mcphttp/mcphttp.go]
 date: 2026-12-09
@@ -24,4 +24,6 @@ S-0974 gave a turn of the operator's assistant the role `assist` the same way, a
 
 S-1086 kept this. Since [ADR-0413](../adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md) the server also judges each tool call of a bound caller as the role in its run's record, read at every call because the server is kept per name. So the name decides the role the server is built with, and the run's record decides what each call may do.
 
-Sources: S-1086, S-0897, T-3824, S-0974 (the comment on `mcpHTTPServer`, from T-4123).
+S-1136 gave the delegate's run the role `decide` the same way, by its run's name, for the tool `thread_decide`. It added the mark of `flai serve` (`StartedBy`), since that tool asks for both. `mcpHTTPServer` drops the role `decide` from the server's own environment, as it does `orchestrate` and `assist`, so an unbound caller never has it.
+
+Sources: S-1086, S-0897, T-3824, S-0974 (the comment on `mcpHTTPServer`, from T-4123), S-1136.

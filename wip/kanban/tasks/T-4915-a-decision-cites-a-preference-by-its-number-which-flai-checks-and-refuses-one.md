@@ -3,16 +3,37 @@ id: T-4915
 type: task
 nature: feature
 title: A decision cites a preference by its number, which flai checks, and refuses one that is unknown or struck
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:26:09Z
-updated: 2027-01-01T02:26:33Z
-transitions: []
+updated: 2027-01-01T14:01:42Z
+transitions:
+  - to: ready
+    at: 2027-01-01T13:46:17Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T13:46:17Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T14:00:48Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli]
-touches: [flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/threads/decide.go, flai/internal/threads/decide_preference_test.go, flai/internal/preferences/preferences.go, flai/domains.yaml, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, docs/users/flai-reference.md, design/system/operator-preferences.md, flai/internal/context/preferences_test.go]
 after: [T-4912]
+usage:
+  source: log
+  seconds: 871
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 227
+      output: 5310
+      cache_read: 683849
+      cache_write: 28820
+      cost: 0.4744
 ---
 # T-4915 A decision cites a preference by its number, which flai checks, and refuses one that is unknown or struck
 

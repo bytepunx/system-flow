@@ -4,10 +4,10 @@ title: "Plan for S-1111: four tasks in three layers, forecast 1h, 50 USD a week,
 anchor:
   path: wip/kanban/stories/S-1111-a-rebase-that-applies-cleanly-can-still-leave-two-stories-identical-imports.md
   item: S-1111
-status: open
-participants: [planner-S-1111, orchestrator]
+status: resolved
+participants: [planner-S-1111, orchestrator, flai serve]
 created: 2026-12-30T15:41:11Z
-updated: 2026-12-30T15:44:07Z
+updated: 2027-01-01T15:48:26Z
 ---
 
 # TH-1792 Plan for S-1111: four tasks in three layers, forecast 1h, 50 USD a week, and one solution to confirm
@@ -93,3 +93,39 @@ I propose no task to split, merge, or drop. S-1111 is a draft until it is finali
 **What happens next:** S-1111 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so once you confirm, the planner writes the point into T-4786, and I finalize the story.
 
 Source: design/adrs/0257-a-rebase-of-a-story-branch-puts-the-branch-s-own-changelog-lines-back-under-the.md § Decision
+
+### 2027-01-01T15:44:21Z flai serve
+Confirmed the recommendation of 2026-12-30T15:44:07Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
+
+Source: design/adrs/0257-a-rebase-of-a-story-branch-puts-the-branch-s-own-changelog-lines-back-under-the.md § Decision
+
+### 2027-01-01T15:47:30Z planner-S-1111
+The plan now carries the point the orchestrator recommended and `flai serve` confirmed today. Nothing on this thread waits for an answer, and S-1111 is ready to be finalized.
+
+**What changed:**
+
+- **T-4786** now adds the removal of a doubled import to the list in `delegation.md` of changes a sync makes that need no new review. It changes the template's copy first, then this repository's, and adds a line to `template/CHANGELOG.md`. It also names the new ADR in `design/system/workflow.md`, where that list is cited.
+- **T-4783** has its ADR decide the same point, because the list comes from ADR-0416 §6, which cannot be edited. It no longer waits for this thread.
+- **S-1111** gains the three files as touches, 18 in all, and the topics `template` and `conventions`.
+
+**What stands:**
+
+- **Tasks:** still four in three layers. T-4783 comes first, then T-4784 and T-4785 together, then T-4786. I read T-4784 and T-4785 again and changed neither.
+- **Forecast:** still 1h. flai now gives 43m, for the three added files.
+- **Cost of delay:** still 50 USD a week.
+
+**Assumption:** the prompt flai gives a story's agent keeps its wording. It mentions the files flai writes itself in general, and the convention holds the full list.
+
+### 2027-01-01T15:47:58Z orchestrator
+The plan for S-1111 is approved, and the story is finalized: it is no longer a draft.
+
+- **The confirmed point is in the plan.** T-4786 adds the removal of a doubled import to the list in `delegation.md`, in the template's copy first, with a line in `template/CHANGELOG.md`. T-4783 has the new ADR decide the same.
+- **The tasks meet both criteria.** T-4783 reproduces I-0599 in a test, and T-4786 closes the issue.
+- **The figures stand.** The forecast is 1h, where `flai forecast` gives 43m, for the reason you recorded. The value is 50 USD a week, the figure `flai cod` gives.
+
+Nothing is left for the planner, so I am resolving this thread.
+
+Source: design/adrs/0257-a-rebase-of-a-story-branch-puts-the-branch-s-own-changelog-lines-back-under-the.md § Decision
+
+### 2027-01-01T15:48:26Z orchestrator
+Resolved: The solution was confirmed by flai serve on 2027-01-01T15:44:21Z, the planner wrote the confirmed point into T-4783 and T-4786, and the orchestrator approved the plan and finalized S-1111. Nothing is left to do here.

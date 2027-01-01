@@ -3,16 +3,37 @@ id: T-4914
 type: task
 nature: feature
 title: flai check reports an entry of the preferences record with no thread, a repeated number, or a field missing
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:26:02Z
-updated: 2027-01-01T02:26:02Z
-transitions: []
+updated: 2027-01-01T14:01:05Z
+transitions:
+  - to: ready
+    at: 2027-01-01T13:46:16Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T13:46:17Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T14:01:05Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli]
-touches: [flai/internal/check/check_records.go, flai/internal/check/check.go, flai/internal/check/preferences_test.go]
+touches: [flai/internal/check/check_records.go, flai/internal/check/check.go, flai/internal/check/preferences_test.go, flai/internal/check/concurrent_test.go]
 after: [T-4912]
+usage:
+  source: log
+  seconds: 888
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 227
+      output: 5310
+      cache_read: 683849
+      cache_write: 28820
+      cost: 0.4744
 ---
 # T-4914 flai check reports an entry of the preferences record with no thread, a repeated number, or a field missing
 

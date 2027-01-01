@@ -3,16 +3,37 @@ id: T-4906
 type: task
 nature: feature
 title: The inboxes and the orchestrator's pack keep a left thread with the operator, and show a decision's act as something to do
-status: backlog
+status: done
 parent: S-1138
 owner: alex
 created: 2027-01-01T02:19:54Z
-updated: 2027-01-01T02:19:54Z
-transitions: []
+updated: 2027-01-01T14:18:06Z
+transitions:
+  - to: ready
+    at: 2027-01-01T14:01:45Z
+    by: agent-S-1138
+  - to: in-progress
+    at: 2027-01-01T14:01:46Z
+    by: agent-S-1138
+  - to: done
+    at: 2027-01-01T14:18:06Z
+    by: agent-S-1138
 stream: S-1138
 tags: [cli]
 touches: [flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/inbox/threadevents_test.go, flai/internal/hostapi/people.go, flai/internal/hostapi/people_test.go, flai/internal/context/strategic.go, flai/internal/context/strategic_test.go]
 after: [T-4903]
+usage:
+  source: log
+  seconds: 980
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1684
+      output: 11427
+      cache_read: 1142448
+      cache_write: 64403
+      cost: 0.925
 ---
 # T-4906 The inboxes and the orchestrator's pack keep a left thread with the operator, and show a decision's act as something to do
 

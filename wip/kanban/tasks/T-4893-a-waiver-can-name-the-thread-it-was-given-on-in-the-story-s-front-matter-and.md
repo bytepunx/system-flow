@@ -3,15 +3,36 @@ id: T-4893
 type: task
 nature: feature
 title: A waiver can name the thread it was given on, in the story's front matter and wherever flai shows it
-status: backlog
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:09:42Z
-updated: 2027-01-01T02:09:42Z
-transitions: []
+updated: 2027-01-01T15:14:28Z
+transitions:
+  - to: ready
+    at: 2027-01-01T15:11:11Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T15:11:11Z
+    by: agent-S-1137
+  - to: done
+    at: 2027-01-01T15:14:28Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli]
 touches: [flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, design/system/work-hierarchy.md]
+usage:
+  source: log
+  seconds: 197
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 5
+      output: 11
+      cache_read: 230276
+      cache_write: 13978
+      cost: 0.2012
 ---
 # T-4893 A waiver can name the thread it was given on, in the story's front matter and wherever flai shows it
 

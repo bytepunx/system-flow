@@ -3,12 +3,18 @@ id: T-4897
 type: task
 nature: feature
 title: flai thread decide and thread_decide take allow, deny, waive, and accept, and the orchestrator opens the thread that asks for an acceptance
-status: backlog
+status: in-progress
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:10:32Z
-updated: 2027-01-01T02:10:32Z
-transitions: []
+updated: 2027-01-01T15:49:06Z
+transitions:
+  - to: ready
+    at: 2027-01-01T15:49:05Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T15:49:06Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli]
 touches: [flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md]

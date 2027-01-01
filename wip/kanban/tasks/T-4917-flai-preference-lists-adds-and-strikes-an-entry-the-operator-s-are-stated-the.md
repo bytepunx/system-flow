@@ -3,16 +3,37 @@ id: T-4917
 type: task
 nature: feature
 title: "flai preference lists, adds, and strikes an entry: the operator's are stated, the delegate's always inferred, and nobody else writes one"
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:26:29Z
-updated: 2027-01-01T02:26:29Z
-transitions: []
+updated: 2027-01-01T14:06:32Z
+transitions:
+  - to: ready
+    at: 2027-01-01T14:02:37Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T14:02:37Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T14:06:32Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli]
-touches: [flai/cmd/preference.go, flai/cmd/preference_test.go, flai/cmd/root.go, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [flai/cmd/preference.go, flai/cmd/preference_test.go, flai/cmd/root.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/preferences/preferences.go]
 after: [T-4914, T-4915]
+usage:
+  source: log
+  seconds: 235
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 519
+      output: 12118
+      cache_read: 1560711
+      cache_write: 65774
+      cost: 1.0827
 ---
 # T-4917 flai preference lists, adds, and strikes an entry: the operator's are stated, the delegate's always inferred, and nobody else writes one
 

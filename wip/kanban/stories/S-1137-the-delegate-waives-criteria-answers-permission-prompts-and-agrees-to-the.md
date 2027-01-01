@@ -3,18 +3,21 @@ id: S-1137
 type: story
 nature: feature
 title: The delegate waives criteria, answers permission prompts, and agrees to the acceptance of a story that changes a protected path
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:55Z
-updated: 2027-01-01T13:37:04Z
+updated: 2027-01-01T15:48:55Z
 transitions:
   - to: ready
     at: 2027-01-01T02:59:36Z
     by: alex
+  - to: in-progress
+    at: 2027-01-01T15:08:50Z
+    by: agent-S-1137
 tags: [cli, dashboard, template]
 topics: [permissions, acceptance, threads, orchestration, mcp, roles]
-touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/cmd/thread_decide.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/accept_refusal.go, flai/internal/ask/ask.go, flai/internal/threads/permission.go, flai/internal/threads/waiverask.go, flai/internal/protected/protected.go, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flaiover/src/lib/review.ts, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flaiover.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, design/system/work-hierarchy.md, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/permission_test.go, flai/internal/threads/waiverask_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/protected/protected_test.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback_test.go, flai/internal/threads/acceptask.go, flai/internal/threads/acceptask_test.go, flai/internal/threads/threads.go, flai/internal/agreement/agreement.go, flai/internal/agreement/agreement_test.go, flai/cmd/thread_decide_test.go, flai/cmd/criteria_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/preview/accept_test.go, flai/cmd/accept_protected_test.go, flai/cmd/accept_queue_test.go, flai/cmd/accept_lane_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/CriterionWaiver.svelte, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts, design/components/flaiover/src/lib/components/CriterionWaiver.examples.json, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/roles/baseline_test.go, flai/internal/serve/orchestrate_test.go, design/system/workflow.md, design/system/agent-adapters.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, flai/internal/threads/threads_test.go, flai/internal/manifest/delegate_settings.go, flai/internal/manifest/delegate_settings_test.go, flai/internal/storygit/delegate_settings.go, flai/internal/storygit/delegate_settings_test.go, flai/cmd/accept_delegate_settings_test.go, design/system/project-manifest.md]
+touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/cmd/thread_decide.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/accept_refusal.go, flai/internal/ask/ask.go, flai/internal/protected/protected.go, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flaiover/src/lib/review.ts, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flaiover.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, design/system/work-hierarchy.md, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/protected/protected_test.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback_test.go, flai/internal/threads/acceptask.go, flai/internal/threads/acceptask_test.go, flai/internal/threads/threads.go, flai/internal/agreement/agreement.go, flai/internal/agreement/agreement_test.go, flai/cmd/thread_decide_test.go, flai/cmd/criteria_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/preview/accept_test.go, flai/cmd/accept_protected_test.go, flai/cmd/accept_queue_test.go, flai/cmd/accept_lane_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/CriterionWaiver.svelte, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts, design/components/flaiover/src/lib/components/CriterionWaiver.examples.json, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/roles/baseline_test.go, flai/internal/serve/orchestrate_test.go, design/system/workflow.md, design/system/agent-adapters.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, flai/internal/manifest/delegate_settings.go, flai/internal/manifest/delegate_settings_test.go, flai/internal/storygit/delegate_settings.go, flai/internal/storygit/delegate_settings_test.go, flai/cmd/accept_delegate_settings_test.go, design/system/project-manifest.md, flai/internal/threads/decide_forms.go, flai/internal/threads/decide_forms_test.go, flai/internal/threads/decide_prompt_test.go, flai/internal/agreement/changes.go, flai/internal/ask/delegate_test.go]
 after: [S-1136]
 agent:
   harness: claude-code
@@ -25,9 +28,26 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2390
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-01
+      work: 24
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 56
+      cost: 7.0474
+      last: 2027-01-01T15:27:54Z
+  models:
+    - model: claude-opus-5-6
+      input: 170
+      output: 756
+      cache_read: 11228859
+      cache_write: 1531222
+      cost: 10.5119
   strategic:
     - kind: planner
       seconds: 664

@@ -2,7 +2,7 @@
 id: D-0861
 title: flai guard's elsewhere takes a story's worktree for this project's own folder, so a rule that holds a command to the main checkout compares the folder with the root itself, as offMain does
 kind: decision
-sources: [S-1131, S-1134]
+sources: [S-1131, S-1134, S-1136]
 topics: [flai, assistant, code]
 paths: [flai/internal/guard/documents.go, flai/internal/guard/elsewhere.go, flai/internal/guard/documents_test.go, flai/internal/guard/roles.go]
 date: 2027-01-01
@@ -26,4 +26,6 @@ S-1134 held the delegate's `flai issue new`, `bump`, and `story` to the main che
 
 So a later guard rule for a command that must run on the main checkout calls `leavesRoot` and words its own refusal. It does not rely on `elsewhere` alone.
 
-Sources: S-1131, S-1134.
+S-1136 held the delegate's `flai thread decide` the same way, "so that it cannot decide a thread of another project" (`wip/archive/agents/S-1136.md`, Decisions). It moved the check out of `offMainIssue` into `inMain` in `roles.go`, which takes the reason and the names of the MCP tools that do the same, and calls `leavesRoot`. So a further command of the delegate's that must run on the main checkout calls `inMain` with its own reason.
+
+Sources: S-1131, S-1134, S-1136.

@@ -3,16 +3,37 @@ id: T-4903
 type: task
 nature: feature
 title: The delegate can leave a thread to the operator and say why, and a decision can name an act that only the operator can carry out
-status: backlog
+status: done
 parent: S-1138
 owner: alex
 created: 2027-01-01T02:19:25Z
-updated: 2027-01-01T02:19:25Z
-transitions: []
+updated: 2027-01-01T14:00:57Z
+transitions:
+  - to: ready
+    at: 2027-01-01T13:51:24Z
+    by: agent-S-1138
+  - to: in-progress
+    at: 2027-01-01T13:51:24Z
+    by: agent-S-1138
+  - to: done
+    at: 2027-01-01T14:00:57Z
+    by: agent-S-1138
 stream: S-1138
 tags: [cli]
-touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/threads/owner.go, flai/internal/threads/owner_test.go]
+touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/answered.go, flai/internal/threads/owner.go, flai/internal/check/check.go, flai/internal/check/hostchecks_external_test.go, flai/internal/check/scope.go, flai/internal/mcpserver/server.go, flai/internal/serve/agents_test.go, flai/internal/serve/plan.go, flai/internal/serve/role.go, flai/internal/threads/act_test.go, flai/internal/threads/leave.go, flai/internal/threads/leave_test.go]
 after: [T-4902]
+usage:
+  source: log
+  seconds: 573
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2834
+      output: 19233
+      cache_read: 1922870
+      cache_write: 108397
+      cost: 1.5568
 ---
 # T-4903 The delegate can leave a thread to the operator and say why, and a decision can name an act that only the operator can carry out
 

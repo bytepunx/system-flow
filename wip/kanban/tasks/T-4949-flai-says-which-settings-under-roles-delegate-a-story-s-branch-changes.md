@@ -3,15 +3,36 @@ id: T-4949
 type: task
 nature: feature
 title: flai says which settings under roles.delegate a story's branch changes
-status: backlog
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T09:11:37Z
-updated: 2027-01-01T09:11:37Z
-transitions: []
+updated: 2027-01-01T15:26:28Z
+transitions:
+  - to: ready
+    at: 2027-01-01T15:11:12Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T15:11:13Z
+    by: agent-S-1137
+  - to: done
+    at: 2027-01-01T15:26:28Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli]
-touches: [flai/internal/manifest/delegate_settings.go, flai/internal/manifest/delegate_settings_test.go, flai/internal/storygit/delegate_settings.go, flai/internal/storygit/delegate_settings_test.go]
+touches: [flai/internal/manifest/delegate_settings.go, flai/internal/manifest/delegate_settings_test.go, flai/internal/storygit/delegate_settings.go, flai/internal/storygit/delegate_settings_test.go, flai/internal/threads/decide_forms.go, flai/internal/threads/decide_forms_test.go, flai/internal/threads/decide_prompt_test.go]
+usage:
+  source: log
+  seconds: 915
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 30
+      output: 147
+      cache_read: 1281742
+      cache_write: 138373
+      cost: 1.17
 ---
 # T-4949 flai says which settings under roles.delegate a story's branch changes
 

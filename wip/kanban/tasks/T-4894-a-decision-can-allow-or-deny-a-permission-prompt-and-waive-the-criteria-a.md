@@ -3,15 +3,36 @@ id: T-4894
 type: task
 nature: feature
 title: A decision can allow or deny a permission prompt and waive the criteria a thread asks about, and neither sends a story in review back
-status: backlog
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:09:51Z
-updated: 2027-01-01T02:09:58Z
-transitions: []
+updated: 2027-01-01T15:26:50Z
+transitions:
+  - to: ready
+    at: 2027-01-01T15:11:12Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T15:11:12Z
+    by: agent-S-1137
+  - to: done
+    at: 2027-01-01T15:26:50Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli]
-touches: [flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/protected/protected.go, flai/internal/protected/protected_test.go]
+touches: [flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/threads.go, flai/internal/protected/protected.go, flai/internal/protected/protected_test.go]
+usage:
+  source: log
+  seconds: 938
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 44
+      output: 230
+      cache_read: 3332861
+      cache_write: 261401
+      cost: 2.961
 ---
 # T-4894 A decision can allow or deny a permission prompt and waive the criteria a thread asks about, and neither sends a story in review back
 

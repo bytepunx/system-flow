@@ -3,16 +3,37 @@ id: T-4913
 type: task
 nature: feature
 title: This repository's record starts with the six entries of ADR-0433, each checked against the operator's own words
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:25:56Z
-updated: 2027-01-01T02:27:20Z
-transitions: []
+updated: 2027-01-01T14:01:15Z
+transitions:
+  - to: ready
+    at: 2027-01-01T13:46:16Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T13:46:16Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T14:01:15Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli]
 touches: [design/system/operator-preferences.md, design/system/README.md, flai/internal/preferences/record_test.go]
 after: [T-4912]
+usage:
+  source: log
+  seconds: 899
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 227
+      output: 5310
+      cache_read: 683849
+      cache_write: 28820
+      cost: 0.4744
 ---
 # T-4913 This repository's record starts with the six entries of ADR-0433, each checked against the operator's own words
 

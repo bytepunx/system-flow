@@ -3,16 +3,37 @@ id: T-4905
 type: task
 nature: feature
 title: flai thread decide and thread_decide leave a thread, set the credentials mark, and name the operator's act
-status: backlog
+status: done
 parent: S-1138
 owner: alex
 created: 2027-01-01T02:19:45Z
-updated: 2027-01-01T02:19:45Z
-transitions: []
+updated: 2027-01-01T14:17:48Z
+transitions:
+  - to: ready
+    at: 2027-01-01T14:01:45Z
+    by: agent-S-1138
+  - to: in-progress
+    at: 2027-01-01T14:01:45Z
+    by: agent-S-1138
+  - to: done
+    at: 2027-01-01T14:17:48Z
+    by: agent-S-1138
 stream: S-1138
 tags: [cli]
-touches: [flai/cmd/thread.go, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [flai/cmd/thread.go, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, docs/users/flai-reference.md, docs/operators/settings.md, design/adrs/0435-a-thread-s-wait-goes-on-past-the-delegate-s-leave-and-past-a-decision-whose-act.md, flai/internal/mcpserver/folder.go, flai/internal/metrics/metrics.go]
 after: [T-4903, T-4904]
+usage:
+  source: log
+  seconds: 963
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2445
+      output: 16592
+      cache_read: 1658888
+      cache_write: 93516
+      cost: 1.3431
 ---
 # T-4905 flai thread decide and thread_decide leave a thread, set the credentials mark, and name the operator's act
 

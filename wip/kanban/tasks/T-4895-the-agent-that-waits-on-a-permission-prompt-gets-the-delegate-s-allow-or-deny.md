@@ -3,16 +3,37 @@ id: T-4895
 type: task
 nature: feature
 title: The agent that waits on a permission prompt gets the delegate's allow or deny, for that one path and call
-status: backlog
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:10:07Z
-updated: 2027-01-01T02:10:07Z
-transitions: []
+updated: 2027-01-01T15:48:36Z
+transitions:
+  - to: ready
+    at: 2027-01-01T15:27:21Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T15:27:22Z
+    by: agent-S-1137
+  - to: done
+    at: 2027-01-01T15:48:36Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli]
-touches: [flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback_test.go]
+touches: [flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback_test.go, flai/internal/agreement/changes.go, flai/internal/ask/delegate_test.go, flai/internal/threads/decide_forms.go]
 after: [T-4894]
+usage:
+  source: log
+  seconds: 1274
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 27
+      output: 120
+      cache_read: 1421112
+      cache_write: 355508
+      cost: 1.4636
 ---
 # T-4895 The agent that waits on a permission prompt gets the delegate's allow or deny, for that one path and call
 

@@ -3,16 +3,37 @@ id: T-4920
 type: task
 nature: feature
 title: The design, the guides, and the convention say what the preferences record is, who writes it, and how the operator adds and strikes an entry
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:27:03Z
-updated: 2027-01-01T02:27:03Z
-transitions: []
+updated: 2027-01-01T14:29:27Z
+transitions:
+  - to: ready
+    at: 2027-01-01T14:25:26Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T14:25:27Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T14:29:26Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli, template]
-touches: [design/system/strategic-agents.md, design/system/flai-cli.md, design/system/agent-context.md, design/system/repository-layout.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
+touches: [design/system/strategic-agents.md, design/system/flai-cli.md, design/system/agent-context.md, design/system/repository-layout.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/cmd/preference_guide_test.go]
 after: [T-4919]
+usage:
+  source: log
+  seconds: 239
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1258
+      output: 29372
+      cache_read: 3782895
+      cache_write: 159424
+      cost: 2.6243
 ---
 # T-4920 The design, the guides, and the convention say what the preferences record is, who writes it, and how the operator adds and strikes an entry
 

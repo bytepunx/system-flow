@@ -3,16 +3,37 @@ id: T-4918
 type: task
 nature: feature
 title: The role files tell the delegate how to use the preferences and which one wins, and the curator to leave the record alone, which flai digest absorb holds it to
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:26:47Z
-updated: 2027-01-01T02:26:47Z
-transitions: []
+updated: 2027-01-01T14:13:04Z
+transitions:
+  - to: ready
+    at: 2027-01-01T14:06:52Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T14:06:52Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T14:13:04Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli, template]
-touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline/curator.md, template/root/design/workflows/roles/curator.md, design/workflows/roles/curator.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go]
+touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline/curator.md, template/root/design/workflows/roles/curator.md, design/workflows/roles/curator.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/cmd/role_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go]
 after: [T-4916, T-4917]
+usage:
+  source: log
+  seconds: 372
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 656
+      output: 15325
+      cache_read: 1973729
+      cache_write: 83180
+      cost: 1.3692
 ---
 # T-4918 The role files tell the delegate how to use the preferences and which one wins, and the curator to leave the record alone, which flai digest absorb holds it to
 

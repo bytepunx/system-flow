@@ -3,15 +3,36 @@ id: T-4902
 type: task
 nature: feature
 title: An agent that opens a thread can say that it needs a credential, and neither a decision nor the timeout then answers it
-status: backlog
+status: done
 parent: S-1138
 owner: alex
 created: 2027-01-01T02:19:09Z
-updated: 2027-01-01T02:19:09Z
-transitions: []
+updated: 2027-01-01T13:50:45Z
+transitions:
+  - to: ready
+    at: 2027-01-01T13:39:19Z
+    by: agent-S-1138
+  - to: in-progress
+    at: 2027-01-01T13:39:19Z
+    by: agent-S-1138
+  - to: done
+    at: 2027-01-01T13:50:45Z
+    by: agent-S-1138
 stream: S-1138
 tags: [cli]
 touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
+usage:
+  source: log
+  seconds: 686
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2570
+      output: 17439
+      cache_read: 1743575
+      cache_write: 98290
+      cost: 1.4117
 ---
 # T-4902 An agent that opens a thread can say that it needs a credential, and neither a decision nor the timeout then answers it
 

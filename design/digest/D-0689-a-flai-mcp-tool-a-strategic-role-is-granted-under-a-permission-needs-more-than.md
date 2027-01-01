@@ -2,7 +2,7 @@
 id: D-0689
 title: "A flai MCP tool a strategic role is granted under a permission needs more than its role files: its Gated and PlainGated rows in flai/internal/roles/conditions.go for flai check's roles.grant, the permission's refusal text in guard_refusals.go, and its refusal to a story's agent in the guard"
 kind: decision
-sources: [S-0845, T-3589, S-0973, T-4118, S-0974, T-4123, S-0976, S-0978, S-1131]
+sources: [S-0845, T-3589, S-0973, T-4118, S-0974, T-4123, S-0976, S-0978, S-1131, S-1136]
 topics: [flai, go, orchestration, code]
 paths: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/call.go, flai/internal/guard/documents.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/roles.go, design/workflows/roles/assistant.md, flai/internal/mcpserver/orchestrate.go, flai/cmd/mcp_http.go]
 date: 2026-11-29
@@ -40,4 +40,6 @@ A call no permission gates needs none of these rows. S-0978 gave the assistant `
 
 A command that other roles' files could already name plainly needs one more row. S-1131 granted the assistant `flai doc save`, `flai file save`, and `flai adr` under `edit_documents` ([ADR-0434](../adrs/0434-the-operator-s-assistant-writes-documents-under-the-design-and-docs-folders.md)) and cited this entry. A `PlainGated` row alone would have `flai check` report `roles.grant` on any project's role file that names them. So they are also in `AssistantGated` in `conditions.go`, which holds the assistant's file alone to the permission, "so that no project's role file breaks on an upgrade" (`wip/archive/agents/S-1131.md`, Decisions). The guard needs the same limit: the first version of its document rule held every role and would have refused such a file's commands. `TestADefinedRoleWritesDocumentsItsFileNamesPlainly` in `flai/internal/guard/documents_test.go` holds that.
 
-Sources: the Decisions of wip/archive/agents/S-0845.md, wip/archive/agents/S-0973.md, wip/archive/agents/S-0974.md, wip/archive/agents/S-0976.md, wip/archive/agents/S-0978.md, and wip/archive/agents/S-1131.md.
+A call that belongs to one role whatever the settings needs one row of another kind. S-1136 made `thread_decide` and `flai thread decide` the delegate's alone. From its Decisions (`wip/archive/agents/S-1136.md`): "`roles.Forbidden` has `only`, the one role whose file may name a call, so that a decision is a `roles.grant` error in every other role's file." The field is `Only` in `conditions.go`. The same story met S-0974's gap again: over HTTP the caller's role comes from `flai/cmd/mcp_http.go`, and "T-4889's touches did not name that file". So a plan for a tool that judges its caller's role names `mcp_http.go` in its touches.
+
+Sources: the Decisions of wip/archive/agents/S-0845.md, wip/archive/agents/S-0973.md, wip/archive/agents/S-0974.md, wip/archive/agents/S-0976.md, wip/archive/agents/S-0978.md, wip/archive/agents/S-1131.md, and wip/archive/agents/S-1136.md.

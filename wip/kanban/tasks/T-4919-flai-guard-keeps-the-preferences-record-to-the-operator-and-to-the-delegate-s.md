@@ -3,16 +3,37 @@ id: T-4919
 type: task
 nature: feature
 title: flai guard keeps the preferences record to the operator, and to the delegate's own flai preference add, by command, by a document save, and by an edit
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:26:55Z
-updated: 2027-01-01T02:26:55Z
-transitions: []
+updated: 2027-01-01T14:25:23Z
+transitions:
+  - to: ready
+    at: 2027-01-01T14:13:28Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T14:13:28Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T14:25:23Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli]
-touches: [flai/internal/guard/preferences.go, flai/internal/guard/preferences_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, docs/users/flai-reference.md]
+touches: [flai/internal/guard/preferences.go, flai/internal/guard/preferences_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/roles.go, flai/internal/guard/hostapi_test.go, flai/cmd/guard.go, flai/cmd/guard_preferences_test.go, docs/users/flai-reference.md]
 after: [T-4913, T-4918]
+usage:
+  source: log
+  seconds: 715
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 969
+      output: 22627
+      cache_read: 2914143
+      cache_write: 122812
+      cost: 2.0216
 ---
 # T-4919 flai guard keeps the preferences record to the operator, and to the delegate's own flai preference add, by command, by a document save, and by an edit
 
@@ -44,3 +65,6 @@ Once this lands on the story's branch, its agent may no longer edit the record t
 - `flai test` passes on the paths.
 
 ## Notes
+
+- flai has no MCP tool that adds a preference, so there is nothing to let through over HTTP: the delegate adds with `flai preference add` in its shell, which the guard's hook judges. `TestTheDelegateAddsAsItsRoleFileSays` shows it let through there, and refused to the delegate's sub-agent.
+- A story's agent may still change the record by a program the line does not show: a script the project tracks, a formatter, or a command given a folder above the record's. The command's help says so.

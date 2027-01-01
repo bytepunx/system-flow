@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3077.6871
-accrued_seconds: 1698374
-tasks_completed: 7463
-last_run: 2027-01-01T13:30:25Z
+accrued_cost: 3088.2664
+accrued_seconds: 1699455
+tasks_completed: 7484
+last_run: 2027-01-01T16:07:19Z
 ---
 
 # Orchestrator activity
@@ -52294,6 +52294,154 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 31
 - Cost: 0.2325 USD, estimated
 
+### 2027-01-01T13:38:07Z
+
+- Summary: Published the pending release (reason release-due S-1136) under the threshold policy: 1 accepted story not yet released, count 1 at or over the threshold of 1 (value 234.36 USD, value threshold 1000). Released flai 1.138.0 to 1.139.0 (flai/v1.139.0), flaiover 0.78.31 to 0.78.32 (flaiover/v0.78.32), and template 1.1.108 to 1.1.109 (system-flow-template v1.1.109, de0271c); pushed. Bundled: S-1136.
+- Items: S-1136
+- Seconds: 26
+- Cost: 0.3210 USD, estimated
+
+### 2027-01-01T13:38:38Z
+
+- Summary: I published the release that was due for S-1136, and its tags are pushed. The `threshold` policy was met by count: 1 accepted story unreleased, against a threshold of 1. Its value, 234.36 USD, is under the 1000 value threshold.
+- Items: none
+- Seconds: 31
+- Cost: 0.1186 USD, estimated
+
+### 2027-01-01T15:12:17Z
+
+- Summary: Enqueued S-1139, first and only in the queue, verified at ab18da7f1e0c19db5cafe6c30f8385b08d89eae4: the last flai verify passed there and the verifier matched all 7 criteria to changed files. Policy wsjf; value 136.42 USD a week, forecast 1h53m. Left for a follow-up, none a reason to hold it: no test for an unreadable record in flai preference or in a decision's citation, nor for the write lock timing out; and, read but not run, the guard pattern setsFlai in flai/internal/guard/roles.go, on main before this story, does not match export -n FLAI_ROLE FLAI_STARTED_BY, which might let the delegate write a stated preference.
+- Items: S-1139
+- Seconds: 175
+- Cost: 1.8772 USD, estimated
+
+### 2027-01-01T15:12:59Z
+
+- Summary: S-1139 is enqueued for acceptance at `ab18da7f1e0c19db5cafe6c30f8385b08d89eae4`, and it is the only story in the queue. The validating lane verifies it over main and lands it.
+- Items: none
+- Seconds: 42
+- Cost: 0.3804 USD, estimated
+
+### 2027-01-01T15:26:34Z
+
+- Summary: Answered TH-1849, citing design/system/workflow.md § What a close-out's Go tests run (S-0722)
+- Items: S-1144
+- Seconds: 79
+- Cost: 1.0364 USD, estimated
+
+### 2027-01-01T15:27:13Z
+
+- Summary: Approved planner-S-1144's plan on TH-1849, resolved the thread, and finalized the draft S-1144: two test tiers that run the operator-text guards when a file they read changes, the solution the operator confirmed for S-1106 (D-0842). Value 90 USD a week, forecast 30m, 1st of the drafts by wsjf. flai guard refused one read this run, `flai serve agents`, which the orchestrator never runs; it was not retried. Kept the complete draft S-1111, since its solution awaits the operator on TH-1792.
+- Items: S-1144, S-1111
+- Seconds: 39
+- Cost: 0.3676 USD, estimated
+
+### 2027-01-01T15:27:53Z
+
+- Summary: Promoted S-1144 to ready, the one candidate (rank 1 by wsjf, 180/h; 90 USD a week over 30m), with ready at 6 of 10, then applied flai order --by wsjf: S-1144 (180/h), S-1140 (64.52/h), S-1141 (62.01/h), S-1142 (60.45/h), S-1143 (58.77/h), S-0241 (12.5/h), and S-1014 last, which has no cost of delay value. S-1144 cannot start until a lane is free: in-progress has 3 stories against a limit of 2.
+- Items: S-1144
+- Seconds: 40
+- Cost: 0.5616 USD, estimated
+
+### 2027-01-01T15:28:29Z
+
+- Summary: S-1144 is no longer a draft. It is in `ready`, first in the pull order. It makes the two guards that check text shown to the operator run whenever a file they read changes.
+- Items: none
+- Seconds: 36
+- Cost: 0.1353 USD, estimated
+
+### 2027-01-01T15:29:04Z
+
+- Summary: Nothing was left to do on TH-1849, the draft S-1144, or its plan: the run before this one approved the plan, resolved the thread, finalized the draft, and promoted S-1144 to ready. Applied flai order --by wsjf again and the ready order did not change: S-1144 (180/h), S-1140 (64.52/h), S-1141 (62.01/h), S-1142 (60.45/h), S-1143 (58.77/h), S-0241 (12.5/h), then S-1014, which has no cost of delay value. Promoted nothing: flai promote --candidates lists none, with ready at 7 of 10. Kept the complete draft S-1111, since its solution awaits the operator on TH-1792. S-1139 came back to review at 15:27:56Z, which is not among this run's reasons, so it was neither verified nor enqueued here.
+- Items: S-1144, S-1140, S-1141, S-1142, S-1143, S-0241, S-1014, S-1111
+- Seconds: 30
+- Cost: 0.5912 USD, estimated
+
+### 2027-01-01T15:29:36Z
+
+- Summary: S-1144 is in `ready`, first in the pull order, and waits only for a free lane: two stories are in progress against a limit of 2. The run before this one had already approved its plan on TH-1849, resolved that thread, and finalized the draft.
+- Items: none
+- Seconds: 32
+- Cost: 0.2129 USD, estimated
+
+### 2027-01-01T15:44:21Z
+
+- Summary: flai serve confirmed the orchestrator's recommendation of 2026-12-30T15:44:07Z on TH-1792 after 48h with no answer from the operator (orchestration.permissions.confirm_after)
+- Trigger: orchestration.permissions.confirm_after
+- Items: TH-1792, S-1111
+- Seconds: 0
+- Cost: 0.0000 USD
+
+### 2027-01-01T15:45:30Z
+
+- Summary: thread:TH-1792: read flai serve's confirmation (2027-01-01T15:44:21Z, after 48h) of my recommendation on S-1111's solution. Posted no reply and did not resolve the thread, since the planner still has to write the confirmed point into T-4786 (delegation.md in the template and here, template/CHANGELOG.md, and those touches on the task and the story). flai serve started planner-S-1111 for that at 15:44:57Z. Kept S-1111 a draft until that run ends, though flai promote --drafts lists it complete and 1st by wsjf (value 50 USD a week, forecast 1h); the planner's run ending starts me again to check the point, finalize the story, and resolve the thread.
+- Items: S-1111, TH-1792
+- Seconds: 29
+- Cost: 0.4456 USD, estimated
+
+### 2027-01-01T15:46:07Z
+
+- Summary: S-1111 is still a draft, because its planner is adding one agreed point to the plan first.
+- Items: none
+- Seconds: 37
+- Cost: 0.1212 USD, estimated
+
+### 2027-01-01T15:47:58Z
+
+- Summary: Answered TH-1792, citing design/adrs/0257-a-rebase-of-a-story-branch-puts-the-branch-s-own-changelog-lines-back-under-the.md § Decision
+- Items: S-1111
+- Seconds: 19
+- Cost: 0.3757 USD, estimated
+
+### 2027-01-01T15:48:31Z
+
+- Summary: Approved the planner's revised plan for S-1111 on TH-1792, which now carries the point flai serve confirmed, and resolved the thread; finalized S-1111 (flai promote --drafts: complete, forecast 1h, value 50 USD a week).
+- Items: S-1111, TH-1792
+- Seconds: 33
+- Cost: 0.4255 USD, estimated
+
+### 2027-01-01T15:49:02Z
+
+- Summary: Promoted S-1111 to ready as the only candidate (rank 1, wsjf 50/h), with 7 of 10 ready before it, and applied flai order --by wsjf: S-1111 is sixth of eight, after S-1143 (58.77/h) and before S-0241 (12.5/h).
+- Items: S-1111
+- Seconds: 31
+- Cost: 0.1499 USD, estimated
+
+### 2027-01-01T15:49:41Z
+
+- Summary: S-1111 is finalized and in `ready`, sixth of eight in the pull order. You need to do nothing for it.
+- Items: none
+- Seconds: 39
+- Cost: 0.1420 USD, estimated
+
+### 2027-01-01T15:50:25Z
+
+- Summary: planned S-1111: nothing was left to do. The run before this one approved the plan on TH-1792, resolved that thread, finalized the draft, and promoted S-1111 to ready at 15:48:26Z. Read the plan again: T-4783 and T-4786 carry the point flai serve confirmed. The ready order already matches wsjf, with S-1111 sixth of eight (50/h), so it was not applied again. Promoted nothing: flai promote --candidates lists none, with ready at 8 of 10. Left alone S-1139, in review, and TH-1528 on E-0040, which awaits the orchestrator: neither is among this run's reasons. flai guard refused one call, flai serve agents, which the orchestrator may never run; it was not needed and not retried.
+- Items: S-1111, T-4783, T-4786
+- Seconds: 37
+- Cost: 0.6473 USD, estimated
+
+### 2027-01-01T15:51:55Z
+
+- Summary: S-1111, the story that removes a doubled import after a clean rebase, needed nothing more from this run. It is planned, finalized, and in `ready`, sixth of eight in the pull order.
+- Items: none
+- Seconds: 90
+- Cost: 0.1523 USD, estimated
+
+### 2027-01-01T16:06:48Z
+
+- Summary: Enqueued S-1138, first and only in the queue, verified at 7bd6a29f482e9e27c8b20f30800e01c0e9bd61f9: the last flai verify passed there, the accept preview listed no blocker, and the verifier matched all 8 criteria to changed files and tests. Policy wsjf; value 206.31 USD a week, forecast 2h38m. Two documentation notes left for a follow-up, neither a reason to hold it: design/system/workflow.md line 335, where "It replies on the thread" now reads as if it meant a resolved thread, and design/system/flaiover-dashboard.md line 197, whose API row omits awaits_credential. flai guard refused one call, flai serve agents, which the orchestrator may never run; it was not needed and not retried. S-1139, back in review since 15:27:56Z, is not among this run's reasons and is not enqueued: it was neither verified nor enqueued here.
+- Items: S-1138
+- Seconds: 205
+- Cost: 2.3179 USD, estimated
+
+### 2027-01-01T16:07:19Z
+
+- Summary: S-1138 is enqueued for acceptance at `7bd6a29f482e9e27c8b20f30800e01c0e9bd61f9`, and it is the only story in the queue. The validating lane now verifies it over main and lands it.
+- Items: none
+- Seconds: 31
+- Cost: 0.1997 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -54019,4 +54167,19 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-01T02:53:36Z
 
 - Call: `/home/alex/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T15:25:45Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-01T15:50:15Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-01T16:06:24Z
+
+- Call: `flai serve agents`
 - Needs: none

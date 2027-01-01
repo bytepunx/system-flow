@@ -3,16 +3,37 @@ id: T-4904
 type: task
 nature: feature
 title: flai serve confirms nothing by timeout while the delegate is on, and flai check advises when confirm_after is set beside it
-status: backlog
+status: done
 parent: S-1138
 owner: alex
 created: 2027-01-01T02:19:34Z
-updated: 2027-01-01T02:19:34Z
-transitions: []
+updated: 2027-01-01T14:01:21Z
+transitions:
+  - to: ready
+    at: 2027-01-01T13:51:25Z
+    by: agent-S-1138
+  - to: in-progress
+    at: 2027-01-01T13:51:25Z
+    by: agent-S-1138
+  - to: done
+    at: 2027-01-01T14:01:21Z
+    by: agent-S-1138
 stream: S-1138
 tags: [cli]
-touches: [flai/internal/serve/confirm.go, flai/internal/serve/confirm_test.go, flai/internal/serve/orchestrate_confirm_test.go, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/check_roles.go, flai/cmd/check.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai-reference.md]
+touches: [flai/internal/serve/confirm.go, flai/internal/serve/confirm_test.go, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/cmd/check.go, flai/internal/manifest/settings.go, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai-reference.md]
 after: [T-4902]
+usage:
+  source: log
+  seconds: 596
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2834
+      output: 19233
+      cache_read: 1922870
+      cache_write: 108397
+      cost: 1.5568
 ---
 # T-4904 flai serve confirms nothing by timeout while the delegate is on, and flai check advises when confirm_after is set beside it
 

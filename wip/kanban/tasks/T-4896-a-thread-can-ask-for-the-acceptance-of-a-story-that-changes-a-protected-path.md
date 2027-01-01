@@ -3,16 +3,37 @@ id: T-4896
 type: task
 nature: feature
 title: A thread can ask for the acceptance of a story that changes a protected path, and a decision can agree to it for those files as they were read
-status: backlog
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:10:18Z
-updated: 2027-01-01T09:12:17Z
-transitions: []
+updated: 2027-01-01T15:48:55Z
+transitions:
+  - to: ready
+    at: 2027-01-01T15:27:22Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T15:27:23Z
+    by: agent-S-1137
+  - to: done
+    at: 2027-01-01T15:48:55Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli]
-touches: [flai/internal/agreement/agreement.go, flai/internal/agreement/agreement_test.go, flai/internal/threads/acceptask.go, flai/internal/threads/acceptask_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/workitem/front-matter-fields.txt]
+touches: [flai/internal/agreement/agreement.go, flai/internal/agreement/agreement_test.go, flai/internal/threads/acceptask.go, flai/internal/threads/acceptask_test.go, flai/internal/threads/threads.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/workitem/front-matter-fields.txt]
 after: [T-4893, T-4894, T-4949]
+usage:
+  source: log
+  seconds: 1275
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 37
+      output: 140
+      cache_read: 3243126
+      cache_write: 272611
+      cost: 2.8962
 ---
 # T-4896 A thread can ask for the acceptance of a story that changes a protected path, and a decision can agree to it for those files as they were read
 

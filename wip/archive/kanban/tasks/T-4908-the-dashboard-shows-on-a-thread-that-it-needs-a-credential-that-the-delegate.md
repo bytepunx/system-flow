@@ -3,16 +3,37 @@ id: T-4908
 type: task
 nature: feature
 title: The dashboard shows on a thread that it needs a credential, that the delegate left it, or that an act is the operator's to do
-status: backlog
+status: done
 parent: S-1138
 owner: alex
 created: 2027-01-01T02:20:07Z
-updated: 2027-01-01T02:20:07Z
-transitions: []
+updated: 2027-01-01T14:18:19Z
+transitions:
+  - to: ready
+    at: 2027-01-01T14:01:47Z
+    by: agent-S-1138
+  - to: in-progress
+    at: 2027-01-01T14:01:47Z
+    by: agent-S-1138
+  - to: done
+    at: 2027-01-01T14:18:19Z
+    by: agent-S-1138
 stream: S-1138
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4903]
+usage:
+  source: log
+  seconds: 992
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1705
+      output: 11569
+      cache_read: 1156697
+      cache_write: 65206
+      cost: 0.9365
 ---
 # T-4908 The dashboard shows on a thread that it needs a credential, that the delegate left it, or that an act is the operator's to do
 

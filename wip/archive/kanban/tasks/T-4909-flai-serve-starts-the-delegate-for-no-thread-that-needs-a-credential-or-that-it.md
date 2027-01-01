@@ -3,16 +3,37 @@ id: T-4909
 type: task
 nature: feature
 title: flai serve starts the delegate for no thread that needs a credential or that it left, and starts the asking agent once an act is done
-status: backlog
+status: done
 parent: S-1138
 owner: alex
 created: 2027-01-01T02:20:19Z
-updated: 2027-01-01T02:20:41Z
-transitions: []
+updated: 2027-01-01T14:36:32Z
+transitions:
+  - to: ready
+    at: 2027-01-01T14:18:38Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T14:18:38Z
+    by: system-flow
+  - to: done
+    at: 2027-01-01T14:36:32Z
+    by: agent-S-1138
 stream: S-1138
 tags: [cli]
-touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go]
+touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback_test.go, design/adrs/0436-a-resolve-that-ends-the-wait-for-an-act-the-delegate-s-decision-left-the.md, design/adrs/README.md, flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, flai/internal/serve/role_events.go, flai/internal/threads/act_test.go, flai/internal/threads/decide.go, flai/internal/threads/leave.go, flai/internal/threads/leave_test.go, flai/internal/threads/owner.go]
 after: [T-4906]
+usage:
+  source: log
+  seconds: 1074
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 4454
+      output: 30224
+      cache_read: 3021810
+      cache_write: 170348
+      cost: 2.4466
 ---
 # T-4909 flai serve starts the delegate for no thread that needs a credential or that it left, and starts the asking agent once an act is done
 

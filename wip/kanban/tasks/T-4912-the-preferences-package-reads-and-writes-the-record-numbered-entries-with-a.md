@@ -3,15 +3,42 @@ id: T-4912
 type: task
 nature: feature
 title: "The preferences package reads and writes the record: numbered entries with a rule, when it applies, its threads, and whether it was stated or inferred"
-status: backlog
+status: done
 parent: S-1139
 owner: alex
 created: 2027-01-01T02:25:44Z
-updated: 2027-01-01T02:25:44Z
-transitions: []
+updated: 2027-01-01T13:45:52Z
+transitions:
+  - to: ready
+    at: 2027-01-01T13:40:31Z
+    by: agent-S-1139
+  - to: in-progress
+    at: 2027-01-01T13:40:31Z
+    by: agent-S-1139
+  - to: done
+    at: 2027-01-01T13:45:52Z
+    by: agent-S-1139
 stream: S-1139
 tags: [cli]
 touches: [flai/internal/preferences/preferences.go, flai/internal/preferences/preferences_test.go]
+usage:
+  source: log
+  seconds: 321
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 454
+      output: 10612
+      cache_read: 1366782
+      cache_write: 57601
+      cost: 0.9482
+    - model: claude-sonnet-5-6
+      input: 62
+      output: 42813
+      cache_read: 2579684
+      cache_write: 346760
+      cost: 1.5531
 ---
 # T-4912 The preferences package reads and writes the record: numbered entries with a rule, when it applies, its threads, and whether it was stated or inferred
 

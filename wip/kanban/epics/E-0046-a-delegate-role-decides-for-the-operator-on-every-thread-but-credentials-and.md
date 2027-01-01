@@ -18,38 +18,39 @@ tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions]
 usage:
   source: sum
-  seconds: 34621
-  priced_by: harness
+  seconds: 51764
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2027-01-01
       ceremony: 1
-      test_runs: 36
+      test_runs: 70
       hand_edits: 3
-      work: 304
+      work: 565
   subagents:
     - type: general-purpose
-      runs: 14
-      calls: 241
-      cost: 37.9466
-      last: 2027-01-01T10:53:20Z
+      runs: 22
+      calls: 346
+      cost: 49.1948
+      last: 2027-01-01T15:27:54Z
     - type: verifier
-      runs: 24
-      calls: 253
-      cost: 13.9893
-      last: 2027-01-01T13:17:45Z
+      runs: 35
+      calls: 363
+      cost: 19.8846
+      last: 2027-01-01T15:49:21Z
   models:
     - model: claude-opus-5-6
-      input: 98622
-      output: 1139051
-      cache_read: 108675875
-      cache_write: 9804575
-      cost: 105.228
+      input: 158712
+      output: 1715645
+      cache_read: 184349185
+      cache_write: 14531559
+      cost: 164.3551
     - model: claude-sonnet-5-6
-      input: 564
-      output: 375792
-      cache_read: 26154842
-      cache_write: 3045901
-      cost: 13.9893
+      input: 808
+      output: 525140
+      cache_read: 37737717
+      cache_write: 4343099
+      cost: 19.8846
   strategic:
     - kind: planner
       seconds: 5131
@@ -68,21 +69,21 @@ usage:
           cache_write: 4123578
           cost: 56.1349
     - kind: orchestrator
-      seconds: 3303
+      seconds: 3725
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 599
-          output: 4083
-          cache_read: 25940150
-          cache_write: 4686300
-          cost: 39.1763
+          input: 640
+          output: 4322
+          cache_read: 27518636
+          cache_write: 5002762
+          cost: 41.604
         - model: claude-sonnet-5-6
-          input: 116
-          output: 591
-          cache_read: 6923443
-          cache_write: 796911
-          cost: 4.058
+          input: 182
+          output: 963
+          cache_read: 11105016
+          cache_write: 1225127
+          cost: 6.442
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8h

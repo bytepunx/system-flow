@@ -3,11 +3,11 @@ id: S-1139
 type: story
 nature: feature
 title: The operator's standing preferences are one document that the delegate reads on every run and cites
-status: in-progress
+status: review
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:57Z
-updated: 2027-01-01T13:37:30Z
+updated: 2027-01-01T15:27:56Z
 transitions:
   - to: ready
     at: 2027-01-01T03:00:09Z
@@ -15,9 +15,21 @@ transitions:
   - to: in-progress
     at: 2027-01-01T13:37:30Z
     by: agent-S-1139
+  - to: review
+    at: 2027-01-01T15:08:43Z
+    by: agent-S-1139
+  - to: validate
+    at: 2027-01-01T15:13:15Z
+    by: flai
+  - to: in-progress
+    at: 2027-01-01T15:19:09Z
+    by: flai
+  - to: review
+    at: 2027-01-01T15:27:56Z
+    by: agent-S-1139
 tags: [cli, template]
 topics: [orchestration, digest, threads, roles, permissions, mcp]
-touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, design/system/operator-preferences.md, flai/cmd/preference.go, flai/internal/preferences/preferences.go, flai/internal/context/strategic.go, flai/internal/check/check_records.go, flai/internal/guard/guard_rules.go, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/preferences/preferences_test.go, design/system/README.md, flai/internal/preferences/record_test.go, flai/internal/check/check.go, flai/internal/check/preferences_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, docs/users/flai-reference.md, flai/internal/context/strategic_test.go, flai/cmd/preference_test.go, flai/cmd/root.go, docs/operators/settings.md, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/internal/roles/baseline/curator.md, template/root/design/workflows/roles/curator.md, design/workflows/roles/curator.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/guard/preferences.go, flai/internal/guard/preferences_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, design/system/agent-context.md, design/system/repository-layout.md, docs/operators/index.md, docs/users/conventions.md, template/CHANGELOG.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
+touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, design/system/operator-preferences.md, flai/cmd/preference.go, flai/internal/preferences/preferences.go, flai/internal/context/strategic.go, flai/internal/check/check_records.go, flai/internal/guard/guard_rules.go, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/preferences/preferences_test.go, design/system/README.md, flai/internal/preferences/record_test.go, flai/internal/check/check.go, flai/internal/check/preferences_test.go, flai/internal/threads/decide.go, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, docs/users/flai-reference.md, flai/cmd/preference_test.go, flai/cmd/root.go, docs/operators/settings.md, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/internal/roles/baseline/curator.md, template/root/design/workflows/roles/curator.md, design/workflows/roles/curator.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/guard/preferences.go, flai/internal/guard/preferences_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, design/system/agent-context.md, design/system/repository-layout.md, docs/operators/index.md, docs/users/conventions.md, template/CHANGELOG.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/domains.yaml, flai/internal/threads/decide_preference_test.go, flai/internal/check/concurrent_test.go, flai/internal/context/context.go, flai/internal/context/design.go, flai/internal/context/preferences.go, flai/internal/context/preferences_test.go, flai/internal/context/story.go, flai/cmd/role_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/cmd/guard_preferences_test.go, flai/internal/guard/hostapi_test.go, flai/internal/guard/roles.go, flai/cmd/preference_guide_test.go, design/issues/I-0635-a-standing-preference-is-added-and-struck-only-in-a-shell-or-by-editing-the.md, design/issues/summary.md, design/issues/I-0555-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md]
 after: [S-1136]
 agent:
   harness: claude-code
@@ -28,9 +40,32 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 6009
+  priced_by: harness
+  turns:
+    - day: 2027-01-01
+      test_runs: 26
+      work: 118
+  subagents:
+    - type: verifier
+      runs: 6
+      calls: 47
+      cost: 2.6762
+      last: 2027-01-01T15:21:44Z
+  models:
+    - model: claude-opus-5-6
+      input: 10213
+      output: 238539
+      cache_read: 30721624
+      cache_write: 1294715
+      cost: 21.3121
+    - model: claude-sonnet-5-6
+      input: 106
+      output: 73771
+      cache_read: 4445077
+      cache_write: 597505
+      cost: 2.6762
   strategic:
     - kind: planner
       seconds: 362
@@ -43,15 +78,21 @@ usage:
           cache_write: 338612
           cost: 4.7343
     - kind: orchestrator
-      seconds: 165
+      seconds: 340
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 44
-          output: 301
-          cache_read: 1904096
-          cache_write: 348280
-          cost: 2.8823
+          input: 58
+          output: 383
+          cache_read: 2497646
+          cache_write: 451840
+          cost: 3.776
+        - model: claude-sonnet-5-6
+          input: 26
+          output: 149
+          cache_read: 1690991
+          cache_write: 206026
+          cost: 0.9835
 cost_of_delay:
   value: 136.42
   by: planner-S-1139
@@ -65,6 +106,49 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-01T02:30:01Z
+evidence:
+  - criterion: "`design/system/operator-preferences.md` holds numbered entries, each with its rule in one sentence, when it applies, the threads it came from, and whether it was `stated` or `inferred`"
+    commit: ab8270ce986afe0e8cf23180284411441c9fcb45
+    files: [design/system/operator-preferences.md, flai/internal/preferences/preferences.go]
+    test: TestThisRepositorysRecord
+    by: agent-S-1139
+    at: 2027-01-01T15:27:51Z
+  - criterion: It starts with the six entries of the ADR's section 9, each checked against the operator's own words on the threads it names
+    commit: ab8270ce986afe0e8cf23180284411441c9fcb45
+    files: [design/system/operator-preferences.md]
+    test: "TestThisRepositorysRecord holds the six; the verifier read each entry against the operator's words on its threads"
+    by: agent-S-1139
+    at: 2027-01-01T15:27:51Z
+  - criterion: "`flai preference` lists, adds, and strikes an entry, and only the operator and the delegate can write one; the delegate's are always `inferred`, and it can strike none"
+    commit: ab8270ce986afe0e8cf23180284411441c9fcb45
+    files: [flai/cmd/preference.go, flai/internal/preferences/preferences.go, flai/internal/guard/preferences.go, flai/internal/guard/roles.go]
+    test: TestPreferenceListsAddsAndStrikes, TestPreferenceRefusesEveryOtherSession, TestTheDelegateInfersOnlyFromAnOverrule, TestTheRecordIsTheOperatorsToWrite, TestTheDelegateAddsAsItsRoleFileSays
+    by: agent-S-1139
+    at: 2027-01-01T15:27:51Z
+  - criterion: Every run of the delegate has all entries in its pack, whole, and a decision can cite one by its number, which flai checks
+    commit: ab8270ce986afe0e8cf23180284411441c9fcb45
+    files: [flai/internal/context/preferences.go, flai/internal/context/strategic.go, flai/internal/threads/decide.go]
+    test: TestTheDelegatesPackHoldsEveryPreference, TestADecisionCitesAPreferenceByItsNumber, TestADecisionCitesNoPreferenceThatDoesNotApply
+    by: agent-S-1139
+    at: 2027-01-01T15:27:51Z
+  - criterion: The role file says which entry wins when two disagree, and what to do on a design choice none covers, as the ADR's section 9 does
+    commit: ab8270ce986afe0e8cf23180284411441c9fcb45
+    files: [design/workflows/roles/delegate.md, template/root/design/workflows/roles/delegate.md, flai/internal/roles/baseline/delegate.md]
+    test: TestTheDelegatesCopiesStateItsGoalAndItsRules
+    by: agent-S-1139
+    at: 2027-01-01T15:27:51Z
+  - criterion: The curator neither absorbs nor compacts the record, and a project without one behaves as if it were empty
+    commit: ab8270ce986afe0e8cf23180284411441c9fcb45
+    files: [design/workflows/roles/curator.md, flai/internal/digest/decay.go, flai/internal/context/preferences.go]
+    test: TestTheCuratorsCopiesLeaveThePreferencesAlone, TestThePreferencesAbsorbNoEntry, TestTheDelegatesPackWithNoPreference, TestASoundOrAbsentPreferencesRecordHasNoFinding
+    by: agent-S-1139
+    at: 2027-01-01T15:27:51Z
+  - criterion: "`flai check` reports an entry with no thread, a repeated number, or a field missing"
+    commit: ab8270ce986afe0e8cf23180284411441c9fcb45
+    files: [flai/internal/check/check_records.go, flai/internal/preferences/preferences.go]
+    test: TestThePreferencesRecordIsChecked
+    by: agent-S-1139
+    at: 2027-01-01T15:27:51Z
 ---
 # S-1139 The operator's standing preferences are one document that the delegate reads on every run and cites
 
@@ -76,13 +160,13 @@ The operator departed from a recommendation in about one decision of eight, most
 
 ## Acceptance criteria
 
-- [ ] `design/system/operator-preferences.md` holds numbered entries, each with its rule in one sentence, when it applies, the threads it came from, and whether it was `stated` or `inferred`
-- [ ] It starts with the six entries of the ADR's section 9, each checked against the operator's own words on the threads it names
-- [ ] `flai preference` lists, adds, and strikes an entry, and only the operator and the delegate can write one; the delegate's are always `inferred`, and it can strike none
-- [ ] Every run of the delegate has all entries in its pack, whole, and a decision can cite one by its number, which flai checks
-- [ ] The role file says which entry wins when two disagree, and what to do on a design choice none covers, as the ADR's section 9 does
-- [ ] The curator neither absorbs nor compacts the record, and a project without one behaves as if it were empty
-- [ ] `flai check` reports an entry with no thread, a repeated number, or a field missing
+- [x] `design/system/operator-preferences.md` holds numbered entries, each with its rule in one sentence, when it applies, the threads it came from, and whether it was `stated` or `inferred`
+- [x] It starts with the six entries of the ADR's section 9, each checked against the operator's own words on the threads it names
+- [x] `flai preference` lists, adds, and strikes an entry, and only the operator and the delegate can write one; the delegate's are always `inferred`, and it can strike none
+- [x] Every run of the delegate has all entries in its pack, whole, and a decision can cite one by its number, which flai checks
+- [x] The role file says which entry wins when two disagree, and what to do on a design choice none covers, as the ADR's section 9 does
+- [x] The curator neither absorbs nor compacts the record, and a project without one behaves as if it were empty
+- [x] `flai check` reports an entry with no thread, a repeated number, or a field missing
 
 ## Tasks
 - T-4912 The preferences package reads and writes the record: numbered entries with a rule, when it applies, its threads, and whether it was stated or inferred
@@ -119,3 +203,5 @@ Planned on 2027-01-01 by planner-S-1139.
 - **Delivery, 2027-01-03T08:08Z.** As `flai forecast` gives it, 34th in the pull order, behind S-1136. flai plays it out again after each acceptance.
 - **Cost of delay, 136.42 USD a week.** As `flai cod` works it out: this story's 1h53m of the 16h34m its epic's ten open stories are forecast at, times the epic's 1,200. The input, 8h lost each week, is the operator's, on E-0046. It was 49.62 before the touches were planned, and moves again as the other stories are.
 - **What can go wrong.** A rule drawn too widely steers every later decision. The entries stay few, each names its threads, and the operator strikes one with one command.
+- 2027-01-01T15:13:15Z: moved to validate: approved by orchestrator at 2027-01-01T15:12:11Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2027-01-01T15:19:09Z: moved to in-progress: state job S-1139-20270101T151316Z on entering validate: suite integration failed: scripts/flai.sh verify S-1139 --all --suite integration --over c9de1eeab742699a986485818c4899f794f15bc7 exited 1: `verify: S-1139 stopped at integration (exit 1)`; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1139.state.log

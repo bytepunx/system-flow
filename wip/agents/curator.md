@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 718.2733
-accrued_seconds: 127619
-tasks_completed: 510
-last_run: 2027-01-01T10:32:23Z
+accrued_cost: 719.9636
+accrued_seconds: 127903
+tasks_completed: 511
+last_run: 2027-01-01T13:41:55Z
 ---
 
 # Curator activity
@@ -4090,3 +4090,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0862, D-0863
 - Seconds: 425
 - Cost: 1.7725 USD, estimated
+
+### 2027-01-01T13:41:55Z
+
+- Summary: Curation is finished: took in S-1136, the only story with candidates since the last run; wrote D-0864 (a Go test that runs `flai guard` sets `CLAUDE_PROJECT_DIR` itself, from I-0631); merged S-1136 into D-0689, D-0724, D-0861, and D-0862; left out its other decisions and the cause I-0616, which `design/system/flai-cli.md` and `design/system/strategic-agents.md` § The delegate already state or which are one-off; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared D-0694, D-0756, D-0771, D-0815, and D-0827 in part with the ADRs closest to them; `flai digest compact` compacted nothing and updated no citers.
+- Trigger: accepted S-1136
+- Items: D-0689, D-0724, D-0861, D-0862, D-0864
+- Seconds: 284
+- Cost: 1.6903 USD, estimated
