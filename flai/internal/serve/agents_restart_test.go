@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
+	"github.com/bytepunx/system-flow/flai/internal/ask"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
@@ -2181,4 +2182,59 @@ func resolvedActStarts(t *testing.T, session string) {
 	}
 	lab.release(id)
 	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+}
+
+// S-1137 criterion 2, ADR-0433 §5: an agent that ended on a permission prompt
+// flai still held is started once the delegate has allowed or denied the write,
+// in its session and told the thread, and the same write made again is then
+// answered by the decision.
+func TestADecisionOnAPermissionPromptStartsTheAgentThatEndedOnIt(t *testing.T) {
+	for permission, refusal := range map[string]string{threads.PermissionAllow: "", threads.PermissionDeny: "the delegate refused: It is what the story asks for."} {
+		t.Run(permission, func(t *testing.T) {
+			lab := newAgentLab(t)
+			ctx := context.Background()
+			lab.claudeStub()
+			lab.cfg.AutoRestarts = 0
+			lab.hold()
+			id := lab.replyStartEnded("Ends on a prompt", AgentRun{Outcome: OutcomeAsked}, "earlier")
+			at := time.Now().Add(-time.Hour)
+			asker := ask.Asker{Repo: lab.repo, Now: func() time.Time { return at }}
+			write := ask.Request{Story: id, Owner: "alex", Agent: "builder-" + id, Tool: "Write", Path: ".claude/settings.json", Why: "The path is protected.", Change: "```text\n{}\n```\n"}
+			if ok, why := asker.Hold(ctx, write, 0); ok {
+				t.Fatalf("an unanswered write is let through: %q", why)
+			}
+			ths, err := threads.For(lab.repo, id)
+			if err != nil || len(ths) != 1 || !ths[0].AsksPermission() {
+				t.Fatalf("no permission prompt alone on %s: %+v, %v", id, ths, err)
+			}
+			th := ths[0]
+			lab.l.dir.updateAgent(lab.root, func(s *AgentState) { s.Stories[id].Thread = th.ID })
+			lab.l.look(ctx, false)
+			if reason, _ := lab.openBlock(id); reason != workitem.AwaitingOperatorReason(th.ID) || lab.run(id).live() {
+				t.Fatalf("before the decision: blocked %q, run %+v; want it waiting on %s", reason, lab.run(id), th.ID)
+			}
+			if _, err := threads.Decide(lab.repo, th.ID, threads.DecideOptions{Permission: permission, Verdict: verdictText, Reason: "It is what the story asks for."}, time.Now().Add(-time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			lab.l.look(ctx, false)
+			waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r.live() && r.Answered == th.ID })
+			if reason, open := lab.openBlock(id); open {
+				t.Errorf("still blocked after the decision: %q", reason)
+			}
+			if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "The delegate has decided your question "+th.ID) || !strings.Contains(got, "--resume earlier") {
+				t.Errorf("the agent was not told the delegate decided, in its session:\n%s", got)
+			}
+			at = time.Now()
+			if ok, why := asker.Hold(ctx, write, 0); ok != (refusal == "") || why != refusal {
+				t.Errorf("the same write made again: %v %q, want %s", ok, why, permission)
+			}
+			lab.release(id)
+			waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+			started := lab.run(id).Started
+			lab.l.look(ctx, false)
+			if r := lab.run(id); r.live() || r.Started != started {
+				t.Errorf("a look after the run started the agent again: %+v", r)
+			}
+		})
+	}
 }

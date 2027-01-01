@@ -23,8 +23,9 @@ import (
 // folder or .mcp.json, unless a person or the tool named by
 // --permission-prompt-tool approves it. flai serve names this one: it
 // approves such a write in an in-progress story's worktree when the operator
-// answers allow on a thread, or at once when the host's AutoApprove says so,
-// and refuses everything else, a path in .git always.
+// answers allow on a thread, or the delegate allows it there in their place
+// (ADR-0433 §5), or at once when the host's AutoApprove says so, and refuses
+// everything else, a path in .git always.
 
 // AutoApprove reports whether the project at root lets permission_prompt
 // allow a write to a protected path without asking the operator.
@@ -34,14 +35,14 @@ type AutoApprove func(root string) bool
 // still runs, for story in the project at root.
 type ServedAgent func(root, agent, story string) bool
 
-// StdioPermissionHold is the longest permission_prompt holds a write for the
-// operator's answer over stdio (ADR-0215): below Claude Code's 30-minute
-// idle timeout for an MCP call there (I-0103).
+// StdioPermissionHold is the longest permission_prompt holds a write for an
+// answer over stdio (ADR-0215): below Claude Code's 30-minute idle timeout for
+// an MCP call there (I-0103).
 const StdioPermissionHold = 4 * time.Minute
 
-// HTTPPermissionHold is the longest permission_prompt holds a write for the
-// operator's answer over HTTP (ADR-0215): 15 seconds below the 60 after which
-// Claude Code drops an MCP call there (I-0217).
+// HTTPPermissionHold is the longest permission_prompt holds a write for an
+// answer over HTTP (ADR-0215): 15 seconds below the 60 after which Claude Code
+// drops an MCP call there (I-0217).
 const HTTPPermissionHold = 45 * time.Second
 
 // permissionHoldOf is the bound a server built with opt holds a write for.
@@ -53,13 +54,14 @@ func permissionHoldOf(opt Options) time.Duration {
 }
 
 // permissionPromptText is the tool's description on a server that holds a
-// write at most hold for the operator's answer.
+// write at most hold for an answer. It is the same whether the project's
+// delegate decides or not, so it promises no answer of the delegate's.
 func permissionPromptText(hold time.Duration) string {
 	asks := "waits at most " + ask.Spoken(hold) + " for the operator's reply: allow lets the write through, anything else refuses it with the operator's words as the reason. Unanswered by then, it refuses the write naming the thread, which stays open; the same write made again takes the answer given on it since, or waits again"
 	if hold <= 0 {
 		asks = "refuses the write at once, naming the thread, which stays open; the same write made again takes the operator's reply given on it since: allow lets the write through, anything else refuses it with the operator's words as the reason"
 	}
-	asks += ". The operator's confirmation of a recommendation on the thread answers as the recommendation begins, with allow or refuse"
+	asks += ". The operator's confirmation of a recommendation on the thread answers as the recommendation begins, with allow or refuse. Where flai's delegate decides in the operator's place, its allow or deny on the thread answers as the operator's does, with its reason"
 	return "Claude Code calls this tool itself, through --permission-prompt-tool mcp__flai__permission_prompt, when a tool call would otherwise ask a person: the model need not call it. It approves only an Edit, Write, MultiEdit, or NotebookEdit of a path Claude Code protects inside an in-progress story's worktree, such as a file in a .claude/ folder or .mcp.json, which Claude Code refuses without a person's approval; it never approves a path in .git, nor an Edit, or an edit of a MultiEdit, whose old string ends in a space or a tab and whose new string does not, since Claude Code drops that space from the new string: end both strings on another character. Unless the host auto-approves such writes, it opens a thread on the story showing the change and " + asks + ". Everything else is refused at once. It answers {\"behavior\":\"allow\",\"updatedInput\":...} or {\"behavior\":\"deny\",\"message\":...} as Claude Code expects."
 }
 
@@ -67,7 +69,7 @@ func permissionPromptText(hold time.Duration) string {
 const permissionScope = "permission_prompt approves only an Edit, Write, MultiEdit, or NotebookEdit of a path Claude Code protects, other than .git, inside an in-progress story's worktree; anything else the session's permissions do not allow is refused, as before"
 
 // permissionPoll is how often a held permission_prompt reads its thread for
-// the operator's answer when Options.PermissionPoll is zero.
+// an answer when Options.PermissionPoll is zero.
 const permissionPoll = time.Second
 
 // permissionPollOf is how often s's held permission_prompt reads its thread.

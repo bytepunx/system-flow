@@ -2,7 +2,8 @@
 // ADR-0097, ADR-0124, ADR-0215, and ADR-0420 describe for permission_prompt:
 // it holds a write to a protected path, asks the story's owner or the
 // project's owner on a thread on the story, and answers allow or deny within
-// the caller's bound.
+// the caller's bound. The delegate's decision there answers in the owners'
+// place (ADR-0433 §5).
 // Any harness's permission handling, or the guard's own hold, calls it.
 package ask
 
@@ -19,7 +20,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// Request is a write held for an owner's answer.
+// Request is a write held for an answer.
 type Request struct {
 	// Story is the in-progress story whose worktree the write is in, and
 	// Owner its owner.
@@ -98,10 +99,12 @@ type Asker struct {
 // and resolves the thread with what was decided; it answers whether the
 // write is allowed and, when not, why. The agent's own entry and another
 // agent's are not answers. An owner's confirmation of a recommendation is the
-// answer the recommendation's first word gives (ADR-0420). It asks on the
-// open thread in which the agent asked the same request before, and opens one
-// only when there is none, so an answer given after an earlier call stopped
-// waiting is taken (ADR-0124).
+// answer the recommendation's first word gives (ADR-0420). A decision of the
+// delegate's that allows or denies the write answers as an owner does, and the
+// first answer wins (ADR-0433 §5). It asks on the open thread in which the
+// agent asked the same request before, and opens one only when there is none,
+// so an answer given after an earlier call stopped waiting is taken
+// (ADR-0124).
 // Unanswered within bound, or when ctx or Closing ends the wait, it refuses
 // the write and leaves the thread open; a bound of zero or less takes an
 // answer already given and otherwise refuses at once (ADR-0215).
@@ -133,29 +136,40 @@ func (a Asker) Hold(ctx context.Context, req Request, bound time.Duration) (allo
 		if got.unclear != "" {
 			held = fmt.Sprintf("%s's confirmation is no answer, since it confirms no recommendation on the thread that begins with allow or refuse, and a plain `allow` there is what lets the write through; %s", got.unclear, held)
 		}
-		return false, fmt.Sprintf("No answer on %s yet, so %s was not written: %s. The thread stays open, and the owner's answer is taken when you make the same write again. Go on with work that does not need this write. When nothing else is left, write your narrative's Current state and Next steps naming %s, and end: flai serve starts you again when it is answered.", th.ID, req.Path, held, th.ID)
+		return false, fmt.Sprintf("No answer on %s yet, so %s was not written: %s. The thread stays open, and an answer given on it is taken when you make the same write again. Go on with work that does not need this write. When nothing else is left, write your narrative's Current state and Next steps naming %s, and end: flai serve starts you again when it is answered.", th.ID, req.Path, held, th.ID)
 	}
 	if got.answer.allows {
 		a.settle(th.ID, req.Agent, fmt.Sprintf("allowed by %s: %s may %s %s", got.answer.by, req.Agent, req.Tool, req.Path))
 		return true, ""
 	}
 	a.settle(th.ID, req.Agent, fmt.Sprintf("refused by %s: %s was not written", got.answer.by, req.Path))
-	return false, "the operator refused: " + got.answer.words
+	who := "the operator"
+	if got.answer.delegated {
+		who = theDelegate
+	}
+	return false, who + " refused: " + got.answer.words
 }
 
-// answer is an owner's decision on a request.
+// theDelegate is how the agent and the thread are told that the delegate
+// answered.
+const theDelegate = "the delegate"
+
+// answer is an owner's decision on a request, or the delegate's.
 type answer struct {
 	allows bool
-	// by is who gave it, and whose recommendation they confirmed when they
+	// by is who gave it, and whose recommendation an owner confirmed when they
 	// gave it so.
 	by string
-	// words are the owner's, or those of the recommendation they confirmed.
+	// delegated is true when the delegate gave it.
+	delegated bool
+	// words are the owner's, those of the recommendation they confirmed, or the
+	// reason of the delegate's decision.
 	words string
 }
 
 // reading is what a look at a request's thread finds.
 type reading struct {
-	// answer is the owner's; nil when there is none yet.
+	// answer is the owner's or the delegate's; nil when there is none yet.
 	answer *answer
 	// unclear is the owner who confirmed a recommendation that is not found or
 	// says neither allow nor refuse, while there is no answer.
@@ -305,18 +319,24 @@ func (a Asker) look(id string, asked int, agent string, who []string, reasked bo
 
 // answerOn finds the answer in th: the first entry after the first asked ones
 // that decides, by one of who, never the agent (by anyone but the agent when
-// who is empty). A confirmation decides as the recommendation it confirms
-// begins, and one that begins with neither word, or is not found after the
-// request, is passed over, as is every confirmation by flai serve's timeout
-// and every recommendation (ADR-0420). Any other entry decides by its own
-// first word.
+// who is empty), or by the delegate. The delegate's decides only as a decision
+// flai wrote that allows or denies the write, by that mark and never by its
+// words (ADR-0433 §5); it stands for this write even if the operator has
+// turned its class off since. An owner's confirmation decides as the
+// recommendation it confirms begins, and one that begins with neither word, or
+// is not found after the request, is passed over, as is every confirmation by
+// flai serve's timeout and every recommendation (ADR-0420). Any other entry of
+// an owner's decides by its own first word.
 func answerOn(th *threads.Thread, asked int, agent string, who []string) reading {
 	var got reading
 	entries := th.Entries()
 	for i := asked; i < len(entries); i++ {
 		e := entries[i]
 		if e.Author == threads.Delegate {
-			continue // it answers no permission prompt, even where nobody is named the owner (ADR-0433)
+			if d := e.Decision; d != nil && d.Permission != "" {
+				return reading{answer: &answer{allows: d.Permission == threads.PermissionAllow, by: theDelegate, delegated: true, words: d.Reason}}
+			}
+			continue // anything else by that name answers nothing, even where nobody is named the owner
 		}
 		got.stranded = false
 		if e.Author == agent || e.Recommendation {

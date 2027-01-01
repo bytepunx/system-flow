@@ -717,3 +717,59 @@ func TestABlockedStoryIsNotSentBackOnAResolvedActAndItsThreadSaysWhyOnce(t *test
 	lab.l.sendBackOnReplies(lab.repo)
 	lab.sentBackOnDecision(id, th.ID)
 }
+
+// S-1137, ADR-0433 §5: the delegate's waiver of every criterion a thread asks
+// about leaves the story in review, since it asks nothing more of the work. One
+// that leaves a criterion open sends the story back, in the delegate's name.
+func TestTheDelegatesWaiverSendsAStoryBackOnlyWhenItLeavesACriterionOpen(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		waive []int
+		sent  bool
+	}{
+		{"in full", []int{2, 3}, false},
+		{"in part", []int{2}, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newAgentLab(t)
+			lab.cfg.Enabled = false
+			at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+			id, _ := lab.inReviewSince("Asks for a waiver", at)
+			it := lab.storyNow(id)
+			words := []string{"the docs say so", "seen by hand"}
+			it.Body = strings.Replace(it.Body, "- [x] works\n", "- [x] works\n- [ ] "+words[0]+"\n- [ ] "+words[1]+"\n", 1)
+			if err := lab.repo.Save(it); err != nil {
+				t.Fatal(err)
+			}
+			th, err := threads.New(lab.repo, threads.NewOptions{Title: "Waive them?", On: id, Author: "builder-" + id, Text: "No button can carry them.", AskWaiver: []int{2, 3}, Now: at.Add(3 * time.Minute)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			// as flai does, the waivers are written before the decision
+			it = lab.storyNow(id)
+			for _, n := range c.waive {
+				it.Waivers = append(it.Waivers, workitem.Waiver{Criterion: words[n-2], Reason: "no button can carry it", By: threads.Delegate, At: at.Add(4 * time.Minute).Format(workitem.TimeFormat), Thread: th.ID})
+			}
+			if err := lab.repo.Save(it); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := threads.Decide(lab.repo, th.ID, threads.DecideOptions{Waive: c.waive, Verdict: verdictText, Reason: "No button can carry it."}, at.Add(4*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			moves := len(lab.storyNow(id).Transitions)
+			for range 2 {
+				lab.l.look(context.Background(), false)
+			}
+			if c.sent {
+				lab.sentBackOnDecision(id, th.ID)
+				return
+			}
+			if got := lab.storyNow(id); got.Status != workitem.Review || len(got.Transitions) != moves {
+				t.Errorf("%s, its waiver granted in full, was moved to %s: %+v", id, got.Status, got.Transitions)
+			}
+			if es := lab.threadNow(th.ID).Entries(); len(es) != 2 {
+				t.Errorf("flai wrote on the thread: %+v", es[2:])
+			}
+		})
+	}
+}

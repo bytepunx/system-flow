@@ -727,6 +727,37 @@ func TestPermissionPromptHoldsTheBoundItWasBuiltWith(t *testing.T) {
 		if text, want := permissionPromptText(hold), "The operator's confirmation of a recommendation on the thread answers as the recommendation begins, with allow or refuse."; !strings.Contains(text, want) {
 			t.Errorf("the description for a bound of %s does not say %q: %s", hold, want, text)
 		}
+		if text, want := permissionPromptText(hold), "Where flai's delegate decides in the operator's place, its allow or deny on the thread answers as the operator's does, with its reason."; !strings.Contains(text, want) {
+			t.Errorf("the description for a bound of %s does not say %q: %s", hold, want, text)
+		}
+	}
+}
+
+// S-1137 criterion 2, ADR-0433 §5: the delegate's allow reaches Claude Code as
+// an allow with the input unchanged, and its deny as a refusal in its own name.
+func TestPermissionPromptTakesTheDelegatesDecision(t *testing.T) {
+	t.Parallel()
+	for permission, message := range map[string]string{threads.PermissionAllow: "", threads.PermissionDeny: "the delegate refused: It is what the story asks for."} {
+		t.Run(permission, func(t *testing.T) {
+			f := setupWith(t, polledFast)
+			input := map[string]any{"file_path": f.worktreeFile(".claude/settings.json"), "content": heldContent}
+			got := make(chan PermissionOut, 1)
+			go func() { got <- f.askPermission(t, context.Background(), "Write", input) }()
+			th := waitForThread(t, f.repo)
+			replyHeld(t, f, th.ID, threads.Delegate, time.Minute, got)
+			*f.clock = t0.Add(3 * time.Minute)
+			if _, err := threads.Decide(f.repo, th.ID, threads.DecideOptions{Permission: permission, Verdict: "Decided.", Reason: "It is what the story asks for."}, t0.Add(2*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case out := <-got:
+				if out.Behavior != permission || out.Message != message || permission == threads.PermissionAllow && !reflect.DeepEqual(out.UpdatedInput, input) {
+					t.Errorf("decision: %+v, want %s %q", out, permission, message)
+				}
+			case <-time.After(3 * time.Second):
+				t.Fatal("no decision after the delegate decided")
+			}
+		})
 	}
 }
 

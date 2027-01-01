@@ -530,9 +530,10 @@ func TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed(t *testing.T) {
 	}
 }
 
-// ADR-0433: an entry by an author named delegate answers no permission prompt,
-// even when no owner is named and anyone's reply answers.
-func TestTheDelegateAnswersNoPermissionPromptWhenNoOwnerIsNamed(t *testing.T) {
+// ADR-0433: an entry by an author named delegate that flai did not write as a
+// decision answers no permission prompt, even when no owner is named and
+// anyone's reply answers.
+func TestAnUnmarkedDelegateEntryAnswersNothingWhenNoOwnerIsNamed(t *testing.T) {
 	f := setup(t, "", "")
 	got := f.hold(context.Background())
 	th := f.waitForThread(t)

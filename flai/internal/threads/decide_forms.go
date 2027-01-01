@@ -53,7 +53,7 @@ func CheckDecide(r *workitem.Repo, id string, opt DecideOptions) error {
 
 // hasForm reports whether the options give a form that takes effect by itself,
 // beside the words of an answer.
-func (o DecideOptions) hasForm() bool { return o.Permission != "" || len(o.Waive) > 0 }
+func (o DecideOptions) hasForm() bool { return o.Permission != "" || len(o.Waive) > 0 || o.Accept != nil }
 
 // formFits refuses a form of decision the thread does not take, and every
 // decision on a prompt to write what defines the delegate. It runs before the
@@ -61,7 +61,10 @@ func (o DecideOptions) hasForm() bool { return o.Permission != "" || len(o.Waive
 func formFits(r *workitem.Repo, th *Thread, opt DecideOptions) error {
 	if opt.hasForm() && strings.TrimSpace(opt.Act) != "" {
 		// Such a decision takes effect at once, and an act holds it back.
-		return fmt.Errorf("a decision on %s that allows, denies, or waives leaves the operator no act to carry out first: leave the act out, or give an answer that names it", th.ID)
+		return fmt.Errorf("a decision on %s that allows, denies, waives, or agrees leaves the operator no act to carry out first: leave the act out, or give an answer that names it", th.ID)
+	}
+	if th.AsksAcceptance || opt.Accept != nil {
+		return acceptFits(r, th, opt)
 	}
 	if !th.AsksPermission() {
 		switch {
@@ -127,6 +130,9 @@ func follows(recommended *Entry, permission string) bool {
 // read as a waiver and waive nothing. An answer alone passes there: it says
 // what the agent is to do instead.
 func (d *Decision) takeForm(r *workitem.Repo, th *Thread, opt DecideOptions) error {
+	if opt.Accept != nil {
+		return d.takeAgreement(r, th, *opt.Accept)
+	}
 	if d.Permission = opt.Permission; d.Permission != "" {
 		d.Choice = "the write is allowed, for the one path and call it asks about."
 		if d.Permission == PermissionDeny {
@@ -207,7 +213,7 @@ func (d Decision) formText() []string {
 	if len(d.LeavesOpen) > 0 {
 		out = append(out, leavesOpenName+" "+numbers(d.LeavesOpen))
 	}
-	return out
+	return append(out, agreementText(d.Accepts)...)
 }
 
 // readForm reads the paragraphs of the form from a decision's fields, or
@@ -219,6 +225,11 @@ func (d *Decision) readForm(fields map[string]string) bool {
 	if prompt && (waiver || permission != PermissionAllow && permission != PermissionDeny) || part && !waiver {
 		return false
 	}
+	accepts, ok := readAgreement(fields)
+	if !ok || accepts != nil && (prompt || waiver) {
+		return false
+	}
+	d.Accepts = accepts
 	d.Permission, d.Waives, d.LeavesOpen = permission, criterionNumbers(waives), criterionNumbers(leaves)
 	if waiver && d.Waives == nil || part && d.LeavesOpen == nil {
 		return false
@@ -244,8 +255,8 @@ func criterionNumbers(text string) []int {
 }
 
 // settles reports whether the decision asks nothing more of the work of a
-// story that waits in review: it allows or denies a write, or waives each
-// criterion its thread asks about that was open.
+// story that waits in review: it allows or denies a write, waives each
+// criterion its thread asks about that was open, or agrees to the acceptance.
 func (d *Decision) settles() bool {
-	return d != nil && (d.Permission != "" || len(d.Waives) > 0 && len(d.LeavesOpen) == 0)
+	return d != nil && (d.Permission != "" || d.Accepts != nil || len(d.Waives) > 0 && len(d.LeavesOpen) == 0)
 }
