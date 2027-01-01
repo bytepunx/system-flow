@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -610,6 +611,15 @@ func TestALeaveOrAnActSendsNoStoryBackUntilTheOperatorWrites(t *testing.T) {
 // back for the decision, and starts its agent once. The decision was made
 // while the story was still in progress, so only the resolve is new.
 func TestAResolveThatEndsTheWaitForAnActSendsTheStoryBack(t *testing.T) {
+	for _, session := range []string{"", "earlier"} {
+		t.Run("with the session "+strconv.Quote(session), func(t *testing.T) { resolvedActSendsBack(t, session) })
+	}
+}
+
+// resolvedActSendsBack is that test for a story whose last run has session,
+// or that has no run when it is empty.
+func resolvedActSendsBack(t *testing.T, session string) {
+	t.Helper()
 	lab := newAgentLab(t)
 	ctx := context.Background()
 	lab.claudeStub()
@@ -618,6 +628,11 @@ func TestAResolveThatEndsTheWaitForAnActSendsTheStoryBack(t *testing.T) {
 	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
 	id, _ := lab.inReviewSince("The act is done in review", at)
 	lab.setAgent(id, &manifest.Agent{Harness: harness.ClaudeCode})
+	if session != "" {
+		lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+			s.put(&AgentRun{Story: id, Agent: "agent-" + id, Session: session, Started: at.Format(time.RFC3339), Ended: at.Add(2 * time.Minute).Format(time.RFC3339), Outcome: OutcomeWorked})
+		})
+	}
 	th := lab.replyStartOpens(id, "orchestrator", at.Add(-3*time.Minute))
 	decidesWithAnAct(t, lab.repo, th.ID, at.Add(-2*time.Minute))
 	lab.l.look(ctx, false)
@@ -633,8 +648,16 @@ func TestAResolveThatEndsTheWaitForAnActSendsTheStoryBack(t *testing.T) {
 		t.Fatalf("%s is %s, want it sent back with %q:\n%s", id, it.Status, want, it.Body)
 	}
 	waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r != nil && r.live() && r.SentBack == th.ID })
-	if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "the delegate decided thread "+th.ID) || !strings.Contains(got, "Then go on working "+id+" to review as before.") {
-		t.Errorf("the agent was not told of the decision:\n%s", got)
+	got := lab.replyStartGiven(id, th.ID)
+	for _, want := range []string{"while it waited in review, the delegate decided thread " + th.ID + " on it, in place of the operator, and flai sent ", "back to in-progress for that decision.", "it is resolved, which says that the act the decision left the operator is done", "Then close out, and move " + id + " to review again."} {
+		if !strings.Contains(strings.ToLower(got), strings.ToLower(strings.ReplaceAll(want, "it waited", waiting(session, id)))) {
+			t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+		}
+	}
+	for _, not := range []string{"flai did not send", "awaiting you", "thread_resolve"} {
+		if b, _, _ := strings.Cut(got, "move "+id+" to review again."); strings.Contains(b, not) {
+			t.Errorf("the agent was given\n%s\nwith %q", got, not)
+		}
 	}
 	lab.release(id)
 	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
@@ -643,6 +666,15 @@ func TestAResolveThatEndsTheWaitForAnActSendsTheStoryBack(t *testing.T) {
 	if r := lab.run(id); r.live() || r.Started != started {
 		t.Errorf("a second look started the agent again: %+v", r)
 	}
+}
+
+// waiting is how a prompt says that the story id waited: a resumed session's
+// names it.
+func waiting(session, id string) string {
+	if session == "" {
+		return "it waited"
+	}
+	return id + " waited"
 }
 
 // ADR-0436, S-1061: the resolve of an act on a story blocked by hand sends it

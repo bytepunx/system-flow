@@ -403,7 +403,7 @@ Your reply on a thread someone else opened, and your **Confirm**, become a diges
 Some threads need something that only you can do. The thread says so itself:
 
 - **The delegate left it to you.** Its entry is marked **left to you** beside its name, and says why: the thread needs a credential, is about the delegate itself, or needs a kind of decision you turned off. The thread waits for your answer. If a recommendation on it awaits you, **Confirm** is there as usual.
-- **It needs a credential**, such as a token, a password, or a login. A notice above the entries says so, and what is needed, or that the first entry says it. Never write the credential itself on the thread. Put it where it is used, then reply that it is there. The notice goes once you have answered or the thread is resolved. On a thread its opener marked, it is back when anyone else writes after you.
+- **It needs a credential**, such as a token, a password, or a login. A notice above the entries says so, and what is needed, or that the first entry says it. Never write the credential itself on the thread. Put it where it is used, then reply that it is there. The notice goes once you have answered or the thread is resolved. It is back when someone else writes after you, unless the agent that asked writes on a thread the delegate marked, which the delegate then reads again.
 - **The delegate decided, and an act is yours to do**, such as turning on a host action. A notice above the entries gives the act. The thread stays open, with no **Confirm**, and the agent that asked waits. Once you have done the act, say so: reply, or resolve the thread. The notice then goes.
 
 A flai on the host that is older than the dashboard may not report these. The thread then shows the entries alone.

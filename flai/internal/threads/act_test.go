@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // aPurchase is a decision whose act only the operator can carry out.
@@ -123,12 +125,18 @@ func TestAResolveThatEndsTheWaitForAnActIsAnAnswerToTheStory(t *testing.T) {
 		"the orchestrator":        {"orchestrator", true, true},
 		"the story's agent":       {"", true, false},
 		"its sub-agent":           {"-T-0001", true, false},
+		"who moved it to start":   {"builder", true, false},
 		"flai":                    {"flai", true, false},
 		"flai serve":              {TimeoutAuthor, true, false},
 		"the operator, of no act": {"alex", false, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := newDecided(t)
+			p.story.Transitions = append(p.story.Transitions, workitem.Transition{To: workitem.InProgress, At: p.next().Format(workitem.TimeFormat), By: "builder"})
+			p.story.Status = workitem.InProgress
+			if err := p.r.Save(p.story); err != nil {
+				t.Fatal(err)
+			}
 			th := p.ask()
 			by := c.by
 			if by == "" || by[0] == '-' {

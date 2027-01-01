@@ -2164,7 +2164,7 @@ func TestAResolvedActStartsTheAgentForTheDecision(t *testing.T) {
 	}
 	lab.l.look(ctx, false)
 	waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
-	if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "The delegate decided thread "+th.ID) {
+	if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "The delegate decided thread "+th.ID) || !strings.Contains(got, th.ID+" is resolved, so write nothing on it") || !strings.Contains(got, "Then go on working "+id+" to review as before.") {
 		t.Errorf("the agent was not told of the decision:\n%s", got)
 	}
 	lab.release(id)

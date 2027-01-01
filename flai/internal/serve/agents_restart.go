@@ -168,7 +168,7 @@ func (l *launcher) startOnReplies(ctx context.Context, cfg AgentConfig, repo *wo
 		if cfg.refuseHarness(repo, r.it.ID, agent) != nil {
 			continue
 		}
-		s := readyStory{ID: r.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: r.reply.Thread, Replied: true, Reply: r.reply.Entry.Author, Decided: r.reply.Decided}}
+		s := readyStory{ID: r.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: r.reply.Thread, Replied: true, Reply: r.reply.Entry.Author, Decided: r.reply.Decided, ActDone: r.reply.Decided && r.reply.Entry.Decision == nil}}
 		if r.run.Session != "" {
 			s.Resume, s.SentBack.Resumed = r.run, true
 		}
@@ -573,11 +573,7 @@ func (l *launcher) startReplySentBack(ctx context.Context, cfg AgentConfig, repo
 		if decided {
 			theirs = openedByOperator(repo, b.it.ID, b.thread)
 		}
-		s := readyStory{ID: b.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: b.thread, RepliedIn: b.from, Reply: replier, Decided: decided, Theirs: theirs}}
-		if b.resolved {
-			// nothing is left to answer or resolve on it: the decision is done as on a story in progress
-			s.SentBack = &harness.SentBack{Thread: b.thread, Replied: true, Reply: threads.Delegate, Decided: true}
-		}
+		s := readyStory{ID: b.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: b.thread, RepliedIn: b.from, Reply: replier, Decided: decided, Theirs: theirs, ActDone: b.resolved}}
 		if b.run != nil && b.run.Session != "" {
 			s.Resume, s.SentBack.Resumed = b.run, true
 		}

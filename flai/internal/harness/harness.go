@@ -342,6 +342,10 @@ type SentBack struct {
 	// agent goes on from as from the operator's answer (ADR-0433 §5). With
 	// Theirs, the operator opened Thread, and not the delegate.
 	Decided bool
+	// ActDone is set, with Decided, when the decision had left the operator an
+	// act and Thread is resolved, which says that the act is done or no longer
+	// wanted (ADR-0436): nothing is left to answer or resolve on Thread.
+	ActDone bool
 	// State is the workflow state whose job, run on the story's entry into
 	// it, sent the story back (ADR-0312 §4), with Acceptance set; the job
 	// runs again once the story is back there.
@@ -492,6 +496,9 @@ const decisionStands = "Its decision stands as the operator's answer does, so go
 // refuses while the thread is open; the orchestrator checks its finding at
 // the new head once the story is back in review (ADR-0410 §2).
 func (b *SentBack) replied(story, where string) string {
+	if b.ActDone {
+		return b.actDone(where) + fmt.Sprintf(" Then close out, and move %s to review again.", story)
+	}
 	if b.Theirs {
 		whose := b.Replier()
 		if b.Decided {
@@ -500,6 +507,22 @@ func (b *SentBack) replied(story, where string) string {
 		return fmt.Sprintf("%[5]sWork what the %[6]s asks in %[1]s, and if you need to ask %[2]s what it means, ask on %[3]s with the flai MCP tool thread_reply. Once it is done, close out, and reply on %[3]s with thread_reply, saying what you changed and the commit that holds it. %[3]s is the thread of %[7]s, so leave it to them to resolve: do not resolve it yourself. The move of %[4]s to review refuses while %[3]s is open, and flai serve shows %[4]s as awaiting the operator on it until they do. Once they have resolved it, move %[4]s to review again.", where, b.Replier(), b.Thread, story, b.standing(), b.reply(), whose)
 	}
 	return fmt.Sprintf("%[5]sWork what the %[6]s asks in %[1]s, and if you need to ask %[2]s what it means, ask on %[3]s with the flai MCP tool thread_reply. Once it is done, reply on %[3]s with thread_reply, saying what you changed and the commit that holds it. Then resolve %[3]s with the flai MCP tool thread_resolve (flai thread resolve %[3]s --reason \"<reason>\" on the host), with a reason naming the fix and the commit. If a planner opened %[3]s, leave it to the orchestrator or the operator instead, and ask there when it holds the move. Then close out, and move %[4]s to review again: the move refuses while %[3]s is open. Once %[4]s is back in review, the orchestrator checks the finding at its new head, and opens a new thread if it still stands.", where, b.Replier(), b.Thread, story, b.standing(), b.reply())
+}
+
+// actDone is what an agent does in where once the act of the decision on its
+// resolved thread is done (ActDone).
+func (b *SentBack) actDone(where string) string {
+	return fmt.Sprintf("%[1]sDo what the decision asks in %[2]s. %[3]s is resolved, so write nothing on it: where you need to ask something, open a new thread with the flai MCP tool thread_open.", b.standing(), where, b.Thread)
+}
+
+// listed says, after where to read Thread, how it stands for the agent: in the
+// inbox it names, awaiting it, with more after that, or resolved once the act
+// the decision left the operator is done (ActDone).
+func (b *SentBack) listed(inbox, more string) string {
+	if b.ActDone {
+		return "it is resolved, which says that the act the decision left the operator is done or no longer wanted"
+	}
+	return inbox + " lists it, awaiting you" + more
 }
 
 // repliedBy is who wrote the reply the agent was started on (Replied): Reply,
@@ -520,6 +543,9 @@ func (b *SentBack) repliedBy() string {
 // thread where the reply asks for one, and the story worked to review as
 // before (ADR-0407 § 3).
 func (b *SentBack) onReply(story, where string) string {
+	if b.ActDone {
+		return b.actDone(where) + fmt.Sprintf(" Then go on working %s to review as before.", story)
+	}
 	return fmt.Sprintf("%[5]sDo what the %[6]s asks in %[1]s. Where it asks you something, or you need to ask %[2]s what it means, reply on %[3]s with the flai MCP tool thread_reply. Then go on working %[4]s to review as before.", where, b.repliedBy(), b.Thread, story, b.standing(), b.reply())
 }
 
@@ -950,18 +976,18 @@ If a change cannot be committed without the designer deciding something, ask wit
 %[5]s`, b.ByHand, r.Story, b.Thread, b.byHand(r.Story, r.Story+"'s worktree"), rules(r)), nil
 	}
 	if b := r.SentBack; b != nil && b.Resumed && b.RepliedIn != "" {
-		return fmt.Sprintf(`While %[2]s waited in %[3]s, %[1]s, and flai sent %[2]s back to in-progress for that %[7]s. Read the thread with the flai MCP tool thread_get (flai thread show %[4]s on the host); your inbox lists it, awaiting you. %[5]s
+		return fmt.Sprintf(`While %[2]s waited in %[3]s, %[1]s, and flai sent %[2]s back to in-progress for that %[7]s. Read the thread with the flai MCP tool thread_get (flai thread show %[4]s on the host); %[8]s. %[5]s
 
-%[6]s`, b.wroteOn(b.Replier(), "it"), r.Story, b.RepliedIn, b.Thread, b.replied(r.Story, r.Story+"'s worktree"), rules(r), b.reply()), nil
+%[6]s`, b.wroteOn(b.Replier(), "it"), r.Story, b.RepliedIn, b.Thread, b.replied(r.Story, r.Story+"'s worktree"), rules(r), b.reply(), b.listed("your inbox", "")), nil
 	}
 	if b := r.SentBack; b != nil && b.Resumed && b.Replied {
 		wrote := b.wroteOn(b.repliedBy(), r.Story)
 		if b.Decided {
 			wrote = "T" + strings.TrimPrefix(wrote, "t") // it begins the prompt
 		}
-		return fmt.Sprintf(`%[1]s, and your last run ended without having read the %[6]s. flai did not send %[3]s back: it is in progress. Read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); your inbox lists it, awaiting you, with any other thread that awaits you. %[4]s
+		return fmt.Sprintf(`%[1]s, and your last run ended without having read the %[6]s. flai did not send %[3]s back: it is in progress. Read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); %[7]s. %[4]s
 
-%[5]s`, wrote, b.Thread, r.Story, b.onReply(r.Story, r.Story+"'s worktree"), rules(r), b.reply()), nil
+%[5]s`, wrote, b.Thread, r.Story, b.onReply(r.Story, r.Story+"'s worktree"), rules(r), b.reply(), b.listed("your inbox", ", with any other thread that awaits you")), nil
 	}
 	if b := r.SentBack; b != nil && b.Resumed && b.Job != "" {
 		return fmt.Sprintf(`flai sent %[1]s back from %[2]s to in-progress: %[3]s.
@@ -987,9 +1013,9 @@ If a change cannot be committed without the designer deciding something, ask wit
 	case r.SentBack != nil && r.SentBack.ByHand != "":
 		why = fmt.Sprintf("because %[1]s sent it back from review to in-progress by hand; thread %[2]s holds why. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); your first inbox lists it, awaiting you. %[3]s", r.SentBack.ByHand, r.SentBack.Thread, r.SentBack.byHand(r.Story, "the worktree"))
 	case r.SentBack != nil && r.SentBack.RepliedIn != "":
-		why = fmt.Sprintf("because, while it waited in %[2]s, %[1]s, and flai sent it back to in-progress for that %[5]s. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[3]s on the host); your first inbox lists it, awaiting you. %[4]s", r.SentBack.wroteOn(r.SentBack.Replier(), "it"), r.SentBack.RepliedIn, r.SentBack.Thread, r.SentBack.replied(r.Story, "the worktree"), r.SentBack.reply())
+		why = fmt.Sprintf("because, while it waited in %[2]s, %[1]s, and flai sent it back to in-progress for that %[5]s. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[3]s on the host); %[6]s. %[4]s", r.SentBack.wroteOn(r.SentBack.Replier(), "it"), r.SentBack.RepliedIn, r.SentBack.Thread, r.SentBack.replied(r.Story, "the worktree"), r.SentBack.reply(), r.SentBack.listed("your first inbox", ""))
 	case r.SentBack != nil && r.SentBack.Replied:
-		why = fmt.Sprintf("because %[1]s, and its last agent ended without having read the %[4]s. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); your first inbox lists it, awaiting you, with any other thread that awaits you. %[3]s", r.SentBack.wroteOn(r.SentBack.repliedBy(), "it"), r.SentBack.Thread, r.SentBack.onReply(r.Story, "the worktree"), r.SentBack.reply())
+		why = fmt.Sprintf("because %[1]s, and its last agent ended without having read the %[4]s. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); %[5]s. %[3]s", r.SentBack.wroteOn(r.SentBack.repliedBy(), "it"), r.SentBack.Thread, r.SentBack.onReply(r.Story, "the worktree"), r.SentBack.reply(), r.SentBack.listed("your first inbox", ", with any other thread that awaits you"))
 	case r.SentBack != nil && r.SentBack.Job != "":
 		why = fmt.Sprintf("because flai sent it back from %[1]s to in-progress: %[2]s. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, and reconcile them with git status in the worktree.", r.SentBack.from(), r.SentBack.fromRecord(r.Story, "the worktree"))
 	case r.SentBack != nil:
