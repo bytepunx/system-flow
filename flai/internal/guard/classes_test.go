@@ -223,7 +223,11 @@ func TestAClassesKeyIsFoundHoweverTheLineGivesIt(t *testing.T) {
 		"flai manifest set --trailer {a," + spend + "}", "flai manifest set --trailer *",
 		"flai manifest set planning.schedule=''$S; echo planning.schedule=\"$S\"",
 		"flai manifest set planning.replan=agent $REST",
+		// the shell makes the subcommand
+		"flai manifest {set,--autocommit} " + spend, "for s in set; do flai manifest $s " + spend + "; done",
+		"flai manifest ${SUB:-set} " + spend, "flai manifest $(echo set) " + spend, "flai manifest {set," + spend + "}", `flai manifest "$@"`,
 		// another program gives them
+		"echo set | xargs -I{} flai manifest {} " + spend, "echo set | xargs -I X flai manifest X " + spend, "echo settings.manifest | xargs -I X flai hostapi X",
 		"echo " + spend + " | xargs flai manifest set", "xargs -I{} flai manifest set {} < keys", "xargs -n1 scripts/flai.sh manifest < keys",
 		"echo manifest set " + spend + " | xargs flai", "bash -c 'xargs flai manifest set planning.replan=agent'",
 		// another shell reads what this one made
@@ -263,7 +267,7 @@ func TestAStorysAgentSetsEveryOtherKey(t *testing.T) {
 		"scripts/demo.sh", // the project tracks it
 		"grep -rn '" + spendKey + "=true' docs", "git grep --unset " + spendKey, "echo " + spendKey + "=true",
 		"flai hostapi settings.get", `flai hostapi --timing board.get "$BODY"`, "flai hostapi", "flai hostapi 2>&1 | head",
-		"for c in board check; do flai $c; done", "echo S-0001 | xargs flai show", "find . -name '*.go' | xargs grep manifest",
+		"for c in board check; do flai $c; done", "echo S-0001 | xargs flai show", "echo '{}' | xargs -0 flai hostapi settings.get", "find . -name '*.go' | xargs grep manifest",
 		"cd $PWD/flai && go test ./internal/manifest", `bash -c "cd $PWD && cat flai/manifest/set"`,
 	} {
 		if v := Decide(sg, Call{Story: "S-0001", Kind: Shell, Command: line}); v.Outcome != Allow {
@@ -311,6 +315,10 @@ func TestAnEditOfTheManifestIsJudgedByTheClassesItLeaves(t *testing.T) {
 		{"a repair that changes a class", broken, edits(TextEdit{Old: "[make, test", New: "[make, test]"}, TextEdit{Old: "spend: false", New: "spend: true"}), unread},
 		{"a broken file in flow style", "{roles: {delegate: [}", edits(TextEdit{Old: "[", New: "{"}), unread},
 
+		{"text OpenCode finds though its blanks differ", classManifest, edits(TextEdit{Old: "spend:   false", New: "spend: true"}), "does not stand in the file"},
+		{"text OpenCode finds by its first and last lines", classManifest, edits(TextEdit{Old: "delegate:\n    x\n    y\n      host: true", New: "delegate:"}), "does not stand in the file"},
+		{"old text that is not there", classManifest, edits(TextEdit{Old: "demo2", New: "d"}), "does not stand in the file"},
+
 		{"another part of the file", classManifest, edits(TextEdit{Old: "make, test", New: "make, unit"}), ""},
 		{"another role's permissions", classManifest, edits(TextEdit{Old: "publish_repos: true", New: "publish_repos: false"}), ""},
 		{"the delegate's other setting", classManifest, edits(TextEdit{Old: "after: 1h", New: "after: 2h"}), ""},
@@ -320,7 +328,6 @@ func TestAnEditOfTheManifestIsJudgedByTheClassesItLeaves(t *testing.T) {
 		{"a class turned and turned back", classManifest, edits(TextEdit{Old: "spend: false", New: "spend: true"}, TextEdit{Old: "spend: true", New: "spend: false"}), ""},
 		{"the same file whole", classManifest, whole(classManifest + "# end\n"), ""},
 		{"a new file with no roles", "", whole(plain), ""},
-		{"old text that is not there", classManifest, edits(TextEdit{Old: "design: false", New: "design: true"}), ""},
 		{"a result that is not YAML, elsewhere", classManifest, edits(TextEdit{Old: "[make, test]", New: "[make, test"}), ""},
 		{"a repair elsewhere", broken, edits(TextEdit{Old: "[make, test", New: "[make, test]"}), ""},
 		{"a block flai cannot read, elsewhere", classManifest, edits(TextEdit{Old: "version: 1", New: "version: one"}), ""},
@@ -352,6 +359,7 @@ func TestTheManifestIsFoundWhereverTheEditNamesIt(t *testing.T) {
 	put(t, filepath.Join(root, ".git", "HEAD"), "x\n")
 	put(t, filepath.Join(worktree, "testdata", manifest.File), classManifest)
 	put(t, filepath.Join(root, "docs", "settings.yaml"), classManifest)
+	_, scratch := classProject(t, classManifest) // in no checkout, and not the session's
 	for name, to := range map[string]string{"link.yaml": file, "up": root, filepath.Join("docs", "up.yaml"): filepath.Join("..", manifest.File)} {
 		if err := os.Symlink(to, filepath.Join(root, name)); err != nil {
 			t.Skip("no symbolic links here")
@@ -373,6 +381,8 @@ func TestTheManifestIsFoundWhereverTheEditNamesIt(t *testing.T) {
 		{root, filepath.Join(root, "docs", "settings.yaml"), false},
 		{worktree, "testdata/" + manifest.File, false},
 		{filepath.Join(worktree, "testdata"), manifest.File, true}, // the project the session works in
+		{root, scratch, false},
+		{filepath.Dir(scratch), scratch, true},
 		{root, "", false},
 	} {
 		sg := storysClasses(root)

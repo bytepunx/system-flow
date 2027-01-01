@@ -444,12 +444,18 @@ func (r RoleSettings) classErrors() []string {
 		case !isDelegateClass(k):
 			errs = append(errs, fmt.Sprintf("%s %s, or remove it", DelegateClassKey(k), noDelegateClass()))
 		case v == nil:
-			errs = append(errs, fmt.Sprintf("%s is empty, so the delegate does not decide that class; write true or false, or remove it for true", DelegateClassKey(k)))
+			errs = append(errs, fmt.Sprintf("%s is empty, so the delegate does not decide that class; write true or false, or remove it for true", DelegateClassKey(k))+delegateClassesAre())
 		case !boolean:
-			errs = append(errs, fmt.Sprintf("%s %q is neither true nor false, so the delegate does not decide that class; write one of the two, or remove it for true", DelegateClassKey(k), fmt.Sprint(v)))
+			errs = append(errs, fmt.Sprintf("%s %q is neither true nor false, so the delegate does not decide that class; write one of the two, or remove it for true", DelegateClassKey(k), fmt.Sprint(v))+delegateClassesAre())
 		}
 	}
 	return errs
+}
+
+// delegateClassesAre ends what is wrong with a class's value with the classes
+// there are.
+func delegateClassesAre() string {
+	return "; the classes are " + strings.Join(DelegateClassNames(), ", ")
 }
 
 // noDelegateClass is what is wrong with a permission of the delegate's that

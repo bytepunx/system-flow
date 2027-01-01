@@ -186,6 +186,8 @@ func (l *classLine) changes(cmd, sub string, rest []string) (why, needs string) 
 		case strings.ContainsAny(m, made+spreads):
 			return fmt.Sprintf("the shell may make another method of %q, such as %s, so the guard cannot tell which one it asks for; write the method out", shown.Replace(m), settingsManifest), ""
 		}
+	case cmd == "manifest" && strings.ContainsAny(sub, made+spreads):
+		return fmt.Sprintf("the shell may make another subcommand of %q, such as set, so the guard cannot tell whether it changes one of %s; write the subcommand out", shown.Replace(sub), classesKey), ""
 	case cmd == "manifest" && sub == "set":
 		if keys := classKeys(rest); len(keys) > 0 {
 			return changesKeys(keys), ""
@@ -267,9 +269,11 @@ func (l *classLine) around(text string, args []string) string {
 		if base := path.Base(w); base != "flai" && base != "flai.sh" {
 			continue
 		}
-		cmd, sub, rest := l.g.flaiWords(args[i+1:])
+		cmd, _, rest := l.g.flaiWords(args[i+1:])
 		known = known || slices.Contains(l.g.Commands, cmd)
-		open := cmd == "" || cmd == "manifest" && (sub == "" || sub == "set") || cmd == "hostapi" && hostAPIMethod(rest) == ""
+		// xargs -I puts its input for any word, so a word that is no method of
+		// the host API, which has a dot, may become one; manifest has set alone
+		open := cmd == "" || cmd == "manifest" || cmd == "hostapi" && !strings.Contains(hostAPIMethod(rest), ".")
 		fed = fed || open && slices.ContainsFunc(args[:i], func(w string) bool { return slices.Contains(appending, path.Base(w)) })
 	}
 	p := programAt(args)
@@ -351,10 +355,9 @@ type TextEdit struct {
 const editPlaces = 16
 
 // results are the texts e may leave of text: one for each place Old stands,
-// since a patch may say by other means which it is, and text itself when it
-// stands nowhere, as the harness then refuses the edit. Where Old does not
-// stand as written, its lines are looked for whatever blanks begin and end
-// them, as OpenCode does.
+// since a patch may say by other means which it is, and none when it stands
+// nowhere. Where Old does not stand as written, its lines are looked for
+// whatever blanks begin and end them, as OpenCode does first.
 func (e TextEdit) results(text string) []string {
 	switch {
 	case e.End:
@@ -390,9 +393,6 @@ func (e TextEdit) results(text string) []string {
 			out = append(out, strings.Join(slices.Concat(lines[:i], []string{strings.Trim(e.New, "\n")}, lines[i+len(old):]), "\n"))
 		}
 	}
-	if len(out) == 0 {
-		return []string{text}
-	}
 	return out
 }
 
@@ -403,7 +403,9 @@ var errNoReader = errors.New("the guard has nothing to read it with")
 // the project's manifest, or "" when it leaves each as it reads now. An edit
 // that leaves text the guard cannot read, or is of such text, is refused only
 // when it touches the roles block, and one of a file it cannot open only when
-// the edit's own text mentions the delegate's settings.
+// the edit's own text mentions the delegate's settings. One whose old text
+// does not stand in the file is refused: Claude Code would make no change, but
+// OpenCode looks for text that is like it, and the guard cannot tell which.
 func (g Guard) classEdit(c Call) string {
 	file, ok := g.manifestAt(c.Path)
 	if !ok {
@@ -429,6 +431,9 @@ func (g Guard) classEdit(c Call) string {
 		var next []string
 		for _, text := range after {
 			next = append(next, e.results(text)...)
+		}
+		if len(next) == 0 {
+			return "the text it replaces does not stand in the file as the edit gives it, so the guard cannot tell what the edit changes; read the file again, and give the text as it stands"
 		}
 		slices.Sort(next)
 		if after = slices.Compact(next); len(after) > editPlaces {
@@ -575,8 +580,8 @@ func (g Guard) manifestAt(file string) (string, bool) {
 }
 
 // projectAt says whether the folder dir is where a project's manifest stands:
-// the root of a checkout, a folder in none, or the one above the session's
-// folder that holds the manifest it works under.
+// the root of a checkout, or the folder above the session's that holds the
+// manifest it works under.
 func (g Guard) projectAt(dir string) bool {
 	holds := func(dir, name string) bool { _, err := os.Lstat(filepath.Join(dir, name)); return err == nil }
 	// above is the first folder from dir up that holds name, "" for none
@@ -588,9 +593,9 @@ func (g Guard) projectAt(dir string) bool {
 		}
 		return dir
 	}
-	if checkout := above(dir, ".git"); checkout == "" || checkout == dir {
+	if checkout := above(dir, ".git"); checkout == dir {
 		return true
 	}
 	stands := cmp.Or(g.Dir, g.Root)
-	return stands != "" && resolved(above(stands, manifest.File)) == resolved(dir)
+	return stands != "" && resolved(cmp.Or(above(stands, manifest.File), stands)) == resolved(dir)
 }

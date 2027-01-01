@@ -214,8 +214,8 @@ its permissions, the delegate and the assistant included: they say which
 threads the delegate decides in the operator's place (S-1135, ADR-0433). Three
 ways are refused. flai manifest set is, with a key there, to set it or with
 --unset, and with a word the shell makes, by a variable, a substitution, a
-brace, or a glob in a key, a value that is not in one pair of quotes, or xargs,
-since the guard cannot read which key it is. flai hostapi settings.manifest is,
+brace, or a glob in the subcommand, a key, or a value that is not in one pair
+of quotes, or by xargs, since the guard cannot read which key it is. flai hostapi settings.manifest is,
 whatever it carries, and so is a method the shell makes. And an edit, a patch,
 or a whole write of system-flow.yaml, in the main checkout or a story's
 worktree, by Edit, MultiEdit, or Write, or OpenCode's edit, multiedit, write,
@@ -223,7 +223,11 @@ patch, or apply_patch, is when a class would read otherwise after it, as when it
 removes the whole roles block where a class is off. When the file cannot be
 read as YAML before the edit or after it, the edit is refused when it changes
 the roles block, and when the file cannot be opened, when the edit mentions the
-delegate's settings. Every other setting and every other edit of the file is
+delegate's settings. An edit whose old text does not stand in the file is
+refused too, since OpenCode then changes text that is like it. The template's
+hook runs the guard before an edit only in a session with FLAI_ROLE or
+FLAI_STORY set, so a sub-agent of the operator's own session is held to this in
+its commands and not in its edits. Every other setting and every other edit of the file is
 left to the other rules. The refusal names the keys and says where the operator
 changes them: the delegate's settings page on the dashboard, or flai manifest
 set in their own shell, which no rule here holds.

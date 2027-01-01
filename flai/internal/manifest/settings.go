@@ -1163,6 +1163,15 @@ func settingKeys() []string {
 	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", testScheduleKey+" (<tier> a manual tier's name)", delegateAfterKey, delegateClassSettingKey+" (<class> one of "+strings.Join(DelegateClassNames(), ", ")+")", roleAgentEnabledKey, rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
 }
 
+// classesToChoose ends the refusal of a value for one of the delegate's
+// classes with the classes there are, and is "" for any other setting.
+func (s Setting) classesToChoose() string {
+	if !slices.ContainsFunc(DelegateClasses, func(c DelegateClass) bool { return DelegateClassKey(c.Name) == s.Key }) {
+		return ""
+	}
+	return delegateClassesAre()
+}
+
 // parse reads a value given for the setting, or says why it is not one of
 // its kind. Whether the value is allowed is the manifest's validation's to
 // say, after the write.
@@ -1174,7 +1183,7 @@ func (s Setting) parse(value string) (write, string) {
 			w.unset = true
 			return w, ""
 		}
-		return w, "is empty; give a value, or unset it for its default"
+		return w, "is empty; give a value, or unset it for its default" + s.classesToChoose()
 	}
 	if strings.ContainsAny(v, "\n\r\x00") {
 		return w, "spans lines; a value is one line"
@@ -1189,7 +1198,7 @@ func (s Setting) parse(value string) (write, string) {
 	switch s.Kind {
 	case KindBoolean:
 		if v != "true" && v != "false" {
-			return w, fmt.Sprintf("%q is not true or false", v)
+			return w, fmt.Sprintf("%q is not true or false", v) + s.classesToChoose()
 		}
 		if v == "true" && s.trueUnsets {
 			w.unset = true

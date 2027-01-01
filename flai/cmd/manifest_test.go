@@ -387,7 +387,7 @@ func TestManifestSetWritesTheDelegatesClasses(t *testing.T) {
 	for arg, want := range map[string]string{
 		"roles.delegate.permissions.desing=false": "write one of " + strings.Join(manifest.DelegateClassNames(), ", "),
 		"roles.delegate.permissions.publish=true": "write one of " + strings.Join(manifest.DelegateClassNames(), ", "),
-		"roles.delegate.permissions.design=maybe": `"maybe" is not true or false`,
+		"roles.delegate.permissions.design=maybe": `"maybe" is not true or false; the classes are ` + strings.Join(manifest.DelegateClassNames(), ", "),
 	} {
 		if out, errOut, code := runIn(t, root, "manifest", "set", arg); code != 1 || !strings.Contains(out, want) || !strings.Contains(errOut, "rule: ") || readManifest(t, root) != before {
 			t.Errorf("%s: %d %q %s", arg, code, out, errOut)
