@@ -2,12 +2,12 @@
 id: I-0614
 title: A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it
 class: defect
-status: open
+status: closed
 count: 1
 cost: 5h
 first_reported: 2026-12-30T15:20:06Z
 last_reported: 2026-12-30T15:20:06Z
-updated: 2026-12-31T23:45:43Z
+updated: 2027-01-01T00:18:55Z
 ---
 
 # I-0614 A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it
@@ -26,3 +26,4 @@ serve.log lines of 2026-12-30T10:12:10Z for S-1054; seven more "send back thread
 ## Remediation
 
 Story S-1130 remediates this issue, created from it at 2026-12-31T23:45:43Z.
+Closed 2027-01-01T00:18:55Z: S-1130. The findings, a suite's last lines, git's words, and a cluster error that flai serve quotes into a thread of its own go in one text block, whatever a tool printed, and a send-back's text the lint still refuses is written once more quoted whole (`sendback.Thread`). A send-back whose thread cannot be written at all starts the story's agent from the job's record and tells the operator on a thread on `system-flow.yaml` and in the journal (ADR-0432). `TestARebaseAndResolveOpensItsThreadWhateverTheFindingsSay` reproduces S-1054's refused thread and fails without the fix; `TestThreadQuotesWordsTheLintRefusesWhole`, `TestAStorySentBackWithNoThreadGetsItsAgentFromTheRecord`, and `TestAJobThatCannotOpenItsThreadTellsTheOperator` hold the rest.
