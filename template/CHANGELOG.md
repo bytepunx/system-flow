@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.112 - 2027-01-01
+
+- S-1142 A convention says how a decision is summed up for the operator, and flai refuses a summary that breaks it (patch).
 - S-1142 `design/conventions/communication.md` and the conventions `README.md`: the new section `Decision summaries` has the four rules for summing up a decision made for the operator, each with its reason (ADR-0433). The verdict comes first, in one line of at most 25 words with no ID in it. The reason has at most 120 words, an ID there has words beside it that say what it is, and nothing tells how the decision was reached. From the flai release that carries S-1142, `flai thread decide` refuses what breaks the limits, and `flai check` reports it as `threads.decision-summary`, a warning `--strict` passes over.
 - S-1142 `design/workflows/roles/delegate.md`: the delegate's role file shows one good summary and one bad one, says to leave out how it got there, and says what to do when flai refuses a summary. A `delegate.md` of your own without that text is still held to the limits.
 

@@ -3,14 +3,17 @@ id: S-1111
 type: story
 nature: improvement
 title: A rebase that applies cleanly can still leave two stories' identical imports duplicated, which only the close-out's svelte-check finds
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T15:05:26Z
-updated: 2027-01-01T19:29:13Z
+updated: 2027-01-01T19:29:31Z
 transitions:
   - to: ready
     at: 2027-01-01T15:48:26Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-01T19:29:31Z
+    by: agent-S-1111
 tags: [cli, git]
 topics: [git, docs, template, conventions]
 touches: [design/adrs/README.md, flai/internal/storygit/imports.go, flai/internal/storygit/imports_test.go, flai/internal/storygit/sync.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, docs/users/flai-reference.md, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, template/root/design/conventions/delegation.md, design/conventions/delegation.md, template/CHANGELOG.md, design/issues/I-0599-a-rebase-that-applies-cleanly-can-still-leave-two-stories-identical-imports.md, design/issues/summary.md]
