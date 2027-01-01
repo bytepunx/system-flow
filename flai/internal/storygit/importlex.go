@@ -80,8 +80,9 @@ func scriptTag(src string, i int) (name string, start int, ok bool) {
 // lexer reads src[pos:end], TypeScript or JavaScript, far enough to tell its
 // top-level import statements from text in comments, strings, templates, and
 // regular expressions. Where a slash could start a regular expression or
-// divide, it goes by the token before it; a reading that goes wrong ends in
-// a bracket, string, or template left open, which is an error.
+// divide, it goes by the token before it; a reading that goes wrong there
+// nearly always ends in a bracket, string, or template left open, which is an
+// error, and an import is taken out only when four versions read alike.
 type lexer struct {
 	src      string
 	pos, end int

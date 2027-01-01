@@ -46,6 +46,12 @@ func TestTakeOutImportKeepsMainsCopy(t *testing.T) {
 		"one of two scripts":    {reviewFile, module + review("", ""), module + review(linkImport, ""), module + review("", linkImport), module + review(linkImport, linkImport), module + review(linkImport, "")},
 		"two imports":           {"a.ts", top + mid, block + "import './z.css'\n" + top + mid, top + mid + "import './z.css'\n" + block, block + "import './z.css'\n" + top + mid + "import './z.css'\n" + block, block + "import './z.css'\n" + top + mid},
 		"lines ended by CRLF":   {"a.ts", "import a from 'a';\r\nlet x;\r\n", "import b from 'b';\r\nimport a from 'a';\r\nlet x;\r\n", "import a from 'a';\r\nimport b from 'b';\r\nlet x;\r\n", "import b from 'b';\r\nimport a from 'a';\r\nimport b from 'b';\r\nlet x;\r\n", "import b from 'b';\r\nimport a from 'a';\r\nlet x;\r\n"},
+		"between blank lines":   {"a.ts", top + "\n" + mid, block + top + "\n" + mid, top + "\n" + block + "\n" + mid, block + top + "\n" + block + "\n" + mid, block + top + "\n" + mid},
+		"last, after a blank":   {"a.ts", top + mid, top + block + mid, top + mid + "\n" + block, top + block + mid + "\n" + block, top + block + mid},
+		"first, before a blank": {"a.ts", top + mid, top + mid + block, block + "\n" + top + mid, block + "\n" + top + mid + block, top + mid + block},
+		"the script's last":     {reviewFile, "<script>\n" + top + mid + "</script>\n", "<script>\n" + block + top + mid + "</script>\n", "<script>\n" + top + mid + "\n" + block + "</script>\n", "<script>\n" + block + top + mid + "\n" + block + "</script>\n", "<script>\n" + block + top + mid + "</script>\n"},
+		"the script's first":    {reviewFile, "<script>\n" + top + mid + "</script>\n", "<script>\n" + top + mid + block + "</script>\n", "<script>\n" + block + "\n" + top + mid + "</script>\n", "<script>\n" + block + "\n" + top + mid + block + "</script>\n", "<script>\n" + top + mid + block + "</script>\n"},
+		"under a block comment": {"a.ts", top + "/**\n * b\n */\n" + mid + "f();\n", block + top + "/**\n * b\n */\n" + mid + "f();\n", top + "/**\n * b\n */\n" + block + mid + "/**\n * f\n */\nf();\n", block + top + "/**\n * b\n */\n" + block + mid + "/**\n * f\n */\nf();\n", block + top + "/**\n * b\n */\n" + mid + "/**\n * f\n */\nf();\n"},
 		"under main's comment":  {"a.ts", "// the header\n" + top + mid, "// the header\n" + top + mid + block, "// the header\n" + block + top + mid, "// the header\n" + block + top + mid + block, "// the header\n" + top + mid + block},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -106,6 +112,7 @@ func TestTakeOutImportSaysWhyItLeavesAFile(t *testing.T) {
 		"a script not closed":      {reviewFile, "", "", "", "<p/>\n<script>\n" + q, "the script on line 2 is not closed"},
 		"a second script":          {reviewFile, "", "", "", with(q) + with(q), "line 4 starts a second instance script"},
 		"a comment of its own":     {"a.ts", "let x;\n", q + "let x;\n", "let x;\n// @ts-expect-error no types\n" + q, q + "let x;\n// @ts-expect-error no types\n" + q, "the copy on line 4 stands under a comment of its own"},
+		"a block of its own":       {"a.ts", "let x;\n", q + "let x;\n", "let x;\n/* why\n */\n" + q, q + "let x;\n/* why\n */\n" + q, "the copy on line 5 stands under a comment of its own"},
 		"other text on its line":   {"a.ts", "let x;\n", q + "let x;\n", "let x;\n" + strings.TrimSpace(q) + " // why\n", q + "let x;\n" + strings.TrimSpace(q) + " // why\n", "the copy on line 3 shares its line with other text"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -114,6 +121,16 @@ func TestTakeOutImportSaysWhyItLeavesAFile(t *testing.T) {
 				t.Errorf("error %v, want one of %s saying %q; got:\n%s", err, c.file, c.says, got)
 			}
 		})
+	}
+}
+
+// ADR-0437: an import that cannot be settled stays twice, and another of the
+// same file is still taken out.
+func TestTakeOutImportSettlesWhatItCanOfAFile(t *testing.T) {
+	q, z, why := "import q from './q';\n", "import z from './z';\n", "import q from './q'; // why\n"
+	got, err := TakeOutImport("a.ts", "let x;\n", q+z+"let x;\n", "let x;\n"+why+z, q+z+"let x;\n"+why+z)
+	if want := q + z + "let x;\n" + why; got != want || !errors.Is(err, ErrImportLeft) || !strings.Contains(err.Error(), "the copy on line 4 shares its line") {
+		t.Errorf("error %v, got:\n%s\nwant:\n%s", err, got, want)
 	}
 }
 
@@ -184,7 +201,7 @@ func TestSettleImportsSaysWhatFailed(t *testing.T) {
 	}{
 		"the branch's paths":   {fail: "-c core.quotePath=false diff --name-only --no-renames old branch", err: "list the paths the branch in"},
 		"main's paths":         {fail: "-c core.quotePath=false diff --name-only --no-renames old main", err: "list the paths main changed since old"},
-		"a version":            {fail: "show main:" + reviewFile, left: "git cannot show it at main"},
+		"a version":            {fail: "show main:" + reviewFile, left: "git cannot show it at main: git said no to show main:"},
 		"a script not read":    {file: "<script>\n" + linkImport, left: "the script on line 1 is not closed"},
 		"what it wrote, added": {fail: "add -- " + reviewFile, err: `git add -- src/Review.svelte and commit it as "fix: [S-1053] take out the import main added too"`, wrote: true},
 		"its commit":           {fail: "commit -q -m fix: [S-1053] take out the import main added too", err: "commit src/Review.svelte without the import main added too", wrote: true},
@@ -222,7 +239,8 @@ func TestSettleImportsSaysWhatFailed(t *testing.T) {
 // sync again.
 func TestSettleImportsInASync(t *testing.T) {
 	story := &workitem.Item{ID: "S-1053"}
-	for name, c := range map[string]struct{ fail, logs, err string }{
+	for name, c := range map[string]struct{ fail, file, logs, err string }{
+		"a script":  {file: "<script>\n" + linkImport, logs: "the script on line 1 is not closed"},
 		"a version": {fail: "show old:" + reviewFile, logs: "git cannot show it at old"},
 		"the paths": {fail: "-c core.quotePath=false diff --name-only --no-renames old main", logs: "imports both sides added not taken out"},
 		"a commit":  {fail: "add -- " + reviewFile, err: "then run flai stream sync S-1053 again"},
@@ -230,6 +248,9 @@ func TestSettleImportsInASync(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			dir, g := fakeDoubled(t)
 			delete(g.out, c.fail)
+			if c.file != "" {
+				writeText(t, dir, reviewFile, c.file)
+			}
 			var logged bytes.Buffer
 			res := SyncResult{Imports: []string{}}
 			err := settleImports(SyncOptions{Runner: g, Story: story, Log: slog.New(slog.NewTextHandler(&logged, nil))}, dir, "main", "old", "branch", &res)

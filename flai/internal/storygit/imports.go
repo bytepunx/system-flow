@@ -13,8 +13,9 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 )
 
-// ErrImportLeft marks a file whose doubled import, or whose script, TakeOutImport cannot settle.
-var ErrImportLeft = errors.New("the file is left as the rebase made it")
+// ErrImportLeft marks an import, or the imports of a file, that TakeOutImport
+// cannot settle and leaves as the rebase made them.
+var ErrImportLeft = errors.New("imports left as the rebase made them")
 
 // settleImports runs SettleImports after the clean rebase in the story's
 // worktree at wt onto onto, the main branch's commit the rebase took, and
@@ -24,8 +25,8 @@ var ErrImportLeft = errors.New("the file is left as the rebase made it")
 func settleImports(o SyncOptions, wt, onto, oldBase, oldHead string, res *SyncResult) error {
 	id := o.Story.ID
 	written, left, err := SettleImports(o.Runner, wt, onto, oldBase, oldHead, id)
-	for _, l := range left {
-		o.Log.Warn("imports both sides added not settled in a file; the sync stands", "component", "git", "story", id, "err", l)
+	if len(left) > 0 {
+		o.Log.Warn("imports both sides added not all settled; the sync stands", "component", "git", "story", id, "err", errors.Join(left...))
 	}
 	if err != nil && len(written) == 0 {
 		o.Log.Warn("imports both sides added not taken out; the sync stands", "component", "git", "story", id, "err", err)
@@ -35,8 +36,8 @@ func settleImports(o SyncOptions, wt, onto, oldBase, oldHead string, res *SyncRe
 		return fmt.Errorf("%w; then run %s again", err, again(o))
 	}
 	res.Imports = append(res.Imports, written...)
-	for _, p := range written {
-		o.Log.Info("import main has too taken out", "component", "git", "story", id, "path", p)
+	if len(written) > 0 {
+		o.Log.Info("imports main has too taken out", "component", "git", "story", id, "imports", written)
 	}
 	return nil
 }
@@ -53,8 +54,8 @@ func importsSubject(story string) string {
 // that both base and the branch changed since oldBase, their merge base
 // before the rebase, the branch to oldHead, its head then, and changes it as
 // TakeOutImport does. It returns the paths written, as git names them,
-// sorted, and why each file it could not settle is left as the rebase made
-// it; with err the paths are those written and not committed, none when
+// sorted, and why each import, or each file's, that it could not settle is
+// left as the rebase made it; with err the paths are those written and not committed, none when
 // nothing was written.
 func SettleImports(r execx.Runner, dir, base, oldBase, oldHead, story string) (written []string, left []error, err error) {
 	if oldBase == "" || oldHead == "" {
@@ -131,9 +132,9 @@ func SettleImports(r execx.Runner, dir, base, oldBase, oldHead, story string) (w
 func importVersions(r execx.Runner, dir, p string, revs ...string) ([]string, error) {
 	var vs []string
 	for _, rev := range revs {
-		v, ok := showFile(r, dir, rev, p)
-		if !ok {
-			return nil, fmt.Errorf("%w: %s holds an import twice, and git cannot show it at %s", ErrImportLeft, p, rev)
+		v, err := fileAt(r, dir, rev, p)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %s holds an import twice, and git cannot show it at %s: %w", ErrImportLeft, p, rev, err)
 		}
 		vs = append(vs, v)
 	}
@@ -166,10 +167,10 @@ func importsTwice(p, src string) (bool, error) {
 // old, their version before either, with the same text, and that rebased
 // holds twice in one script (ADR-0437). Main's copy stays where main has it.
 // An import old holds, or one a side or rebased holds another number of
-// times, is left alone. With an error wrapping ErrImportLeft, rebased is
-// given back with what it could settle: a version's script could not be
-// read, or the branch's copy shares its line with other code or stands under
-// a comment the branch added for it.
+// times, is left alone. An error wrapping ErrImportLeft says what it left:
+// every import, when a version's script could not be read, or one whose
+// branch's copy shares its line with other text or stands under a comment the
+// branch added for it. The other imports are still settled in what it returns.
 func TakeOutImport(p, old, main, branch, rebased string) (string, error) {
 	var sides [3][]script
 	for i, src := range []string{old, main, branch} {
@@ -221,17 +222,17 @@ func nextDoubled(sides [3][]script, scripts []script, tried map[string]bool) (na
 // dropCopy is src without the lines of the branch's copy of the import that
 // copies, its two places, hold. The branch's is the copy whose removal keeps
 // the more of main's lines in their order; where both keep as many, no line
-// of main's tells them apart, and it is the second.
+// of main's tells them apart, and it is the second. A blank line that would be
+// left doubled, or at an edge of the script, goes with it.
 func dropCopy(p, main, src string, copies []importStmt) (string, error) {
 	mainLines, _ := splitLines(main)
-	best, bestKept := "", -1
+	bestKept := -1
 	var drop importStmt
 	for _, c := range []importStmt{copies[1], copies[0]} {
 		start, end := lineSpan(src, c)
-		without := src[:start] + src[end:]
-		lines, _ := splitLines(without)
+		lines, _ := splitLines(src[:start] + src[end:])
 		if kept := linesKept(mainLines, lines); kept > bestKept {
-			best, bestKept, drop = without, kept, c
+			bestKept, drop = kept, c
 		}
 	}
 	start, end := lineSpan(src, drop)
@@ -239,10 +240,28 @@ func dropCopy(p, main, src string, copies []importStmt) (string, error) {
 	if strings.TrimSpace(src[start:drop.start]+src[drop.end:end]) != "" {
 		return "", fmt.Errorf("%w: %s holds %q twice, and the copy on line %d shares its line with other text; take one out by hand", ErrImportLeft, p, drop.text, line)
 	}
-	if above := lineAbove(src, start); isCommentLine(above) && countLine(src, above) > countLine(main, above) {
+	if above := commentAbove(src, start); above != "" && strings.Count(src, above) > strings.Count(main, above) {
 		return "", fmt.Errorf("%w: %s holds %q twice, and the copy on line %d stands under a comment of its own; take one out by hand", ErrImportLeft, p, drop.text, line)
 	}
-	return best, nil
+	from, to := blankBeside(src, start, end)
+	return src[:from] + src[to:], nil
+}
+
+// blankBeside widens the lines src[start:end], which are taken out, by the
+// blank line beside them that they alone keep apart from another blank line or
+// from an edge of their script, where a formatter has none.
+func blankBeside(src string, start, end int) (from, to int) {
+	top := strings.TrimSpace(src[:start]) == "" || strings.HasPrefix(lineAbove(src, start), "<script")
+	below, _, _ := strings.Cut(src[end:], "\n")
+	blankBelow := strings.TrimSpace(below) == "" && end < len(src)
+	blankAbove := start > 0 && lineAbove(src, start) == ""
+	switch {
+	case blankBelow && (top || blankAbove):
+		return start, end + len(below) + 1
+	case blankAbove && (end == len(src) || strings.HasPrefix(below, "</script")):
+		return strings.LastIndexByte(src[:start-1], '\n') + 1, end
+	}
+	return start, end
 }
 
 // linesKept is how many of main's lines other holds in main's order.
@@ -273,20 +292,26 @@ func lineAbove(src string, start int) string {
 	return strings.TrimSpace(above[strings.LastIndexByte(above, '\n')+1:])
 }
 
-// isCommentLine reports whether a trimmed line of a script is a comment or ends one.
-func isCommentLine(line string) bool {
-	return strings.HasPrefix(line, "//") || strings.HasSuffix(line, "*/")
-}
-
-// countLine is how many lines of src are line once trimmed.
-func countLine(src, line string) int {
-	n := 0
-	for l := range strings.Lines(src) {
-		if strings.TrimSpace(l) == line {
-			n++
+// commentAbove is the whole lines of the comment of src that ends on the line
+// before the one that starts at start, "" when that line ends none: a run of
+// lines starting with //, or a block comment from the line that opens it.
+func commentAbove(src string, start int) string {
+	above, from := lineAbove(src, start), start
+	slashes := strings.HasPrefix(above, "//")
+	if !slashes && !strings.HasSuffix(above, "*/") {
+		return ""
+	}
+	for from > 0 {
+		line := lineAbove(src, from)
+		if slashes && !strings.HasPrefix(line, "//") {
+			break
+		}
+		from = strings.LastIndexByte(src[:from-1], '\n') + 1
+		if !slashes && strings.Contains(line, "/*") {
+			break
 		}
 	}
-	return n
+	return src[from:start]
 }
 
 // script is one script of a file with its import statements in order: the

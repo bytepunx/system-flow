@@ -1138,14 +1138,20 @@ func SettleChangelogs(r execx.Runner, dir, base, oldBase, oldHead, story string)
 // dir, ending in one newline as Stages gives a version; ok is false when git
 // cannot show it, as when rev has no such file.
 func showFile(r execx.Runner, dir, rev, p string) (string, bool) {
+	out, err := fileAt(r, dir, rev, p)
+	return out, err == nil
+}
+
+// fileAt is showFile with git's error when it cannot show the file.
+func fileAt(r execx.Runner, dir, rev, p string) (string, error) {
 	out, err := r.Run(dir, "git", "show", rev+":"+p)
 	if err != nil {
-		return "", false
+		return "", err
 	}
 	if out != "" {
 		out += "\n"
 	}
-	return out, true
+	return out, nil
 }
 
 // fold runs the fold after the clean rebase in the story's worktree at path

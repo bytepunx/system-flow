@@ -577,9 +577,9 @@ func (b *build) settleChangelogs(e Entry, onto, from string) error {
 // not committed are an error, and the queue builds the batch again.
 func (b *build) settleImports(e Entry, onto, from string) error {
 	written, left, err := storygit.SettleImports(b.d.Runner, b.path, onto, from, e.Head, e.Story)
-	for _, l := range left {
-		b.d.Log.Warn("merge queue batch left a file's imports as the rebase made them", "component", "mergequeue",
-			"batch", b.id, "story", e.Story, "err", l)
+	if len(left) > 0 {
+		b.d.Log.Warn("merge queue batch did not settle all the imports a story and the batch both added", "component", "mergequeue",
+			"batch", b.id, "story", e.Story, "err", errors.Join(left...))
 	}
 	if err != nil && len(written) == 0 {
 		b.d.Log.Warn("merge queue batch did not take out the imports a story and the batch both added", "component", "mergequeue",

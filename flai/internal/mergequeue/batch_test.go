@@ -603,7 +603,7 @@ func TestTheBatchGoesOnPastAnImportItCannotRead(t *testing.T) {
 	if got := runGit(t, repo.MainRoot, "show", st.Batch.Branch+":"+reviewFile) + "\n"; got != reviewSource(linkImport, linkImport) {
 		t.Errorf("the component on the batch:\n%s", got)
 	}
-	if says := "left a file's imports as the rebase made them"; !strings.Contains(logs.String(), says) || !strings.Contains(logs.String(), b) {
+	if says := "did not settle all the imports"; !strings.Contains(logs.String(), says) || !strings.Contains(logs.String(), b) {
 		t.Errorf("logged:\n%s\nwant %q naming %s", logs.String(), says, b)
 	}
 	untouched(t, repo, heads)

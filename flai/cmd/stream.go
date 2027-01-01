@@ -274,8 +274,8 @@ added once with the same text, in the same script of a .ts, .js, or .svelte
 file, is taken out where the branch put it, and that is committed on the branch
 as "fix: [S-nnnn] take out the import main added too" (ADR-0437). flai accept
 does the same. An import whose text differs, or that either side held already,
-is left alone. A file it could not settle is left as the rebase made it, which
-is logged, and the sync stands. The report names each file changed; with
+is left alone. One it could not settle stays twice, which is logged, and the
+sync stands. The report names each file changed; with
 --json, imports lists them.
 
 Then each open issue the branch added whose title an open
