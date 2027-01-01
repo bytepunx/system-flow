@@ -173,7 +173,8 @@ func (g Guard) hidesAnswer(args []string) string {
 
 // takesFolder says whether words, a program and its arguments, take a word flai
 // after them for a folder's name: the program reads text or works on files,
-// and is not told to run one, as by find -exec, go run, and git bisect run.
+// and is not told to run one, as by find -exec,
+// go run, git bisect run, and git submodule foreach.
 func takesFolder(words []string) bool {
 	program := path.Base(words[0])
 	if !slices.Contains(textPrograms, program) && !slices.Contains(folderPrograms, program) {
@@ -181,7 +182,7 @@ func takesFolder(words []string) bool {
 	}
 	runs := []string{"-exec", "-execdir", "-ok", "-okdir"}
 	if program == "go" || program == "git" {
-		runs = []string{"run"}
+		runs = []string{"run", "foreach"}
 	}
 	return !slices.ContainsFunc(words, func(w string) bool { return slices.Contains(runs, w) })
 }

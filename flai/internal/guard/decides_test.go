@@ -108,6 +108,7 @@ func TestADecisionIsFoundHoweverTheLineGivesIt(t *testing.T) {
 		"c=thread; flai $c SUB TH-0001",
 		"go run ./flai $c SUB TH-0001",
 		"git bisect run flai $c SUB TH-0001",
+		"git submodule foreach flai $c SUB TH-0001",
 		"find . -name x -exec flai $c SUB TH-0001 ;",
 		"flai $C SUB TH-0001",
 		"f=flai; $f thread SUB TH-0001",
