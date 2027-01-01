@@ -142,6 +142,7 @@ var sequence = []rule{
 	{run: (*checker).experiments},
 	{run: (*checker).analysis},
 	{run: (*checker).digest},
+	{run: (*checker).preferences},
 	{run: (*checker).designTokens},
 	{run: (*checker).componentExamples},
 	{run: (*checker).threads},

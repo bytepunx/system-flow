@@ -21,6 +21,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/preferences"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -346,6 +347,52 @@ func (c *checker) digest() {
 		}
 		for _, p := range f.Problems {
 			c.add(Error, p.Rule, f.Path, p.Line, "%s", p.Message)
+		}
+	}
+}
+
+// The rules on the record of the operator's standing preferences.
+const (
+	rulePreferencesEntry  = "preferences.entry"
+	rulePreferencesSecret = "preferences.secret"
+)
+
+// preferences validates the record of the operator's standing preferences
+// (ADR-0433 §9): what its reading finds wrong and a thread the project does
+// not have, as preferences.entry, and text with the shape of a secret, as
+// preferences.secret, which names the place and never the text. A project
+// without the record has nothing to report.
+func (c *checker) preferences() {
+	rec, err := preferences.Read(c.repo)
+	path := filepath.Join(c.repo.Root, filepath.FromSlash(rec.Path))
+	if err != nil {
+		c.add(Error, rulePreferencesEntry, path, 1, "%v", err)
+		return
+	}
+	for _, p := range rec.Problems {
+		c.add(Error, rulePreferencesEntry, path, p.Line, "%s", p.Message)
+	}
+	for _, s := range rec.Secrets {
+		where := "the record"
+		if s.Entry != "" {
+			where = s.Entry
+		}
+		if s.Field != "" {
+			where += "'s " + s.Field
+		}
+		c.add(Error, rulePreferencesSecret, path, s.Line, "%s holds %s: take the value out, and replace it where it is used, since it is in the history", where, s.Description)
+	}
+	all := slices.Concat(rec.Entries, rec.Struck)
+	if len(all) == 0 {
+		return
+	}
+	known := digest.EnvFor(c.repo).Known
+	for _, e := range all {
+		for _, id := range e.Threads {
+			// An ID not as flai writes it is a problem of the reading already.
+			if threads.CanonicalID(id) == id && strings.HasPrefix(id, "TH-") && !known(id) {
+				c.add(Error, rulePreferencesEntry, path, e.Lines[preferences.FieldThreads], "%s names %s, a thread this project does not have: name the thread it came from", e.ID, id)
+			}
 		}
 	}
 }

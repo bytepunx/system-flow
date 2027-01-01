@@ -44,6 +44,7 @@ var oldOrder = []struct {
 	{"experiments", (*checker).experiments},
 	{"analysis", (*checker).analysis},
 	{"digest", (*checker).digest},
+	{"preferences", (*checker).preferences},
 	{"designTokens", (*checker).designTokens},
 	{"componentExamples", (*checker).componentExamples},
 	{"threads", (*checker).threads},
@@ -78,8 +79,8 @@ func sequential(t *testing.T, repo *workitem.Repo) (*Result, map[string]int) {
 // one keeping a folder, three open stories naming S-001 in after: with no
 // reason and one naming a story that does not exist, an epic in backlog with
 // a story in progress, a done story never accepted, an ADR index row that
-// links no ADR file, broken role, formula, experiment, analysis, digest, activity, and
-// token files, a component's examples with node missing, a thread with a
+// links no ADR file, broken role, formula, experiment, analysis, digest, preferences,
+// activity, and token files, a component's examples with node missing, a thread with a
 // missing anchor and a duplicate heading, a conversation with a bad status,
 // and a merge conflict marker.
 func everyRuleProject(t *testing.T) *workitem.Repo {
@@ -124,6 +125,7 @@ func everyRuleProject(t *testing.T) *workitem.Repo {
 	w("design/experiments/broken.md", "no front matter\n")
 	w("design/analysis/broken.md", "no front matter\n")
 	w("design/digest/broken.md", "no front matter\n")
+	w("design/system/operator-preferences.md", "no front matter\n")
 	w("wip/agents/planner.md", "---\nkind: [broken\n---\n")
 	w("design/system/design-system.tokens.json", "{")
 	w("design/components/"+cardFile, `{"examples":[]}`)
