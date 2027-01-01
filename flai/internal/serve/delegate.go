@@ -14,10 +14,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -39,7 +41,8 @@ import (
 // Each thread is read again just before the start, and one that no longer
 // awaits the operator is let go. A run that ends well has taken its threads:
 // none is taken again until it has a new entry. A run that could not be
-// started, or that failed, gives its threads back (ADR-0433 §3): they start
+// started, that failed, or whose exit nobody saw and whose log has no closing
+// line (delegateFailed), gives its threads back (ADR-0433 §3): they start
 // no run by themselves, the next run takes them with its own, and each time
 // the schedule the role file names comes round, roles.delegate.schedule, it
 // queues them again, and every other thread the condition holds for that no
@@ -125,6 +128,21 @@ func (q *delegateQueue) gather(ths []operatorThread, round string, now time.Time
 	return n
 }
 
+// delegateFailed says whether run, which has ended, did not take its threads:
+// it failed, or nobody saw its exit, as when the host went down with it, and
+// its log does not hold the closing line of a run that came to its end.
+func delegateFailed(run *AgentRun, warn func(msg string, args ...any)) bool {
+	if run.Outcome == OutcomeFailed || run.Exit != nil {
+		return run.Outcome == OutcomeFailed
+	}
+	rec, err := usage.Read(harness.Adapters[harness.ClaudeCode].Reader(), run.Log)
+	if err != nil {
+		warn("delegate run's log not read for its closing line", "log", run.Log, "err", err)
+		return true
+	}
+	return len(rec.Runs) == 0 || rec.Runs[len(rec.Runs)-1].Result == ""
+}
+
 // settle lets go of the run of session, now that it has ended: its threads
 // are given back when it failed, and done otherwise. It returns how many it
 // gave back; none for another session's run.
@@ -154,9 +172,9 @@ func (q *delegateQueue) turn(from, to string) int {
 }
 
 // settleSeen settles a run st records as ended that nothing settled, as when
-// flai serve stopped in between, by its outcome, and one st does not record,
-// as one that failed.
-func (q *delegateQueue) settleSeen(st AgentState) int {
+// flai serve stopped in between, by how failed says it went, and one st does
+// not record, as one that failed.
+func (q *delegateQueue) settleSeen(st AgentState, failed func(*AgentRun) bool) int {
 	if q.Session == "" {
 		return 0
 	}
@@ -165,7 +183,7 @@ func (q *delegateQueue) settleSeen(st AgentState) int {
 			if run.live() {
 				return 0
 			}
-			return q.settle(q.Session, run.Outcome == OutcomeFailed)
+			return q.settle(q.Session, failed(run))
 		}
 	}
 	return q.settle(q.Session, true)
@@ -250,10 +268,10 @@ func (l *launcher) updateDelegate(must bool, change func(*delegateQueue)) (deleg
 }
 
 // delegateEnded settles the delegate's queue once its run has ended as run
-// records: one that failed gives its threads back.
+// records: one that failed gives its threads back (delegateFailed).
 func (l *launcher) delegateEnded(run *AgentRun) {
-	given := 0
-	if _, err := l.updateDelegate(false, func(q *delegateQueue) { given = q.settle(run.Session, run.Outcome == OutcomeFailed) }); err != nil {
+	given, failed := 0, delegateFailed(run, l.warn)
+	if _, err := l.updateDelegate(false, func(q *delegateQueue) { given = q.settle(run.Session, failed) }); err != nil {
 		l.warn("delegate threads not kept", "err", err) // the next look settles it
 	}
 	l.givenBack(given)
@@ -401,7 +419,7 @@ func (d *delegate) look(ctx context.Context) {
 	round := d.rounds(f, repo.Manifest, now)
 	queued, given := 0, 0
 	q, err := d.starter.updateDelegate(false, func(q *delegateQueue) {
-		given = q.settleSeen(d.o.Dir.AgentStates()[d.e.Root])
+		given = q.settleSeen(d.o.Dir.AgentStates()[d.e.Root], func(run *AgentRun) bool { return delegateFailed(run, d.starter.warn) })
 		queued = q.gather(ths, round, now)
 	})
 	if d.unkept(err) {

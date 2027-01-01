@@ -40,21 +40,30 @@ func delegateReads() []Call {
 		delegateTool("prime", Args{}), delegateTool("board", Args{}), delegateTool("item_get", Args{ID: "S-0001"}),
 		delegateTool("doc_get", Args{}), delegateTool("doc_search", Args{}), delegateTool("thread_get", Args{ID: "TH-0001"}), delegateTool("who_touches", Args{}),
 		delegateShell("flai prime --role decide"), delegateShell("flai board --json && flai show S-0001"), delegateShell("flai thread show TH-0001"),
+		delegateShell("flai check --strict && flai verify S-0001 --last"), delegateShell("cd design && flai board"),
 		delegateShell("flai issue list --json"), delegateShell("flai criteria list S-0001"), delegateShell("flai doc show design/x.md --heading Goal"),
 		delegateShell("git status && git log -1 && git diff main"), delegateShell("git show HEAD:README.md | head -5"),
 		delegateShell("grep -rn delegate design > /tmp/found 2>&1"),
 	}
 }
 
+// delegateIssueLines are the command lines the delegate's file lists.
+var delegateIssueLines = []string{
+	`flai issue new "The same question comes back" --class efficiency --note "TH-0001, TH-0002"`,
+	"flai issue bump I-0001 --note TH-0003", "flai issue story I-0001",
+	"scripts/flai.sh issue story I-0001 --epic E-0001",
+}
+
 // delegateWrites are the writes the delegate's file lists.
 func delegateWrites() []Call {
-	return []Call{
+	calls := []Call{
 		delegateTool("activity_log", Args{}),
 		delegateTool("issue_new", Args{}), delegateTool("issue_bump", Args{ID: "I-0001"}), delegateTool("issue_story", Args{ID: "I-0001"}),
-		delegateShell(`flai issue new "The same question comes back" --class efficiency --note "TH-0001, TH-0002"`),
-		delegateShell("flai issue bump I-0001 --note TH-0003"), delegateShell("flai issue story I-0001"),
-		delegateShell("scripts/flai.sh issue story I-0001 --epic E-0001"),
 	}
+	for _, line := range delegateIssueLines {
+		calls = append(calls, delegateShell(line))
+	}
+	return calls
 }
 
 // delegateRefusal is a call the delegate is refused. ruled says that a rule on
@@ -112,6 +121,17 @@ func delegateRefusals() []delegateRefusal {
 		{"file an issue in another project", delegateShell("flai issue new x --class defect --upstream"), false},
 		{"draft a story from a story's worktree by command", delegateShell("flai issue story I-0001 --story S-0001"), false},
 		{"draft a story with a commit", delegateShell("flai issue story I-0001 --autocommit"), false},
+		{"file an issue in a story's worktree", delegateShell("cd .flai-cache/worktrees/S-0001 && flai issue new x --class defect"), false},
+		{"count an issue in another project", delegateShell("cd /srv/other && flai issue bump I-0001"), false},
+		{"draft a story in a folder a variable names", delegateShell(`cd "$there"; flai issue story I-0001`), false},
+		{"file an issue elsewhere in a shell's script", delegateShell(`bash -c "cd /srv/other && flai issue new x --class defect"`), false},
+		{"file an issue elsewhere through env", delegateShell("env -C .flai-cache/worktrees/S-0001 flai issue new x --class defect"), false},
+		{"rewrite the generated files", delegateShell("flai check --fix"), false},
+		{"file the check's findings", delegateShell("flai check --story S-0001 --record-issues"), false},
+		{"run a story's suites", delegateShell("flai verify S-0001"), false},
+		{"run a story's suites, not its last result", delegateShell("flai verify S-0001 --last=false"), false},
+		{"rebase a story", delegateShell("flai verify S-0001 --sync-only"), false},
+		{"ask for a story's close-out", delegateShell("flai verify S-0001 --job -m x"), false},
 		{"close an issue", delegateTool("issue_close", Args{ID: "I-0001"}), false},
 		{"close an issue by command", delegateShell("flai issue close I-0001 --reason x"), false},
 
@@ -311,12 +331,49 @@ func TestTheDelegateWhoseFileDoesNotParseFailsClosed(t *testing.T) {
 	}
 }
 
+// S-1134, ADR-0433 §3: flai writes an issue in the project of the folder it
+// runs in, so the delegate's issue commands pass only on a line that stays in
+// the main checkout's root, or comes back to it, wherever the session stands.
+func TestTheDelegatesIssueCommandsRunInTheMainCheckoutsRoot(t *testing.T) {
+	root := t.TempDir()
+	const file = "flai issue new x --class defect"
+	for _, c := range []struct {
+		name, dir, line string
+		want            Outcome
+	}{
+		{"at the root", root, file, Allow},
+		{"at the root, to the root", root, "cd " + root + " && " + file, Allow},
+		{"in a worktree", filepath.Join(root, ".flai-cache", "worktrees", "S-0001"), file, Deny},
+		{"in a worktree, to the root", filepath.Join(root, ".flai-cache", "worktrees", "S-0001"), "cd " + root + " && " + file, Allow},
+		{"in another project", t.TempDir(), file, Deny},
+		{"in another project, to the root", t.TempDir(), "cd " + root + " && " + file, Allow},
+		{"at the root, to a folder of it", root, "cd design && " + file, Deny},
+		{"at the root, to a worktree after it", root, file + " && cd .flai-cache/worktrees/S-0001", Deny},
+	} {
+		gr := delegating(root)
+		gr.Dir = c.dir
+		v := Decide(gr, delegateShell(c.line))
+		if v.Outcome != c.want {
+			t.Errorf("%s: %q: %+v, want %v", c.name, c.line, v, c.want)
+		}
+		if c.want == Deny && (!strings.Contains(v.Reason, "begins with cd "+root+" &&") || strings.Contains(v.Reason, "the assistant")) {
+			t.Errorf("%s: %q does not say where to run it", c.name, v.Reason)
+		}
+	}
+}
+
 // T-4875: with no root, as when its project cannot be read, flai's baseline
-// file holds the delegate: it reads and files an issue, and edits no file.
+// file holds the delegate: it reads, and files an issue with flai's MCP tools
+// alone, since the guard cannot tell where a command runs. It edits no file.
 func TestTheDelegateWithNoProjectIsHeldToTheBaselineFile(t *testing.T) {
 	gr := Guard{Commands: g.Commands, Role: RoleDecide}
 	for _, c := range append(delegateReads(), delegateWrites()...) {
-		if v := Decide(gr, c); v.Outcome != Allow {
+		v := Decide(gr, c)
+		if c.Kind == Shell && slices.Contains(delegateIssueLines, c.Command) {
+			if v.Outcome != Deny || !strings.Contains(v.Reason, "use the flai MCP tools issue_new") {
+				t.Errorf("%s: %+v, want a refusal that names the MCP tools", c.Command, v)
+			}
+		} else if v.Outcome != Allow {
 			t.Errorf("%s %s%s refused: %s", c.Name, c.Tool, c.Command, v.Reason)
 		}
 	}

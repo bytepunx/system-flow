@@ -141,7 +141,8 @@ type held struct {
 	problem string
 	// line is the command line a Shell call runs, "" for any other
 	line string
-	// away is where the assistant's line runs flai, nil for any other role
+	// away is where the assistant's or the delegate's line runs flai, nil for
+	// any other role
 	away *elsewhere
 }
 
@@ -209,7 +210,7 @@ func (g Guard) asRole(c Call) Verdict {
 		why, needs = h.tool(c.Tool, c.Args)
 	case Shell:
 		h.line = c.Command
-		if h.file.Role == RoleAssist {
+		if h.file.Role == RoleAssist || h.file.Role == RoleDecide {
 			h.away = &elsewhere{g: g}
 			h.away.enter(c.Command)
 		}
@@ -488,6 +489,41 @@ const mainIssues = "it files and counts issues, and drafts a story of one, in th
 // that, and which the delegate's commands leave out.
 var issueFlags = []string{"--story", "--commit", "--autocommit", "--upstream"}
 
+// offMainIssue says why the delegate may not run flai issue new, bump, or
+// story with the words after flai, rest, or "" when it may: it gives none of
+// issueFlags, and the line changes to no other folder than the main
+// checkout's root, since flai writes in the project of the folder it runs in.
+func (h held) offMainIssue(rest []string) string {
+	switch {
+	case slices.ContainsFunc(issueFlags, func(f string) bool { return named(rest, f) }):
+		return mainIssues + "; run it without " + strings.Join(issueFlags[:3], ", ") + ", and " + issueFlags[3]
+	case h.g.Root == "":
+		return mainIssues + ", and the guard cannot read this project, and so not where the line runs; use the flai MCP tools issue_new, issue_bump, and issue_story"
+	case h.leavesRoot():
+		return fmt.Sprintf("%s, and the line may run in another folder, such as a story's worktree; run it on a line that changes no folder but begins with cd %s &&", mainIssues, h.g.Root)
+	}
+	return ""
+}
+
+// delegateForm is why the delegate and its sub-agents may not run a flai
+// command in a form that writes, although the guard takes the command for a
+// read.
+const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, and flai verify only with --last"
+
+// writesAsRead says whether the flai command cmd with the words after flai,
+// rest, writes although reads takes it for a read: flai check --fix rewrites
+// the generated files, its --record-issues files issues, and flai verify but
+// with --last runs the suites and records the verdict.
+func writesAsRead(cmd string, rest []string) bool {
+	switch cmd {
+	case "check":
+		return named(rest, "--fix") || named(rest, "--record-issues")
+	case "verify":
+		return !given(rest, "--last")
+	}
+	return false
+}
+
 // toolHolds says whether the condition of the call entry e holds for a flai
 // tool with its arguments, under perm, the permission of the setting the
 // entry stands under, and p, that setting's permissions. {to: <state>} holds
@@ -547,6 +583,9 @@ func (h held) rules() rules {
 		npm:    npm,
 		enters: enters,
 		flai: func(cmd, sub string, rest []string) (string, string) {
+			if h.file.Role == RoleDecide && writesAsRead(cmd, rest) {
+				return delegateForm, ""
+			}
 			if reads(cmd, sub, rest) {
 				return "", ""
 			}
@@ -554,7 +593,7 @@ func (h held) rules() rules {
 			if cmd == "import" && slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
 				return h.placed(es, names, roles.CondUnderImportRoot, h.g.imports(rest))
 			}
-			if h.away != nil && slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
+			if h.away != nil && h.file.Role == RoleAssist && slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
 				if why := h.away.refuses(); why != "" {
 					return why, ""
 				}
@@ -575,8 +614,10 @@ func (h held) rules() rules {
 					return why, ""
 				}
 			}
-			if why == "" && h.file.Role == RoleDecide && cmd == "issue" && slices.ContainsFunc(issueFlags, func(f string) bool { return named(rest, f) }) {
-				return mainIssues + "; run it without " + strings.Join(issueFlags[:3], ", ") + ", and " + issueFlags[3], ""
+			if why == "" && h.file.Role == RoleDecide && cmd == "issue" {
+				if why := h.offMainIssue(rest); why != "" {
+					return why, ""
+				}
 			}
 			if why == noSuchCall && cmd == "formula" && sub == "run" {
 				why = h.formulasOnly(es)

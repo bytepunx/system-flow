@@ -348,6 +348,9 @@ func (g Guard) asSubAgent(c Call) Verdict {
 				if cmd == "adr" && !reads(cmd, sub, rest) {
 					return delegatesRead, ""
 				}
+				if writesAsRead(cmd, rest) {
+					return delegateForm, ""
+				}
 				return all(cmd, sub, rest)
 			}
 		}

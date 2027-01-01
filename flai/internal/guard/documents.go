@@ -155,12 +155,18 @@ func (h held) offMain() string {
 	if g.Worktree {
 		return fmt.Sprintf("the session's project, %s, is a story's worktree, which is its agent's, and the assistant writes documents on the main checkout alone", g.Root)
 	}
-	root := resolved(filepath.Clean(g.Root))
-	away := func(at string) bool { return resolved(filepath.Clean(at)) != root || resolved(at) != root }
-	if h.away == nil || slices.ContainsFunc(h.away.at, away) {
+	if h.leavesRoot() {
 		return fmt.Sprintf("the line may run in another folder than the project's root, such as a story's worktree, and the assistant writes documents on the main checkout alone; run it on a line that changes no folder but begins with cd %s &&", g.Root)
 	}
 	return ""
+}
+
+// leavesRoot says whether the line may run a command in another folder than
+// the project's root, where the guard cannot tell too.
+func (h held) leavesRoot() bool {
+	root := resolved(filepath.Clean(h.g.Root))
+	away := func(at string) bool { return resolved(filepath.Clean(at)) != root || resolved(at) != root }
+	return h.g.Root == "" || h.away == nil || h.away.away != "" || slices.ContainsFunc(h.away.at, away)
 }
 
 // givesElsewhere says why rest gives one of elsewhereFlags, "" when it gives

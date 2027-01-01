@@ -380,7 +380,8 @@ import (
 //
 // Dir is the folder the session stands in, where a command line starts, by
 // which the guard tells whether the assistant's flai would write in another
-// project (S-0978); while it is "", Root stands for it.
+// project (S-0978), and the delegate's in another folder than the main
+// checkout's root; while it is "", Root stands for it.
 type Guard struct {
 	Commands        []string
 	Role            string

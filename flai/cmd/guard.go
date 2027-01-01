@@ -360,9 +360,12 @@ setting, git's writes, and Edit, MultiEdit, Write, and NotebookEdit on every
 file, whatever the project's settings. A refusal of its role file's tells it to
 leave the thread to the operator and say so with activity_log. Its issue calls
 work in the main checkout alone: story and commit, and --story, --commit,
---autocommit, and --upstream, are refused. The file is the main checkout's,
-whichever worktree the session stands in. The delegate's sub-agents only read:
-they write no file but under the temporary folder, and no ADR.
+--autocommit, and --upstream, are refused, and so is the command on a line that
+may run it in another folder than the project's root. flai check --fix and
+--record-issues, and flai verify without --last, which write, are refused too.
+The file is the main checkout's, whichever worktree the session stands in. The
+delegate's sub-agents only read: they write no file but under the temporary
+folder, and no ADR.
 
 In an assistant turn, one flai starts with FLAI_ROLE=assist, the session's
 own calls are held to assistant.md (ADR-0373, S-0970): besides what a
@@ -665,11 +668,22 @@ func (a *app) assistantsProject(g *guard.Guard) (*workitem.Repo, error) {
 // to. It is the merger's, where flai serve starts it: the session's worktree
 // (ADR-0398 §4) and that of the story whose rebase merge it settles (ADR-0400
 // §3) hold copies of its role file it may edit, so its files entries, the
-// merge, and its role file are read from the main checkout. It is the
-// delegate's, so that a story's branch does not change what it may do before
-// the story is accepted (ADR-0433 §7).
+// merge, and its role file are read from the main checkout.
 func (a *app) mainProject() (*workitem.Repo, error) {
 	repo, err := a.guardProject()
+	if err != nil || !repo.IsWorktree() {
+		return repo, err
+	}
+	return workitem.Open(repo.MainRoot)
+}
+
+// delegatesProject is the main checkout of the project the delegate was
+// started in, with g's Dir the working directory, as the assistant's are
+// told apart (assistantsProject): a story's branch does not change what it
+// may do before the story is accepted, and a folder of another project it
+// changed to does not hold it (ADR-0433 §7).
+func (a *app) delegatesProject(g *guard.Guard) (*workitem.Repo, error) {
+	repo, err := a.assistantsProject(g)
 	if err != nil || !repo.IsWorktree() {
 		return repo, err
 	}
@@ -679,9 +693,9 @@ func (a *app) mainProject() (*workitem.Repo, error) {
 // guardRole gives g what it needs to hold a session to its role file
 // (S-0416, ADR-0207): flai's subcommands from root's tree and, from the
 // project the hook runs in, the merger's and the delegate's main checkout of
-// it (mainProject), what holdToRole reads. For a role a project defines, a
-// project it cannot read sets RoleProblem, and the guard fails closed. A
-// built-in role is held to flai's baseline file of it, with no root, when the
+// it (mainProject, delegatesProject), what holdToRole reads. For a role a
+// project defines, a project it cannot read sets RoleProblem, and the guard
+// fails closed. A built-in role is held to flai's baseline file of it, with no root, when the
 // project cannot be read, so that it edits no file.
 func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 	g.Subcommands = map[string][]string{}
@@ -696,8 +710,10 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 	switch g.Role {
 	case guard.RoleAssist:
 		repo, err = a.assistantsProject(g)
-	case guard.RoleMerge, guard.RoleDecide:
+	case guard.RoleMerge:
 		repo, err = a.mainProject()
+	case guard.RoleDecide:
+		repo, err = a.delegatesProject(g)
 	default:
 		repo, err = a.guardProject()
 	}

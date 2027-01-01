@@ -220,7 +220,12 @@ func TestGuardHoldsTheDelegateToItsFile(t *testing.T) {
 		}
 		for _, c := range files {
 			said, code := run(c, "")
-			if p.closed == "" && code != 0 || p.closed != "" && (code != 2 || !strings.Contains(said, p.closed) || !strings.Contains(said, "run flai check")) {
+			if p.name == "no project" && c.tool == "Bash" {
+				// the guard cannot tell where the command would write
+				if code != 2 || !strings.Contains(said, "use the flai MCP tools issue_new") {
+					t.Errorf("%s: %+v: code %d, %s", p.name, c, code, said)
+				}
+			} else if p.closed == "" && code != 0 || p.closed != "" && (code != 2 || !strings.Contains(said, p.closed) || !strings.Contains(said, "run flai check")) {
 				t.Errorf("%s: %+v: code %d, %s", p.name, c, code, said)
 			}
 			if said, code := run(c, "explorer"); code != 2 || !strings.Contains(said, "a sub-agent (explorer) cannot ") {
@@ -272,6 +277,16 @@ func TestGuardHoldsTheDelegateToTheMainCheckoutsFile(t *testing.T) {
 		}
 		if _, said, code := runStdin(t, dir, hookedCall(t, "mcp__flai__issue_new", map[string]any{"title": "x", "class": "defect"}, ""), "guard"); code != 0 {
 			t.Errorf("in %s, an issue its file lists: code %d, %s", dir, code, said)
+		}
+		for line, want := range map[string]int{
+			"flai issue new x --class defect":                       map[string]int{root: 0, wt: 2}[dir],
+			"cd " + root + " && flai issue new x --class defect":    0,
+			"cd " + wt + " && flai issue new x --class defect":      2,
+			"cd /srv/other-project && flai issue bump I-1 --note x": 2,
+		} {
+			if _, said, code := runStdin(t, dir, hookedCall(t, "Bash", map[string]any{"command": line}, ""), "guard"); code != want || want == 2 && !strings.Contains(said, "begins with cd "+root+" &&") {
+				t.Errorf("in %s, %s: code %d, want %d, %s", dir, line, code, want, said)
+			}
 		}
 	}
 }

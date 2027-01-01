@@ -766,12 +766,14 @@ func TestADelegateQueueThatDoesNotReadStartsOneRun(t *testing.T) {
 
 // A run still going when flai serve starts again keeps its threads until it
 // has ended, and its end then settles them; a run that was recorded as ended
-// and not settled is settled by its outcome, and one that was never recorded
-// gives its threads back.
+// and not settled is settled by its outcome, or, when nobody saw its exit, by
+// whether its log has its closing line, and one that was never recorded gives
+// its threads back.
 func TestADelegateRunIsSettledAfterARestart(t *testing.T) {
 	t.Parallel()
 	lab := newDelegateLab(t)
 	id := lab.asks("planner-"+lab.story, "First")
+	lab.put("stream", streamFinal("Read one thread.", 2000, 0.5)+"\n")
 	lab.hold()
 	lab.due()
 	lab.serveAgain()
@@ -782,18 +784,32 @@ func TestADelegateRunIsSettledAfterARestart(t *testing.T) {
 	lab.hour()
 	lab.wants("after its end", 1)
 
-	session := lab.last().Session
+	session, log := lab.last().Session, filepath.Join(t.TempDir(), "run.log")
+	cut := streamCall("s", "s-m1", lab.clock.now(), 999) + "\n"
+	closed := cut + streamFinal("Read one thread.", 2000, 0.5) + "\n"
 	for name, c := range map[string]struct {
-		session, outcome, want string
+		session, outcome string
+		exit             *int
+		log, want        string
 	}{
-		"ended well":     {session, OutcomeWorked, delegateDone},
-		"failed":         {session, OutcomeFailed, delegateGiven},
-		"never recorded": {"another", OutcomeWorked, delegateGiven},
+		"ended well":                      {session, OutcomeWorked, new(0), "", delegateDone},
+		"failed":                          {session, OutcomeFailed, new(1), "", delegateGiven},
+		"failed unseen":                   {session, OutcomeFailed, nil, closed, delegateGiven},
+		"unseen, its log closed":          {session, OutcomeWorked, nil, closed, delegateDone},
+		"unseen, its log cut off":         {session, OutcomeWorked, nil, cut, delegateGiven},
+		"unseen, with nothing in its log": {session, OutcomeWorked, nil, "", delegateGiven},
+		"never recorded":                  {"another", OutcomeWorked, new(0), "", delegateGiven},
 	} {
+		if err := os.WriteFile(log, []byte(c.log), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		if _, err := lab.l.updateDelegate(false, func(q *delegateQueue) { q.Session = c.session; q.turn(lab.queue()[id], delegateTaken) }); err != nil {
 			t.Fatal(err)
 		}
-		lab.o.Dir.updateAgent(lab.root, func(s *AgentState) { s.Roles[roles.Delegate][""].Outcome = c.outcome })
+		lab.o.Dir.updateAgent(lab.root, func(s *AgentState) {
+			run := s.Roles[roles.Delegate][""]
+			run.Outcome, run.Exit, run.Log = c.outcome, c.exit, log
+		})
 		lab.after(0)
 		lab.holds(name, id, c.want)
 	}
