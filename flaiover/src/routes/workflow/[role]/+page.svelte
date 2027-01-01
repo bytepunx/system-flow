@@ -9,7 +9,8 @@
 	// a page at a time (S-0947), first at the page size kept for the session; every reload asks the
 	// page asked last, and another role starts again at its first page.
 	// The tiles of the Agents page come with the settings, and the role, the curator's among them,
-	// is on only while its tile is (S-0963).
+	// is on only while its tile is (S-0963). The settings panel is told the role's host action, which
+	// the delegate's says is off while it is, and a Turn on there reads the role and the settings again.
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { api } from '$lib/api';
@@ -79,6 +80,12 @@
 		}
 	}
 
+	/** Reads the role and the settings again, after a control or a Turn on passed. */
+	function reload() {
+		void load(name);
+		void loadSettings();
+	}
+
 	$effect(() => {
 		const wanted = name;
 		return untrack(() => {
@@ -124,7 +131,13 @@
 		</p>
 	{/if}
 	{#if strategic}
-		<StrategicSettings role={name} {strategic} onsaved={() => void loadSettings()} />
+		<StrategicSettings
+			role={name}
+			{strategic}
+			action={view?.role.action}
+			onsaved={() => void loadSettings()}
+			onactionon={reload}
+		/>
 	{:else if settingsRead}
 		<p class="text-sm text-muted" data-testid="strategic-absent">
 			flai on the host gave no settings for the {name}: the project may not be open, or flai may be
@@ -158,10 +171,7 @@
 			void load(name);
 		}}
 		{error}
-		onchanged={() => {
-			void load(name);
-			void loadSettings();
-		}}
+		onchanged={reload}
 		{settings}
 		{tiles}
 	/>

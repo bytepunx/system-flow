@@ -9,13 +9,17 @@
 	// says each reason under its field; one for a host action is drawn by Refusal, with the actions
 	// that resolve it. While the settings host action is off every input is disabled and the panel
 	// says why, and Refusal that it is turned on only in a shell, with no command (S-1036). A role
-	// with no settings listed says so in a line. What flai answers or refuses is drawn by LogText, each
+	// with no settings listed says so in a line. The delegate's classes of decision (ADR-0433 § 4) are
+	// under a heading that says what they are, each named in words with its key beside it, and while
+	// the role's host action is off HostActionNotice says so above them, with its Turn on. What flai answers or refuses is drawn by LogText, each
 	// ID in it a link that opens in a new tab, so that what was typed stays (S-1084).
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import type { RunEnd } from '$lib/actions';
 	import { rebase } from '$lib/form';
+	import { permissionLabel } from '$lib/assistant';
 	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
+	import type { RoleAction } from '$lib/roles';
 	import {
 		ofHostAction,
 		settingsOff,
@@ -31,6 +35,7 @@
 		type StrategicSetting,
 		type StrategicSettings
 	} from '$lib/settings';
+	import HostActionNotice from './HostActionNotice.svelte';
 	import LogText from './LogText.svelte';
 	import Refusal from './Refusal.svelte';
 
@@ -38,7 +43,9 @@
 		block,
 		role,
 		strategic,
-		onsaved
+		action,
+		onsaved,
+		onactionon
 	}: {
 		/** The block whose settings these are; give it or role. */
 		block?: StrategicBlock;
@@ -46,8 +53,12 @@
 		role?: string;
 		/** settings.get's host.strategic. */
 		strategic: StrategicSettings;
+		/** The role's host action, which the delegate's classes say is off while it is. */
+		action?: RoleAction;
 		/** Called after a save that flai took, so that the page reads the settings again. */
 		onsaved?: () => void;
+		/** Called once the host action's Turn on passes, so that the page reads its state again. */
+		onactionon?: () => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -80,6 +91,10 @@
 	const off = $derived(!strategic.editable);
 	/** Reasons whose field is not one of the inputs here, said at the top. */
 	const elsewhere = $derived(refused.filter((r) => !shown.has(r.field)));
+
+	/** What the key of each of the delegate's classes of decision begins with. */
+	const CLASSES = 'roles.delegate.permissions.';
+	const isClass = (key: string) => key.startsWith(CLASSES);
 
 	const name = (key: string) => key.split('.').at(-1) ?? key;
 	/** The group a key is under after the panel's prefix: permissions, or release. */
@@ -197,6 +212,24 @@
 	{/if}
 {/snippet}
 
+<!-- over the delegate's classes: what they are, and that it is off while its host action is -->
+{#snippet classesHead()}
+	<h3 class="mt-2 font-medium">Decisions the delegate may make for you</h3>
+	<p class="mt-1 text-xs text-muted">
+		Each kind is on until you turn it off. The threads of a kind that is off stay with you.
+	</p>
+	{#if action && !action.enabled}
+		<div class="mt-2 rounded border border-line-strong bg-raised p-3">
+			<HostActionNotice
+				action={action.name}
+				what="The delegate decides nothing until it is on. What you choose below holds from then."
+				settings={strategic.editable}
+				onturnedon={onactionon}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
 <section class="space-y-3 text-sm" data-testid="strategic-{panel.id}">
 	<h2 class="font-medium">{panel.title}</h2>
 	{#if rows.length === 0}
@@ -236,7 +269,13 @@
 	<ul class="space-y-3">
 		{#each rows as s, i (s.key)}
 			{#if group(s.key) && group(s.key) !== group(rows[i - 1]?.key ?? '')}
-				<li><h3 class="mt-2 text-xs font-medium text-muted">{group(s.key)}</h3></li>
+				<li>
+					{#if isClass(s.key)}
+						{@render classesHead()}
+					{:else}
+						<h3 class="mt-2 text-xs font-medium text-muted">{group(s.key)}</h3>
+					{/if}
+				</li>
 			{/if}
 			<li class="rounded border border-line p-2" data-testid="row-{s.key}">
 				{#if s.kind === 'agent'}
@@ -281,7 +320,12 @@
 					</fieldset>
 				{:else}
 					<div class="flex flex-wrap items-center gap-3">
-						<label class="font-mono" for={id(s.key)}>{name(s.key)}</label>
+						{#if isClass(s.key)}
+							<label for={id(s.key)}>{permissionLabel(name(s.key))}</label>
+							<code class="text-xs text-muted">{s.key}</code>
+						{:else}
+							<label class="font-mono" for={id(s.key)}>{name(s.key)}</label>
+						{/if}
 						{#if s.kind === 'boolean'}
 							<input
 								id={id(s.key)}

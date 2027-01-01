@@ -84,7 +84,11 @@ func TestDefinedRoleSettingsListARolesAgentScheduleAndPermissions(t *testing.T) 
 			builtin[r.Name] = append(builtin[r.Name], s.Key)
 		}
 	}
-	if want := map[string][]string{roles.Delegate: {"roles.delegate.agent", "roles.delegate.schedule", "roles.delegate.after"}, roles.Merger: {"roles.merger.agent"}}; !reflect.DeepEqual(builtin, want) {
+	delegates := []string{"roles.delegate.agent", "roles.delegate.schedule", "roles.delegate.after"}
+	for _, class := range manifest.DelegateClassNames() {
+		delegates = append(delegates, manifest.DelegateClassKey(class))
+	}
+	if want := map[string][]string{roles.Delegate: delegates, roles.Merger: {"roles.merger.agent"}}; !reflect.DeepEqual(builtin, want) {
 		t.Errorf("with only the built-in roles: %v, want %v", builtin, want)
 	}
 }

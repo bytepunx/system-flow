@@ -14,6 +14,8 @@
 // S-0963: given the project's agents as the Agents page shows them, the role is on only while its
 // tile is: Off while its block is turned off there or its host action is off, saying which, its
 // controls disabled, each line linking its tile on the Agents page.
+// ADR-0433 § 4: the delegate's Settings tab says its host action is off over its classes of
+// decision, until the Turn on there passes.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { agentTiles } from '$lib/agents';
@@ -872,6 +874,14 @@ describe('/workflow/<name> (S-0420)', () => {
 									default: '30m',
 									meaning: 'Its wait.',
 									set: false
+								},
+								{
+									key: 'roles.delegate.permissions.design',
+									kind: 'boolean',
+									values: ['true', 'false'],
+									default: 'true',
+									meaning: 'A choice in a design document.',
+									set: false
 								}
 							]
 						}
@@ -949,6 +959,36 @@ describe('/workflow/<name> (S-0420)', () => {
 				set: { 'roles.delegate.agent': { harness: 'Fast Claude', model: 'claude-sonnet-5' } }
 			});
 			expect(text(one('strategic-said'))).toBe('saved in abcdef1');
+		});
+
+		it('says on the Settings tab that its host action is off, until its Turn on has passed', async () => {
+			reporting(false);
+			const off = api.getMockImplementation()!;
+			const asked: unknown[] = [];
+			api.mockImplementation(async (url: string, init?: RequestInit) => {
+				if (url !== '/api/actions') return off(url, init);
+				asked.push(JSON.parse(String(init!.body)));
+				reporting(true);
+				return answer({});
+			});
+			await show('?tab=settings');
+			const panel = one('delegate-settings')!;
+			const notice = one('host-action-notice')!;
+			expect(panel.contains(notice)).toBe(true);
+			expect(text(notice)).toContain('The delegate decides nothing until it is on.');
+			const design = one('input-roles.delegate.permissions.design') as HTMLInputElement;
+			expect([design.checked, design.disabled]).toEqual([true, false]);
+			notice.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+			await settle();
+			expect(asked).toEqual([
+				expect.objectContaining({
+					method: 'settings.action',
+					params: { action: 'delegate', on: true }
+				})
+			]);
+			expect(one('host-action-notice')).toBeNull();
+			expect(text(one('delegate-state'))).toBe('Idle');
+			expect(panel.contains(one('input-roles.delegate.permissions.design'))).toBe(true);
 		});
 
 		it('is not there with an older flai that reports no delegate', async () => {

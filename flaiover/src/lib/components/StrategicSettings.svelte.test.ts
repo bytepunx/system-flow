@@ -739,6 +739,231 @@ describe("the delegate's settings (S-1134)", () => {
 	});
 });
 
+describe("the delegate's classes of decision (ADR-0433 § 4)", () => {
+	const PREFIX = 'roles.delegate.permissions.';
+	const OFF = '. Off, the delegate leaves such a thread to you.';
+	/** Each class as flai lists it: its key's last part, its name on the page, and what it covers. */
+	const CLASSES = [
+		['design', 'Design', 'A choice in an ADR, a plan, or a design document'],
+		['scope', 'Scope', 'What a story covers, and what is left to another'],
+		['waivers', 'Waivers', 'A criterion that goes to review unticked'],
+		[
+			'protected_paths',
+			'Protected paths',
+			'A permission prompt for a path Claude Code protects, and the acceptance of a story that changes one'
+		],
+		['figures', 'Figures', 'A cost of delay input, an estimate, or a limit'],
+		['spend', 'Spend', 'Money: a paid service, a price, or a budget'],
+		['host', 'Host', 'Software or configuration on your machine, and your settings'],
+		[
+			'outside',
+			'Outside',
+			'An act outside the repository: a message, a publish, or a change in another service'
+		],
+		['routine', 'Routine', 'Anything else, such as an order of steps, a retry, or a sync']
+	] as const;
+	const AFTER: StrategicSetting = {
+		key: 'roles.delegate.after',
+		kind: 'duration',
+		default: '30m',
+		meaning: 'How long a thread that awaits you waits before the delegate takes it.',
+		set: false
+	};
+	/** settings.get's strategic block with the delegate's wait and its classes, those of off turned off. */
+	const listing = (off: string[] = [], editable = true, classes = true): Strategic => ({
+		...strategic(editable),
+		roles: [
+			{
+				name: 'delegate',
+				title: 'Delegate',
+				path: 'design/workflows/roles/delegate.md',
+				description: 'Acts on behalf of the operator.',
+				action: 'delegate',
+				settings: [
+					AFTER,
+					...(classes ? CLASSES : []).map(([name, , covers]): StrategicSetting => ({
+						key: PREFIX + name,
+						kind: 'boolean',
+						values: ['true', 'false'],
+						default: 'true',
+						meaning: covers + OFF,
+						...(off.includes(name) ? { value: false, set: true } : { set: false })
+					}))
+				]
+			}
+		]
+	});
+	const toggle = (name: string) => q<HTMLInputElement>(`input-${PREFIX}${name}`)!;
+	const switches = () => [...document.querySelectorAll<HTMLInputElement>('[role="switch"]')];
+	const headings = () => [...document.querySelectorAll('h3')].map((h) => h.textContent);
+	const posted = () =>
+		api.mock.calls
+			.filter(([, init]) => init?.method === 'POST')
+			.map(([, init]) => JSON.parse(init.body));
+	const flip = (name: string) => {
+		toggle(name).click();
+		flushSync();
+	};
+	const save = async () => {
+		q<HTMLButtonElement>('strategic-save')!.click();
+		await settle();
+	};
+	let c: ReturnType<typeof mount> | undefined;
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		document.body.innerHTML = '';
+	});
+	/** Mounts the delegate's panel with props a test changes, as the page does when it reads again. */
+	function show(s: Strategic, on = true) {
+		const props = $state({
+			role: 'delegate',
+			strategic: s,
+			action: { name: 'delegate', enabled: on }
+		});
+		c = mount(StrategicSettings, { target: document.body, props });
+		flushSync();
+		return props;
+	}
+
+	it('shows the nine on while unset, each in words with its key and what it covers, under one heading', () => {
+		show(listing());
+		expect(headings()).toEqual(['Decisions the delegate may make for you']);
+		const head = document.querySelector('h3')!.parentElement!;
+		expect(head.textContent).toContain('on until you turn it off');
+		expect(head.textContent).toContain('a kind that is off stay with you');
+		expect(switches().map((s) => s.dataset.testid)).toEqual(
+			CLASSES.map(([name]) => `input-${PREFIX}${name}`)
+		);
+		for (const [name, words, covers] of CLASSES) {
+			const input = toggle(name);
+			expect(input.checked).toBe(true);
+			expect([...input.labels!].map((l) => l.textContent)).toEqual([words]);
+			const row = q(`row-${PREFIX}${name}`)!;
+			expect(row.querySelector('code')!.textContent).toBe(PREFIX + name);
+			const about = input.getAttribute('aria-describedby')!.split(' ');
+			expect(about.map((i) => document.getElementById(i)!.textContent)).toEqual([covers + OFF]);
+		}
+		expect(q<HTMLButtonElement>('strategic-save')!.disabled).toBe(true);
+	});
+
+	it('shows one that is off as off, and the rest on', () => {
+		show(listing(['spend', 'design']));
+		expect(
+			switches()
+				.filter((s) => !s.checked)
+				.map((s) => s.dataset.testid)
+		).toEqual([`input-${PREFIX}design`, `input-${PREFIX}spend`]);
+		expect(q(`default-${PREFIX}spend`)).toBeNull();
+	});
+
+	it('sends false for one turned off, and true, which has flai remove the key, once it is on again', async () => {
+		api.mockResolvedValue(answer(200, { set: [], unset: [], commit: 'abcdef1234', warnings: [] }));
+		const props = show(listing());
+		flip('protected_paths');
+		await save();
+		expect(posted()).toEqual([{ kind: 'manifest', set: { [`${PREFIX}protected_paths`]: false } }]);
+		expect(q('strategic-said')!.textContent).toBe('saved in abcdef1');
+		props.strategic = listing(['protected_paths']);
+		flushSync();
+		expect(toggle('protected_paths').checked).toBe(false);
+		flip('protected_paths');
+		await save();
+		expect(posted()[1]).toEqual({
+			kind: 'manifest',
+			set: { [`${PREFIX}protected_paths`]: true }
+		});
+		props.strategic = listing();
+		flushSync();
+		expect(toggle('protected_paths').checked).toBe(true);
+		expect(q<HTMLButtonElement>('strategic-save')!.disabled).toBe(true);
+	});
+
+	it('has nothing to save when one is turned off and on again before a save', () => {
+		show(listing());
+		flip('host');
+		expect(q<HTMLButtonElement>('strategic-save')!.disabled).toBe(false);
+		flip('host');
+		expect(q<HTMLButtonElement>('strategic-save')!.disabled).toBe(true);
+	});
+
+	it('keeps what was chosen when flai refuses the save, with the reason under the switch', async () => {
+		const reason = 'only the operator changes a class of decision';
+		api.mockResolvedValue(
+			answer(422, { error: reason, refused: [{ field: `${PREFIX}figures`, reason }] })
+		);
+		show(listing());
+		flip('figures');
+		await save();
+		expect(toggle('figures').checked).toBe(false);
+		expect(toggle('figures').getAttribute('aria-invalid')).toBe('true');
+		const under = q(`refused-${PREFIX}figures`)!;
+		expect(under.textContent).toContain(reason);
+		expect(q(`row-${PREFIX}figures`)!.contains(under)).toBe(true);
+		expect(toggle('figures').getAttribute('aria-describedby')!.split(' ')).toContain(under.id);
+		expect(q(`refused-${PREFIX}design`)).toBeNull();
+		expect(q<HTMLButtonElement>('strategic-save')!.disabled).toBe(false);
+	});
+
+	it('disables the nine, saying why, while the settings host action is off', () => {
+		show(listing([], false));
+		expect(q('strategic-readonly')!.textContent).toContain('settings host action is off');
+		expect(switches()).toHaveLength(9);
+		for (const s of switches()) expect(s.disabled).toBe(true);
+		expect(q('host-action-notice')).toBeNull();
+	});
+
+	it('says over the switches that the delegate host action is off, and they still save', async () => {
+		api.mockResolvedValue(answer(200, { commit: 'abcdef1234' }));
+		const props = show(listing(), false);
+		const notice = q('host-action-notice')!;
+		expect(notice.textContent).toContain('host action is off for this project');
+		expect(q('host-action-notice-what')!.textContent).toContain(
+			'The delegate decides nothing until it is on.'
+		);
+		expect(labels()).toEqual(['Turn on delegate']);
+		expect(
+			notice.compareDocumentPosition(toggle('design')) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		for (const s of switches()) expect(s.disabled).toBe(false);
+		flip('spend');
+		await save();
+		expect(posted()).toEqual([{ kind: 'manifest', set: { [`${PREFIX}spend`]: false } }]);
+		props.action = { name: 'delegate', enabled: true };
+		flushSync();
+		expect(q('host-action-notice')).toBeNull();
+		expect(switches()).toHaveLength(9);
+	});
+
+	it('shows no heading and no notice with an older flai that lists no classes', () => {
+		show(listing([], true, false), false);
+		expect(q(`row-${AFTER.key}`)).not.toBeNull();
+		expect(headings()).toEqual([]);
+		expect(switches()).toEqual([]);
+		expect(q('host-action-notice')).toBeNull();
+	});
+
+	it("leaves another role's permissions as they were, its host action off or on", () => {
+		c = mount(StrategicSettings, {
+			target: document.body,
+			props: {
+				role: 'reviewer',
+				strategic: withReviewer(true),
+				action: { name: 'review', enabled: false }
+			}
+		});
+		flushSync();
+		expect(headings()).toEqual(['permissions']);
+		const input = q<HTMLInputElement>('input-roles.reviewer.permissions.publish')!;
+		expect([...input.labels!].map((l) => [l.textContent, l.className])).toEqual([
+			['publish', 'font-mono']
+		]);
+		expect(q('host-action-notice')).toBeNull();
+		expect(document.body.textContent).not.toContain('Decisions the delegate');
+	});
+});
+
 describe('StrategicSettings read again (S-0574)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {

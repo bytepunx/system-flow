@@ -517,7 +517,7 @@ On **Runs**:
 
 On **Settings**:
 
-- **Settings** are edited as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says. For a role you define, they are its agent, its schedule when its trigger names one, and each permission its file declares. Beside each permission the page says what it lets the role do, and **Allows:** lists the calls its file lists under it. For the curator, they are the `digest` keys of `system-flow.yaml`. For the delegate, they are its agent, its schedule, and its wait ([Delegate](#delegate)). A role flai lists no settings for says so in one line.
+- **Settings** are edited as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says. For a role you define, they are its agent, its schedule when its trigger names one, and each permission its file declares. Beside each permission the page says what it lets the role do, and **Allows:** lists the calls its file lists under it. For the curator, they are the `digest` keys of `system-flow.yaml`. For the delegate, they are its agent, its schedule, its wait, and the kinds of decision it may make ([Delegate](#delegate)). A role flai lists no settings for says so in one line.
 
 On **Activity**:
 
@@ -672,6 +672,13 @@ Both need the `settings` host action. While the delegate is off, its page says *
 | `roles.delegate.agent` | The project's agent | The harness, model, and options the delegate runs on |
 | `roles.delegate.schedule` | `0 * * * *`, every hour | When it starts for the threads it missed: a five-field cron expression in UTC, or `daily` |
 | `roles.delegate.after` | `30m` | How long a thread waits for the orchestrator's recommendation before the delegate takes it, such as `30m` or `2h`; `0` is no wait |
+
+**Decisions the delegate may make for you**, below them on the Settings tab, has a switch for each of nine kinds of decision: design, scope, waivers, protected paths, figures, spend, host, outside, and routine. Each shows its key in `system-flow.yaml` and says what it covers.
+
+- **Each is on until you turn it off.** The threads of a kind that is off stay with you. Click the switch, then **Save**.
+- **Turning one on again** removes its key, so `system-flow.yaml` is as it was before you turned it off.
+- **While the `delegate` host action is off**, a notice above the switches says so, and that the delegate decides nothing until it is on. Its **Turn on delegate** turns the action on. You can choose the kinds before you turn it on.
+- **With an older flai** on the host, which has no such kinds, the switches are not there.
 
 **A model of its own.** On the Settings tab, under `agent`, type the model's id in **model**, and a harness in **harness** if it needs another one, then click **Save**. What you leave empty stays the project's. Its tile on the [Agents](#agents) page changes the same fields.
 

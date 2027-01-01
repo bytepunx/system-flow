@@ -164,6 +164,73 @@
           ]
         }
       }
+    },
+    {
+      "name": "The delegate's settings, its host action off",
+      "props": {
+        "role": "delegate",
+        "strategic": {
+          "editable": true,
+          "enable": "flai serve enable settings",
+          "settings": [],
+          "roles": [
+            {
+              "name": "delegate",
+              "title": "Delegate",
+              "path": "design/workflows/roles/delegate.md",
+              "description": "Acts on behalf of the operator.",
+              "action": "delegate",
+              "settings": [
+                {
+                  "key": "roles.delegate.after",
+                  "kind": "duration",
+                  "default": "30m",
+                  "meaning": "How long a thread that awaits you waits before the delegate takes it.",
+                  "set": false
+                },
+                {
+                  "key": "roles.delegate.permissions.design",
+                  "kind": "boolean",
+                  "values": [
+                    "true",
+                    "false"
+                  ],
+                  "default": "true",
+                  "meaning": "A choice in an ADR, a plan, or a design document. Off, the delegate leaves such a thread to you.",
+                  "set": false
+                },
+                {
+                  "key": "roles.delegate.permissions.protected_paths",
+                  "kind": "boolean",
+                  "values": [
+                    "true",
+                    "false"
+                  ],
+                  "default": "true",
+                  "meaning": "A permission prompt for a path Claude Code protects, and the acceptance of a story that changes one. Off, the delegate leaves such a thread to you.",
+                  "set": false
+                },
+                {
+                  "key": "roles.delegate.permissions.spend",
+                  "kind": "boolean",
+                  "values": [
+                    "true",
+                    "false"
+                  ],
+                  "default": "true",
+                  "meaning": "Money: a paid service, a price, or a budget. Off, the delegate leaves such a thread to you.",
+                  "value": false,
+                  "set": true
+                }
+              ]
+            }
+          ]
+        },
+        "action": {
+          "name": "delegate",
+          "enabled": false
+        }
+      }
     }
   ]
 }
