@@ -454,6 +454,15 @@ func TestValidateReportsEachProblem(t *testing.T) {
 		{"unknown permission", "analyzer.md", analyzerFile, "files: ['{design}/analysis/']\n", "files: ['{design}/analysis/']\npermissions:\n  - setting: roles.analyzer.permissions.everything\n    tools: [release_publish]\n", CodeFile, 18, "permission \"everything\""},
 		{"malformed setting", "analyzer.md", analyzerFile, "files: ['{design}/analysis/']\n", "files: ['{design}/analysis/']\npermissions:\n  - setting: publish\n    tools: [release_publish]\n", CodeFile, 18, "neither orchestration.permissions"},
 		{"empty permission", "analyzer.md", analyzerFile, "files: ['{design}/analysis/']\n", "files: ['{design}/analysis/']\npermissions:\n  - setting: roles.analyzer.permissions.publish\n", CodeFile, 18, "allows nothing"},
+		{"a class in the delegate's file", "delegate.md", delegateFile(t), "files: ['{design}/analysis/']\n", "files: ['{design}/analysis/']\npermissions:\n  - setting: roles.delegate.permissions.design\n    tools: [thread_reply]\n", CodeGrant, 18, "setting roles.delegate.permissions.design names design, a class of decision the delegate makes, and a class grants no call (ADR-0433 §4); remove the entry"},
+		{"a class with no call in the delegate's file", "delegate.md", delegateFile(t), "files: ['{design}/analysis/']\n", "files: ['{design}/analysis/']\npermissions:\n  - setting: roles.delegate.permissions.routine\n", CodeGrant, 18, "a class grants no call"},
+		{"a permission that is no class in the delegate's file", "delegate.md", delegateFile(t), "files: ['{design}/analysis/']\n", "files: ['{design}/analysis/']\npermissions:\n  - setting: roles.delegate.permissions.publish\n    tools: [release_publish]\n", CodeGrant, 18, "the delegate's file takes no permissions entry, and this one names \"roles.delegate.permissions.publish\""},
+		{"a call only a permission allows in the delegate's file", "delegate.md", delegateFile(t), "tools: [issue_new]", "tools: [issue_new, release_publish]", CodeGrant, 15, "release_publish, which only the operator's settings allow; the delegate's file takes no permissions entry (ADR-0433 §4), so remove it"},
+		{"a condition only a permission allows in the delegate's file", "delegate.md", delegateFile(t), "tools: [issue_new]", "tools: [issue_new, {call: item_edit, when: finalize-draft}]", CodeGrant, 15, "named outside any permission; the delegate's file takes no permissions entry (ADR-0433 §4), so remove it"},
+		{"a class as another role's setting", "analyzer.md", analyzerFile, "files: ['{design}/analysis/']\n", "files: ['{design}/analysis/']\npermissions:\n  - setting: roles.analyzer.permissions.spend\n    tools: [release_publish]\n", CodeGrant, 18, "setting roles.analyzer.permissions.spend names spend, a class of decision the delegate makes, and a class grants no call"},
+		{"the delegate's class in another role's file", "analyzer.md", analyzerFile, "files: ['{design}/analysis/']\n", "files: ['{design}/analysis/']\npermissions:\n  - setting: roles.delegate.permissions.outside\n    tools: [release_publish]\n", CodeGrant, 18, "a class grants no call"},
+		{"a class as the orchestrator's setting", "orchestrator.md", orchestratorFile, "  - setting: orchestration.permissions.publish\n", "  - setting: orchestration.permissions.protected_paths\n", CodeGrant, 64, "setting orchestration.permissions.protected_paths names protected_paths, a class of decision the delegate makes, and a class grants no call"},
+		{"a class in a defined role's file", "reviewer.md", asDefined(t, plannerFile), "  - {call: flai move, when: {to: backlog}}\n", "  - {call: flai move, when: {to: backlog}}\npermissions:\n  - setting: roles.reviewer.permissions.waivers\n    tools: [release_publish]\n", CodeGrant, 42, "a class grants no call"},
 		{"missing marker", "planner.md", plannerFile, "<!-- system-flow:end-of-baseline -->\n", "", CodeFile, 1, "no baseline marker"},
 		{"files not a folder", "analyzer.md", analyzerFile, "'{design}/analysis/'", "'{design}/analysis'", CodeFile, 16, "end it with /"},
 		{"files the root", "analyzer.md", analyzerFile, "'{design}/analysis/'", "'./'", CodeFile, 16, "project root"},
@@ -485,6 +494,40 @@ func TestValidateReportsEachProblem(t *testing.T) {
 			p := got[0]
 			if p.Code != tc.code || p.Line != tc.line || !strings.Contains(p.Message, tc.want) || p.Path != "design/workflows/roles/"+tc.file {
 				t.Errorf("problem = %s, want %s at line %d containing %q", p, tc.code, tc.line, tc.want)
+			}
+		})
+	}
+}
+
+// ADR-0433 §4: no role file makes a setting on when absent. A default key on a
+// permissions entry is refused at its line, whatever its value, in the
+// delegate's file, the assistant's, and a role's the project defines, and the
+// file does not load.
+func TestARoleFileSetsNoDefault(t *testing.T) {
+	shipped := func(name string) string {
+		raw, err := baselineFS.ReadFile("baseline/" + name + ".md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	const assistants = "  - setting: roles.assistant.permissions.use_kluster\n"
+	cases := []struct{ name, file, content string }{
+		{"the delegate's", "delegate.md", edit(t, shipped(Delegate), "permissions: []\n", "permissions:\n  - setting: roles.delegate.permissions.design\n    default: true\n")},
+		{"the assistant's", "assistant.md", edit(t, shipped(Assistant), assistants, assistants+"    default: true\n")},
+		{"a defined role's", "reviewer.md", edit(t, asDefined(t, plannerFile), "\n---\n\nYou are", "\npermissions:\n  - {setting: roles.reviewer.permissions.publish, tools: [release_publish], default: false}\n---\n\nYou are")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			before, _, _ := strings.Cut(tc.content, "default: ")
+			line := strings.Count(before, "\n") + 1
+			rs, problems := load(t, map[string]string{tc.file: tc.content})
+			if len(rs) != 0 || len(problems) != 1 {
+				t.Fatalf("roles %v, problems %v; want no role and one problem", rs, problems)
+			}
+			p := problems[0]
+			if p.Code != CodeFile || p.Path != "design/workflows/roles/"+tc.file || p.Line != line || !strings.Contains(p.Message, "a permissions entry sets no default, since only flai's own list makes a setting on when absent; remove the key") {
+				t.Errorf("problem = %+v, want %s on %s at line %d", p, CodeFile, tc.file, line)
 			}
 		})
 	}

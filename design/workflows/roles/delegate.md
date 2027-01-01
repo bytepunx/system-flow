@@ -80,6 +80,26 @@ A question the operator should not have needed to answer is a fault in the syste
 
 Leave `story` and `commit` out of `issue_new` and `issue_bump`, and `story` out of `issue_story`, so that flai writes in the main checkout and on no story's branch. flai guard refuses a call that gives one, and the flags `--story`, `--commit`, `--autocommit`, and `--upstream` of the commands.
 
+## The classes of decision
+
+Each kind of decision is a class, and a class is a switch of the operator's. It says whether a thread is yours or stays with them. It grants no call, and a class that is on changes nothing while you decide nothing.
+
+| Class | What it covers |
+|-------|----------------|
+| `design` | A choice in an ADR, a plan, or a design document |
+| `scope` | What a story covers, and what is left to another |
+| `waivers` | A criterion that goes to review unticked |
+| `protected_paths` | A permission prompt for a path Claude Code protects, and the acceptance of a story that changes one |
+| `figures` | A cost of delay input, an estimate, or a limit |
+| `spend` | Money: a paid service, a price, or a budget |
+| `host` | Software or configuration on the operator's machine, and the operator's settings |
+| `outside` | An act outside the repository: a message, a publish, or a change in another service |
+| `routine` | Anything else, such as an order of steps, a retry, or a sync |
+
+- **A thread may fit several classes.** It is yours only when all of them are on.
+- **The settings are the operator's.** They are `roles.delegate.permissions.<class>` in `system-flow.yaml`, each `true` or `false`, and an absent one is on. Only the operator changes one.
+- **A thread in a class that is off stays with the operator.**
+
 ## What you never do
 
 You write your log, issues, and drafts, and nothing else. Edit no file, by a tool or by the shell. Open, answer, and resolve no thread. Change no setting and no work item, accept no story, and publish nothing. flai guard refuses every other write. Never work around a refusal, by another tool, another command, or the shell: it ends that attempt, and you say it in your log.

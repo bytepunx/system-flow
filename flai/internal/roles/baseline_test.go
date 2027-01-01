@@ -374,6 +374,38 @@ func TestTheDelegatesCopiesStateItsGoalAndItsRules(t *testing.T) {
 	}
 }
 
+// ADR-0433 §4: each copy of the delegate's role file has a row for each class
+// of manifest.DelegateClasses, in its order and in its words, and no other,
+// and says what the classes do.
+func TestTheDelegatesCopiesNameItsClasses(t *testing.T) {
+	var rows []string
+	for _, c := range manifest.DelegateClasses {
+		// Covers speaks to the operator, and the file to the delegate
+		covers := strings.ReplaceAll(c.Covers, "your ", "the operator's ")
+		rows = append(rows, "| `"+c.Name+"` | "+strings.ToUpper(covers[:1])+covers[1:]+" |\n")
+	}
+	table := "| Class | What it covers |\n|-------|----------------|\n" + strings.Join(rows, "") + "\n"
+	for i, text := range roleCopies(t, Delegate) {
+		_, section, found := strings.Cut(text, "\n## The classes of decision\n")
+		if !found {
+			t.Errorf("copy %d of delegate.md has no section on the classes of decision", i+1)
+			continue
+		}
+		section, _, _ = strings.Cut(section, "\n## ")
+		for _, want := range []string{
+			table,
+			"It grants no call, and a class that is on changes nothing while you decide nothing.",
+			"**A thread may fit several classes.** It is yours only when all of them are on.",
+			"`" + manifest.DelegateClassKey("<class>") + "` in `system-flow.yaml`, each `true` or `false`, and an absent one is on. Only the operator changes one.",
+			"**A thread in a class that is off stays with the operator.**",
+		} {
+			if !strings.Contains(section, want) {
+				t.Errorf("copy %d of delegate.md does not say of the classes:\n%s", i+1, want)
+			}
+		}
+	}
+}
+
 // ADR-0433 §2: the delegate's start prompt lists the run's reasons, has it
 // prime with its role alone, since flai prime takes --reason for the
 // orchestrator, and says that it decides nothing; a run with no reasons is

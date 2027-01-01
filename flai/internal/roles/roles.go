@@ -518,8 +518,15 @@ func (t *Trigger) UnmarshalYAML(n ast.Node) error {
 	return nil
 }
 
-// UnmarshalYAML reads a permissions entry and the line it starts on.
+// UnmarshalYAML reads a permissions entry and the line it starts on. It
+// refuses default by name: a setting is on when absent only where flai's own
+// list, manifest.DelegateClasses, says so (ADR-0433 §4).
 func (p *Permission) UnmarshalYAML(n ast.Node) error {
+	for _, kv := range pairs(n) {
+		if kv.Key.GetToken().Value == "default" {
+			return shapeError(kv.Key, "a permissions entry sets no default, since only flai's own list makes a setting on when absent; remove the key")
+		}
+	}
 	type fields Permission
 	if err := yaml.NodeToValue(n, (*fields)(p), yaml.Strict()); err != nil {
 		return err
@@ -1033,6 +1040,10 @@ func (c *checker) grant(r Role, e Call, p string) {
 			if p != "" {
 				where = "under " + p
 			}
+			if r.Name == Delegate {
+				at("%s is gated by %s but is named %s; %s", name, gate, where, delegateHasNone)
+				return
+			}
 			at("%s is gated by %s but is named %s; move it into the permissions entry whose setting is %s", name, gate, where, settingFor(r, gate))
 			return
 		}
@@ -1069,9 +1080,14 @@ func reaches(name string, f Forbidden) string {
 	return name + " reaches " + target
 }
 
+// delegateHasNone is what the delegate's file does with a call only a
+// permission allows: its settings are its classes, which grant no call.
+const delegateHasNone = "the delegate's file takes no permissions entry (ADR-0433 §4), so remove it"
+
 // howToGrant says how a role file names a plain-gated call: under a
 // condition no permission gates, to with the workflow's initial state
-// initial, or inside the permission that allows it.
+// initial, or inside the permission that allows it, which the delegate's file
+// has none of.
 func howToGrant(r Role, call, initial string) string {
 	var ways []string
 	for _, cond := range Conditions {
@@ -1082,6 +1098,12 @@ func howToGrant(r Role, call, initial string) string {
 			}
 			ways = append(ways, "under "+whenText(cond.Name, arg))
 		}
+	}
+	if r.Name == Delegate {
+		if len(ways) == 0 {
+			return delegateHasNone
+		}
+		return "name it " + strings.Join(ways, ", or ")
 	}
 	for _, g := range Gated {
 		// another role is not told of a permission it cannot have while one
@@ -1134,13 +1156,24 @@ func (c *checker) folder(r Role, f string) {
 	}
 }
 
-// permission checks one permissions entry and the calls under it.
+// permission checks one permissions entry and the calls under it. An entry
+// that names a class of the delegate's, and any in the delegate's own file,
+// is refused whole.
 func (c *checker) permission(r Role, p Permission) {
 	at := func(code, format string, args ...any) { c.add(r, code, p.Line, format, args...) }
+	perm, owner, ok := ParseSetting(p.Setting)
+	switch {
+	case ok && slices.Contains(manifest.DelegateClassNames(), perm):
+		at(CodeGrant, "setting %s names %s, a class of decision the delegate makes, and a class grants no call (ADR-0433 §4); remove the entry", p.Setting, perm)
+		return
+	case r.Name == Delegate:
+		// the manifest refuses every other key under the delegate's permissions
+		at(CodeGrant, "the delegate's file takes no permissions entry, and this one names %q: its settings are its classes of decision, which grant no call (ADR-0433 §4); remove the entry", p.Setting)
+		return
+	}
 	if len(p.Tools) == 0 && len(p.Commands) == 0 && !p.Scripts && !p.Writes {
 		at(CodeFile, "permissions entry %s allows nothing; give it tools, commands, or both, or scripts: true under %s, or writes: true under %s", p.Setting, RunScripts, RunCommands)
 	}
-	perm, owner, ok := ParseSetting(p.Setting)
 	switch {
 	case p.Setting == "":
 		at(CodeFile, "permissions entry needs setting, the operator's switch, such as %s", settingFor(r, Publish))

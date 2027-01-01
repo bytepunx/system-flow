@@ -17,6 +17,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/check"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
@@ -123,7 +124,8 @@ func TestRoleList(t *testing.T) {
 // ADR-0433 §1: flai role list prints the delegate of a project that has the
 // template's file, and flai role definition delegate prints its definition,
 // from the file or the baseline, with no tool that edits a file, starts an
-// agent, or writes on a thread or a work item.
+// agent, or writes on a thread or a work item, and with what each class of
+// decision covers (§4).
 func TestRoleListAndDefinitionOfTheDelegate(t *testing.T) {
 	t.Parallel()
 	shipped, err := os.ReadFile("../../template/root/design/workflows/roles/delegate.md")
@@ -158,6 +160,15 @@ func TestRoleListAndDefinitionOfTheDelegate(t *testing.T) {
 		for _, never := range append(slices.Clone(roles.EditTools), "Agent", "mcp__flai__thread_open", "mcp__flai__thread_reply", "mcp__flai__thread_resolve", "mcp__flai__item_new", "mcp__flai__item_edit", "mcp__flai__item_move") {
 			if slices.Contains(got.Tools, never) {
 				t.Errorf("the delegate's definition lists %s: %v", never, got.Tools)
+			}
+		}
+		out, errOut, code := runIn(t, root, "role", "definition", "delegate")
+		if code != 0 || !strings.Contains(out, "\n## The classes of decision\n") {
+			t.Fatalf("role definition delegate lacks its classes of decision: %d %s %s", code, out, errOut)
+		}
+		for _, name := range manifest.DelegateClassNames() {
+			if !strings.Contains(out, "\n| `"+name+"` | ") {
+				t.Errorf("role definition delegate does not say what the class %s covers:\n%s", name, out)
 			}
 		}
 	}
