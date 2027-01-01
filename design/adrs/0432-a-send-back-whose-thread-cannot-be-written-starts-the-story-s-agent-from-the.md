@@ -12,7 +12,7 @@ refines: [ADR-0248, ADR-0313]
 
 ## Context
 
-A rebase and resolve job ([ADR-0313](0313-rebase-and-resolve-runs-as-a-flai-serve-job-that-rebases-a-review-story-s.md) §6) and a state job ([ADR-0312](0312-a-state-s-runs-in-the-workflow-file-choose-the-validations-flai-serve-runs-while.md) §4) send a story back in two writes: the move to in-progress, then the thread that says why ([ADR-0248](0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md)). flai serve starts the story's agent on that thread, and on nothing else.
+A rebase and resolve job ([ADR-0313](0313-rebase-and-resolve-runs-as-a-flai-serve-job-that-rebases-a-review-story-s.md) §6) and a state job ([ADR-0312](0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md) §4) send a story back in two writes: the move to in-progress, then the thread that says why ([ADR-0248](0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md)). flai serve starts the story's agent on that thread, and on nothing else.
 
 When the second write fails, the story is in progress with nobody on it. [I-0614](../issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md) records one that sat so for over five hours and held two others. The failure was only in the job's record and in flai serve's log, which nobody reads unasked.
 

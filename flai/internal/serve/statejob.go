@@ -834,7 +834,9 @@ func outputTail(said, story string, n int) string {
 // story's agent on, the thread says why too, and carries the operator's step
 // that lets it before Rebase and resolve (AgentRefusedText).
 // A send back that could not be written says so in job's reason, with no
-// command for the operator to type. A story that left the state, or
+// command for the operator to type; one whose thread alone could not be
+// written has its agent started from job's record, and the operator told
+// (unthreaded, ADR-0432). A story that left the state, or
 // entered it again, since the entry the job ran for is left as it is, as is
 // one in a state with no send-back transition or a project that could not
 // be opened, repo nil, and job's reason says so. A cluster step that failed moves
@@ -941,8 +943,8 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 	refusedText, steps := AgentRefusedText(story, j.agentRefused)
 	th, err := sendback.Thread(repo, story, sendback.StateJobTitle(story, state, what), j.threadText(job, s, log, t.To)+refusedText, now, slices.Concat(steps, j.sendBackActions(s))...)
 	if err != nil {
-		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v), so %s", err, untoldAgent(story))
 		warn("state job's send back thread not opened", err)
+		p.unthreaded(repo, job, err)
 		return
 	}
 	job.Thread = th.ID
@@ -1055,8 +1057,8 @@ func (j *stateJob) sendBackActions(s closeout.StateStep) []actions.Action {
 }
 
 // untoldAgent is what the state job's reason tells the operator when its send
-// back could not tell story's agent: that the agent does not know, and that a
-// thread on the story from the dashboard tells it.
+// back could not be made: that story's agent does not know what stopped the
+// job, and that a thread on the story from the dashboard tells it.
 func untoldAgent(story string) string {
 	return fmt.Sprintf("%s's agent has not been told: the operator tells it on a thread on %s from the dashboard", story, story)
 }

@@ -116,6 +116,7 @@ func (l *launcher) startSentBack(ctx context.Context, cfg AgentConfig, repo *wor
 	l.startReplySentBack(ctx, cfg, repo, st)
 	l.startKlusterSentBack(ctx, cfg, repo, st)
 	l.startRebaseStopped(ctx, cfg, repo, st)
+	l.startRecordSentBack(ctx, cfg, repo)
 	// last, so that a story any start above is for is told that, and not the
 	// reply alone
 	l.startOnReplies(ctx, cfg, repo)
@@ -679,13 +680,7 @@ func replySentBackOf(w workflow.Workflow, it *workitem.Item) (replySentBack, boo
 	prior := *it
 	prior.Transitions = it.Transitions[:n-1]
 	waited := waitingSince(w, &prior)
-	// the move note as workitem's move writes it: "- <at>: moved to <state>: <reason>"
-	note, thread := "- "+last.At+": moved to "+last.To+": ", ""
-	for line := range strings.Lines(it.Body) {
-		if reason, ok := strings.CutPrefix(strings.TrimRight(line, "\r\n"), note); ok {
-			thread, _ = sendback.ReplyThreadOf(reason)
-		}
-	}
+	thread, _ := sendback.ReplyThreadOf(moveReason(it, last))
 	if thread == "" {
 		return replySentBack{}, false
 	}

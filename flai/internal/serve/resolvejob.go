@@ -900,9 +900,12 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 	refusedText, steps := AgentRefusedText(r.story, r.agentRefused)
 	th, err := sendback.Thread(repo, r.story, title, text(back)+refusedText, now, slices.Concat(steps, []actions.Action{actions.RebaseAndResolve(r.story)})...)
 	if err != nil {
-		writes.Commit(p.o.Logger, it.Path)
-		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v): tell its agent with flai thread new --on %s", err, r.story)
 		warn("rebase and resolve's send back thread not opened", err)
+		own := []string{it.Path}
+		if told := p.unthreaded(repo, job, err); told != nil {
+			own = append(own, told.Path)
+		}
+		writes.Commit(p.o.Logger, own...)
 		return
 	}
 	job.Thread = th.ID

@@ -295,7 +295,7 @@ func RoleAgent(name, item string) string {
 // request (ADR-0167), and on the other failures its fields name, or that
 // someone made by hand (ByHand), as the story's agent is told it.
 type SentBack struct {
-	Thread string // the thread flai serve opened on the story for it
+	Thread string // the thread flai serve opened on the story for it; empty with Job
 	What   string // what failed, as the move's reason names it
 	// Resumed is set when the agent goes on in its last run's session,
 	// Request.Session; a new session is told how to take the story up.
@@ -341,6 +341,12 @@ type SentBack struct {
 	// one (sendback.IsRepeat, S-0922): its thread awaits the operator, and the
 	// move back to review does not resolve it (ADR-0410 §4).
 	Repeat bool
+	// Job is the flai serve job that sent the story back and could not open
+	// its thread, when the agent is started from the job's record instead
+	// (ADR-0432): What is the reason the record gives, Log the job's whole
+	// output, and State the state of a state job. Thread is empty then.
+	Job string
+	Log string
 	// Stays is the state the story stays in, waiting before the validating
 	// lane, when flai did not send it back at all but started its agent on
 	// Thread, a thread of the story's own, because flai serve's rebase of its
@@ -406,6 +412,17 @@ func (b *SentBack) then(story string) string {
 		return fmt.Sprintf("the move of %[1]s back to review resolves %[2]s once its branch is at a new commit, refusing at the commit that failed, and the merge queue batches it again once it is enqueued", story, b.Thread)
 	}
 	return fmt.Sprintf("the move of %[1]s back to review resolves %[2]s once its branch is at a new commit, refusing at the commit that failed, and flai serve pushes the fix", story, b.Thread)
+}
+
+// fromRecord is what the agent of a story sent back with no thread (Job) is
+// told, in where: that there is none to read, what the job's record says, and
+// how it fixes the branch and moves the story to review again (ADR-0432).
+func (b *SentBack) fromRecord(story, where string) string {
+	again := "it is accepted again after that move"
+	if b.State != "" {
+		again = fmt.Sprintf("the state's job runs again once %s is in %s again", story, b.State)
+	}
+	return fmt.Sprintf("flai serve's job %[1]s sent it back and could not open the thread that says why, so there is no thread to read, and this is what the job recorded: %[2]s. The job's whole output is in %[3]s: read there what stopped it. In %[4]s, run flai stream sync %[5]s, resolve each path it stops on or fix what failed, and leave alone the paths of a rebase the merger has until every file of it is approved. Then close out, and move %[5]s to review again; %[6]s", b.Job, b.What, b.Log, where, story, again)
 }
 
 // byHand is what the agent of a story ByHand sent back does, in where: what
@@ -887,6 +904,11 @@ If a change cannot be committed without the designer deciding something, ask wit
 
 %[5]s`, b.repliedBy(), b.Thread, r.Story, b.onReply(r.Story, r.Story+"'s worktree"), rules(r)), nil
 	}
+	if b := r.SentBack; b != nil && b.Resumed && b.Job != "" {
+		return fmt.Sprintf(`flai sent %[1]s back from %[2]s to in-progress: %[3]s.
+
+%[4]s`, r.Story, b.from(), b.fromRecord(r.Story, r.Story+"'s worktree"), rules(r)), nil
+	}
 	if b := r.SentBack; b != nil && b.Resumed {
 		return fmt.Sprintf(`flai sent %[1]s back from %[6]s to in-progress, on thread %[2]s: %[3]s. Read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); your inbox lists it, awaiting you. Fix the branch in %[1]s's worktree, close out, and move %[1]s to review again; %[5]s.
 
@@ -909,6 +931,8 @@ If a change cannot be committed without the designer deciding something, ask wit
 		why = fmt.Sprintf("because, while it waited in %[2]s, %[1]s replied on thread %[3]s on it, and flai sent it back to in-progress for that reply. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[3]s on the host); your first inbox lists it, awaiting you. %[4]s", r.SentBack.Replier(), r.SentBack.RepliedIn, r.SentBack.Thread, r.SentBack.replied(r.Story, "the worktree"))
 	case r.SentBack != nil && r.SentBack.Replied:
 		why = fmt.Sprintf("because %[1]s replied on thread %[2]s on it, and its last agent ended without having read the reply. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); your first inbox lists it, awaiting you, with any other thread that awaits you. %[3]s", r.SentBack.repliedBy(), r.SentBack.Thread, r.SentBack.onReply(r.Story, "the worktree"))
+	case r.SentBack != nil && r.SentBack.Job != "":
+		why = fmt.Sprintf("because flai sent it back from %[1]s to in-progress: %[2]s. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, and reconcile them with git status in the worktree.", r.SentBack.from(), r.SentBack.fromRecord(r.Story, "the worktree"))
 	case r.SentBack != nil:
 		why = fmt.Sprintf("because flai sent it back from %[5]s to in-progress, on thread %[1]s: %[2]s. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[1]s on the host); your first inbox lists it, awaiting you. Fix the branch there, close out, and move %[3]s to review again; %[4]s.", r.SentBack.Thread, r.SentBack.What, r.Story, r.SentBack.then(r.Story), r.SentBack.from())
 	case r.Begun != nil:

@@ -711,6 +711,39 @@ func TestAnAgentAStateJobSentBackIsToldTheState(t *testing.T) {
 	}
 }
 
+// ADR-0432 §4: an agent whose story a job sent back with no thread is told
+// the job, its reason, and its log, that there is no thread to read, and what
+// follows the move back to review, in its last session and in a new one, and
+// is sent to no thread.
+func TestAnAgentSentBackWithNoThreadIsToldTheJobsRecord(t *testing.T) {
+	r := req(&manifest.Agent{Harness: ClaudeCode})
+	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
+	for _, tc := range []struct{ state, from, again string }{
+		{"", "back from review to in-progress", "it is accepted again after that move"},
+		{"integration", "back from integration to in-progress", "the state's job runs again once S-0104 is in integration again"},
+	} {
+		for _, resumed := range []bool{true, false} {
+			r.SentBack = &SentBack{Job: "S-0104-20261224T100000Z", Log: "/p/.flai-cache/S-0104.log", What: "its close-out stopped at web-lint", Acceptance: true, State: tc.state, Resumed: resumed}
+			st, err := (claudeCode{}).Start(r, Host{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := st.Argv[2]
+			for _, want := range []string{tc.from, "flai serve's job S-0104-20261224T100000Z sent it back", "there is no thread to read", "its close-out stopped at web-lint. The job's whole output is in /p/.flai-cache/S-0104.log", "flai stream sync S-0104", "move S-0104 to review again; " + tc.again} {
+				if !strings.Contains(p, want) {
+					t.Errorf("state %q, resumed %v: the prompt lacks %q:\n%s", tc.state, resumed, want, p)
+				}
+			}
+			if strings.Contains(p, "on thread") || strings.Contains(p, "flai thread show ") || strings.Contains(p, "%!") {
+				t.Errorf("state %q, resumed %v: the prompt sends the agent to a thread there is none of:\n%s", tc.state, resumed, p)
+			}
+			if got := strings.Contains(p, "no session of its last agent"); got == resumed {
+				t.Errorf("state %q, resumed %v: told there is no last session: %v", tc.state, resumed, got)
+			}
+		}
+	}
+}
+
 // ADR-0189, ADR-0248: an agent whose story an acceptance sent back over a
 // rebase it could not settle is told that the move back to review resolves
 // the thread (ADR-0410 §2) and the story is accepted again, not

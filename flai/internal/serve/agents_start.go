@@ -349,12 +349,12 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 		}
 		entry.Detail = fmt.Sprintf("started %s again for %s as %s, %s (pid %d); log %s", run.startedSaid(), story.ID, run.Agent, what, run.PID, run.Log)
 	}
-	if run.SentBack != "" {
+	if run.SentBack != "" || story.SentBack != nil {
 		how := "in a new session"
 		if story.Resume != nil {
 			how = "in its session"
 		}
-		entry.Detail = fmt.Sprintf("started %s again for %s as %s %s, %s on %s (pid %d); log %s", run.startedSaid(), story.ID, run.Agent, how, sentBackSaid(story.SentBack), run.SentBack, run.PID, run.Log)
+		entry.Detail = fmt.Sprintf("started %s again for %s as %s %s, %s on %s (pid %d); log %s", run.startedSaid(), story.ID, run.Agent, how, sentBackSaid(story.SentBack), sentBackOn(run, story.SentBack), run.PID, run.Log)
 	}
 	if story.Commit != "" {
 		entry.Detail = fmt.Sprintf("started %s for %s as %s to commit what its worktree holds (pid %d); log %s", run.startedSaid(), story.ID, run.Agent, run.PID, run.Log)
@@ -852,12 +852,12 @@ func startWhy(story readyStory, run *AgentRun, limit int) string {
 		return "the operator started it, past " + strings.Join(story.Past, "; ")
 	case story.Commit != "":
 		return "the operator started it to commit what its worktree holds"
-	case run.SentBack != "":
+	case run.SentBack != "" || story.SentBack != nil:
 		how := "in a new session"
 		if story.Resume != nil {
 			how = "in its session"
 		}
-		return fmt.Sprintf("started again %s, %s on %s", how, sentBackSaid(story.SentBack), run.SentBack)
+		return fmt.Sprintf("started again %s, %s on %s", how, sentBackSaid(story.SentBack), sentBackOn(run, story.SentBack))
 	case strings.HasPrefix(run.Answered, "MS-"):
 		return "started again in its session, for a message on " + run.Answered
 	case run.Answered != "":
@@ -1307,6 +1307,16 @@ func (l *launcher) await(cmd *exec.Cmd, out *os.File, pid int, end func(code int
 	}()
 }
 
+// sentBackOn is what run, the agent of a story sent back, is started on, as
+// its journal entry and its started agent event say it: the thread, or the
+// record of the job that could not open one (SentBack.Job, ADR-0432).
+func sentBackOn(run *AgentRun, b *harness.SentBack) string {
+	if b != nil && b.Job != "" {
+		return "the record of job " + b.Job + ", which could not open its thread"
+	}
+	return run.SentBack
+}
+
 // sentBackSaid is who sent a story back from review, as its journal entry and
 // its started agent event say it: flai, or whoever sent it back by hand
 // (I-0397); for a story flai kept where it waits, with its rebase's stop
@@ -1330,6 +1340,9 @@ func sentBackSaid(b *harness.SentBack) string {
 	}
 	if b != nil && b.RepliedIn != "" {
 		return "flai having sent it back from " + b.RepliedIn + " on " + b.Replier() + "'s reply"
+	}
+	if b != nil && b.State != "" {
+		return "flai having sent it back from " + b.State
 	}
 	return "flai having sent it back from review"
 }

@@ -68,6 +68,9 @@ type launcher struct {
 	// could not be opened, by story and start: warned of once, not at every
 	// look (S-0294).
 	untold map[string]bool
+	// unread are the jobs of stories sent back whose record could not be
+	// read, by story and error, each warned of once (warnUnreadJob).
+	unread map[string]bool
 	// unasked are the asks about a hold that could not be written at the
 	// last look, by held and holding story, with the error: warned of once
 	// until the error changes, not at every look (ADR-0134).
