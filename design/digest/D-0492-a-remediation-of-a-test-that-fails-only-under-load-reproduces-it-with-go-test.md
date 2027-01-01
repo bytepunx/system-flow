@@ -2,9 +2,9 @@
 id: D-0492
 title: "A remediation of a test that fails only under load reproduces it with go test directly, GOMAXPROCS=2 -race -count=N -run, beside a CPU load taskset pins to the test's CPUs, since flai test takes none of those flags"
 kind: decision
-sources: [S-0569, I-0247, S-0560, I-0246, S-0543, S-0617, I-0252, S-0653, I-0314, S-0651, I-0309, S-0777, S-0779, I-0372, S-0795, I-0369, S-0941, I-0467, S-1024, I-0508, I-0509, S-1093, I-0577, S-1110, I-0541]
+sources: [S-0569, I-0247, S-0560, I-0246, S-0543, S-0617, I-0252, S-0653, I-0314, S-0651, I-0309, S-0777, S-0779, I-0372, S-0795, I-0369, S-0941, I-0467, S-1024, I-0508, I-0509, S-1093, I-0577, S-1110, I-0541, S-1132]
 topics: [testing, go, flai]
-paths: [design/conventions/delegation.md, system-flow.yaml, flai/internal/mcpserver, flai/internal/serve, flai/internal/release, flai/internal/channel, flai/cmd]
+paths: [design/conventions/delegation.md, system-flow.yaml, flai/internal/mcpserver, flai/internal/serve, flai/internal/release, flai/internal/channel, flai/cmd, flai/internal/ask]
 date: 2026-11-07
 status: active
 absorbed_by: ""
@@ -52,4 +52,6 @@ S-1093, which confirmed that a fix already on main cures I-0577, needed no added
 
 S-1110, which remediated I-0541 (the same race as I-0508, in other test helpers), went straight to the overlay and added no load, as its planner's task asked. A 200 ms sleep between `atomicfile`'s rename and its folder sync, with `-count=5`, made main's helpers panic at the line I-0541 names, and with the fix both tests passed all five times (`wip/archive/agents/S-1110.md`, Decisions). When the cause is already read from the code, the overlay alone shows it.
 
-Sources: S-1110 (wip/archive/agents/S-1110.md, Decisions); I-0541; S-1093 (wip/archive/agents/S-1093.md, Decisions); I-0577; S-0569 (wip/archive/agents/S-0569.md, Decisions); I-0247; S-0560 (wip/archive/agents/S-0560.md, Decisions and Log); I-0246; S-0543 (wip/archive/agents/S-0543.md, Decisions); S-0617 (wip/archive/agents/S-0617.md, Decisions); I-0252; S-0653 (wip/archive/agents/S-0653.md, Decisions); I-0314; S-0651 (wip/archive/agents/S-0651.md, Decisions); I-0309; S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0779 (wip/archive/agents/S-0779.md, Decisions); I-0372; S-0795 (wip/archive/agents/S-0795.md, Decisions); I-0369; S-0941 (wip/archive/agents/S-0941.md, Decisions); I-0467; S-1024 (wip/archive/agents/S-1024.md, Decisions); I-0508; I-0509; TH-1561.
+S-1132 used the overlay the other way round, to show that its fixed test still catches the fault it guards against: it ran the test once with a copy of `ask.go` under `bin/S-1132/` whose `answerOn` took a recommendation as an answer, "so `ask.go` was never edited (D-0492)", and the test failed as it should. Its race showed with repeats alone, no load added: 2 of 40 runs failed before the fix and 0 of 500 after (`wip/archive/agents/S-1132.md`, Current state and Decisions; D-0858 holds the cause).
+
+Sources: S-1132 (wip/archive/agents/S-1132.md, Decisions); S-1110 (wip/archive/agents/S-1110.md, Decisions); I-0541; S-1093 (wip/archive/agents/S-1093.md, Decisions); I-0577; S-0569 (wip/archive/agents/S-0569.md, Decisions); I-0247; S-0560 (wip/archive/agents/S-0560.md, Decisions and Log); I-0246; S-0543 (wip/archive/agents/S-0543.md, Decisions); S-0617 (wip/archive/agents/S-0617.md, Decisions); I-0252; S-0653 (wip/archive/agents/S-0653.md, Decisions); I-0314; S-0651 (wip/archive/agents/S-0651.md, Decisions); I-0309; S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0779 (wip/archive/agents/S-0779.md, Decisions); I-0372; S-0795 (wip/archive/agents/S-0795.md, Decisions); I-0369; S-0941 (wip/archive/agents/S-0941.md, Decisions); I-0467; S-1024 (wip/archive/agents/S-1024.md, Decisions); I-0508; I-0509; TH-1561.

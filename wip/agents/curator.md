@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 708.6841
-accrued_seconds: 125420
-tasks_completed: 504
-last_run: 2027-01-01T00:55:40Z
+accrued_cost: 710.1139
+accrued_seconds: 125683
+tasks_completed: 505
+last_run: 2027-01-01T01:03:35Z
 ---
 
 # Curator activity
@@ -4042,3 +4042,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0591, D-0690, D-0854
 - Seconds: 303
 - Cost: 1.7494 USD, estimated
+
+### 2027-01-01T01:03:35Z
+
+- Summary: Took in S-1132, the only story with candidates since the last run: wrote D-0858 (a test that writes a recommendation while a held write polls the thread does it in one write, with `threads.ReplyWith`); merged S-1132 into D-0492 and D-0554; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared D-0720, D-0727, D-0768, D-0771, D-0796, D-0800, D-0805, D-0811, D-0822, and D-0843 in part with the documents closest to them; `flai digest compact` compacted nothing and updated no citers.
+- Trigger: accepted S-1132
+- Items: D-0492, D-0554, D-0858
+- Seconds: 263
+- Cost: 1.4298 USD, estimated

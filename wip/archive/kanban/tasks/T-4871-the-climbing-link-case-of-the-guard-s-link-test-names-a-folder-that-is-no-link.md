@@ -23,16 +23,22 @@ tags: [cli, tests]
 touches: [flai/internal/guard/links_test.go]
 usage:
   source: log
-  seconds: 250
+  seconds: 251
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 6
-      output: 18
-      cache_read: 804354
-      cache_write: 8643
-      cost: 0.6644
+      input: 7
+      output: 1533
+      cache_read: 772575
+      cache_write: 40421
+      cost: 0.5086
+    - model: claude-sonnet-5-6
+      input: 10
+      output: 3997
+      cache_read: 121843
+      cache_write: 44594
+      cost: 0.1637
 ---
 # T-4871 The climbing link case of the guard's link test names a folder that is no link on macOS or Linux, and a new case covers a link made to a path that goes through another link
 

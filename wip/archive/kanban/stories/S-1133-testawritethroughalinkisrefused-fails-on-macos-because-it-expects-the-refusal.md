@@ -3,10 +3,10 @@ id: S-1133
 type: story
 nature: remediation
 title: TestAWriteThroughALinkIsRefused fails on macOS, because it expects the refusal to name a path under /etc with nothing after it, and /etc is a link there
-status: in-progress
+status: done
 owner: alex
 created: 2027-01-01T00:36:29Z
-updated: 2027-01-01T00:57:48Z
+updated: 2027-01-01T01:10:36Z
 transitions:
   - to: ready
     at: 2027-01-01T00:47:00Z
@@ -14,6 +14,15 @@ transitions:
   - to: in-progress
     at: 2027-01-01T00:50:48Z
     by: agent-S-1133
+  - to: review
+    at: 2027-01-01T01:00:57Z
+    by: system-flow
+  - to: validate
+    at: 2027-01-01T01:03:36Z
+    by: flai
+  - to: done
+    at: 2027-01-01T01:10:36Z
+    by: orchestrator
 tags: [cli, tests]
 topics: [testing]
 touches: [flai/internal/guard/links_test.go]
@@ -27,20 +36,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 303
-  estimated: true
-  priced_by: estimate
+  seconds: 632
+  priced_by: harness
   turns:
     - day: 2027-01-01
+      ceremony: 1
       test_runs: 2
-      work: 6
+      work: 18
+  subagents:
+    - type: verifier
+      runs: 1
+      calls: 4
+      cost: 0.1637
+      last: 2027-01-01T00:58:00Z
   models:
     - model: claude-opus-5-6
-      input: 20
-      output: 92
-      cache_read: 1246561
-      cache_write: 257403
-      cost: 1.2292
+      input: 48
+      output: 10279
+      cache_read: 5181631
+      cache_write: 271101
+      cost: 3.4109
+    - model: claude-sonnet-5-6
+      input: 10
+      output: 3997
+      cache_read: 121843
+      cache_write: 44594
+      cost: 0.1637
   strategic:
     - kind: planner
       seconds: 358
@@ -53,21 +74,21 @@ usage:
           cache_write: 257949
           cost: 3.9875
     - kind: orchestrator
-      seconds: 125
+      seconds: 197
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 29
-          output: 243
-          cache_read: 1267365
-          cache_write: 253190
-          cost: 1.9446
+          input: 41
+          output: 343
+          cache_read: 1757679
+          cache_write: 367037
+          cost: 2.7176
         - model: claude-sonnet-5-6
-          input: 6
-          output: 58
-          cache_read: 49449
-          cache_write: 35894
-          cost: 0.0451
+          input: 14
+          output: 92
+          cache_read: 107312
+          cache_write: 83937
+          cost: 0.101
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -87,17 +108,17 @@ finalized:
   at: 2027-01-01T00:46:25Z
 evidence:
   - criterion: "`TestAWriteThroughALinkIsRefused` passes on Linux, both with the usual temporary folder and with one reached through a link, as macOS reaches it, and no case names a system folder that is a link on macOS or on Linux"
-    commit: 09e2419dc16558b892a3ba1d8e2848c2acb8ddf1
+    commit: 4e0646e09cd01b19236c4321281f1930378dc3e8
     files: [flai/internal/guard/links_test.go]
-    test: "go test ./internal/guard/ -count=1 passed with the usual temporary folder and with TMPDIR a link; no case names a linked system folder"
+    test: "go test ./internal/guard/ -count=1 passed with the usual temporary folder and with TMPDIR a link; the close-out's go-test tier passed at this head"
     by: agent-S-1133
-    at: 2027-01-01T00:57:48Z
+    at: 2027-01-01T01:00:52Z
   - criterion: The case still holds that a link made to a path that climbs out of the temporary folder is refused, naming where it leads, for the planner and for a read-only sub-agent
-    commit: 09e2419dc16558b892a3ba1d8e2848c2acb8ddf1
+    commit: 4e0646e09cd01b19236c4321281f1930378dc3e8
     files: [flai/internal/guard/links_test.go]
-    test: "TestAWriteThroughALinkIsRefused: the climbing case to /usr/x is checked for the planner and for the read-only verifier"
+    test: "TestAWriteThroughALinkIsRefused: the climbing case to /usr/x is refused for the planner and for the read-only verifier, naming the path"
     by: agent-S-1133
-    at: 2027-01-01T00:57:48Z
+    at: 2027-01-01T01:00:52Z
 ---
 # S-1133 TestAWriteThroughALinkIsRefused fails on macOS, because it expects the refusal to name a path under /etc with nothing after it, and /etc is a link there
 
@@ -146,3 +167,15 @@ One task, T-4871, holds the whole story: the fix is two lines of one table in on
 - **No `after`:** the story reads no other open story's output. No other story in progress or in review touches the file.
 
 The first criterion asked for a pass in the macOS job on GitHub, which cannot run before acceptance, since the story's branch is not pushed. The planner reworded it to a run this host can make, as the orchestrator agreed on TH-1830 from D-0475. The macOS job makes the run itself once the story is published. D-0616 and D-0617 say how to stand in for macOS's linked temporary folder on Linux.
+- 2027-01-01T01:03:36Z: moved to validate: approved by orchestrator at 2027-01-01T01:02:44Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 4e0646e09cd01b19236c4321281f1930378dc3e8
+- Lane: S-1133-20270101T010337Z
+- Enqueued verified: 4e0646e09cd01b19236c4321281f1930378dc3e8
+- At: 2027-01-01T01:10:36Z
+
+Verdict: pass - both criteria are met at 4e0646e09cd01b19236c4321281f1930378dc3e8
+- 1: flai/internal/guard/links_test.go
+- 2: flai/internal/guard/links_test.go
