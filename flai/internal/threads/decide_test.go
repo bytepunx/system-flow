@@ -586,3 +586,20 @@ func TestNewestPassesOverAnEntryThatAnswersNothing(t *testing.T) {
 		t.Errorf("the story's agent is not told of the delegate's question: %+v", reply)
 	}
 }
+
+// ADR-0433 § 6: no form of a decision is written on a thread its opener
+// marked as needing a credential.
+func TestAThreadThatNeedsACredentialIsNotDecided(t *testing.T) {
+	p := newDecided(t)
+	th, err := New(p.r, NewOptions{Title: "A token", On: p.story.ID, Author: p.agent, Text: "Create one.", Now: p.next(), NeedsCredential: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const why = "marked it as needing a credential"
+	p.refused("an answer", th.ID, anAnswer(), why, leaveIt)
+	p.recommend(th.ID)
+	p.refused("an answer over a recommendation", th.ID, anAnswer(), why)
+	confirm := anAnswer()
+	confirm.Answer, confirm.Confirm = "", true
+	p.refused("a confirmation", th.ID, confirm, why)
+}

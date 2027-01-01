@@ -1382,3 +1382,89 @@ func TestAnAuthorNamedWithAMarkIsRefused(t *testing.T) {
 		t.Errorf("a refused thread was written: %d threads", len(all))
 	}
 }
+
+// ADR-0433 § 6: a thread its opener marks as needing a credential ends its
+// opening entry with the mark's paragraph, reads back as marked, and is
+// confirmed by the operator and not by timeout. The words in a later entry
+// mark nothing.
+func TestAThreadItsOpenerMarksAsNeedingACredentialAwaitsTheOperator(t *testing.T) {
+	r := project(t)
+	wipLint(t, r)
+	after := 48 * time.Hour
+	const mark = "Needs a credential: the operator answers this thread, and the credential itself is never written on it."
+	th, err := New(r, NewOptions{Title: "A token for the registry", On: "design/system/plan.md", Author: "agent-S-0001", Text: "Create one that pushes images.", Now: t0, NeedsCredential: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(th.Body, "agent-S-0001\nCreate one that pushes images.\n\n"+mark+"\n") {
+		t.Errorf("the mark does not end the opening entry:\n%s", th.Body)
+	}
+	lintClean(t, r, th)
+	back, err := Read(th.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !back.OpenedNeedingCredential() || back.OpenedForOperatorAlone() || View(r, back)["needs_credential"] != true {
+		t.Errorf("read back, the thread is not marked so:\n%s", back.Body)
+	}
+	rec := t0.Add(time.Minute)
+	if _, err = ReplyWith(r, th.ID, "orchestrator", "Create it read-only.", rec, Marks{Recommendation: true}); err != nil {
+		t.Fatal(err)
+	}
+	was, _ := os.ReadFile(th.Path)
+	if _, err := ConfirmByTimeout(r, th.ID, after, rec.Add(2*after)); err == nil || !strings.Contains(err.Error(), "TH-0001's opener agent-S-0001 marked it as needing a credential (ADR-0433): only the operator confirms") {
+		t.Errorf("the timeout's refusal names the mark: %v", err)
+	}
+	if got, _ := os.ReadFile(th.Path); string(got) != string(was) {
+		t.Error("a refused confirmation leaves the thread as it was")
+	}
+	if th, err = Confirm(r, th.ID, "designer", rec.Add(2*after)); err != nil || th.Status != "answered" {
+		t.Errorf("the operator's confirmation on a marked thread: %v", err)
+	}
+	if th, err = Reply(r, th.ID, "designer", "It is in the forge's secret.", rec.Add(3*after)); err != nil || th.Status != "answered" {
+		t.Errorf("the operator's reply on a marked thread: %v", err)
+	}
+
+	both, err := New(r, NewOptions{Title: "Both marks", On: "design/system/plan.md", Author: "agent-S-0001", Text: "Renew it.", Now: t0, NeedsCredential: true, OperatorOnly: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lintClean(t, r, both)
+	if !both.OpenedNeedingCredential() || !both.OpenedForOperatorAlone() {
+		t.Errorf("both marks stand on one thread:\n%s", both.Body)
+	}
+
+	plain, err := New(r, NewOptions{Title: "Which port", On: "design/system/plan.md", Author: "agent-S-0001", Text: "Eight or nine?", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain, err = Reply(r, plain.ID, "agent-S-0001", mark, rec); err != nil {
+		t.Fatal(err)
+	}
+	if _, in := View(r, plain)["needs_credential"]; in || plain.OpenedNeedingCredential() || (&Thread{}).OpenedNeedingCredential() {
+		t.Error("the words in a later entry are not the opener's mark")
+	}
+}
+
+// ADR-0433 § 6, ADR-0365: the credentials mark with a waiver ask, and on a
+// finished item, is refused, and no thread is opened.
+func TestANeedForACredentialIsRefused(t *testing.T) {
+	r := project(t)
+	story, err := r.Create(workitem.NewOptions{Type: workitem.Story, Title: "S", Owner: "alex", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ask := NewOptions{Title: "Waive it?", On: story.ID, Author: "agent-" + story.ID, Text: "Please.", Now: t0, NeedsCredential: true, AskWaiver: []int{1}}
+	if _, err := New(r, ask); err == nil || !strings.Contains(err.Error(), "needs no credential") {
+		t.Errorf("with a waiver ask: %v", err)
+	}
+	setStatus(t, story, "cancelled")
+	ask.AskWaiver = nil
+	var fin *FinishedError
+	if _, err := New(r, ask); !errors.As(err, &fin) {
+		t.Errorf("on a finished story: %v", err)
+	}
+	if all, err := List(r); err != nil || len(all) != 0 {
+		t.Errorf("a refused open wrote %d threads (%v)", len(all), err)
+	}
+}

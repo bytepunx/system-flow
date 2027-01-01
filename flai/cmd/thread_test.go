@@ -167,6 +167,34 @@ func TestAThreadIsOpenedForTheOperatorAlone(t *testing.T) {
 	}
 }
 
+// ADR-0433 § 6: flai thread new --needs-credential ends the opening entry with
+// the mark's paragraph and says so in --json; with --ask-waiver it is refused.
+func TestAThreadIsOpenedNeedingACredential(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	args := []string{"thread", "new", "--on", "system-flow.yaml", "--by", "agent-S-0001", "--needs-credential", "A token", "Create one.", "--json"}
+	if _, errOut, code := runIn(t, root, append(args, "--ask-waiver", "1")...); code == 0 || !strings.Contains(errOut, "needs no credential") {
+		t.Errorf("with --ask-waiver: exit %d, %q", code, errOut)
+	}
+	if _, errOut, code := runIn(t, root, args...); code != 0 {
+		t.Fatalf("thread new --needs-credential: %d %s", code, errOut)
+	}
+	out, errOut, code := runIn(t, root, "thread", "show", "TH-0001", "--json")
+	var view struct {
+		Needs   bool `json:"needs_credential"`
+		Entries []struct {
+			Text string `json:"text"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(out), &view); code != 0 || err != nil {
+		t.Fatalf("show --json: %d %s %v", code, errOut, err)
+	}
+	if want := "Create one.\n\nNeeds a credential: the operator answers this thread, and the credential itself is never written on it."; !view.Needs || len(view.Entries) != 1 || view.Entries[0].Text != want {
+		t.Errorf("the mark is not read back: %s", out)
+	}
+}
+
 // S-1031 criterion 3, ADR-0402 § 2: flai thread show prints each action an
 // entry of flai's own carries, its label and its method, after the entry's
 // text, and --json carries them as actions.

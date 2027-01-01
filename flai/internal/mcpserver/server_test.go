@@ -1966,6 +1966,31 @@ func TestAThreadOpenMarksTheThreadForTheOperatorAlone(t *testing.T) {
 	}
 }
 
+// ADR-0433 § 6: thread_open's needs_credential ends the opening entry with the
+// mark's paragraph, and thread_get gives the mark as data; with ask_waiver it
+// is refused.
+func TestAThreadOpenMarksTheThreadAsNeedingACredential(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	in := map[string]any{"on": f.story.ID, "title": "A token", "text": "Create one.", "needs_credential": true}
+	out, failed := f.call(t, "thread_open", in)
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	out, failed = f.call(t, "thread_get", map[string]any{"id": out["id"]})
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	text := out["entry_list"].([]any)[0].(map[string]any)["text"]
+	if want := "Create one.\n\nNeeds a credential: the operator answers this thread, and the credential itself is never written on it."; out["needs_credential"] != true || text != want {
+		t.Errorf("the mark is not read back: %v", out)
+	}
+	in["ask_waiver"] = []int{1}
+	if _, failed = f.call(t, "thread_open", in); !strings.Contains(failed, "needs no credential") {
+		t.Errorf("with ask_waiver: %q", failed)
+	}
+}
+
 // S-1075, ADR-0408: thread_open's ask_waiver names the criteria the thread
 // asks to waive, refused when one is not there to waive; thread_get says what
 // became of each; and thread_resolve by the opener needs a reason while one is

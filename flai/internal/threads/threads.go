@@ -246,6 +246,11 @@ const (
 	// openedForOperatorLine is the paragraph that ends an opening entry its
 	// opener marked for the operator alone (ADR-0345).
 	openedForOperatorLine = operatorOnlyPrefix + "flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after."
+	// needsCredentialPrefix starts the paragraph by which an opening entry
+	// says that its question needs a credential (ADR-0433 § 6).
+	needsCredentialPrefix = "Needs a credential: "
+	// needsCredentialLine is that paragraph.
+	needsCredentialLine = needsCredentialPrefix + "the operator answers this thread, and the credential itself is never written on it."
 )
 
 var (
@@ -496,6 +501,16 @@ func (th *Thread) OpenedForOperatorAlone() bool {
 	return len(es) > 0 && hasLine(es[0].Text, operatorOnlyPrefix)
 }
 
+// OpenedNeedingCredential reports whether the thread's opener marked its
+// question as one that needs a credential (ADR-0433 § 6), so that only the
+// operator answers it: a line of the first entry starts "Needs a
+// credential: ". A mark in a later entry is not the opener's and does not
+// count.
+func (th *Thread) OpenedNeedingCredential() bool {
+	es := th.Entries()
+	return len(es) > 0 && hasLine(es[0].Text, needsCredentialPrefix)
+}
+
 // PendingRecommendation is the recommendation awaiting the operator's
 // confirmation, or nil: the newest entry by someone other than the opener,
 // when it is a recommendation, no entry after it confirms it or decides the
@@ -656,6 +671,11 @@ type NewOptions struct {
 	// recommendation on it after orchestration.permissions.confirm_after
 	// (ADR-0345).
 	OperatorOnly bool
+	// NeedsCredential marks the question as one that needs a credential: its
+	// answer means giving, creating, renewing, revoking, or widening a key, a
+	// token, a password, or a login, so neither the delegate nor flai serve's
+	// timeout answers it (ADR-0433 § 6). It is refused with AskWaiver.
+	NeedsCredential bool
 	// AskWaiver are the numbers of the acceptance criteria, of the story On
 	// names, that the thread asks the operator to waive (ADR-0408). It marks
 	// the thread for the operator alone, as OperatorOnly does.
@@ -690,6 +710,9 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	if err := finished(r, anchor); err != nil {
 		return nil, err
 	}
+	if opt.NeedsCredential && len(opt.AskWaiver) > 0 {
+		return nil, errors.New("a thread that asks for a waiver needs no credential: give one of the two, and ask for the credential on a thread of its own")
+	}
 	asks, err := askedWords(r, anchor, opt.AskWaiver)
 	if err != nil {
 		return nil, err
@@ -708,6 +731,9 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	text := strings.TrimSpace(opt.Text)
 	if opt.OperatorOnly || len(asks) > 0 {
 		text += "\n\n" + openedForOperatorLine
+	}
+	if opt.NeedsCredential {
+		text += "\n\n" + needsCredentialLine
 	}
 	if text, err = withActions(text, opt.Author, opt.Actions); err != nil {
 		return nil, err
@@ -907,9 +933,10 @@ func Confirm(r *workitem.Repo, id, author string, now time.Time) (*Thread, error
 // after the given confirm_after with no answer from the operator, with the
 // status answered. It is refused when no recommendation is pending, when it
 // or the thread's opening entry is marked for the operator alone (ADR-0206,
-// ADR-0345), when it was written less than after before now, and when the operator, the manifest's owner or the story's
-// owner, wrote on the thread since it. Which threads it is asked for is the
-// caller's.
+// ADR-0345), when the opener marked the thread as needing a credential
+// (ADR-0433 § 6), when it was written less than after before now, and when the
+// operator, the manifest's owner or the story's owner, wrote on the thread
+// since it. Which threads it is asked for is the caller's.
 func ConfirmByTimeout(r *workitem.Repo, id string, after time.Duration, now time.Time) (*Thread, error) {
 	if after <= 0 {
 		return nil, fmt.Errorf("confirming by timeout needs orchestration.permissions.confirm_after longer than zero, not %s: unset, nothing is confirmed", after)
@@ -920,6 +947,9 @@ func ConfirmByTimeout(r *workitem.Repo, id string, after time.Duration, now time
 		}
 		if th.OpenedForOperatorAlone() {
 			return "", fmt.Errorf("%s's opener %s marked it for the operator alone (ADR-0345): only the operator confirms the recommendation of %s %s on it, with flai thread confirm %s or on the dashboard", th.ID, th.Opener(), p.At, p.Author, th.ID)
+		}
+		if th.OpenedNeedingCredential() {
+			return "", fmt.Errorf("%s's opener %s marked it as needing a credential (ADR-0433): only the operator confirms the recommendation of %s %s on it, with flai thread confirm %s or on the dashboard", th.ID, th.Opener(), p.At, p.Author, th.ID)
 		}
 		at, err := time.Parse(workitem.TimeFormat, p.At)
 		if err != nil {
@@ -1306,6 +1336,9 @@ func View(r *workitem.Repo, th *Thread) map[string]any {
 	}
 	if ask := th.WaiverAsk(r); ask != nil {
 		v["waiver_ask"] = ask
+	}
+	if th.OpenedNeedingCredential() {
+		v["needs_credential"] = true
 	}
 	return v
 }

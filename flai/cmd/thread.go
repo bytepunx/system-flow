@@ -84,7 +84,7 @@ func (a *app) printAnswered(repo *workitem.Repo, th *threads.Thread, e *digest.A
 
 func newThreadNewCmd(a *app) *cobra.Command {
 	var on, heading, by string
-	var operatorOnly bool
+	var operatorOnly, needsCredential bool
 	var askWaiver []int
 	c := &cobra.Command{
 		Use:   "new \"<title>\" \"<text>\"",
@@ -95,10 +95,13 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 
 --operator-only marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository. It ends the first entry with the paragraph "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.", and flai serve never confirms a recommendation on the thread in the operator's absence. Leave it off for a question that asks for a decision an agent then carries out.
 
+--needs-credential marks the thread as one whose question needs a credential (Aa question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such questionR-0433): D. It ends the first entry with the paragraph "Needs a credential: the operator answers this thread, and the credential itself is never written on it.", and neither the delegate nor flai serve's timeout answers the thread, which waits for the operator. Say what is needed and where it is to be kept, never the credential itself. It is refused with --ask-waiver, since a waiver needs no credential.
+
 --ask-waiver 2,3 names the acceptance criteria of the story --on names that the thread asks the operator to waive, by the numbers flai criteria list prints (ADR-0408). The thread keeps their words in asks_waiver, is marked for the operator alone as with --operator-only, and says in flai thread show and at its resolve what became of each. A thread not on a story, and a number that names no criterion, a ticked one, or one already waived, is refused, and no thread is opened. Only the operator waives, with flai criteria waive or on the dashboard.`,
 		Example: `  flai thread new --on design/system/flaiover-dashboard.md --heading "Workbench (E-0006)" "Should threads mirror into docs?" "Question text"
   flai thread new --on S-0038 "Anchor format" "Do we need line anchors?"
   flai thread new --on S-0864 --operator-only "Analysis agent" "Set analysis.agent back to claude-code in system-flow.yaml."
+  flai thread new --on S-1120 --needs-credential "A token for the registry" "Create a token that may push images, and keep it in the forge's secret REGISTRY_TOKEN."
   flai thread new --on S-1056 --ask-waiver 2,3 "Waive criteria 2 and 3?" "No button can carry these two steps: ..."`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -106,7 +109,7 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 			if err != nil {
 				return err
 			}
-			th, err := threads.New(repo, threads.NewOptions{Title: args[0], Text: args[1], On: on, Heading: heading, Author: a.threadAuthor(by), Now: a.now(), OperatorOnly: operatorOnly, AskWaiver: askWaiver})
+			th, err := threads.New(repo, threads.NewOptions{Title: args[0], Text: args[1], On: on, Heading: heading, Author: a.threadAuthor(by), Now: a.now(), OperatorOnly: operatorOnly, NeedsCredential: needsCredential, AskWaiver: askWaiver})
 			if err != nil {
 				return err
 			}
@@ -125,6 +128,7 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 	c.Flags().StringVar(&heading, "heading", "", "heading in the document (must exist)")
 	c.Flags().StringVar(&by, "by", "", "author (default: FLAI_AGENT, then config author)")
 	c.Flags().BoolVar(&operatorOnly, "operator-only", false, "the thread's answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository, so flai serve never confirms a recommendation on it after orchestration.permissions.confirm_after (ADR-0345)")
+	c.Flags().BoolVar(&needsCredential, "needs-credential", false, "the question needs a credential, so only the operator answers the thread, and neither the delegate nor flai serve's timeout does: a question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question (ADR-0433)")
 	c.Flags().IntSliceVar(&askWaiver, "ask-waiver", nil, "the numbers of the acceptance criteria, of the story --on names, that the thread asks the operator to waive, such as 2,3; marks the thread for the operator alone (ADR-0408)")
 	_ = c.MarkFlagRequired("on")
 	return c

@@ -562,6 +562,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--model` | [flai agent set](../users/flai-reference.md#flai-agent-set), [flai edit](../users/flai-reference.md#flai-edit), [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--name` | [flai serve agent set](../users/flai-reference.md#flai-serve-agent-set), [flai serve checks set](../users/flai-reference.md#flai-serve-checks-set), [flai subproject set](../users/flai-reference.md#flai-subproject-set) |
 | `--nature` | [flai edit](../users/flai-reference.md#flai-edit), [flai epic new](../users/flai-reference.md#flai-epic-new), [flai story new](../users/flai-reference.md#flai-story-new), [flai task new](../users/flai-reference.md#flai-task-new) |
+| `--needs-credential` | [flai thread new](../users/flai-reference.md#flai-thread-new) |
 | `--network` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--next` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
 | `--no-branch` | [flai stream open](../users/flai-reference.md#flai-stream-open) |

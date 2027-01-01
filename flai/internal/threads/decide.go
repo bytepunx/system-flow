@@ -274,8 +274,8 @@ func Decide(r *workitem.Repo, id string, opt DecideOptions, now time.Time) (*Thr
 const leaveIt = "leave it to the operator"
 
 // decidable refuses a thread that is not the delegate's to decide as it
-// stands: a resolved one, its own, one where a recommendation of its own is
-// pending, one it decided with nothing written since, and one answered since
+// stands: a resolved one, its own, one its opener marked as needing a
+// credential, one where a recommendation of its own is pending, one it decided with nothing written since, and one answered since
 // an agent whose question it is (asker) last wrote on it, by the operator or
 // by flai serve's confirmation in their absence. What another agent adds after
 // the answer asks nothing again.
@@ -285,6 +285,9 @@ func decidable(r *workitem.Repo, th *Thread) error {
 	}
 	if th.Opener() == Delegate {
 		return fmt.Errorf("the delegate opened %s and does not answer itself: %s", th.ID, leaveIt)
+	}
+	if th.OpenedNeedingCredential() {
+		return fmt.Errorf("%s's opener %s marked it as needing a credential, which the delegate neither gives nor decides on: %s", th.ID, th.Opener(), leaveIt)
 	}
 	if p := th.PendingRecommendation(); p != nil && p.Author == Delegate {
 		return fmt.Errorf("the recommendation of %s on %s is the delegate's own, which it does not decide on: %s", p.At, th.ID, leaveIt)
