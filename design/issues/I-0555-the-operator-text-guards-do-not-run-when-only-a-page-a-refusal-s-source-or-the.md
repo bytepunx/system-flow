@@ -7,7 +7,7 @@ count: 2
 cost: 18m
 first_reported: 2026-12-25T08:17:32Z
 last_reported: 2027-01-01T15:19:35Z
-updated: 2027-01-01T15:19:35Z
+updated: 2027-01-01T15:21:21Z
 ---
 
 # I-0555 The operator-text guards do not run when only a page, a refusal's source, or the shell list changes
@@ -26,3 +26,5 @@ Story: S-1139.
 S-1139 added `flai/cmd/preference.go`, whose messages name two commands with no row in the shell list. Four close-outs passed, since the go-test tier leaves `TestOperatorTextNamesNoCommandWithoutActionOrShellRow` to the integration suite. The validating lane's job found it and sent the story back (TH-1848), at the cost of another close-out and review.
 
 ## Remediation
+
+Story S-1144 remediates this issue, created from it at 2027-01-01T15:21:21Z.
