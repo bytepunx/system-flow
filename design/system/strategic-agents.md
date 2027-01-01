@@ -725,20 +725,21 @@ flai enforces only what it can tell. The guard holds its thread calls ([Its perm
 
 A permission thread, `Allow <tool> <path>?`, asks an owner to let an agent write a protected path. A recommendation there begins with `allow` or `refuse`, since the owner's confirmation of it is their answer and its first word decides which (S-1100, [ADR-0420](../adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md)). flai refuses to write any other recommendation on such a thread, and says how to begin it (`threads.ReplyWith`). Only an owner's confirmation answers: `flai serve` confirms none there.
 
-With `orchestration.permissions.confirm_after` set, `flai serve` confirms such a recommendation in the operator's absence (S-0502, [ADR-0206](../adrs/0206-flai-serve-confirms-an-orchestrator-recommendation-the-operator-left-unanswered.md)). It looks when it looks to remind, every minute and when the project's work items or threads change, and only while the `orchestrate` host action is on (`internal/serve/confirm.go`). It confirms the orchestrator's pending recommendation on each open thread that meets all of these:
+With `orchestration.permissions.confirm_after` set, `flai serve` confirms such a recommendation in the operator's absence (S-0502, [ADR-0206](../adrs/0206-flai-serve-confirms-an-orchestrator-recommendation-the-operator-left-unanswered.md)). It looks when it looks to remind, every minute and when the project's work items or threads change, and only while the `orchestrate` host action is on and the `delegate` one is off (`internal/serve/confirm.go`). While the delegate's is on it confirms nothing, whatever `confirm_after` says, since the delegate answers these threads ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 8). `flai check` then advises on the `orchestration` block that the setting does nothing, as `host.confirm-after`. It confirms the orchestrator's pending recommendation on each open thread that meets all of these:
 
 - a story's agent (`agent-S-nnnn`) or a planner opened it;
 - it is not a permission prompt's thread, `Allow <tool> <path>?`;
 - it is on a document, or on an item that is not done or cancelled;
 - its opening entry is not marked for the operator alone;
+- it does not [need a credential](#threads-the-operator-answers-or-acts-on), and no act of a decision on it waits for the operator;
 - the recommendation is not marked for the operator alone, and was written `confirm_after` ago or more;
 - no entry by the operator, the manifest's owner or the story's owner, follows it.
 
 The confirmation is an entry by `flai serve`, `Confirmed the recommendation of <time> <author> after <confirm_after> with no answer from the operator (orchestration.permissions.confirm_after).`, citing the recommendation's source, and the thread becomes `answered` (`threads.ConfirmByTimeout`). The asking agent is started again as on the operator's confirmation. No digest entry is written from it, since the operator gave no answer. `flai serve` logs it, and records it in `wip/agents/orchestrator.md` as an activity of no seconds and no cost, with the trigger `orchestration.permissions.confirm_after`, naming the thread and its item. `flai stats` counts the waits it ended as `waiting.weeks[].threads.timeout`, apart from `confirmed` ([metrics.md](metrics.md#waiting)). The operator overrules it afterwards by answering on the thread.
 
-A confirmation by `flai serve` stands in for the operator's word, not the operator's act, so two marks keep it off an answer only the operator can carry out ([ADR-0345](../adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md)). The first is the opener's. A story's agent or a planner marks a question whose answer is an act only the operator can carry out: an edit of a setting that is the operator's, such as a manifest key an agent may not write, a host setting, a settings page, a login, a purchase, or anything outside the repository. It does not mark a question that asks for a decision an agent then carries out. `thread_open` with `operator_only`, or `flai thread new --operator-only`, writes the paragraph `For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.` at the end of the opening entry. flai reads the mark from the thread's first entry only. `dueConfirmation` passes over such a thread, and `threads.ConfirmByTimeout` refuses it, naming the mark. A flai older than this reads the paragraph as text and the thread as unmarked.
+A confirmation by `flai serve` stands in for the operator's word, not the operator's act, so two marks for the operator alone keep it off an answer only they can carry out ([ADR-0345](../adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md)). The first is the opener's. A story's agent or a planner marks a question whose answer is an act only the operator can carry out: an edit of a setting that is the operator's, such as a manifest key an agent may not write, a host setting, a settings page, a login, a purchase, or anything outside the repository. It does not mark a question that asks for a decision an agent then carries out. `thread_open` with `operator_only`, or `flai thread new --operator-only`, writes the paragraph `For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.` at the end of the opening entry. flai reads the mark from the thread's first entry only. `dueConfirmation` passes over such a thread, and `threads.ConfirmByTimeout` refuses it, naming the mark. A flai older than this reads the paragraph as text and the thread as unmarked.
 
-The second is the orchestrator's. flai cannot tell money, a change to the host, or an act only the operator can carry out from a recommendation's words, so the orchestrator marks such a recommendation for the operator alone, as its prompt and its definition tell it to. It marks one on a thread opened without the opener's mark as well. `thread_reply` with `operator_only`, or `flai thread reply --recommend --operator-only`, writes the paragraph `For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.` above the `Source:` line, and the entry's JSON carries `operator_only`. The mark needs a recommendation. A flai older than this reads the entry as a plain recommendation. Neither mark stops the operator: they confirm a recommendation on a marked thread with `flai thread confirm` or on the dashboard, as on any other.
+The second is the orchestrator's. flai cannot tell money, a change to the host, or an act only the operator can carry out from a recommendation's words, so the orchestrator marks such a recommendation for the operator alone, as its prompt and its definition tell it to. It marks one on a thread opened without the opener's mark as well. `thread_reply` with `operator_only`, or `flai thread reply --recommend --operator-only`, writes the paragraph `For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.` above the `Source:` line, and the entry's JSON carries `operator_only`. The mark needs a recommendation. A flai older than this reads the entry as a plain recommendation. Neither mark stops the operator: they confirm a recommendation on a marked thread with `flai thread confirm` or on the dashboard, as on any other. Nor does either keep the decision from the delegate, whose decision there has to say what it leaves the operator to do ([Threads the operator answers or acts on](#threads-the-operator-answers-or-acts-on)).
 
 Each reply is logged in its decision log by `thread_reply` itself, not by the orchestrator calling `activity_log`: an entry in `wip/agents/orchestrator.md` saying `Answered TH-nnnn` or `Recommended an answer on TH-nnnn`, `citing <path> § <heading>` or `citing no source`, with the thread's story as its item. A reply posted whose log entry fails is reported as an error naming both, so the orchestrator logs it with `activity_log`.
 
@@ -894,7 +895,7 @@ The permissions may change while the orchestrator runs: the operator edits them 
 | `keep_removals` | Nothing. S-0868 retired it: a manifest that still sets it reads with no error, and it grants nothing ([ADR-0339](../adrs/0339-flai-no-longer-records-warns-of-or-blocks-on-a-rebased-story-branch-s-removal.md)) |
 | `publish` | The MCP tool `release_publish`; the tool then publishes only what the release policy allows. flai refuses the orchestrator every formula, whatever its permissions ([Publishing a release](#publishing-a-release-s-0222), [ADR-0316](../adrs/0316-a-publish-the-orchestrator-starts-is-a-release-publish-call-and-makes-no-story.md)) |
 | `edit_subprojects` | `flai subproject add`, `set`, and `remove`, and the MCP tool `subproject_edit` ([ADR-0195](../adrs/0195-with-edit-subprojects-on-the-orchestrator-adds-changes-and-removes-a-sub.md)) |
-| `confirm_after` | No call of its own. The one permission that is a duration: while it is set, `flai serve` confirms the orchestrator's recommendations that waited that long, save those marked for the operator alone and those on a thread its opener marked so, as [Answering threads](#answering-threads-s-0220) says ([ADR-0206](../adrs/0206-flai-serve-confirms-an-orchestrator-recommendation-the-operator-left-unanswered.md), [ADR-0345](../adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md)) |
+| `confirm_after` | No call of its own. The one permission that is a duration: while it is set and the `delegate` host action is off, `flai serve` confirms the orchestrator's recommendations that waited that long, save those marked for the operator alone and those on a thread its opener marked so, as [Answering threads](#answering-threads-s-0220) says ([ADR-0206](../adrs/0206-flai-serve-confirms-an-orchestrator-recommendation-the-operator-left-unanswered.md), [ADR-0345](../adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md)) |
 
 A call a permission would allow is refused while that permission is off, and the refusal names it: `the orchestrator cannot <call>: it needs orchestration.permissions.<name>, which is off`. Every other write is refused whatever the permissions, saying that the orchestrator never does it, and why: `Edit`, `Write`, and `NotebookEdit`; every other flai MCP tool, `item_new` among them; `item_edit` that changes anything but the draft flag or, under `plan_backlog_stories` or `set_cost_of_delay`, a story's cost of delay inputs, or under `set_cost_of_delay` an epic's; `plan` on anything but an epic or a story; `item_move` to any state but `ready`; `flai move` to any state but `ready`, and `done` but under `accept_reviews` with `--by orchestrator`; `flai edit` that changes anything but the draft flag or, under `plan_backlog_stories` or `set_cost_of_delay`, a story's cost of delay inputs, or under `set_cost_of_delay` an epic's; `flai order` that places a story by hand, which is the operator's (S-0219); `flai release` other than `--evaluate`, `flai push`, `git push`, and `git tag`, since it publishes through `release_publish` alone (S-0222, S-0837); every other flai command that writes; and git's other writes. Each refusal ends by telling it to ask the operator with `thread_open` on the item. The guard refuses `release_publish` to every session but the orchestrator's, its sub-agents included. A shell command that writes a file outside `/tmp`, the system temporary folder, and `/dev` is refused, since the orchestrator's file names no folder it may edit; its role file words that refusal, as `the role orchestrator cannot run ...`, and names no permission ([ADR-0351](../adrs/0351-flai-guard-holds-a-strategic-role-s-shell-command-to-the-folders-its-role-file.md), [Role files](#role-files-s-0414)). Other shell commands pass, as a sub-agent's do (ADR-0060).
 
@@ -1552,7 +1553,7 @@ flai serve hands a stalled merge to the story's agent ([flai-cli.md](flai-cli.md
 
 [ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) has the whole decision, with its reasons and alternatives, and its table [The stories that build it](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md#the-stories-that-build-it) says which story builds each part.
 
-The delegate is the seventh built-in role. It decides the threads that await the operator in their place, or leaves them and logs why, and files issues. Its goal is the operator's: act on their behalf, and find ways to make the agentic system more reliable, predictable, and efficient over time.
+The delegate is the seventh built-in role. It decides the threads that await the operator in their place, or leaves them and says why on the thread, and files issues. Its goal is the operator's: act on their behalf, and find ways to make the agentic system more reliable, predictable, and efficient over time.
 
 ### How the delegate starts
 
@@ -1573,7 +1574,7 @@ No convention lists the role in its `roles`. `flai prime --role decide` takes it
 
 **The host action.** The host action `delegate` is off until the operator turns it on. While it is off, `flai serve` starts no run and keeps no thread queued. Turning it off leaves a run under way to end. Turning it on queues every thread the condition holds for then, those a run took before it was turned off included.
 
-**The condition.** `awaits-delegate` holds only for an open thread that awaits the operator, on a document or on an item that is not closed, as the reminder reads it (`awaitsOperator`). When it holds depends on the thread (`roles.DelegateDue`):
+**The condition.** `awaits-delegate` holds only for an open thread that awaits the operator, on a document or on an item that is not closed, as the reminder reads it (`awaitsOperator`). It never holds for three of them, which are the operator's: one that needs a credential, one the delegate left, and one where the act of its decision waits for them ([Threads the operator answers or acts on](#threads-the-operator-answers-or-acts-on)). For any other, when it holds depends on the thread (`roles.DelegateDue`):
 
 | The thread | It holds |
 |------------|----------|
@@ -1594,7 +1595,7 @@ So where the orchestrator [answers threads](#answering-threads-s-0220), it goes 
 | `done` | A run that ended well had it, and no run takes it again | It is queued again |
 | `given-back` | Its start or its run failed. It starts no run by itself | It is queued again |
 
-A thread that no longer awaits the operator leaves the queue. `flai serve` reads each thread again just before it starts the run, so one answered in between is let go, and with none left nothing starts.
+A thread that no longer awaits the operator leaves the queue. One the delegate left for a class that was off is queued once more when the operator has turned all its classes on, and a restart of `flai serve` does not queue it again. `flai serve` reads each thread again just before it starts the run, so one answered in between is let go, and with none left nothing starts.
 
 **The schedule.** Each time `roles.delegate.schedule` comes round, the launcher queues the threads given back, and any other the condition holds for that no run has taken since its newest entry. It starts nothing when there are none. A time that passed while the host action was off, or while `flai serve` was down, does not come round later.
 
@@ -1609,7 +1610,7 @@ The launcher starts it as it starts a defined role (`roleRunFor`), with its role
 - **Its reasons.** Each thread is one line, such as `thread TH-0042 awaits the operator: <title>`, the one queued first at the top. The threads given back are among them. The session reads the lines in `FLAI_REASONS` and in its start prompt.
 - **On which harness.** On `claude-code` it runs with `--agent delegate`, over the definition flai generates from its role file. The `container` harness refuses it, as it refuses the merger, and so does `opencode`.
 
-One run takes every reason it was given. It primes with role `decide`, and reads each thread, what the thread is about, and the sources that bear on it. It [decides the thread](#what-the-delegate-decides) or leaves it to the operator, and logs which with `activity_log`. When a question keeps coming back, or a role, a convention, or a setting causes it, it files an issue or counts one more occurrence of the open one. It may make a draft story of an issue, but none about itself. Then it ends.
+One run takes every reason it was given. It primes with role `decide`, and reads each thread, what the thread is about, and the sources that bear on it. It [decides the thread](#what-the-delegate-decides) or [leaves it to the operator](#threads-the-operator-answers-or-acts-on), and logs which with `activity_log`. When a question keeps coming back, or a role, a convention, or a setting causes it, it files an issue or counts one more occurrence of the open one. It may make a draft story of an issue, but none about itself. Then it ends.
 
 The run is recorded in `serve/agents.json` under `roles`, as `delegate`, on no item, and settled and judged as a defined role's run is ([A defined role's run and how it ended](#a-defined-roles-run-and-how-it-ended)). Its trigger names what queued its threads, such as `thread TH-0042; schedule 0 * * * *`. Its log is `serve/agents/<key>-delegate-<start>.log`. Each start, failure to start, and end is a journal entry under the action `delegate`.
 
@@ -1666,26 +1667,43 @@ The delegate decides a thread in the operator's place, so that the work does not
 - **Two parties stay on each decision.** One asks or recommends, and the delegate decides. It never recommends. flai refuses it a thread it opened, and one where a recommendation of its own is pending.
 - **The decision is its own.** The entry is headed `delegate (decision)`, whoever the session's environment names, and the operator's name is on none of it. Its paragraphs give the verdict in one line, the classes, the choice, the recommendation it overrules, the options passed over, the reason, and the source. A decision that rests on no source says so. [A decision by the delegate](flai-cli.md#a-decision-by-the-delegate-s-1136) has the entry's form and each refusal.
 - **Each class has to be on.** The delegate names every class the decision is of, and flai reads [the switches](#the-delegates-settings) as it decides. flai sets the class itself where the thread's kind gives it: `waivers` on a thread that asks for a waiver, and `protected_paths` on a permission prompt. When one of them is off, flai refuses the decision and the thread stays with the operator.
-- **A decision is the answer.** The thread becomes `answered` and leaves the operator's list. `flai serve` starts the agent that asked, as it does on the operator's answer, and sends a story in review back to it. An entry by an author named `delegate` that flai did not write as a decision does neither.
+- **A decision is the answer.** Unless it names an act for the operator, the thread becomes `answered` and leaves the operator's list. `flai serve` starts the agent that asked, as it does on the operator's answer, and sends a story in review back to it. An entry by an author named `delegate` that flai did not write as a decision does neither.
 - **The operator's word stands.** flai refuses a decision on a thread the operator answered since the agent that asked last wrote on it, whatever another agent added. When the operator replies on a decided thread, their reply is the newest answer, and `flai serve` starts the agent on it.
-- **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator carries them out. An act only the operator can carry out is to wait for them as something to do.
+- **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator carries them out. An act only the operator can carry out [waits for them](#threads-the-operator-answers-or-acts-on) as something to do.
 
-**What it leaves.** Its role file has it leave these to the operator, and log why:
-
-- a question that needs a credential, and one about the delegate itself;
-- a permission prompt, on which flai refuses every decision, since an entry neither allows nor refuses the write its agent is held on;
-- a thread its opener marked for the operator alone, and one whose pending recommendation has that mark, `operator_only`, unless the thread asks for a waiver;
-- a thread in a class that is off.
+**A permission prompt** is the operator's to answer. flai refuses every decision there, since an entry neither allows nor refuses the write its agent is held on. It takes a leave there when the class `protected_paths` is off or the prompt is about the delegate. Otherwise the delegate writes nothing on it, and logs that it passed it over.
 
 On a thread that asks for a waiver flai refuses a confirmation while a criterion is neither ticked nor waived, since it would read as a waiver and waive nothing. The delegate may answer there with what the agent is to do instead.
 
 Waiving a criterion, answering a permission prompt, and agreeing to the acceptance of a story that changes a protected path are the operator's.
 
-`flai serve` confirms a recommendation by timeout as `orchestration.permissions.confirm_after` says, whether or not the host action is on. flai refuses a decision over that confirmation.
+While the delegate's host action is on, `flai serve` confirms no recommendation by timeout ([Answering threads](#answering-threads-s-0220)). flai refuses a decision over a confirmation it made before.
 
 It already improves the system: when the same question keeps coming back, it files an issue, and it may make a draft story of it.
 
 It differs from [the assistant](#what-it-does-for-the-operator-s-0970), which does what the operator asks in a conversation.
+
+### Threads the operator answers or acts on
+
+Two things keep a thread with the operator while the delegate's host action is on ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) §§ 2, 5–8). The delegate may not decide it, and leaves it. Or it decided, and only the operator can carry the decision out.
+
+**A question that needs a credential** is the operator's. A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login. Using one the project already has is no such question. The agent that asks marks the thread as it opens it, with `needs_credential` of `thread_open` or `flai thread new --needs-credential`, and the delegate is then not started for it. The delegate marks one it finds unmarked, by leaving it. The credential itself is never written on a thread.
+
+**A leave** is an entry by the delegate that says it does not decide the thread, and why. It decides nothing: the thread keeps its status and its pending recommendation, no agent is started, and no digest entry is written. The delegate leaves a thread for one of three reasons:
+
+| The thread | What the delegate gives `thread_decide` | The leave ends |
+|------------|------------------------------------------|----------------|
+| Needs a credential | `needs_credential`, what is needed in words | Once the operator answered and an agent asks there again |
+| Is about the delegate itself: its role file, its settings, or its powers | `leave` and a `reason` | The same |
+| Is of a class that is off | `leave`, the `classes`, and a `reason` | The same, and once the operator has turned all those classes on |
+
+No run is started for the thread while the leave stands, whoever else writes on it. flai refuses a leave for a class while every class it names is on, since the delegate is to decide that thread.
+
+**An act** is what a decision leaves the operator to carry out because only they can: a purchase, a login, a settings page, or an install on the host. The delegate names it in `act`, beside its choice. The thread then stays open and awaits the operator as something to do, and no longer as something to decide. The agent that asked is not answered until the operator writes on the thread, or anyone resolves it. Either starts the agent ([ADR-0436](../adrs/0436-a-resolve-that-ends-the-wait-for-an-act-the-delegate-s-decision-left-the.md)), which reads the decision then. No other entry ends the wait.
+
+**The mark for the operator alone**, on a thread or on the recommendation that waits there, says that the act may be theirs. While the class is on, the delegate decides such a thread, and flai takes the decision only with `act`, or with `no_act` when nothing is left for them. A thread that asks for a waiver has the mark and needs neither. While the class or the host action is off, the mark means what it means without a delegate: `flai serve` confirms no recommendation there.
+
+**In the operator's lists.** Such a thread awaits the operator in the inbox, on the dashboard, and in the reminder. The entry says which of the two it is, a thread left or an act. The time it waits counts as waiting for the operator ([metrics.md](metrics.md#waiting)). The orchestrator answers none that needs a credential.
 
 ### The delegate's settings
 
@@ -1715,10 +1733,11 @@ The guard does not see what a program writes. A shell command that rewrites `sys
 
 ### What stays the operator's
 
-ADR-0433 is to keep these decisions with the operator. No code tells them apart yet.
+ADR-0433 keeps these decisions with the operator.
 
-- **Credentials.** A question needs one when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login. The agent that asks is to mark the thread, or the delegate when it finds one unmarked.
-- **The delegate itself.** It is to decide no question about its own role file, settings, or powers.
+- **Credentials.** The delegate decides no question that needs one. The agent that asks marks the thread, or the delegate when it finds one unmarked ([Threads the operator answers or acts on](#threads-the-operator-answers-or-acts-on)). flai cannot tell such a question from its words, so an unmarked one rests on the delegate's reading.
+- **The delegate itself.** It leaves a question about its own role file, settings, or powers. That too is its role file's rule, and flai judges only the class it names.
+- **An act only they can carry out.** The delegate may decide it, and the act waits for the operator.
 - **The board's workflow file.** The operator alone is to accept a story that changes it.
 
 ### The standing preferences

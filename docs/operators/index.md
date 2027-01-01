@@ -949,7 +949,7 @@ The same hand-over happens with the action on, when the merger cannot be started
 
 ### The delegate host action: the delegate (S-1134)
 
-`flai serve` can start the delegate for the project, on your machine, as you, for the threads that await you ([ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). It reads each thread and what the thread is about, and decides it in your place, or leaves it to you and logs why. It can file an issue, count one more occurrence of an open one, or make a draft story of one. It is a host action, off until you enable it:
+`flai serve` can start the delegate for the project, on your machine, as you, for the threads that await you ([ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). It reads each thread and what the thread is about, and decides it in your place, or leaves it to you and says why on the thread. It can file an issue, count one more occurrence of an open one, or make a draft story of one. It is a host action, off until you enable it:
 
 ```bash
 flai serve enable delegate        # for the project in the working directory; --all-projects for every project
@@ -967,11 +967,20 @@ The dashboard does the same: **Turn on delegate** on its page, and the model on 
 
 It then waits `orchestration.coalesce`, 30 seconds unless you set it, for more threads, and starts one run for all of them. While the run goes, the delegate's page shows it. When it ends, `wip/agents/delegate.md` has an entry with the run's closing line, naming the threads it decided and those it left, its trigger, its time, and its cost. With no thread awaiting you, nothing starts.
 
-**What it decides.** It confirms a recommendation it would stand behind, overrules one it would not with an answer of its own, and answers a thread that has none. Its answer counts as yours: the thread leaves your inbox, and the agent that asked goes on with it. A story in review goes back to its agent, as on your own reply.
+**What it decides.** It confirms a recommendation it would stand behind, overrules one it would not with an answer of its own, and answers a thread that has none. Its answer counts as yours: unless it leaves you an act, the thread leaves your inbox, and the agent that asked goes on with it. A story in review goes back to its agent, as on your own reply.
 
 - **Where its decisions show.** On the thread, as an entry by `delegate` marked **decision** ([Threads](../users/flaiover.md#threads)), with the decision in one line, its class, the choice, the options passed over, the reason, and the source. Each run's log in `wip/agents/delegate.md` names the threads it decided. In a shell, `flai thread list` lists the thread as `answered` until its agent resolves it, and `flai thread show TH-nnnn` prints the entry.
 - **To answer otherwise,** reply on the thread, on the dashboard or with `flai thread reply TH-nnnn "<your answer>"`. Your reply is then the answer. `flai serve` starts the agent that asked on it once no run of that agent is under way, and sends a story in review back. What the agent did on the decision meanwhile stays until it reads your reply, so say what to undo. The delegate decides nothing on the thread again until the agent that asked writes on it again. On a thread you opened that no agent owns, any agent's entry counts.
-- **What it leaves to you.** A question that needs a credential, one about the delegate itself, a permission prompt, a thread or a recommendation marked for you alone, unless the thread asks for a waiver, and every thread in a class you turned off. These stay in your inbox. It waives no criterion: where a thread asks you to, it can only tell the agent what to do instead.
+- **What it leaves to you.** A question that needs a credential, one about the delegate itself, every thread in a class you turned off, and a permission prompt. These stay in your inbox. On all but a prompt an entry marked **left to you** says why, and the delegate does not take the thread again while that stands. It waives no criterion: where a thread asks you to, it can only tell the agent what to do instead.
+
+**What still needs you.** While the delegate is on, a thread awaits you for one of two reasons, and its page says which ([Threads](../users/flaiover.md#threads)).
+
+- **To answer.** The delegate left the thread, or may not take it. Reply or confirm as usual.
+- **To do something.** The delegate decided, and only you can carry it out, such as a purchase, a login, a settings page, or an install on the host. The notice above the entries has the act. Do it, then reply on the thread that it is done, or resolve the thread. The agent that asked starts then, and not before. To decide otherwise, reply with your answer.
+
+**When a credential is needed.** The thread says what is needed: a key, a token, a password, or a login to give, create, renew, revoke, or widen. Never write the credential on a thread, which is a file in the repository. Put it where the work reads it, such as the forge's secrets or the host's environment, and reply that it is there. The agent that asked goes on with your reply.
+
+**The timeout stops.** While the action is on, `flai serve` confirms no recommendation by timeout, whatever `orchestration.permissions.confirm_after` says, since the delegate answers those threads. `flai check` tells you when both are set (`host.confirm-after`). Turn the action off, and the timeout works as before.
 
 **Understand what enabling it means.** Each run spends what one agent session costs, on the delegate's agent (`roles.delegate.agent` in `system-flow.yaml` over `agent`) and the harnesses and command you set with `flai serve agent`. Whoever can write on a thread that awaits you can start one: a thread is taken once for its newest entry, and again after a new one. One delegate runs per project at a time, and it does not count against the in-progress limit. `roles.delegate.schedule`, every hour unless you set it, starts a run only when a thread was missed or its last run failed. You cannot start the delegate by hand.
 
