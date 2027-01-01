@@ -1,7 +1,7 @@
 ---
 id: ADR-0433
 title: "A delegate role decides for the operator on each thread that awaits them, except one that needs a credential, concerns the delegate itself, or falls in a class the operator turned off"
-status: proposed
+status: accepted
 date: 2027-01-01
 supersedes: []
 superseded_by: []
@@ -107,7 +107,7 @@ The delegate has one command that decides, `flai thread decide`, and its MCP too
 | A permission prompt | `--allow` or `--deny` | Gives the waiting agent the answer, for that one path and call ([ADR-0097](0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md)) |
 | To agree to the acceptance of a story that changes a protected path | `--accept` | Records the agreement for the content of the protected files as it read them. `flai accept` by the orchestrator then passes ([ADR-0106](0106-a-story-whose-branch-changes-a-path-claude-code-protects-is-accepted-by-the.md)) |
 
-The entry's heading carries the author and the mark: `delegate (decision)`. Its fixed paragraphs give the class, the choice, the options it passed over, the reason, and the source. flai writes the operator's name on nothing the delegate decides.
+The entry's heading carries the author and the mark: `delegate (decision)`. Its fixed paragraphs give the verdict in one line, the class, the choice, the options it passed over, the reason, and the source. flai writes the operator's name on nothing the delegate decides.
 
 - **It counts as an answer.** The thread stops awaiting the operator, and the agent that asked is started again. Under ADR-0097 and [ADR-0420](0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md) item 5 a person's answer counted alone. Now a `decision` entry flai wrote counts beside it. An entry that merely has the author name `delegate` does not.
 - **No other role gains anything.** `flai thread confirm` and `flai criteria waive` stay refused to every session `flai serve` starts, the delegate included.
@@ -276,6 +276,8 @@ On thread TH-1829, on 2027-01-01.
 - **Keep preferences in the digest, as a fifth kind.** It holds more than 850 entries, loads them by rank, and compacts those nobody cites. A rule that must be read every time does not belong there.
 - **Keep the ledger in a file of its own.** It would be a second record of the same decisions, and would drift from the threads.
 - **Reopen a finished story on an overrule.** Its branch is merged and may be released. New work is a new story.
+- **Leave the summary rules to the convention, or to a prose linter.** Agents already have writing rules and still write long entries. A linter would judge style, which is not what makes a line of the ledger readable. Counting words and IDs in fixed fields needs none.
+- **Count the overrule rate over the decisions the operator opened, or keep it out of `metrics.md`.** flai cannot tell what the operator read. And a figure `flai stats` prints with its definition elsewhere would be the one exception to that document.
 
 ## The stories that build it
 
@@ -283,13 +285,13 @@ All belong to epic E-0046.
 
 | Part | Sections | Story |
 |------|----------|-------|
-| The role file, its agent settings, host action, and trigger, and the issues and drafts it may write | 1, 2, 3 | To be drafted |
-| The classes and their settings | 4 | To be drafted |
-| `flai thread decide`, its record, and its source | 5 | To be drafted |
-| Waivers, permission prompts, and the acceptance of a story that changes a protected path | 5, 7 | To be drafted |
-| The credentials mark, acts left to the operator, and `confirm_after` | 6, 7, 8 | To be drafted |
-| The standing preferences, with the first six | 9 | To be drafted |
-| The ledger and the overrule in flai | 10 | To be drafted |
-| The ledger's page on the dashboard | 10 | To be drafted |
-| The summary rules and their check | 11 | To be drafted |
-| The overrule rate, with its metrics ADR | 12 | To be drafted |
+| The role file, its agent settings, host action, and trigger, and the issues and drafts it may write | 1, 2, 3 | S-1134 |
+| The classes and their settings | 4 | S-1135 |
+| `flai thread decide`, its record, and its source | 5 | S-1136 |
+| Waivers, permission prompts, and the acceptance of a story that changes a protected path | 5, 7 | S-1137 |
+| The credentials mark, acts left to the operator, and `confirm_after` | 6, 7, 8 | S-1138 |
+| The standing preferences, with the first six | 9 | S-1139 |
+| The ledger and the overrule in flai | 10 | S-1140 |
+| The ledger's page on the dashboard | 10 | S-1141 |
+| The summary rules and their check | 11 | S-1142 |
+| The overrule rate, with its metrics ADR | 12 | S-1143 |
