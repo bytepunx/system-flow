@@ -452,12 +452,13 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--after` | [flai edit](../users/flai-reference.md#flai-edit), [flai order](../users/flai-reference.md#flai-order), [flai story new](../users/flai-reference.md#flai-story-new), [flai task new](../users/flai-reference.md#flai-task-new) |
 | `--agent` | [flai mcp](../users/flai-reference.md#flai-mcp) |
 | `--agent-config` | [flai edit](../users/flai-reference.md#flai-edit), [flai story new](../users/flai-reference.md#flai-story-new) |
-| `--all` | [flai board](../users/flai-reference.md#flai-board), [flai issue list](../users/flai-reference.md#flai-issue-list), [flai message list](../users/flai-reference.md#flai-message-list), [flai serve agent usage](../users/flai-reference.md#flai-serve-agent-usage), [flai test](../users/flai-reference.md#flai-test), [flai thread list](../users/flai-reference.md#flai-thread-list), [flai upgrade approve](../users/flai-reference.md#flai-upgrade-approve), [flai verify](../users/flai-reference.md#flai-verify) |
+| `--all` | [flai board](../users/flai-reference.md#flai-board), [flai issue list](../users/flai-reference.md#flai-issue-list), [flai message list](../users/flai-reference.md#flai-message-list), [flai preference list](../users/flai-reference.md#flai-preference-list), [flai serve agent usage](../users/flai-reference.md#flai-serve-agent-usage), [flai test](../users/flai-reference.md#flai-test), [flai thread list](../users/flai-reference.md#flai-thread-list), [flai upgrade approve](../users/flai-reference.md#flai-upgrade-approve), [flai verify](../users/flai-reference.md#flai-verify) |
 | `--all-projects` | [flai serve agent clear](../users/flai-reference.md#flai-serve-agent-clear), [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai serve agent set](../users/flai-reference.md#flai-serve-agent-set), [flai serve disable](../users/flai-reference.md#flai-serve-disable), [flai serve enable](../users/flai-reference.md#flai-serve-enable) |
 | `--allow` | [flai assistant send](../users/flai-reference.md#flai-assistant-send) |
 | `--allow-unsigned` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
 | `--answer` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--api` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
+| `--applies` | [flai preference add](../users/flai-reference.md#flai-preference-add) |
 | `--apply` | [flai order](../users/flai-reference.md#flai-order), [flai release](../users/flai-reference.md#flai-release) |
 | `--approve` | [flai upgrade block](../users/flai-reference.md#flai-upgrade-block) |
 | `--as-acceptance` | [flai verify](../users/flai-reference.md#flai-verify) |
@@ -569,7 +570,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--next` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
 | `--no-act` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--no-branch` | [flai stream open](../users/flai-reference.md#flai-stream-open) |
-| `--no-commit` | [flai doc save](../users/flai-reference.md#flai-doc-save), [flai file save](../users/flai-reference.md#flai-file-save) |
+| `--no-commit` | [flai doc save](../users/flai-reference.md#flai-doc-save), [flai file save](../users/flai-reference.md#flai-file-save), [flai preference add](../users/flai-reference.md#flai-preference-add), [flai preference strike](../users/flai-reference.md#flai-preference-strike) |
 | `--no-descriptions` | [flai completion bash](../users/flai-reference.md#flai-completion-bash), [flai completion fish](../users/flai-reference.md#flai-completion-fish), [flai completion powershell](../users/flai-reference.md#flai-completion-powershell), [flai completion zsh](../users/flai-reference.md#flai-completion-zsh) |
 | `--no-draft` | [flai edit](../users/flai-reference.md#flai-edit) |
 | `--no-git` | [flai new](../users/flai-reference.md#flai-new) |
@@ -602,7 +603,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--pull` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
 | `--question` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
 | `--ready` | [flai formula run](../users/flai-reference.md#flai-formula-run) |
-| `--reason` | [flai block](../users/flai-reference.md#flai-block), [flai criteria waive](../users/flai-reference.md#flai-criteria-waive), [flai issue close](../users/flai-reference.md#flai-issue-close), [flai move](../users/flai-reference.md#flai-move), [flai prime](../users/flai-reference.md#flai-prime), [flai thread decide](../users/flai-reference.md#flai-thread-decide), [flai thread resolve](../users/flai-reference.md#flai-thread-resolve) |
+| `--reason` | [flai block](../users/flai-reference.md#flai-block), [flai criteria waive](../users/flai-reference.md#flai-criteria-waive), [flai issue close](../users/flai-reference.md#flai-issue-close), [flai move](../users/flai-reference.md#flai-move), [flai preference strike](../users/flai-reference.md#flai-preference-strike), [flai prime](../users/flai-reference.md#flai-prime), [flai thread decide](../users/flai-reference.md#flai-thread-decide), [flai thread resolve](../users/flai-reference.md#flai-thread-resolve) |
 | `--recommend` | [flai thread reply](../users/flai-reference.md#flai-thread-reply) |
 | `--record-issues` | [flai check](../users/flai-reference.md#flai-check), [flai verify](../users/flai-reference.md#flai-verify) |
 | `--ref` | [flai import](../users/flai-reference.md#flai-import), [flai new](../users/flai-reference.md#flai-new), [flai template push](../users/flai-reference.md#flai-template-push), [flai template show](../users/flai-reference.md#flai-template-show), [flai template use](../users/flai-reference.md#flai-template-use), [flai upgrade](../users/flai-reference.md#flai-upgrade), [flai upgrade diff](../users/flai-reference.md#flai-upgrade-diff), [flai upgrade start](../users/flai-reference.md#flai-upgrade-start) |
@@ -647,6 +648,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--task` | [flai criteria tick](../users/flai-reference.md#flai-criteria-tick) |
 | `--template` | [flai import](../users/flai-reference.md#flai-import), [flai new](../users/flai-reference.md#flai-new), [flai template show](../users/flai-reference.md#flai-template-show), [flai upgrade](../users/flai-reference.md#flai-upgrade), [flai upgrade diff](../users/flai-reference.md#flai-upgrade-diff), [flai upgrade start](../users/flai-reference.md#flai-upgrade-start) |
 | `--test` | [flai criteria tick](../users/flai-reference.md#flai-criteria-tick) |
+| `--thread` | [flai preference add](../users/flai-reference.md#flai-preference-add) |
 | `--time-lost-per-cycle` | [flai edit](../users/flai-reference.md#flai-edit), [flai epic new](../users/flai-reference.md#flai-epic-new), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--timing` | [flai hostapi](../users/flai-reference.md#flai-hostapi) |
 | `--title` | [flai edit](../users/flai-reference.md#flai-edit) |

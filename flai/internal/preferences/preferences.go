@@ -500,6 +500,9 @@ type AddOptions struct {
 	// ThreadExists says whether the project has the thread; nil takes every
 	// thread as there.
 	ThreadExists func(id string) bool
+	// OncePerThread refuses a thread an entry names already, struck or not,
+	// so that one answer gives one rule.
+	OncePerThread bool
 }
 
 // Add writes an entry below those that apply, with the next number, counting
@@ -551,6 +554,15 @@ func Add(repo *workitem.Repo, opt AddOptions) (Entry, error) {
 		top := 0
 		for _, old := range slices.Concat(rec.Entries, rec.Struck) {
 			top = max(top, number(old.ID))
+			for _, t := range e.Threads {
+				if opt.OncePerThread && slices.Contains(old.Threads, t) {
+					what := "holds"
+					if old.Struck {
+						what = "was struck, and held"
+					}
+					return "", Entry{}, refuse("%s %s the rule from %s already: one answer gives one rule", old.ID, what, t)
+				}
+			}
 		}
 		e.ID = formatID(top + 1)
 		return insert(rec, e), e, nil

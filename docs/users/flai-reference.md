@@ -55,6 +55,7 @@ Every command, subcommand, and flag, as `flai --help` prints them. The guide, wi
 | [new](#flai-new) | Create a new monorepo from the template |
 | [order](#flai-order) | Place a ready or backlog story in the pull order |
 | [plan](#flai-plan) | Start the planner for an epic or a story: it drafts and enriches the item's stories or tasks through flai |
+| [preference](#flai-preference) | List, add, and strike the operator's standing preferences, which the delegate decides by |
 | [prime](#flai-prime) | Print the conventions an agent reads at session start, in order |
 | [promote](#flai-promote) | List the backlog stories that could go to ready, or the drafts and what each lacks |
 | [push](#flai-push) | Push an acceptance that was made and not pushed |
@@ -141,6 +142,7 @@ Subcommands:
 - [new](#flai-new): Create a new monorepo from the template
 - [order](#flai-order): Place a ready or backlog story in the pull order
 - [plan](#flai-plan): Start the planner for an epic or a story: it drafts and enriches the item's stories or tasks through flai
+- [preference](#flai-preference): List, add, and strike the operator's standing preferences, which the delegate decides by
 - [prime](#flai-prime): Print the conventions an agent reads at session start, in order
 - [promote](#flai-promote): List the backlog stories that could go to ready, or the drafts and what each lacks
 - [push](#flai-push): Push an acceptance that was made and not pushed
@@ -4140,6 +4142,99 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--candidates` | list the epics and stories the planner should plan, each with why and any thread the operator wrote on since its planner ran, and those left out while a planner runs or awaits the operator; writes nothing |
+
+### flai preference
+
+List, add, and strike the operator's standing preferences, which the delegate decides by.
+
+The operator's standing preferences are numbered rules in one document, operator-preferences.md in the design folder's system folder (ADR-0433). The delegate reads every one that applies on each run, and a decision cites one by its number: flai thread decide --source P-03. When two disagree, a stated one wins over an inferred one, then the narrower, then the newer.
+
+Who adds an entry says what kind it is, and no flag does. The operator's is stated. The delegate's, in a session flai serve started as the delegate, is inferred. Every other session flai serve started is refused, and one with FLAI\_ROLE or FLAI\_STORY set is taken for one. Only the operator strikes one.
+
+The record is the main checkout's, wherever the command runs. What add and strike write is committed on its own, unless --no-commit is given or the project sets dashboard.autocommit: false. When the commit fails the entry stands, and the output says why it is not committed.
+
+Examples:
+
+```bash
+flai preference list
+flai preference add "Prefer a library we already use" --applies "An option would add a dependency" --thread TH-0123
+flai preference strike P-03 --reason "no longer so"
+```
+
+Subcommands:
+
+- [add](#flai-preference-add): Add a preference: the operator's is stated, and the delegate's inferred
+- [list](#flai-preference-list): Print the preferences that apply, and with --all those struck too
+- [strike](#flai-preference-strike): Strike a preference, so that it no longer applies (the operator's)
+
+#### flai preference add
+
+Add a preference: the operator's is stated, and the delegate's inferred.
+
+```text
+flai preference add <rule> [flags]
+```
+
+Adds a preference with the next number, counting the struck ones, and prints it. The rule is one sentence on one line. --applies says when it applies, and --thread names each thread it came from, which must exist. The first entry makes the record.
+
+The delegate infers a rule only from an answer that reversed it: each thread it names must hold a decision of its own that the operator answered afterwards, and no entry, struck or not, may name that thread already, so that one answer gives one rule and a struck rule does not come back.
+
+Nothing is written when an entry is refused. That is so as well for a rule an entry that applies holds word for word, for a text with the shape of a secret, and while flai check reports a preferences.entry problem on the record.
+
+Examples:
+
+```bash
+flai preference add "Prefer a library we already use" --applies "An option would add a dependency" --thread TH-0123
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--applies` string | when the preference applies, on one line (required) |
+| `--no-commit` | write the record without committing it |
+| `--thread` stringArray | a thread the preference came from, such as TH-0123 (repeatable; at least one) |
+
+#### flai preference list
+
+Print the preferences that apply, and with --all those struck too.
+
+```text
+flai preference list [flags]
+```
+
+Prints each preference that applies: its number, its kind, the day it was written, its rule, when it applies, and the threads it came from. --all prints the struck ones after them, with who struck each, when, and why. A project without the record has none. What flai check would report on the record is warned about on stderr, and the entries are printed all the same.
+
+With --json, an object: path, exists, entries, with --all struck, and problems.
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--all` | print the struck preferences too |
+
+#### flai preference strike
+
+Strike a preference, so that it no longer applies (the operator's).
+
+```text
+flai preference strike <number> [flags]
+```
+
+Moves a preference below the heading Struck, with who struck it, when, and why. It no longer applies and no decision may cite it, but it keeps its number, so that a decision that cited it still leads to it, and no later entry takes the number. Striking is the operator's alone: every session flai serve started, the delegate's among them, is refused.
+
+Examples:
+
+```bash
+flai preference strike P-03 --reason "no longer so"
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--no-commit` | write the record without committing it |
+| `--reason` string | why it no longer applies, on one line |
 
 ### flai prime
 
