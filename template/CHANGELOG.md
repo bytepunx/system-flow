@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- S-1131 `design/workflows/roles/assistant.md` and the roles `README.md`: the assistant may write documents under the design and docs folders, and record decisions, through `flai doc save`, `flai file save`, and `flai adr`, while the operator's new permission `roles.assistant.permissions.edit_documents` is on or allowed for the message (ADR-0434). It is off by default: turn it on with `flai manifest set roles.assistant.permissions.edit_documents=true`, or on the assistant's Settings tab. Files under `design/workflows/` still change through a story alone. It needs the flai release that carries S-1131: an older one reports the entry as `roles.file`.
 - S-1094 `design/conventions/work-management.md`: an agent whose story can only go on at a date blocks it with `flai block --until <date>`, which moves the story back to ready so that it holds no lane, once its work is committed and its narrative's state is written, and then ends its session (ADR-0418). It needs the flai release that carries S-1094: an older one refuses the flag.
+- S-1131 `design/workflows/roles/assistant.md` and the roles `README.md`: the assistant may write documents under the design and docs folders, and record decisions, through `flai doc save`, `flai file save`, and `flai adr`, while the operator's new permission `roles.assistant.permissions.edit_documents` is on or allowed for the message (ADR-0434). It is off by default: turn it on with `flai manifest set roles.assistant.permissions.edit_documents=true`, or on the assistant's Settings tab. Files under `design/workflows/` still change through a story alone. It needs the flai release that carries S-1131: an older one reports the entry as `roles.file`.
 
 ## 1.1.105 - 2026-12-30
 
