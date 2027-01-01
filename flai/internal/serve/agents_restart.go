@@ -44,7 +44,9 @@ import (
 // agent block turns the story's agent off (ADR-0372 § 4). A reply on any
 // other thread on the story, or one that comes after a run that ended
 // otherwise than asking, starts its agent through startOnReplies, which
-// leaves to resume each run that what answers it would start here.
+// leaves to resume each run that what answers it would start here. A run
+// whose question the delegate decided is started in the same way, told that the
+// delegate did, in place of the operator.
 func (l *launcher) resume(ctx context.Context, cfg AgentConfig, repo *workitem.Repo) {
 	st := l.dir.AgentStates()[l.entry.Root]
 	for id, run := range st.Stories {
@@ -62,8 +64,27 @@ func (l *launcher) resume(ctx context.Context, cfg AgentConfig, repo *workitem.R
 		if blockedByHand(it) && answer != run.Thread {
 			continue
 		}
-		l.start(ctx, cfg, readyStory{ID: id, Agent: cfg.storyAgent(repo, it), Asked: run, Answer: answer})
+		s := readyStory{ID: id, Agent: cfg.storyAgent(repo, it), Asked: run, Answer: answer}
+		if answer == run.Thread && delegateDecided(repo, answer) {
+			// told that the delegate decided, and not the operator (ADR-0433 §5)
+			s.SentBack = &harness.SentBack{Thread: answer, Replied: true, Reply: threads.Delegate, Decided: true}
+			if run.Session != "" {
+				s.Resume, s.SentBack.Resumed = run, true
+			}
+		}
+		l.start(ctx, cfg, s)
 	}
+}
+
+// delegateDecided reports whether the newest reply to the owner of thread is a
+// decision of the delegate's.
+func delegateDecided(repo *workitem.Repo, thread string) bool {
+	th, err := threads.Get(repo, thread)
+	if err != nil {
+		return false
+	}
+	_, reply := threads.ReplyToOwner(repo, th)
+	return reply != nil && reply.Decision != nil
 }
 
 // startSentBack starts the agent of each story in a state of the active kind
@@ -146,7 +167,7 @@ func (l *launcher) startOnReplies(ctx context.Context, cfg AgentConfig, repo *wo
 		if cfg.refuseHarness(repo, r.it.ID, agent) != nil {
 			continue
 		}
-		s := readyStory{ID: r.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: r.reply.Thread, Replied: true, Reply: r.reply.Entry.Author}}
+		s := readyStory{ID: r.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: r.reply.Thread, Replied: true, Reply: r.reply.Entry.Author, Decided: r.reply.Entry.Decision != nil}}
 		if r.run.Session != "" {
 			s.Resume, s.SentBack.Resumed = r.run, true
 		}
@@ -545,8 +566,12 @@ func (l *launcher) startReplySentBack(ctx context.Context, cfg AgentConfig, repo
 		if cfg.refuseHarness(repo, b.it.ID, agent) != nil {
 			continue
 		}
-		replier := b.replier(repo)
-		s := readyStory{ID: b.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: b.thread, RepliedIn: b.from, Reply: replier, Theirs: openedBy(repo, b.thread, replier)}}
+		replier, decided := b.replier(repo)
+		theirs := openedBy(repo, b.thread, replier)
+		if decided {
+			theirs = openedByOperator(repo, b.it.ID, b.thread)
+		}
+		s := readyStory{ID: b.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: b.thread, RepliedIn: b.from, Reply: replier, Decided: decided, Theirs: theirs}}
 		if b.run != nil && b.run.Session != "" {
 			s.Resume, s.SentBack.Resumed = b.run, true
 		}
@@ -697,20 +722,28 @@ func openedBy(repo *workitem.Repo, thread, who string) bool {
 	return err == nil && th.Opener() == who
 }
 
-// replier is the operator's name on b's thread's newest reply since the
-// story came to wait (waitingSince), as threads.OperatorReplies finds it;
-// empty when none is found, which the agent is told as the operator.
-func (b replySentBack) replier(repo *workitem.Repo) string {
+// openedByOperator reports whether the operator opened thread, on story: a
+// thread the delegate decided is still theirs to resolve then.
+func openedByOperator(repo *workitem.Repo, story, thread string) bool {
+	th, err := threads.Get(repo, thread)
+	return err == nil && threads.OperatorName(repo, story, th.Opener())
+}
+
+// replier is the author of b's thread's newest reply since the story came to
+// wait (waitingSince), as threads.OperatorReplies finds it, and whether it is
+// a decision of the delegate's rather than the operator's own; empty when
+// none is found, which the agent is told as the operator.
+func (b replySentBack) replier(repo *workitem.Repo) (name string, decided bool) {
 	replies, err := threads.OperatorReplies(repo, b.it.ID, b.waited)
 	if err != nil {
-		return ""
+		return "", false
 	}
 	for _, r := range replies {
 		if r.Thread == b.thread {
-			return r.Entry.Author
+			return r.Entry.Author, r.Entry.Decision != nil
 		}
 	}
-	return ""
+	return "", false
 }
 
 // resolveAcceptSentBack resolves, as flai serve, each open thread flai

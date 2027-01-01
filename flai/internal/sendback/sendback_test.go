@@ -428,10 +428,52 @@ func TestReplyReasonReadsAsNoOtherSendBack(t *testing.T) {
 		"the operator alex replied on S-1061",
 		"the operator alex replied on TH-: x",
 		"the operator alex sent it back",
+		"the delegate decided TH-1623",
+		"the delegate decided TH-1623 for the operator: \"x\"",
+		"the delegate decided S-1136 in place of the operator: \"x\"",
+		"the delegate decided  in place of the operator",
+		"delegate decided TH-1623 in place of the operator",
 	} {
 		if id, ok := ReplyThreadOf(other); ok {
 			t.Errorf("ReplyThreadOf(%q) = %q, true", other, id)
 		}
+	}
+}
+
+// S-1136 criterion 3, ADR-0433 §5: the reason of a send back on a decision of
+// the delegate's names the delegate and the thread and quotes the verdict, and
+// no operator; the thread reads back from it, whatever the verdict says; and
+// its own words read as no other send back's, so that it counts as one by
+// hand.
+func TestDecisionReasonNamesTheDelegateAndTheThread(t *testing.T) {
+	t.Parallel()
+	got := DecisionReason("TH-1623", "Meet criterion 5: add the section.")
+	if want := `the delegate decided TH-1623 in place of the operator: "Meet criterion 5: add the section."`; got != want {
+		t.Errorf("DecisionReason = %s, want %s", got, want)
+	}
+	for _, reason := range []string{
+		got,
+		DecisionReason("TH-1623", " "),
+		DecisionReason("TH-1623", "the operator alex replied on TH-0001: no"),
+		DecisionReason("TH-1623", strings.Repeat("é", replyQuoteMax+40)),
+	} {
+		if id, ok := ReplyThreadOf(reason); !ok || id != "TH-1623" {
+			t.Errorf("ReplyThreadOf(%q) = %q, %v; want TH-1623", reason, id, ok)
+		}
+		for _, word := range []string{"merge queue batch", "flai serve's kluster", "flai serve's checks of", "rebase and resolve job", "state job"} {
+			if strings.HasPrefix(reason, word) {
+				t.Errorf("%q begins with %q", reason, word)
+			}
+		}
+		for _, word := range []string{"stopped on conflicts", "could not rebase", "required check", "requested changes", " stopped"} {
+			if strings.Contains(reason, word) {
+				t.Errorf("%q holds %q", reason, word)
+			}
+		}
+	}
+	// an operator's words that quote a decision are still the operator's
+	if id, ok := ReplyThreadOf(ReplyReason("TH-0007", "alex", "the delegate decided TH-1623 in place of the operator: no")); !ok || id != "TH-0007" {
+		t.Errorf("a reply that quotes a decision reads back as %q, %v; want TH-0007", id, ok)
 	}
 }
 

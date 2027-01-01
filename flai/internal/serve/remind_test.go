@@ -273,6 +273,25 @@ func TestTheOperatorsAnswerStopsTheRemindersAndANewQuestionStartsTheCountOver(t 
 	}
 }
 
+// ADR-0433 §5: an entry by an author named delegate that is no decision does
+// not start the count over, and a decision stops the reminders.
+func TestOnlyADecisionOfTheDelegatesStopsTheReminders(t *testing.T) {
+	lab := newRemindLab(t, "4h")
+	id := lab.ask(lab.story, "builder-"+lab.story, "Which port?")
+	asked := lab.at
+	lab.after(3 * time.Hour)
+	lab.reply(id, threads.Delegate, "Nine.")
+	lab.after(time.Hour)
+	if got := lab.look(); !sameThreads(got, id) || !lab.sent[len(lab.sent)-1].Since.Equal(asked) {
+		t.Fatalf("reminded of %v, want %s as asked at %s", got, id, asked)
+	}
+	delegateDecides(t, lab.repo, id, lab.at)
+	lab.after(24 * time.Hour)
+	if got := lab.look(); len(got) != 0 {
+		t.Fatalf("reminded of %v after the delegate decided", got)
+	}
+}
+
 // (3) A thread awaiting another agent, one on a done or cancelled item, and
 // one younger than the threshold are not reminded; one on a document is.
 func TestOnlyThreadsAwaitingTheOperatorOnOpenWorkPastTheThresholdAreReminded(t *testing.T) {

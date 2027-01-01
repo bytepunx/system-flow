@@ -116,7 +116,7 @@ func plannerAsked(repo *workitem.Repo, run *AgentRun) string {
 	if err != nil {
 		return ""
 	}
-	if e := th.Entries(); th.Open() && len(e) > 0 && e[len(e)-1].Author == run.Agent {
+	if e, ok := th.Newest(); ok && th.Open() && e.Author == run.Agent {
 		return fmt.Sprintf("its planner asked on %s, which awaits the operator: %s", th.ID, th.Title)
 	}
 	return ""

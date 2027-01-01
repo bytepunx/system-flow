@@ -15,9 +15,10 @@ import (
 
 // sendBackOnReplies sends each story in a state of the waiting kind, review
 // or the validating lane, back to its agent on the operator's reply on an
-// open thread on it or on one of its tasks since it began waiting
-// (waitingSince, S-1061): the first such thread, in ID order, names the send
-// back. A resolve, a waiver, or an acceptance writes no such reply, and a
+// open thread on it or on one of its tasks, or on the delegate's decision of
+// one, which answers in the operator's place (ADR-0433 §5), since it began
+// waiting (waitingSince, S-1061): the first such thread, in ID order, names
+// the send back. A resolve, a waiver, or an acceptance writes no such reply, and a
 // story in another state is left as it is. It holds no state of its own: a
 // send back the workflow refuses or heldBack holds is tried again at each
 // look, even once the story has moved from review into the lane, and once a
@@ -68,37 +69,41 @@ func waitingSince(w workflow.Workflow, it *workitem.Item) time.Time {
 
 // sendBackOnReply moves it to the state the workflow's send back takes it to,
 // as storygit.SentBackAuthor, with the reason sendback.ReplyReason words for
-// the reply r, and commits what the move wrote to the main checkout on the
-// main branch (S-0922). A move the workflow refuses, or that heldBack holds,
+// the reply r, or sendback.DecisionReason for a decision of the delegate's,
+// which names no operator, and commits what the move wrote to the main
+// checkout on the main branch (S-0922). A move the workflow refuses, or that heldBack holds,
 // such as that of a blocked story, moves nothing: flai says why on r's
 // thread, which stays open, unless it has written there since the reply
 // already.
 func (l *launcher) sendBackOnReply(repo *workitem.Repo, it *workitem.Item, r threads.OperatorReply) {
 	from, back := it.Status, sendback.Target(repo.Flow(), it)
 	refusal := heldBack(repo.Flow(), it, back)
+	on, whose, reason := "the operator's reply", r.Entry.Author+"'s reply", sendback.ReplyReason(r.Thread, r.Entry.Author, r.Entry.Text)
+	if d := r.Entry.Decision; d != nil {
+		on, whose, reason = "the delegate's decision", "the delegate's decision", sendback.DecisionReason(r.Thread, d.Verdict)
+	}
 	if refusal == "" {
-		reason := sendback.ReplyReason(r.Thread, r.Entry.Author, r.Entry.Text)
 		writes := sendback.Begin(l.git, repo, it.ID)
 		_, err := repo.Transition(it, back, storygit.SentBackAuthor, reason, l.now())
 		if err == nil {
-			l.log("story sent back on the operator's reply", "story", it.ID, "thread", r.Thread, "from", from, "to", back)
+			l.log("story sent back on "+on, "story", it.ID, "thread", r.Thread, "from", from, "to", back)
 			writes.Commit(l.logger, it.Path)
 			return
 		}
 		var refused bool
 		if refusal, refused = strings.CutPrefix(err.Error(), "rule: "); !refused {
-			l.warn("story not sent back on the operator's reply", "story", it.ID, "thread", r.Thread, "to", back, "err", err.Error())
+			l.warn("story not sent back on "+on, "story", it.ID, "thread", r.Thread, "to", back, "err", err.Error())
 			return
 		}
 	}
 	if r.FlaiAfter {
 		return
 	}
-	if _, err := threads.Reply(repo, r.Thread, storygit.SentBackAuthor, refusedText(it.ID, from, back, r.Entry.Author, refusal), l.now()); err != nil {
+	if _, err := threads.Reply(repo, r.Thread, storygit.SentBackAuthor, refusedText(it.ID, from, back, whose, refusal), l.now()); err != nil {
 		l.warn("why the story was not sent back not written on its thread", "story", it.ID, "thread", r.Thread, "err", err.Error())
 		return
 	}
-	l.log("story not sent back on the operator's reply", "story", it.ID, "thread", r.Thread, "to", back, "refusal", refusal)
+	l.log("story not sent back on "+on, "story", it.ID, "thread", r.Thread, "to", back, "refusal", refusal)
 }
 
 // heldBack is why flai's own send back of it to the state back waits: it is
@@ -132,11 +137,11 @@ func isRefusedText(text string) bool {
 	return strings.HasPrefix(text, refusedReplyStart) && strings.HasSuffix(text, refusedReplyEnd)
 }
 
-// refusedText is what flai writes on the thread of by's reply when story's
-// send back on it from the state from to the state to was refused or held,
-// for the reason refusal: that flai serve sends the story back once nothing
+// refusedText is what flai writes on the thread of whose, such as "alex's
+// reply" or "the delegate's decision", when story's send back on it from the
+// state from to the state to was refused or held, for the reason refusal: that flai serve sends the story back once nothing
 // stops the move, and that the thread stays open meanwhile.
-func refusedText(story, from, to, by, refusal string) string {
-	return fmt.Sprintf("%s%s back from %s to %s on %s's reply here: %s.\n\n%s",
-		refusedReplyStart, story, from, to, by, strings.TrimSuffix(refusal, "."), refusedReplyEnd)
+func refusedText(story, from, to, whose, refusal string) string {
+	return fmt.Sprintf("%s%s back from %s to %s on %s here: %s.\n\n%s",
+		refusedReplyStart, story, from, to, whose, strings.TrimSuffix(refusal, "."), refusedReplyEnd)
 }

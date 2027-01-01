@@ -346,18 +346,8 @@ func asking(repo *workitem.Repo, story, agent string) *threads.Thread {
 }
 
 // awaitsAnswer says whether th is open and awaits an answer to agent's
-// question: its last entry is agent's, or agent opened it and a
-// recommendation on it awaits the operator's confirmation, which is no
-// answer yet (ADR-0090).
-func awaitsAnswer(th *threads.Thread, agent string) bool {
-	if !th.Open() {
-		return false
-	}
-	if e := th.Entries(); len(e) > 0 && e[len(e)-1].Author == agent {
-		return true
-	}
-	return th.PendingRecommendation() != nil && th.Opener() == agent
-}
+// question, as threads.Thread.AwaitsAnswerTo reads it.
+func awaitsAnswer(th *threads.Thread, agent string) bool { return th.AwaitsAnswerTo(agent) }
 
 // pendingRecommendationOn is the open thread on story, a task of it, or its
 // narrative on which a recommendation awaits the operator's confirmation,
@@ -402,7 +392,7 @@ func askedAnswered(repo *workitem.Repo, run *AgentRun) *threads.Thread {
 	}
 	for _, th := range all {
 		e := th.Entries()
-		if len(e) == 0 || e[len(e)-1].Author == run.Agent || th.PendingRecommendation() != nil {
+		if len(e) == 0 || e[len(e)-1].Author == run.Agent || !answeredFor(th, run.Agent) {
 			continue
 		}
 		if slices.ContainsFunc(e, wrote) && threads.StoryOf(repo, th) == run.Story {
@@ -530,22 +520,20 @@ func onlyNoticesSinceEnd(c *messages.Conversation, run *AgentRun) bool {
 }
 
 // threadAnswered says whether the question on the thread a run ended
-// waiting on has an answer: an entry by someone else after the agent's that
-// is not a recommendation awaiting the operator's confirmation, the
-// confirmation of one, or the thread resolved.
+// waiting on has an answer (answeredFor).
 func threadAnswered(repo *workitem.Repo, run *AgentRun) bool {
 	th, err := threads.Get(repo, run.Thread)
-	if err != nil {
-		return false
-	}
-	if !th.Open() {
-		return true
-	}
-	if th.PendingRecommendation() != nil {
-		return false
-	}
-	e := th.Entries()
-	return len(e) > 0 && e[len(e)-1].Author != run.Agent
+	return err == nil && answeredFor(th, run.Agent)
+}
+
+// answeredFor says whether agent's question on th has an answer: the thread
+// is resolved, or no recommendation on it awaits confirmation and it awaits no
+// answer to agent (awaitsAnswer), since someone else wrote after it,
+// confirmed the recommendation, or, as the delegate, decided the thread in the
+// operator's place. An entry by an author named delegate that flai did not
+// write as a decision is no answer (ADR-0433 §5).
+func answeredFor(th *threads.Thread, agent string) bool {
+	return !th.Open() || th.PendingRecommendation() == nil && !awaitsAnswer(th, agent)
 }
 
 // newSession is a random UUID, the form Claude Code's sessions take.

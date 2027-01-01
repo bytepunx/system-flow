@@ -220,7 +220,8 @@ func (r *reminder) look(ctx context.Context) {
 
 // awaitsOperator answers, of an open thread that awaits the operator, as
 // inbox.Summarize says (ADR-0181), on a document or on a work item in no
-// state that closes it, when its last entry was written and its summary;
+// state that closes it, when its last entry
+// (threads.Thread.Newest) was written and its summary;
 // ok is false for any other thread.
 func awaitsOperator(repo *workitem.Repo, th *threads.Thread) (since time.Time, sum inbox.ThreadSummary, ok bool) {
 	if !th.Open() {
@@ -237,8 +238,8 @@ func awaitsOperator(repo *workitem.Repo, th *threads.Thread) (since time.Time, s
 		}
 	}
 	at := th.Created
-	if es := th.Entries(); len(es) > 0 {
-		at = es[len(es)-1].At
+	if e, ok := th.Newest(); ok {
+		at = e.At
 	}
 	since, err := time.Parse(workitem.TimeFormat, at)
 	if err != nil {

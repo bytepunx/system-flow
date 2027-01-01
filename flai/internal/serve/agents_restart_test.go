@@ -554,7 +554,7 @@ func TestLaterStopIsNoOtherEntryOnTheThread(t *testing.T) {
 		},
 		"flai's refused send back": func(lab *laterStopLab, thread string) {
 			lab.writes(thread, "alex", "Keep both sides.", replied)
-			lab.writes(thread, storygit.SentBackAuthor, refusedText(lab.id, workitem.Review, workitem.InProgress, "alex", lab.id+" is blocked (the CI runner)"), replied.Add(time.Minute))
+			lab.writes(thread, storygit.SentBackAuthor, refusedText(lab.id, workitem.Review, workitem.InProgress, "alex's reply", lab.id+" is blocked (the CI runner)"), replied.Add(time.Minute))
 		},
 		"flai's resolve, opened again": func(lab *laterStopLab, thread string) {
 			if _, err := threads.Resolve(lab.repo, thread, storygit.SentBackAuthor, "its close-out passed", replied); err != nil {
@@ -619,7 +619,7 @@ func TestLaterStopIsNotEachCloseOutThatDidNotContinue(t *testing.T) {
 // none.
 func TestLaterStopIsReadFromTheThreadsEntries(t *testing.T) {
 	t.Parallel()
-	refused := refusedText("S-0001", workitem.Review, workitem.InProgress, "alex", "it is blocked")
+	refused := refusedText("S-0001", workitem.Review, workitem.InProgress, "alex's reply", "it is blocked")
 	entry := func(at, author, text string) string { return "### " + at + " " + author + "\n" + text + "\n\n" }
 	first := entry("2026-12-20T09:00:00Z", storygit.SentBackAuthor, "The rebase stopped.")
 	undone := func(hour string) string {
@@ -1188,7 +1188,7 @@ func TestAReplyOnAThreadOnAStoryInProgressStartsItsAgentInItsSession(t *testing.
 				t.Errorf("%s's agent was given\n%s\nwithout %q", id, got, want)
 			}
 		}
-		for _, not := range []string{"has answered your question", "sent " + id + " back from"} {
+		for _, not := range []string{"has been answered", "sent " + id + " back from"} {
 			if strings.Contains(got, not) {
 				t.Errorf("%s's agent was told %q:\n%s", id, not, got)
 			}
@@ -1617,5 +1617,374 @@ func TestASendBackOnTheOperatorsOwnThreadKnowsItIsTheirs(t *testing.T) {
 		if got := openedBy(lab.repo, c.thread, c.who); got != c.want {
 			t.Errorf("openedBy(%s, %q) = %v, want %v", c.thread, c.who, got, c.want)
 		}
+	}
+}
+
+// decidedAsks makes a story in progress whose agent's run ended asking an hour
+// ago, on claude-code run as the stub, and answers it and the thread it asked
+// on, whose awaiting block a look has written.
+func (lab *agentLab) decidedAsks(title string) (string, *threads.Thread) {
+	lab.t.Helper()
+	id := lab.replyStartEnded(title, AgentRun{Outcome: OutcomeAsked}, "earlier")
+	th := lab.asksOn(id, time.Now().Add(-time.Hour))
+	lab.l.look(context.Background(), false)
+	if reason, _ := lab.openBlock(id); reason != workitem.AwaitingOperatorReason(th.ID) {
+		lab.t.Fatalf("blocked %q before the decision, want on %s", reason, th.ID)
+	}
+	return id, th
+}
+
+// S-1136 criterion 3, ADR-0433 §5: the delegate's decision on the question a
+// story's agent ended on, one it answered or a recommendation it confirmed,
+// starts that agent once, in its session, told the thread and that the
+// delegate decided it in place of the operator, and closes the story's awaiting
+// block; a look once that run has ended starts nobody again.
+func TestADecisionStartsTheAgentThatAskedOnce(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		decide func(lab *agentLab, thread string)
+	}{
+		{"an answer", func(lab *agentLab, thread string) {
+			delegateDecides(lab.t, lab.repo, thread, time.Now().Add(-time.Minute))
+		}},
+		{"a recommendation confirmed", func(lab *agentLab, thread string) {
+			ownerReasonRecommend(lab.t, lab.repo, thread, workitem.ActivityOrchestrator, time.Now().Add(-2*time.Minute))
+			if _, err := threads.Decide(lab.repo, thread, threads.DecideOptions{Confirm: true, Verdict: verdictText, Classes: []string{"design"}, Reason: "It is the easiest to reverse."}, time.Now().Add(-time.Minute)); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newAgentLab(t)
+			ctx := context.Background()
+			lab.claudeStub()
+			lab.cfg.AutoRestarts = 0
+			lab.hold()
+			id, th := lab.decidedAsks("Asks and is decided")
+			c.decide(lab, th.ID)
+			lab.l.look(ctx, false)
+			waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r.live() && r.Answered == th.ID })
+			if r := lab.run(id); r.Agent != "builder-"+id || r.Session != "earlier" || r.AutoRestarts != 0 {
+				t.Errorf("the same agent, in its session, spending no restart: %+v", r)
+			}
+			if reason, open := lab.openBlock(id); open {
+				t.Errorf("still blocked after the decision: %q", reason)
+			}
+			got := lab.replyStartGiven(id, th.ID)
+			for _, want := range []string{
+				"The delegate has decided your question " + th.ID + " on " + id + ", in place of the operator. Its decision stands as the operator's answer does",
+				"flai thread show " + th.ID,
+				"--resume earlier",
+			} {
+				if !strings.Contains(got, want) {
+					t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+				}
+			}
+			lab.release(id)
+			waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+			started := lab.run(id).Started
+			lab.l.look(ctx, false)
+			if r := lab.run(id); r.live() || r.Started != started {
+				t.Errorf("a look after the run started the agent again: %+v", r)
+			}
+		})
+	}
+}
+
+// S-1136 criterion 3: an entry by an author named delegate that flai did not
+// write as a decision starts nobody: not the story's agent that asked, whose
+// awaiting block stays and whose end is judged as asking still, nor a planner,
+// the orchestrator, or a project's role on a thread it opened.
+func TestAnUnmarkedDelegateEntryStartsNobody(t *testing.T) {
+	t.Run("the story's agent", func(t *testing.T) {
+		lab := newAgentLab(t)
+		id, th := lab.decidedAsks("Asks and is not decided")
+		delegateWrites(t, lab.repo, th.ID, time.Now().Add(-time.Minute))
+		lab.l.look(context.Background(), false)
+		r := lab.run(id)
+		if r.live() || r.Answered != "" || r.SentBack != "" {
+			t.Errorf("started: %+v", r)
+		}
+		if reason, open := lab.openBlock(id); !open || reason != workitem.AwaitingOperatorReason(th.ID) {
+			t.Errorf("blocked %q (open %v), want on %s still", reason, open, th.ID)
+		}
+		if got := asking(lab.repo, id, r.Agent); got == nil || got.ID != th.ID {
+			t.Errorf("the agent is asking on %+v, want %s", got, th.ID)
+		}
+		if got := askedAnswered(lab.repo, &AgentRun{Story: id, Agent: r.Agent, Started: time.Now().Add(-2 * time.Hour).UTC().Format(time.RFC3339)}); got != nil {
+			t.Errorf("its question reads as answered on %s", got.ID)
+		}
+	})
+	t.Run("a planner", func(t *testing.T) {
+		lab, base := planReplyLab(t, "")
+		epic := lab.epic.ID
+		th := lab.planReplyAsked(epic, "Plan of "+epic, base.Add(-2*time.Hour))
+		delegateWrites(t, lab.repo, th, base)
+		lab.planReplyLook(base.Add(time.Minute))
+		if got := lab.planReplySession(epic); got != "asked-"+epic || len(lab.r.queue) != 0 {
+			t.Errorf("started: session %q, queue %v", got, lab.queued())
+		}
+		if outcome, _, on := judgePlan(lab.root, epic, "planner-"+epic, new(int)); outcome != OutcomeAsked || on != th {
+			t.Errorf("a planner that ends now is judged %s on %q, want asked on %s", outcome, on, th)
+		}
+		if got := plannerAsked(lab.repo, &AgentRun{Agent: "planner-" + epic, Outcome: OutcomeAsked, Thread: th}); !strings.Contains(got, th) {
+			t.Errorf("the epic reads as free to plan again: %q", got)
+		}
+	})
+	t.Run("the orchestrator", func(t *testing.T) {
+		lab := newOrchestrateLab(t)
+		lab.history()
+		base := time.Now().UTC().Truncate(time.Second)
+		on := lab.backlog("Asked", nil)
+		first := lab.firstRun(base)
+		th := ownerReasonOpen(t, lab.repo, on, workitem.ActivityOrchestrator, base.Add(time.Second))
+		delegateWrites(t, lab.repo, th, base.Add(2*time.Second))
+		for _, lab.at = range []time.Time{base.Add(3 * time.Second), base.Add(3*time.Second + manifest.DefaultCoalesce)} {
+			lab.look()
+		}
+		if r := lab.orchestrator(); r.Session != first.Session {
+			t.Errorf("started: %+v", r)
+		}
+	})
+	t.Run("a project's role", func(t *testing.T) {
+		lab := newRoleEventsLab(t)
+		th := lab.asks(lab.backlog("Asked", nil), "watcher")
+		base := time.Now().UTC().Truncate(time.Second)
+		lab.lookAt(base)
+		delegateWrites(t, lab.repo, th, base.Add(time.Second))
+		for _, at := range []time.Time{base.Add(2 * time.Second), base.Add(2*time.Second + manifest.DefaultCoalesce)} {
+			lab.lookAt(at)
+		}
+		if r := lab.roleRun("watcher", ""); r != nil {
+			t.Errorf("started: %+v", r)
+		}
+	})
+}
+
+// S-1136 criterion 3: a decision on a thread a planner, the orchestrator, or a
+// project's role opened starts that agent once, told the thread, whose newest
+// entry says that the delegate decided it; a look after the run starts nobody
+// again.
+func TestADecisionStartsTheStrategicAgentThatAskedOnce(t *testing.T) {
+	t.Run("a planner", func(t *testing.T) {
+		lab, base := planReplyLab(t, "")
+		epic := lab.epic.ID
+		th := lab.planReplyAsked(epic, "Plan of "+epic, base.Add(-2*time.Hour))
+		delegateDecides(t, lab.repo, th, base)
+		lab.planReplyLook(base.Add(time.Minute))
+		waitFor(t, "the planner started", func() bool { return lab.planReplySession(epic) != "asked-"+epic })
+		if run := lab.planRun(epic); run.Trigger != "reply "+th || run.Agent != "planner-"+epic {
+			t.Errorf("run = %+v, want the trigger reply %s", run, th)
+		}
+		if given := lab.given(epic); !strings.Contains(given, th+" has had a reply since") {
+			t.Errorf("the planner was not told the thread:\n%s", given)
+		}
+		session := lab.planReplySession(epic)
+		lab.release(epic)
+		lab.planEnds(epic)
+		lab.planReplyLook(base.Add(time.Hour))
+		if got := lab.planReplySession(epic); got != session || len(lab.r.queue) != 0 {
+			t.Errorf("the decision started a second run: session %q, queue %v", got, lab.queued())
+		}
+	})
+	t.Run("the orchestrator", func(t *testing.T) {
+		lab := newOrchestrateLab(t)
+		lab.history()
+		base := time.Now().UTC().Truncate(time.Second)
+		on := lab.backlog("Asked", nil)
+		first := lab.firstRun(base)
+		th := ownerReasonOpen(t, lab.repo, on, workitem.ActivityOrchestrator, base.Add(time.Second))
+		queued := base.Add(2 * time.Second)
+		delegateDecides(t, lab.repo, th, queued)
+		for _, lab.at = range []time.Time{queued, queued.Add(manifest.DefaultCoalesce)} {
+			lab.look()
+		}
+		run := lab.orchestrator()
+		if run.Session == first.Session {
+			t.Fatalf("not started for the decision: %+v", run)
+		}
+		if got := strings.Join(lab.reasonsGiven(run.PID), "\n"); !strings.Contains(got, "thread "+th+" awaits the orchestrator") {
+			t.Errorf("FLAI_REASONS = %q, want %s in it", got, th)
+		}
+		lab.ended(run.Session)
+		for _, lab.at = range []time.Time{queued.Add(time.Hour), queued.Add(time.Hour + manifest.DefaultCoalesce)} {
+			lab.look()
+		}
+		if r := lab.orchestrator(); r.Session != run.Session {
+			t.Errorf("the decision started a second run: %+v", r)
+		}
+	})
+	t.Run("a project's role", func(t *testing.T) {
+		lab := newRoleEventsLab(t)
+		th := lab.asks(lab.backlog("Asked", nil), "watcher")
+		base := time.Now().UTC().Truncate(time.Second)
+		lab.lookAt(base)
+		queued := base.Add(time.Second)
+		delegateDecides(t, lab.repo, th, queued)
+		for _, at := range []time.Time{queued, queued.Add(manifest.DefaultCoalesce)} {
+			lab.lookAt(at)
+		}
+		run := lab.roleRun("watcher", "")
+		if run == nil || run.Trigger != "thread "+th {
+			t.Fatalf("the role's run is %+v, want one for thread %s", run, th)
+		}
+		lab.ended("watcher", "")
+		for _, at := range []time.Time{queued.Add(time.Hour), queued.Add(time.Hour + manifest.DefaultCoalesce)} {
+			lab.lookAt(at)
+		}
+		if r := lab.roleRun("watcher", ""); r.Started != run.Started {
+			t.Errorf("the decision started a second run: %+v", r)
+		}
+	})
+}
+
+// S-1136 criterion 3: a decision made while the agent that asked still runs
+// starts no second agent; once that run ends without having gone on, its
+// question reads as answered and it is started again on it, told that the
+// delegate decided.
+func TestADecisionWhileTheAgentRunsStartsItOnceItEnds(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	id := lab.readyWith("Decided while it runs", &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs", func() bool { return lab.run(id).live() })
+	first := lab.run(id)
+	lab.move(id, workitem.InProgress)
+	asked := time.Now().Add(time.Second) // after the second the run started
+	th := lab.replyStartOpens(id, first.Agent, asked)
+	delegateDecides(t, lab.repo, th.ID, asked.Add(time.Second))
+	lab.l.look(ctx, false)
+	if r := lab.run(id); !r.live() || r.Started != first.Started || r.Answered != "" {
+		t.Fatalf("another agent was started beside the one that runs: %+v, first %+v", r, first)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	if r := lab.run(id); r.Outcome != OutcomeAsked || r.Thread != th.ID {
+		t.Fatalf("judged %+v, want asked on %s, answered since", r, th.ID)
+	}
+	_ = os.Remove(filepath.Join(lab.outDir, "release-"+id))
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r.live() && r.Answered == th.ID })
+	if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "The delegate has decided your question "+th.ID) {
+		t.Errorf("the agent was not told the delegate decided:\n%s", got)
+	}
+	lab.release(id)
+}
+
+// S-1136 criterion 3: on a story blocked by hand, a decision on the question
+// its agent ended on starts the agent, as the operator's answer does, and one
+// on another thread starts nobody; the block stays either way.
+func TestADecisionOnAStoryBlockedByHandStartsOnlyTheAgentThatAsked(t *testing.T) {
+	for _, asked := range []bool{true, false} {
+		t.Run("asked "+strconv.FormatBool(asked), func(t *testing.T) {
+			lab := newAgentLab(t)
+			lab.claudeStub()
+			lab.cfg.AutoRestarts = 0
+			lab.hold()
+			outcome := OutcomeWorked
+			if asked {
+				outcome = OutcomeAsked
+			}
+			id := lab.replyStartEnded("Blocked by hand", AgentRun{Outcome: outcome}, "earlier")
+			at := time.Now().Add(-2 * time.Minute)
+			var th *threads.Thread
+			if asked {
+				th = lab.asksOn(id, at)
+			} else {
+				th = lab.openFinding(id, at)
+			}
+			it := lab.storyNow(id)
+			if err := workitem.BlockItem(it, "the CI runner", at); err != nil {
+				t.Fatal(err)
+			}
+			if err := lab.repo.Save(it); err != nil {
+				t.Fatal(err)
+			}
+			delegateDecides(t, lab.repo, th.ID, at.Add(time.Minute))
+			lab.l.look(context.Background(), false)
+			if r := lab.run(id); r.live() != asked || (r.Answered == th.ID) != asked {
+				t.Errorf("the run after the decision: %+v", r)
+			}
+			if reason, open := lab.openBlock(id); !open || reason != "the CI runner" {
+				t.Errorf("blocked %q (open %v), want the block by hand kept", reason, open)
+			}
+			lab.release(id)
+		})
+	}
+}
+
+// S-1136 criterion 3: a decision on a thread on a story in progress whose last
+// run ended without asking starts its agent, told that the delegate decided.
+func TestADecisionOnAThreadOnAStoryInProgressStartsItsAgent(t *testing.T) {
+	lab := newAgentLab(t)
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	id := lab.replyStartEnded("The orchestrator asked", AgentRun{Outcome: OutcomeWorked}, "earlier")
+	th := lab.openFinding(id, time.Now().Add(-2*time.Minute))
+	delegateDecides(t, lab.repo, th.ID, time.Now().Add(-time.Minute))
+	lab.l.look(context.Background(), false)
+	waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "The delegate decided thread "+th.ID+" on "+id+", in place of the operator, and your last run ended without having read the decision.") {
+		t.Errorf("the agent was not told the delegate decided:\n%s", got)
+	}
+	lab.release(id)
+}
+
+// S-1136 criterion 3: a story sent back on a decision gets its agent started
+// once, told that the delegate decided which thread, by its prompt and in the
+// journal; on a thread the operator opened, it is told to leave the thread to
+// them.
+func TestAStorySentBackOnADecisionGetsItsAgentToldTheDelegate(t *testing.T) {
+	for _, c := range []struct {
+		name, opener, want string
+	}{
+		{"the orchestrator's thread", workitem.ActivityOrchestrator, "Then resolve "},
+		{"the operator's thread", "alex", "is the thread of the operator, so leave it to them to resolve"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newAgentLab(t)
+			ctx := context.Background()
+			lab.claudeStub()
+			lab.cfg.AutoRestarts = 0
+			lab.hold()
+			at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+			id, _ := lab.inReviewSince("Sent back on a decision", at)
+			lab.setAgent(id, &manifest.Agent{Harness: harness.ClaudeCode})
+			th := lab.replyStartOpens(id, c.opener, at.Add(3*time.Minute))
+			if c.opener == "alex" {
+				// decided only once an agent has asked on it since
+				if _, err := threads.Reply(lab.repo, th.ID, workitem.ActivityOrchestrator, "Which do you mean?", at.Add(4*time.Minute)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			delegateDecides(t, lab.repo, th.ID, at.Add(5*time.Minute))
+			lab.l.look(ctx, false)
+			lab.sentBackOnDecision(id, th.ID)
+			waitFor(t, "it runs for the send back", func() bool { r := lab.run(id); return r != nil && r.live() && r.SentBack == th.ID })
+			got := lab.replyStartGiven(id, th.ID)
+			for _, want := range []string{"while it waited in review, the delegate decided thread " + th.ID + " on it, in place of the operator, and flai sent it back to in-progress for that decision.", c.want} {
+				if !strings.Contains(got, want) {
+					t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+				}
+			}
+			journaled := false
+			for _, e := range lab.entries() {
+				journaled = journaled || strings.Contains(e.Detail, "flai having sent it back from review on the delegate's reply on "+th.ID)
+			}
+			if !journaled {
+				t.Errorf("no journal entry names the delegate: %+v", lab.entries())
+			}
+			lab.release(id)
+			waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+			started := lab.run(id).Started
+			lab.l.look(ctx, false)
+			if r := lab.run(id); r.live() || r.Started != started {
+				t.Errorf("a second look started the agent again: %+v", r)
+			}
+		})
 	}
 }

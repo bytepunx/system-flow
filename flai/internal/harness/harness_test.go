@@ -550,7 +550,7 @@ func TestAnAnsweredAgentGoesOnInItsSession(t *testing.T) {
 	if after(st.Argv, "--resume") != r.Session || slices.Contains(st.Argv, "--session-id") {
 		t.Fatalf("resumed: %q", st.Argv)
 	}
-	if p := st.Argv[2]; !strings.Contains(p, "answered your question TH-0001 on S-0104") || !strings.Contains(p, "wait_for_events") {
+	if p := st.Argv[2]; !strings.Contains(p, "Your question TH-0001 on S-0104 has been answered.") || !strings.Contains(p, "wait_for_events") {
 		t.Errorf("resume prompt: %s", p)
 	}
 	cmd, _ := (command{}).Start(r, Host{Program: "run-agent"})
@@ -592,7 +592,7 @@ func TestASentBackAgentIsToldTheThread(t *testing.T) {
 			t.Errorf("resumed prompt lacks %q:\n%s", want, p)
 		}
 	}
-	if strings.Contains(p, "answered your question") || strings.Contains(p, "flai stream open") {
+	if strings.Contains(p, "has been answered") || strings.Contains(p, "flai stream open") {
 		t.Errorf("resumed prompt says an answer came, or to take the story up:\n%s", p)
 	}
 
@@ -884,6 +884,70 @@ func TestAnAgentSentBackOnTheOperatorsOwnThreadLeavesItToThem(t *testing.T) {
 	}
 }
 
+// S-1136 criterion 3, ADR-0433 §5: an agent started on a decision of the
+// delegate's, its story sent back on it or in progress, is told, in its last
+// session and in a new one, that the delegate decided which thread in place of
+// the operator and that the decision stands as the operator's answer, and is
+// never given the operator's reply; on a thread the operator opened it is told
+// to leave it to the operator.
+func TestAnAgentStartedOnADecisionIsToldTheDelegateDecided(t *testing.T) {
+	r := req(&manifest.Agent{Harness: ClaudeCode})
+	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
+	const stands = "Its decision stands as the operator's answer does, so go on as on that. "
+	for _, c := range []struct {
+		name         string
+		b            SentBack
+		resumed, new []string
+		both         []string
+	}{
+		{"sent back", SentBack{RepliedIn: "review"},
+			[]string{"While S-0104 waited in review, the delegate decided thread TH-0012 on it, in place of the operator, and flai sent S-0104 back to in-progress for that decision."},
+			[]string{"because, while it waited in review, the delegate decided thread TH-0012 on it, in place of the operator, and flai sent it back to in-progress for that decision."},
+			[]string{stands + "Work what the decision asks in ", "Then resolve TH-0012 with"}},
+		{"sent back on the operator's own thread", SentBack{RepliedIn: "review", Theirs: true}, nil, nil,
+			[]string{stands + "Work what the decision asks in ", "TH-0012 is the thread of the operator, so leave it to them to resolve"}},
+		{"in progress", SentBack{Replied: true},
+			[]string{"The delegate decided thread TH-0012 on S-0104, in place of the operator, and your last run ended without having read the decision. flai did not send S-0104 back"},
+			[]string{"because the delegate decided thread TH-0012 on it, in place of the operator, and its last agent ended without having read the decision."},
+			[]string{stands + "Do what the decision asks in ", "Then go on working S-0104 to review as before."}},
+	} {
+		for _, resumed := range []bool{true, false} {
+			b := c.b
+			b.Thread, b.Reply, b.Decided, b.Resumed = "TH-0012", "delegate", true, resumed
+			r.SentBack = &b
+			p := mustPrompt(t, r)
+			want := append(slices.Clone(c.both), c.new...)
+			if resumed {
+				want = append(slices.Clone(c.both), c.resumed...)
+			}
+			for _, w := range want {
+				if !strings.Contains(p, w) {
+					t.Errorf("%s, resumed %v: the prompt lacks %q:\n%s", c.name, resumed, w, p)
+				}
+			}
+			for _, not := range []string{"replied on thread", "the operator delegate", "what the reply asks"} {
+				if strings.Contains(p, not) {
+					t.Errorf("%s, resumed %v: the prompt says %q of a decision:\n%s", c.name, resumed, not, p)
+				}
+			}
+		}
+	}
+}
+
+// S-1136 criterion 3: an agent started again on the delegate's decision of the
+// question it ended on is told that the delegate decided it, in place of the
+// operator, and to go on as on the operator's answer, and, on an instance of a
+// formula, how it goes on with the step that failed.
+func TestAnAgentWhoseQuestionTheDelegateDecidedIsToldSo(t *testing.T) {
+	r := req(&manifest.Agent{Harness: ClaudeCode})
+	r.Session, r.Answered, r.Formula = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f", "TH-0012", "upgrade"
+	r.SentBack = &SentBack{Thread: "TH-0012", Replied: true, Reply: "delegate", Decided: true, Resumed: true}
+	p := mustPrompt(t, r)
+	if want := "The delegate has decided your question TH-0012 on S-0104, in place of the operator. Its decision stands as the operator's answer does, so go on as on that. Read the decision with the flai MCP tool thread_get (or flai thread show TH-0012), then go on working S-0104 to review as before." + answeredStep(r) + "\n\n"; !strings.HasPrefix(p, want) || answeredStep(r) == "" {
+		t.Errorf("the prompt does not begin with %q:\n%s", want, p)
+	}
+}
+
 // ADR-0410 §4: an agent whose story an acceptance or a state job sent back
 // in a repeat of an earlier send back is told, in its last session and in a
 // new one, to leave the thread to the operator and to move the story to
@@ -965,7 +1029,7 @@ func TestAnAgentStartedOnAReplyIsToldTheThreadAndWhoReplied(t *testing.T) {
 				t.Errorf("resumed %v: the prompt lacks %q:\n%s", resumed, w, p)
 			}
 		}
-		for _, not := range []string{"has answered your question", "flai sent S-0104 back", "sent it back", "pushes the fix", "merge queue", "accepted again", "to in-progress by hand"} {
+		for _, not := range []string{"Your question", "flai sent S-0104 back", "sent it back", "pushes the fix", "merge queue", "accepted again", "to in-progress by hand"} {
 			if strings.Contains(p, not) {
 				t.Errorf("resumed %v: the prompt says %q of a story started on a reply:\n%s", resumed, not, p)
 			}
@@ -1943,7 +2007,7 @@ func TestAnAnsweredInstanceRunsItsBlockedStepAgain(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	r.Answered = "TH-0001"
 	plain := mustPrompt(t, r)
-	if want := "The designer has answered your question TH-0001 on S-0104. Read the answer with the flai MCP tool thread_get (or flai thread show TH-0001), then go on working S-0104 to review as before.\n\n" + rules(r); plain != want {
+	if want := "Your question TH-0001 on S-0104 has been answered. Read the answer with the flai MCP tool thread_get (or flai thread show TH-0001), then go on working S-0104 to review as before.\n\n" + rules(r); plain != want {
 		t.Errorf("a story with no formula is told something new when answered:\n%s\nwant:\n%s", plain, want)
 	}
 	in := r

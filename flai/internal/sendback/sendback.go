@@ -840,10 +840,14 @@ func ByHandText(by, story, from, to, reason string) string {
 
 // The words of the reason of a send back on the operator's reply, which
 // ReplyReason words and ReplyThreadOf reads: replyLead opens it, and
-// replyWords stand between the operator's name and the thread.
+// replyWords stand between the operator's name and the thread. In the reason
+// of one on a decision of the delegate's, which DecisionReason words,
+// decisionLead opens it, and decisionWords follow the thread.
 const (
-	replyLead  = "the operator "
-	replyWords = " replied on "
+	replyLead     = "the operator "
+	replyWords    = " replied on "
+	decisionLead  = "the delegate decided "
+	decisionWords = " in place of the operator"
 )
 
 // replyQuoteMax is the most characters of the reply's first line that the
@@ -859,25 +863,49 @@ const replyQuoteMax = 160
 // so that the send back counts as one by hand (ADR-0396 §4), unless the
 // quote holds them.
 func ReplyReason(thread, by, text string) string {
-	reason := replyLead + by + replyWords + thread
+	return quoting(replyLead+by+replyWords+thread, text)
+}
+
+// DecisionReason is the reason of flai serve's send back of a story on the
+// delegate's decision of the thread thread, which answers it in the operator's
+// place (ADR-0433 §5): "the delegate decided TH-1623 in place of the
+// operator: "criterion 5 is not met"", quoting verdict as ReplyReason quotes
+// a reply. It names no operator, and its own words, like ReplyReason's, hold
+// none the rework metrics read as another cause, so that the send back counts
+// as one by hand too.
+func DecisionReason(thread, verdict string) string {
+	return quoting(decisionLead+thread+decisionWords, verdict)
+}
+
+// quoting is reason with the first line of text that holds words quoted after
+// it, or reason alone when none does.
+func quoting(reason, text string) string {
 	if line := firstLine(text); line != "" {
 		reason += fmt.Sprintf(": %q", line)
 	}
 	return reason
 }
 
-// ReplyThreadOf is the thread on whose operator's reply flai serve sent a
-// story back with reason, as ReplyReason words it; false when reason is not
-// one.
+// ReplyThreadOf is the thread on whose operator's reply, or whose decision by
+// the delegate, flai serve sent a story back with reason, as ReplyReason or
+// DecisionReason words it; false when reason is neither.
 func ReplyThreadOf(reason string) (string, bool) {
-	rest, ok := strings.CutPrefix(reason, replyLead)
-	if !ok {
-		return "", false
+	said, _, _ := strings.Cut(reason, ": ")
+	id, decided := strings.CutPrefix(said, decisionLead)
+	if decided {
+		if id, decided = strings.CutSuffix(id, decisionWords); !decided {
+			return "", false
+		}
+	} else {
+		rest, ok := strings.CutPrefix(reason, replyLead)
+		if !ok {
+			return "", false
+		}
+		if _, rest, ok = strings.Cut(rest, replyWords); !ok {
+			return "", false
+		}
+		id, _, _ = strings.Cut(rest, ": ")
 	}
-	if _, rest, ok = strings.Cut(rest, replyWords); !ok {
-		return "", false
-	}
-	id, _, _ := strings.Cut(rest, ": ")
 	if len(id) <= len("TH-") || !strings.HasPrefix(id, "TH-") || strings.ContainsAny(id, " \t\"") {
 		return "", false
 	}

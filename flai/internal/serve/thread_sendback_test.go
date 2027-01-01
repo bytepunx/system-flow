@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -65,6 +66,35 @@ func (lab *agentLab) operatorReplies(id string, at time.Time) {
 	}
 }
 
+// verdictText is the verdict of the delegate's decisions in these tests.
+const verdictText = "Meet criterion 1 in the guide."
+
+// delegateDecides decides the thread id as the delegate at at, with an answer
+// of its own.
+func delegateDecides(t *testing.T, repo *workitem.Repo, id string, at time.Time) {
+	t.Helper()
+	th, err := threads.Decide(repo, id, threads.DecideOptions{Answer: "Add a section to the guide.", Verdict: verdictText, Classes: []string{"scope"}, Reason: "The criterion asks for it."}, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if es := th.Entries(); es[len(es)-1].Decision == nil {
+		t.Fatalf("the last entry on %s is no decision: %+v", id, es)
+	}
+}
+
+// delegateWrites writes an entry on the thread id by an author named delegate
+// that flai did not write as a decision, in a decision's own words, at at.
+func delegateWrites(t *testing.T, repo *workitem.Repo, id string, at time.Time) {
+	t.Helper()
+	th, err := threads.Reply(repo, id, threads.Delegate, "Verdict: "+verdictText, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if es := th.Entries(); es[len(es)-1].Author != threads.Delegate || es[len(es)-1].Decision != nil {
+		t.Fatalf("the last entry on %s is not the unmarked delegate's: %+v", id, es)
+	}
+}
+
 // storyNow is the story id as it stands on disk.
 func (lab *agentLab) storyNow(id string) *workitem.Item {
 	lab.t.Helper()
@@ -108,6 +138,194 @@ func (lab *agentLab) sentBackOnReply(id, thread string) {
 	}
 	if !lab.threadNow(thread).Open() {
 		lab.t.Errorf("%s was resolved by the send back", thread)
+	}
+}
+
+// sentBackOnDecision fails the test unless the story id is in in-progress,
+// moved there last by flai with the reason that names the delegate, the thread,
+// and the verdict, and no operator's name, and the thread is still open.
+func (lab *agentLab) sentBackOnDecision(id, thread string) {
+	lab.t.Helper()
+	it := lab.storyNow(id)
+	last := it.Transitions[len(it.Transitions)-1]
+	if it.Status != workitem.InProgress || last.By != storygit.SentBackAuthor {
+		lab.t.Fatalf("%s is %s, moved last by %s; want sent back to in-progress by flai", id, it.Status, last.By)
+	}
+	want := `the delegate decided ` + thread + ` in place of the operator: "` + verdictText + `"`
+	if !strings.Contains(it.Body, ": moved to "+workitem.InProgress+": "+want+"\n") {
+		lab.t.Errorf("%s's notes do not give the send back's reason %q:\n%s", id, want, it.Body)
+	}
+	if strings.Contains(it.Body, "alex") {
+		lab.t.Errorf("%s's notes give the operator's name:\n%s", id, it.Body)
+	}
+	if b, ok := replySentBackOf(lab.repo.Flow(), it); !ok || b.thread != thread {
+		lab.t.Errorf("the send back reads back as %+v, %v; want on %s", b, ok, thread)
+	}
+	if !lab.threadNow(thread).Open() {
+		lab.t.Errorf("%s was resolved by the send back", thread)
+	}
+}
+
+// S-1136 criterion 3, ADR-0433 §5: the delegate's decision on an open thread on
+// a story in review sends it back to in-progress at the next look, as the
+// operator's reply does, with a reason that names the delegate and not the
+// operator; a second look does nothing more, and neither does one once the
+// story is back in review.
+func TestTheDelegatesDecisionOnAStoryInReviewSendsItBackOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	lab.cfg.Enabled = false
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, _ := lab.inReviewSince("Sent back on a decision", at)
+	th := lab.openFinding(id, at.Add(3*time.Minute))
+	delegateDecides(t, lab.repo, th.ID, at.Add(4*time.Minute))
+	ctx := context.Background()
+	lab.l.look(ctx, false)
+	lab.sentBackOnDecision(id, th.ID)
+	if d, o := lab.logged("story sent back on the delegate's decision"), lab.logged("story sent back on the operator's reply"); d != 1 || o != 0 {
+		t.Errorf("the send back was logged %d times as the delegate's and %d as the operator's, want once and none:\n%s", d, o, lab.logText())
+	}
+	moves := len(lab.storyNow(id).Transitions)
+	lab.l.look(ctx, false)
+	if got := lab.storyNow(id); len(got.Transitions) != moves {
+		t.Errorf("a second look moved %s again: %s, %+v", id, got.Status, got.Transitions)
+	}
+	lab.moveAt(id, workitem.Review, time.Now().Add(time.Second))
+	lab.l.look(ctx, false)
+	if got := lab.storyNow(id); got.Status != workitem.Review {
+		t.Errorf("%s, back in review after the decision, was sent back on it again: %s", id, got.Status)
+	}
+	if es := lab.threadNow(th.ID).Entries(); len(es) != 2 {
+		t.Errorf("flai wrote on the thread of a send back it made: %+v", es)
+	}
+}
+
+// S-1136 criterion 3: an entry by an author named delegate that flai did not
+// write as a decision sends nothing back, and flai says nothing of it.
+func TestAnUnmarkedDelegateEntrySendsNoStoryBack(t *testing.T) {
+	lab := newAgentLab(t)
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, _ := lab.inReviewSince("Not decided", at)
+	th := lab.openFinding(id, at.Add(3*time.Minute))
+	delegateWrites(t, lab.repo, th.ID, at.Add(4*time.Minute))
+	moves := len(lab.storyNow(id).Transitions)
+	lab.l.sendBackOnReplies(lab.repo)
+	if got := lab.storyNow(id); got.Status != workitem.Review || len(got.Transitions) != moves {
+		t.Errorf("%s was moved to %s: %+v", id, got.Status, got.Transitions)
+	}
+	if es := lab.threadNow(th.ID).Entries(); len(es) != 2 {
+		t.Errorf("flai wrote on the thread: %+v", es[2:])
+	}
+}
+
+// refusedOnDecision fails the test unless looks at the story id, in review,
+// leave it there and have flai say why once on the thread, naming the delegate
+// and not the operator.
+func (lab *agentLab) refusedOnDecision(id, thread, why string) {
+	lab.t.Helper()
+	for range 2 {
+		lab.l.sendBackOnReplies(lab.repo)
+	}
+	if got := lab.storyNow(id); got.Status != workitem.Review {
+		lab.t.Fatalf("%s was moved to %s", id, got.Status)
+	}
+	th := lab.threadNow(thread)
+	es := th.Entries()
+	if !th.Open() || len(es) != 3 {
+		lab.t.Fatalf("the thread after two looks: %s %+v", th.Status, es)
+	}
+	said := es[2]
+	if !isRefusedText(said.Text) || said.Author != storygit.SentBackAuthor || strings.Contains(said.Text, "alex") ||
+		!strings.Contains(said.Text, "flai could not send "+id+" back from review to in-progress on the delegate's decision here: ") || !strings.Contains(said.Text, why) {
+		lab.t.Errorf("flai's note is %+v; want it to name the delegate's decision and %q", said, why)
+	}
+	if n := lab.logged("story not sent back on the delegate's decision"); n != 1 {
+		lab.t.Errorf("the refusal was logged %d times, want once:\n%s", n, lab.logText())
+	}
+}
+
+// S-1136 criterion 3: flai sends no story blocked by hand back on a decision,
+// says why on the thread once, and sends it back once the block is lifted.
+func TestABlockedStoryIsNotSentBackOnADecisionAndItsThreadSaysWhyOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, _ := lab.inReviewSince("Blocked and decided", at)
+	it := lab.storyNow(id)
+	if err := workitem.BlockItem(it, "the CI runner", at.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	th := lab.openFinding(id, at.Add(4*time.Minute))
+	delegateDecides(t, lab.repo, th.ID, at.Add(5*time.Minute))
+	lab.refusedOnDecision(id, th.ID, id+" is blocked (the CI runner)")
+
+	it = lab.storyNow(id)
+	if err := workitem.UnblockItem(it, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.sendBackOnReplies(lab.repo)
+	lab.sentBackOnDecision(id, th.ID)
+}
+
+// S-1136 criterion 3: a send back on a decision that a rule of the project's
+// workflow refuses moves nothing, and flai writes the workflow's reason on the
+// thread once.
+func TestASendBackOnADecisionTheWorkflowRefusesSaysWhyOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	lab.onTheLane()
+	file := filepath.Join(lab.root, filepath.FromSlash(workflow.Rel("design")))
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const sendsBack = "{from: review, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}"
+	if !strings.Contains(string(data), sendsBack) {
+		t.Fatalf("the board has no transition %s", sendsBack)
+	}
+	stricter := strings.Replace(string(data), sendsBack, strings.Replace(sendsBack, "task-after", "children-closed", 1), 1)
+	if err := os.WriteFile(file, []byte(stricter), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.ReloadFlow(); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, task := lab.inReviewSince("Its task is open", at)
+	th := lab.openFinding(id, at.Add(3*time.Minute))
+	delegateDecides(t, lab.repo, th.ID, at.Add(4*time.Minute))
+	lab.refusedOnDecision(id, th.ID, task)
+}
+
+// S-1136, ADR-0396 §4: the rework figures count a send back on the delegate's
+// decision as one by hand, as they count one on the operator's reply.
+func TestTheReworkFiguresCountADecisionsSendBackAsByHand(t *testing.T) {
+	lab := newAgentLab(t)
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	replied, _ := lab.inReviewSince("Sent back on a reply", at)
+	decided, _ := lab.inReviewSince("Sent back on a decision", at)
+	lab.operatorReplies(lab.openFinding(replied, at.Add(3*time.Minute)).ID, at.Add(4*time.Minute))
+	on := lab.openFinding(decided, at.Add(3*time.Minute))
+	delegateDecides(t, lab.repo, on.ID, at.Add(4*time.Minute))
+	lab.l.sendBackOnReplies(lab.repo)
+	lab.sentBackOnDecision(decided, on.ID)
+	items, err := lab.repo.List(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]metrics.SentBackCauses{}
+	for _, it := range metrics.Compute(items, metrics.Options{Now: time.Now().Add(time.Minute), Since: 24 * time.Hour}).Items {
+		if it.Rework != nil && it.Rework.SentBack != nil {
+			found[it.ID] = *it.Rework.SentBack
+		}
+	}
+	for _, id := range []string{replied, decided} {
+		if got := found[id]; got.Total != 1 || got.Hand != 1 {
+			t.Errorf("%s's send backs are counted as %+v, want one by hand", id, got)
+		}
 	}
 }
 
@@ -260,7 +478,7 @@ func TestAReplyHeldInReviewSendsTheStoryBackFromTheLaneOnceUnblocked(t *testing.
 	if !ok || b.thread != th.ID || b.from != validatingLane {
 		t.Fatalf("the send back the agent's start reads: %+v, %v", b, ok)
 	}
-	if got := b.replier(lab.repo); got != "alex" {
+	if got, decided := b.replier(lab.repo); got != "alex" || decided {
 		t.Errorf("the agent is told the reply is %q's; want alex's", got)
 	}
 }
