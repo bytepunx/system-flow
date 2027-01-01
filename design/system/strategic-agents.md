@@ -1790,7 +1790,7 @@ The operator reads a decision as one line, without the thread. ADR-0433 § 11 se
 | Nothing tells how the delegate got there | Written | Not seen: the role file and the convention alone ask for it |
 
 - **A word** is a run of characters between spaces with a letter or a digit in it, so a dash alone is none.
-- **An ID** is that of an epic, a story, a task, an issue, a thread, a conversation, an ADR, a digest entry, or a preference, by its prefix and number. `UTF-8` is none.
+- **An ID** is that of an epic, a story, a task, an issue, a thread, a conversation, an ADR, a digest entry, or a preference, by its prefix and number. `UTF-8` is none, and neither is the curve `P-256`.
 - **An ID stands alone** when its sentence, or its list entry, holds nothing else but other IDs, the names of their kinds, and words that only join, such as "see" or "per". "Per ADR-0433." is one. What a fenced block holds is not looked at.
 - **flai's own words are not judged**: the class, the source, and the choice of a confirmation. Neither is an entry changed by hand to have one of its paragraphs twice, since which of the two counts cannot be told.
 

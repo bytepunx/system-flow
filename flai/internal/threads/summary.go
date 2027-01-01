@@ -181,12 +181,23 @@ var (
 	recordID = regexp.MustCompile(`(?:^|-)((?:E|S|T|I|TH|MS|ADR|D|P)-[0-9]{1,6})(?:-|$)`)
 )
 
+// curves are the elliptic curves whose names read as a preference's number.
+var curves = []string{"P-224", "P-256", "P-384", "P-521"}
+
+// idOf is the ID that word, one hyphenated finds, is or holds, or "".
+func idOf(word string) string {
+	if m := recordID.FindStringSubmatch(word); m != nil && !slices.Contains(curves, m[1]) {
+		return m[1]
+	}
+	return ""
+}
+
 // idsIn are the IDs of the project's records that text names, each once.
 func idsIn(text string) []string {
 	var ids []string
 	for _, word := range hyphenated.FindAllString(text, -1) {
-		if m := recordID.FindStringSubmatch(word); m != nil {
-			ids = append(ids, m[1])
+		if id := idOf(word); id != "" {
+			ids = append(ids, id)
 		}
 	}
 	return unique(ids)
@@ -232,7 +243,7 @@ func idsAlone(text string) []string {
 			continue
 		}
 		if !slices.ContainsFunc(hyphenated.FindAllString(sentence, -1), func(word string) bool {
-			return strings.ContainsFunc(word, unicode.IsLetter) && !recordID.MatchString(word) && !sayNothing[strings.ToLower(word)]
+			return strings.ContainsFunc(word, unicode.IsLetter) && idOf(word) == "" && !sayNothing[strings.ToLower(word)]
 		}) {
 			out = append(out, ids...)
 		}

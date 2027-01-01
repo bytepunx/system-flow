@@ -35,7 +35,7 @@ func TestAVerdictNamesNoID(t *testing.T) {
 	p := newDecided(t)
 	id := p.ask().ID
 	for _, named := range []string{"E-0046", "S-39", "T-4939", "I-0636", "TH-1836", "MS-1019", "ADR-0433", "D-0824", "P-03"} {
-		for _, verdict := range []string{"Do as " + named + " says.", "(`" + named + "`): do so.", "Read docs/" + named + "-a-name.md first.", "_" + named + "_ waits for __" + named + "__.", "Keep what was there pre-" + named + "."} {
+		for _, verdict := range []string{"Do as " + named + " says.", "(`" + named + "`): do so.", "Read docs/" + named + "-a-name.md first.", named + "_notes come first.", "_" + named + "_ waits for __" + named + "__.", "Keep what was there pre-" + named + "."} {
 			opt := anAnswer()
 			opt.Verdict = verdict
 			p.refused(verdict, id, opt, "the verdict names "+named+": say in words what it is, and leave the ID to the reason or the source")
@@ -47,6 +47,8 @@ func TestAVerdictNamesNoID(t *testing.T) {
 
 	opt.Verdict = "Write UTF-8 with its SHA-256 from 2027-01-01 on, in version 1.141.0, as GPT-4 and COVID-19 are written."
 	p.decide(id, opt)
+	opt.Verdict = "Sign releases with ECDSA-P-256, and never with P-384."
+	p.decide(p.ask().ID, opt)
 }
 
 // Every rule broken is in the one refusal, each on its own line.
