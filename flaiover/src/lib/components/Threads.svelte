@@ -27,6 +27,8 @@
 		/** A recommendation the operator confirms to make it the answer, and what it cites (ADR-0090). */
 		recommendation?: boolean;
 		source?: Source | null;
+		/** Set when the entry is an answer the delegate gave in the operator's place (ADR-0433); its text says the same in words. */
+		decision?: object | null;
 		/** The steps the entry offers as buttons, as threads.list serves them (ADR-0402); decoded before drawing. */
 		actions?: unknown;
 	};
@@ -431,6 +433,10 @@
 							{#if e.recommendation}<span
 									class="ml-1 rounded border border-info px-1.5 py-0.5 text-[10px] text-info uppercase"
 									data-recommendation>recommendation</span
+								>{/if}
+							{#if e.decision}<span
+									class="ml-1 rounded border border-info px-1.5 py-0.5 text-[10px] text-info uppercase"
+									data-decision>decision</span
 								>{/if}
 						</div>
 						<!-- Entries are markdown, as they are in the thread's file (S-0126). Authors write

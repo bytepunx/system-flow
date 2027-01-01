@@ -756,6 +756,114 @@ describe('Threads', () => {
 		});
 	});
 
+	// ADR-0433: an answer the delegate gave in the operator's place is marked as a decision.
+	describe("a decision of the delegate's", () => {
+		const at = '2026-09-26T07:05:00Z';
+		const recommended = {
+			at,
+			author: 'orchestrator',
+			text: 'Use port 8080.',
+			recommendation: true
+		};
+		const words =
+			'Verdict: Port 8080.\n\nClass: design, scope\n\n' +
+			`Choice: the recommendation of ${at} orchestrator, confirmed.\n\n` +
+			'Passed over:\n\n- Port 9090\n\nReason: Nothing else listens on it.';
+		const fields = {
+			verdict: 'Port 8080.',
+			classes: ['design', 'scope'],
+			choice: `the recommendation of ${at} orchestrator, confirmed.`,
+			confirms: { at, author: 'orchestrator' },
+			passed_over: ['Port 9090'],
+			reason: 'Nothing else listens on it.'
+		};
+		const source = { path: 'design/system/overview.md', heading: 'Delivery sequence' };
+		const unsourced = {
+			at: '2026-09-26T07:10:00Z',
+			author: 'delegate',
+			text: `${words}\n\nNo source: this decision rests on none.`,
+			recommendation: false,
+			operator: false,
+			decision: fields
+		};
+		const sourced = {
+			...unsourced,
+			text: `${words}\n\nSource: design/system/overview.md § Delivery sequence`,
+			source,
+			decision: { ...fields, source }
+		};
+		/** Draws an answered thread of the entries, each of them shown, and answers their elements. */
+		async function draw(...entries: object[]) {
+			const t = { ...thread(''), status: 'answered', entries, pending_recommendation: null };
+			api.mockResolvedValue({ ok: true, json: async () => [t] });
+			c = mount(Threads, { target: document.body, props: { on: 'S-0001' } });
+			await settle();
+			document.querySelector<HTMLButtonElement>('[data-earlier]')?.click();
+			flushSync();
+			return [...document.querySelectorAll<HTMLElement>('article > ol > li')];
+		}
+
+		it("marks the decision on the agents' side, and no other entry", async () => {
+			const drawn = await draw(
+				...thread('Which port?').entries,
+				recommended,
+				{ at: '2026-09-26T07:07:00Z', author: 'delegate', text: 'I read this thread.' },
+				sourced,
+				{ at: '2026-09-26T07:15:00Z', author: 'alex', text: 'Thanks.', operator: true }
+			);
+
+			expect(drawn.map((e) => e.querySelector('[data-decision]')?.textContent)).toEqual([
+				undefined,
+				undefined,
+				undefined,
+				'decision',
+				undefined
+			]);
+			expect(drawn[3].querySelector('[data-recommendation]')).toBeNull();
+			expect(drawn[3].textContent).toContain('delegate');
+			expect(drawn[3].dataset.from).toBe('agent');
+		});
+
+		it('offers no Confirm on a thread whose recommendation was decided', async () => {
+			await draw(recommended, sourced);
+
+			expect(document.querySelector('[data-decision]')).not.toBeNull();
+			expect(document.querySelector('[data-pending]')).toBeNull();
+			expect(document.querySelector('button[data-confirm]')).toBeNull();
+		});
+
+		it('draws what it says, its source as the link any entry has', async () => {
+			const [e] = await draw(sourced);
+
+			const text = e.querySelector('.prose')!.textContent!;
+			expect(text).toContain('Class: design, scope');
+			expect(text).toContain('Reason: Nothing else listens on it.');
+			expect(text).not.toContain('Source:');
+			const link = e.querySelector('[data-source] a')!;
+			expect(link.getAttribute('href')).toBe('/docs/design/system/overview.md#delivery-sequence');
+			expect(link.textContent).toBe('design/system/overview.md § Delivery sequence');
+		});
+
+		it('draws one with no source in its own words, with no link', async () => {
+			const [e] = await draw(unsourced);
+
+			expect(e.querySelector('[data-decision]')).not.toBeNull();
+			expect(e.querySelector('.prose')!.textContent).toContain(
+				'No source: this decision rests on none.'
+			);
+			expect(e.querySelector('[data-source]')).toBeNull();
+		});
+
+		it('draws the entries of a flai that serves no decision as before', async () => {
+			const [asked, answered] = await draw(recommended, { ...sourced, decision: undefined });
+
+			expect(document.querySelector('[data-decision]')).toBeNull();
+			expect(asked.querySelector('[data-recommendation]')).not.toBeNull();
+			expect(answered.querySelector('.prose')!.textContent).toContain('Verdict: Port 8080.');
+			expect(answered.querySelector('[data-source] a')).not.toBeNull();
+		});
+	});
+
 	describe("an entry's actions (S-1032)", () => {
 		// flai's Rebase and resolve as threads.list serves it: no host action gates accept.resolve.
 		const rebase = {

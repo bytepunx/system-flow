@@ -590,6 +590,134 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Threads the delegate decided",
+      "props": {
+        "on": "S-0444",
+        "writable": true,
+        "story": "S-0444"
+      },
+      "answers": [
+        {
+          "path": "/api/threads?on=S-0444",
+          "method": "GET",
+          "body": [
+            {
+              "id": "TH-0517",
+              "title": "Should an example name its theme when it shows both?",
+              "anchor": {
+                "path": "wip/kanban/stories/S-0444-flaiover-s-components-load-its-stylesheet.md",
+                "item": "S-0444"
+              },
+              "status": "answered",
+              "participants": [
+                "agent-S-0444",
+                "orchestrator",
+                "delegate"
+              ],
+              "created": "2026-10-16T09:40:00Z",
+              "updated": "2026-10-16T09:55:00Z",
+              "path": "wip/threads/TH-0517-should-an-example-name-its-theme-when-it-shows-both.md",
+              "entries": [
+                {
+                  "at": "2026-10-16T09:40:00Z",
+                  "author": "agent-S-0444",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "Should an example name its theme when it shows both? The page can keep what it shows, or the example can say."
+                },
+                {
+                  "at": "2026-10-16T09:41:00Z",
+                  "author": "orchestrator",
+                  "recommendation": true,
+                  "operator": false,
+                  "text": "Leave the theme out, so the page shows the example in light and dark.\n\nSource: design/system/component-library.md § Examples (S-0443)",
+                  "source": {
+                    "path": "design/system/component-library.md",
+                    "heading": "Examples (S-0443)"
+                  }
+                },
+                {
+                  "at": "2026-10-16T09:55:00Z",
+                  "author": "delegate",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "Verdict: An example that shows both themes names neither.\n\nClass: design\n\nChoice: the recommendation of 2026-10-16T09:41:00Z orchestrator, confirmed.\n\nPassed over:\n\n- The example names both themes\n\nReason: The page shows an example with no theme in light and dark already.\n\nSource: design/system/component-library.md § Examples (S-0443)",
+                  "source": {
+                    "path": "design/system/component-library.md",
+                    "heading": "Examples (S-0443)"
+                  },
+                  "decision": {
+                    "verdict": "An example that shows both themes names neither.",
+                    "classes": [
+                      "design"
+                    ],
+                    "choice": "the recommendation of 2026-10-16T09:41:00Z orchestrator, confirmed.",
+                    "confirms": {
+                      "at": "2026-10-16T09:41:00Z",
+                      "author": "orchestrator"
+                    },
+                    "passed_over": [
+                      "The example names both themes"
+                    ],
+                    "reason": "The page shows an example with no theme in light and dark already.",
+                    "source": {
+                      "path": "design/system/component-library.md",
+                      "heading": "Examples (S-0443)"
+                    }
+                  }
+                }
+              ],
+              "story": "S-0444",
+              "pending_recommendation": null
+            },
+            {
+              "id": "TH-0518",
+              "title": "Is the order of the examples mine to choose?",
+              "anchor": {
+                "path": "wip/kanban/stories/S-0444-flaiover-s-components-load-its-stylesheet.md",
+                "item": "S-0444"
+              },
+              "status": "answered",
+              "participants": [
+                "agent-S-0444",
+                "delegate"
+              ],
+              "created": "2026-10-16T10:05:00Z",
+              "updated": "2026-10-16T10:12:00Z",
+              "path": "wip/threads/TH-0518-is-the-order-of-the-examples-mine-to-choose.md",
+              "entries": [
+                {
+                  "at": "2026-10-16T10:05:00Z",
+                  "author": "agent-S-0444",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "Is the order of the examples in a file mine to choose?"
+                },
+                {
+                  "at": "2026-10-16T10:12:00Z",
+                  "author": "delegate",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "Verdict: The order is the agent's to choose.\n\nClass: routine\n\nChoice: Yes. Put the most common case first.\n\nPassed over: there was no other option.\n\nReason: The order changes nothing but the list on the page.\n\nNo source: this decision rests on none.",
+                  "decision": {
+                    "verdict": "The order is the agent's to choose.",
+                    "classes": [
+                      "routine"
+                    ],
+                    "choice": "Yes. Put the most common case first.",
+                    "passed_over": [],
+                    "reason": "The order changes nothing but the list on the page."
+                  }
+                }
+              ],
+              "story": "S-0444",
+              "pending_recommendation": null
+            }
+          ]
+        }
+      ]
     }
   ]
 }
