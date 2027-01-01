@@ -47,10 +47,7 @@ func (c *checker) layout() {
 		mf := filepath.Join(c.repo.Root, "system-flow.yaml")
 		c.add(Error, "manifest.orchestration", mf, keyLine(mf, "orchestration"), "%s", msg)
 	}
-	for _, msg := range m.RoleErrors() {
-		mf := filepath.Join(c.repo.Root, "system-flow.yaml")
-		c.add(Error, "manifest.roles", mf, keyLine(mf, "roles"), "%s", msg)
-	}
+	c.roleErrors()
 	for _, msg := range m.Analysis.Errors() {
 		mf := filepath.Join(c.repo.Root, "system-flow.yaml")
 		c.add(Error, "manifest.analysis", mf, keyLine(mf, "analysis"), "%s", msg)
@@ -303,6 +300,51 @@ func (c *checker) retiredQueueKeys() {
 		}
 		c.advise(codeTestsRetired, mf, line, "%s", msg)
 	}
+}
+
+// roleErrors reports what is wrong with the manifest's roles, each on the
+// line of the key it names, or of the nearest block above it that is there.
+func (c *checker) roleErrors() {
+	msgs := c.repo.Manifest.RoleErrors()
+	if len(msgs) == 0 {
+		return
+	}
+	mf := filepath.Join(c.repo.Root, manifest.File)
+	data, _ := os.ReadFile(mf) // without it, each is reported on the roles key's line
+	file, _ := parser.ParseBytes(data, 0)
+	for _, msg := range msgs {
+		key, _, _ := strings.Cut(msg, " ")
+		c.add(Error, "manifest.roles", mf, nestedKeyLine(file, strings.Split(key, "."), keyLine(mf, "roles")), "%s", msg)
+	}
+}
+
+// nestedKeyLine is the line of the key at path in the parsed file, or of the
+// deepest block on the way to it that is there; fallback when the file did
+// not parse or has not the first.
+func nestedKeyLine(file *ast.File, path []string, fallback int) int {
+	if file == nil || len(file.Docs) == 0 {
+		return fallback
+	}
+	line := fallback
+	node := file.Docs[0].Body
+	for _, key := range path {
+		var pairs []*ast.MappingValueNode
+		switch n := node.(type) {
+		case *ast.MappingNode:
+			pairs = n.Values
+		case *ast.MappingValueNode:
+			pairs = []*ast.MappingValueNode{n}
+		}
+		i := slices.IndexFunc(pairs, func(kv *ast.MappingValueNode) bool {
+			tok := kv.Key.GetToken()
+			return tok != nil && tok.Value == key
+		})
+		if i < 0 {
+			break
+		}
+		line, node = pairs[i].Key.GetToken().Position.Line, pairs[i].Value
+	}
+	return line
 }
 
 // retiredKeys names the retired keys tier t sets: "queue" for a queue

@@ -26,6 +26,12 @@ func TestSettingsIndexHasEveryKey(t *testing.T) {
 	page, missing := readSettingsPage(t)
 	missing("## flai configuration", pageSection(page, "## flai configuration"), keyPaths(reflect.TypeFor[config.Config](), "json", ""))
 	missing("## Project manifest", pageSection(page, "## Project manifest"), keyPaths(reflect.TypeFor[manifest.Manifest](), "yaml", ""))
+	// the delegate's classes are no fields of the manifest's type (ADR-0433 §4)
+	var classes []string
+	for _, name := range manifest.DelegateClassNames() {
+		classes = append(classes, manifest.DelegateClassKey(name))
+	}
+	missing("## Project manifest", pageSection(page, "## Project manifest"), classes)
 }
 
 // The settings index names every environment variable flai, flaiover, and

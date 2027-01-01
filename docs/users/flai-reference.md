@@ -3559,9 +3559,18 @@ agent.image.layer (text: a Dockerfile's path, such as images/agent/Dockerfile)
 agent.image.args.<NAME> (text: the layer's ARG <NAME>, such as GO_VERSION; not BASE)
 roles.delegate.schedule (cron; default 0 * * * *)
 roles.delegate.after (duration; default 30m)
+roles.delegate.permissions.design (boolean; default true: a choice in an ADR, a plan, or a design document)
+roles.delegate.permissions.scope (boolean; default true: what a story covers, and what is left to another)
+roles.delegate.permissions.waivers (boolean; default true: a criterion that goes to review unticked)
+roles.delegate.permissions.protected_paths (boolean; default true: a permission prompt for a path Claude Code protects, and the acceptance of a story that changes one)
+roles.delegate.permissions.figures (boolean; default true: a cost of delay input, an estimate, or a limit)
+roles.delegate.permissions.spend (boolean; default true: money: a paid service, a price, or a budget)
+roles.delegate.permissions.host (boolean; default true: software or configuration on your machine, and your settings)
+roles.delegate.permissions.outside (boolean; default true: an act outside the repository: a message, a publish, or a change in another service)
+roles.delegate.permissions.routine (boolean; default true: anything else, such as an order of steps, a retry, or a sync)
 ```
 
-A boolean is true or false; a number is written as digits, a count a whole one; a duration is a Go duration such as 168h; a cron expression has five fields in UTC, or is daily; an interval is how often, of a minute or more, such as 30m, 2h, 1d, or 1w; a span is a part of every day, HH:MM-HH:MM in 24-hour time on the host's clock, past midnight when it ends before it starts, such as 22:00-07:00; an agent is JSON, such as {"harness":"claude-code","model":"claude-sonnet-5","config":{"effort":"medium"}}, and {} unsets it. agent.image.layer is the path of a Dockerfile from the repository root, and agent.image.args.&lt;NAME&gt; the value of its ARG &lt;NAME&gt;, one literal line, written as text even when it reads as a number, such as 1.20. An argument named BASE is refused, since flai sets BASE to the harness's image, and an argument needs the layer. Unsetting the last argument removes args, and unsetting the layer with no argument left removes image. planning.currency is not among them: changing it re-denominates every amount on the items, so it is edited by hand.
+A boolean is true or false; a number is written as digits, a count a whole one; a duration is a Go duration such as 168h; a cron expression has five fields in UTC, or is daily; an interval is how often, of a minute or more, such as 30m, 2h, 1d, or 1w; a span is a part of every day, HH:MM-HH:MM in 24-hour time on the host's clock, past midnight when it ends before it starts, such as 22:00-07:00; an agent is JSON, such as {"harness":"claude-code","model":"claude-sonnet-5","config":{"effort":"medium"}}, and {} unsets it. agent.image.layer is the path of a Dockerfile from the repository root, and agent.image.args.&lt;NAME&gt; the value of its ARG &lt;NAME&gt;, one literal line, written as text even when it reads as a number, such as 1.20. An argument named BASE is refused, since flai sets BASE to the harness's image, and an argument needs the layer. Unsetting the last argument removes args, and unsetting the layer with no argument left removes image. A key of roles.delegate.permissions is a class of decision the delegate makes for the operator (ADR-0433), with what it covers beside it. Each is on unless it is false: true removes the key, as --unset does, and false leaves threads of the class with the operator. No other role has them, and the delegate has no other permission. planning.currency is not among them: changing it re-denominates every amount on the items, so it is edited by hand.
 
 The comment on a key's own line is kept. In tests and kluster.components, which are lists, a tier's or a component's comments stay with it as long as its name is in the list, wherever it moves: those after a value, on a line of their own inside it, and on a line of their own above it. Removing a tier, or renaming it, removes its comments with it. A comment above the first tier with a blank line after it heads the list and stays at its top, and one below the last tier, no deeper than its dash, stays at the end.
 
@@ -3581,6 +3590,7 @@ flai manifest set orchestration.schedule=2h orchestration.quiet_hours=22:00-07:0
 flai manifest set analysis.schedule=daily --autocommit --json
 flai manifest set agent.image.layer=images/agent/Dockerfile agent.image.args.GO_VERSION=1.26.0
 flai manifest set --unset agent.image.args.PNPM_VERSION
+flai manifest set roles.delegate.permissions.spend=false
 ```
 
 Flags:

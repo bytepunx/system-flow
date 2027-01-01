@@ -542,7 +542,8 @@ func Settings() []Setting {
 // it: a key in the catalog, agent.image.layer or agent.image.args.<NAME>
 // (S-0839), test_schedules.<tier> (ADR-0391 § 1), roles.<name>.agent for a
 // role's kebab-case name (S-0417) and roles.<name>.agent.enabled (ADR-0372
-// § 4), roles.<name>.schedule (S-0418), roles.delegate.after (ADR-0433), or
+// § 4), roles.<name>.schedule (S-0418), roles.delegate.after and
+// roles.delegate.permissions.<class> (ADR-0433), or
 // roles.<name>.permissions.<p> (S-0420).
 func SettingFor(key string) (Setting, bool) {
 	i := slices.IndexFunc(catalog, func(s Setting) bool { return s.Key == key })
@@ -674,6 +675,9 @@ func rolePermissionSetting(key string) (Setting, bool) {
 	if !ok || !roleName.MatchString(name) || name == "orchestrator" {
 		return Setting{}, false
 	}
+	if name == DelegateRole {
+		return delegateClassSetting(perm)
+	}
 	if perm == PermitAnswerThreads {
 		return Setting{Key: key, Kind: KindChoice, Values: AnswerModes, Default: AnswerOff,
 			Meaning: "How the role " + name + ", one a role file defines, may reply on a thread it did not open, with the calls its file lists under this setting: off never, recommend with a recommendation, and autonomous with a recommendation or an answer citing its source.",
@@ -688,6 +692,26 @@ func rolePermissionSetting(key string) (Setting, bool) {
 		get:     func(m Manifest) (any, bool) { on := m.Roles[name].Permissions.Allows(perm); return on, on }}, true
 }
 
+// delegateClassSettingKey is the pattern of the key a class of the delegate's
+// is set under, as flai manifest set lists it.
+const delegateClassSettingKey = delegatePermissionsKey + ".<class>"
+
+// delegateClassSetting is the setting roles.delegate.permissions.<class>, and
+// whether name is one of DelegateClasses (ADR-0433 §4): true, or unset, is on
+// and writes nothing, and an unset that leaves the blocks above it empty
+// removes them, so that turning a class off and on again leaves the manifest
+// as it was.
+func delegateClassSetting(name string) (Setting, bool) {
+	i := slices.IndexFunc(DelegateClasses, func(c DelegateClass) bool { return c.Name == name })
+	if i < 0 {
+		return Setting{}, false
+	}
+	covers := DelegateClasses[i].Covers
+	return Setting{Key: DelegateClassKey(name), Kind: KindBoolean, Values: enabledValues, Default: "true", prune: 3, trueUnsets: true,
+		Meaning: strings.ToUpper(covers[:1]) + covers[1:] + ". Off, the delegate leaves such a thread to you.",
+		get:     func(m Manifest) (any, bool) { return enabledOf(m.DelegateDecides(name)) }}, true
+}
+
 // withheldReason is why flai manifest set refuses key, a key of the
 // strategic blocks or the roles' it does not write for a reason of its own,
 // or a provider key ADR-0369 retires, and whether it is one.
@@ -698,6 +722,9 @@ func withheldReason(key string) (string, bool) {
 	if key == "providers" || strings.HasPrefix(key, "providers.") || key == "agent.provider" || strings.HasSuffix(key, ".agent.provider") {
 		return "is retired (ADR-0369): a harness carries its own provider; set the gateway on the harness with " + HarnessAdvice("", Provider{}) + ", and leave this key out", true
 	}
+	if perm, ok := strings.CutPrefix(key, "orchestration.permissions."); ok && isDelegateClass(perm) {
+		return classElsewhere(perm), true
+	}
 	rest, ok := strings.CutPrefix(key, "roles.")
 	if !ok {
 		return "", false
@@ -707,6 +734,10 @@ func withheldReason(key string) (string, bool) {
 	}
 	name, perm, ok := strings.Cut(rest, ".permissions.")
 	switch {
+	case ok && name == DelegateRole:
+		return noDelegateClass(), true
+	case ok && roleName.MatchString(name) && isDelegateClass(perm):
+		return classElsewhere(perm), true
 	case !ok || !slices.Contains(PermissionNames, perm):
 		return "", false
 	case name == "orchestrator":
@@ -812,7 +843,9 @@ func (m Manifest) valueOf(s Setting) SettingValue {
 // roles.<name>.agent; then each of schedules, the manifest settings its
 // file's schedule triggers name, roles.<name>.schedule or one a built-in
 // role's schedule is shared from; then, for the delegate alone,
-// roles.delegate.after (ADR-0433); then roles.<name>.permissions.<p> for each
+// roles.delegate.after and each of its classes,
+// roles.delegate.permissions.<class>, in the order of DelegateClasses
+// (ADR-0433); then, for any other, roles.<name>.permissions.<p> for each
 // of permissions, those its file declares. A key named twice is listed once,
 // and one flai manifest set does not write is left out. None for a built-in
 // role, whose settings are its own block's, in SettingValues.
@@ -824,6 +857,7 @@ func (m Manifest) RoleSettingValues(name string, schedules, permissions []string
 	keys = append(keys, schedules...)
 	if name == DelegateRole {
 		keys = append(keys, delegateAfterKey)
+		permissions = DelegateClassNames()
 	}
 	for _, p := range permissions {
 		keys = append(keys, "roles."+name+".permissions."+p)
@@ -1126,7 +1160,7 @@ func settingKeys() []string {
 	for i, s := range catalog {
 		keys[i] = s.Key
 	}
-	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", testScheduleKey+" (<tier> a manual tier's name)", delegateAfterKey, roleAgentEnabledKey, rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
+	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", testScheduleKey+" (<tier> a manual tier's name)", delegateAfterKey, delegateClassSettingKey+" (<class> one of "+strings.Join(DelegateClassNames(), ", ")+")", roleAgentEnabledKey, rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
 }
 
 // parse reads a value given for the setting, or says why it is not one of

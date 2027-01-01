@@ -448,3 +448,45 @@ func TestBuiltinAgentCopyIsTheLinkOrTheGeneratedDefinition(t *testing.T) {
 		})
 	}
 }
+
+// ADR-0433 §4: a class of the delegate's flai cannot read, a key of its that
+// is no class, and a class of another role's are manifest.roles errors, each
+// on its key's line, and a class that is on, written or not, is no finding.
+func TestTheDelegatesClassesAreCheckedOnTheirLines(t *testing.T) {
+	findings := func(block string) (out []Finding, last int) {
+		t.Helper()
+		repo := planningProject(t, block)
+		data, err := os.ReadFile(filepath.Join(repo.Root, "system-flow.yaml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := &checker{repo: repo, res: &Result{}}
+		c.layout()
+		c.roles()
+		for _, f := range c.res.Findings {
+			if f.Rule == "manifest.roles" {
+				out = append(out, f)
+			}
+		}
+		return out, strings.Count(string(data[:strings.Index(string(data), "roles:\n")]), "\n") + 1
+	}
+	got, roles := findings("roles:\n  delegate:\n    permissions:\n      design: true\n      scope: maybe\n      spend:\n      publish: true\n      desing: false\n  reviewer:\n    permissions:\n      host: true\n")
+	want := map[string]int{"scope": 4, "spend": 5, "publish": 6, "desing": 7, "host": 10}
+	for name, line := range want {
+		role := "delegate"
+		if name == "host" {
+			role = "reviewer"
+		}
+		key := "roles." + role + ".permissions." + name + " "
+		if i := slices.IndexFunc(got, func(f Finding) bool { return strings.HasPrefix(f.Message, key) }); i < 0 || got[i].Line != roles+line || got[i].Level != Error {
+			t.Errorf("%s: want an error on line %d, got %+v", key, roles+line, got)
+		}
+	}
+	// no file here defines either role, a warning each
+	if len(got) != len(want)+2 {
+		t.Errorf("%d findings, want %d: %+v", len(got), len(want)+2, got)
+	}
+	if got, _ := findings("roles:\n  delegate:\n    permissions:\n      design: true\n      scope: false\n"); slices.ContainsFunc(got, func(f Finding) bool { return f.Level == Error || strings.Contains(f.Message, "permissions") }) {
+		t.Errorf("classes that are on and off: %+v", got)
+	}
+}

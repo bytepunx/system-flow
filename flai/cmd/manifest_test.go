@@ -360,3 +360,37 @@ func TestManifestSetRefusesAnAgentOptionItsHarnessRefuses(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0433 §4: flai manifest set turns each class of the delegate's off and
+// on again, leaving the manifest as it was, lists each in its help with what
+// it covers, and refuses one that is no class, or a value that is neither
+// true nor false, with what to choose from.
+func TestManifestSetWritesTheDelegatesClasses(t *testing.T) {
+	t.Parallel()
+	root, before := manifestProject(t)
+	help, _, _ := runIn(t, root, "manifest", "set", "--help")
+	for _, c := range manifest.DelegateClasses {
+		key := manifest.DelegateClassKey(c.Name)
+		if !strings.Contains(help, "  "+key+" (boolean; default true: "+c.Covers+")\n") {
+			t.Errorf("the help does not list %s with what it covers", key)
+		}
+		if out, errOut, code := runIn(t, root, "manifest", "set", key+"=false"); code != 0 || !strings.Contains(out, "set "+key+" = false\n") {
+			t.Fatalf("%s=false: %d %s %s", key, code, out, errOut)
+		}
+		if m, err := manifest.Load(filepath.Join(root, manifest.File)); err != nil || m.DelegateDecides(c.Name) {
+			t.Errorf("%s=false is not off: %v", key, err)
+		}
+		if _, errOut, code := runIn(t, root, "manifest", "set", key+"=true"); code != 0 || readManifest(t, root) != before {
+			t.Errorf("%s=true: %d %s\n%s", key, code, errOut, readManifest(t, root))
+		}
+	}
+	for arg, want := range map[string]string{
+		"roles.delegate.permissions.desing=false": "write one of " + strings.Join(manifest.DelegateClassNames(), ", "),
+		"roles.delegate.permissions.publish=true": "write one of " + strings.Join(manifest.DelegateClassNames(), ", "),
+		"roles.delegate.permissions.design=maybe": `"maybe" is not true or false`,
+	} {
+		if out, errOut, code := runIn(t, root, "manifest", "set", arg); code != 1 || !strings.Contains(out, want) || !strings.Contains(errOut, "rule: ") || readManifest(t, root) != before {
+			t.Errorf("%s: %d %q %s", arg, code, out, errOut)
+		}
+	}
+}

@@ -1024,8 +1024,8 @@ func TestRoleSettingValues(t *testing.T) {
 }
 
 // ADR-0433: the delegate's settings list its wait right after its schedule,
-// each with its default and its value in the manifest, and no other role's
-// list one.
+// then its classes and no permission its file declares, each with its default
+// and its value in the manifest, and no other role's list them.
 func TestRoleSettingValuesOfTheDelegate(t *testing.T) {
 	list := func(m Manifest, name string) []string {
 		var out []string
@@ -1035,16 +1035,20 @@ func TestRoleSettingValuesOfTheDelegate(t *testing.T) {
 		return out
 	}
 	set := Manifest{Roles: map[string]RoleSettings{"delegate": {Schedule: "daily", After: "1h"}}}
+	var classes []string
+	for _, class := range nineClasses {
+		classes = append(classes, "roles.delegate.permissions."+class+`=<nil>/false default "true"`)
+	}
 	for _, c := range []struct {
 		name string
 		m    Manifest
 		role string
 		want []string
 	}{
-		{"unset", Manifest{}, "delegate", []string{`roles.delegate.agent=<nil>/false default ""`, `roles.delegate.schedule=<nil>/false default "0 * * * *"`,
-			`roles.delegate.after=<nil>/false default "30m"`, `roles.delegate.permissions.publish=<nil>/false default "false"`}},
-		{"set", set, "delegate", []string{`roles.delegate.agent=<nil>/false default ""`, `roles.delegate.schedule=daily/true default "0 * * * *"`,
-			`roles.delegate.after=1h/true default "30m"`, `roles.delegate.permissions.publish=<nil>/false default "false"`}},
+		{"unset", Manifest{}, "delegate", slices.Concat([]string{`roles.delegate.agent=<nil>/false default ""`, `roles.delegate.schedule=<nil>/false default "0 * * * *"`,
+			`roles.delegate.after=<nil>/false default "30m"`}, classes)},
+		{"set", set, "delegate", slices.Concat([]string{`roles.delegate.agent=<nil>/false default ""`, `roles.delegate.schedule=daily/true default "0 * * * *"`,
+			`roles.delegate.after=1h/true default "30m"`}, classes)},
 		{"another role", set, "reviewer", []string{`roles.reviewer.agent=<nil>/false default ""`, `roles.reviewer.schedule=<nil>/false default ""`,
 			`roles.reviewer.permissions.publish=<nil>/false default "false"`}},
 	} {

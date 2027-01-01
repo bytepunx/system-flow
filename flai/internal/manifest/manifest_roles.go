@@ -290,6 +290,10 @@ func (p Permissions) Allows(name string) bool {
 func (p Permissions) errors(key string) []string {
 	var errs []string
 	for _, k := range p.unknown {
+		if isDelegateClass(k) {
+			errs = append(errs, fmt.Sprintf("%s.%s %s, or remove it", key, k, classElsewhere(k)))
+			continue
+		}
 		errs = append(errs, fmt.Sprintf("%s has no permission %q; write one of %s, or remove it", key, k, strings.Join(PermissionNames, ", ")))
 	}
 	for _, k := range AssistantOnly {
@@ -308,7 +312,8 @@ func (p Permissions) errors(key string) []string {
 type RoleSettings struct {
 	// Permissions are what the role may do without the operator, each off
 	// when unset, as its role file's permissions entries name them under
-	// roles.<name>.permissions.<p>.
+	// roles.<name>.permissions.<p>. The delegate's are its classes, each on
+	// when unset (DelegateClasses, Manifest.DelegateDecides).
 	Permissions Permissions `yaml:"permissions,omitempty" json:"permissions,omitzero"`
 	// Agent is the role's agent over the project's, roles.<name>.agent: what
 	// it sets wins, and what it leaves out is the project's agent's (S-0417).
@@ -323,6 +328,29 @@ type RoleSettings struct {
 	// empty means DefaultDelegateAfter, and 0 no wait. It is the delegate's
 	// alone (ADR-0433).
 	After string `yaml:"after,omitempty" json:"after,omitempty"`
+
+	// permissions are the keys under permissions with their values as the
+	// manifest writes them: what tells a class of the delegate's that is
+	// absent from one set false, and one whose value is not a boolean from
+	// both (ADR-0433 §4).
+	permissions map[string]any
+}
+
+// UnmarshalYAML reads the settings and keeps the permissions as written, for
+// the delegate's classes.
+func (r *RoleSettings) UnmarshalYAML(unmarshal func(any) error) error {
+	type plain RoleSettings
+	if err := unmarshal((*plain)(r)); err != nil {
+		return err
+	}
+	var written struct {
+		Permissions map[string]any `yaml:"permissions"`
+	}
+	if err := unmarshal(&written); err != nil {
+		return err
+	}
+	r.permissions = written.Permissions
+	return nil
 }
 
 // DelegateRole is the name of the role that decides for the operator on the
@@ -339,6 +367,96 @@ const DefaultDelegateSchedule = "0 * * * *"
 
 // delegateAfterKey is the manifest key of the delegate's wait.
 const delegateAfterKey = "roles." + DelegateRole + ".after"
+
+// DelegateClass is one class of decision the delegate makes, a setting of its
+// own, roles.delegate.permissions.<Name> (ADR-0433 §4).
+type DelegateClass struct {
+	// Name is the class as its setting keys it.
+	Name string
+	// Covers is what a decision of the class is about.
+	Covers string
+}
+
+// DelegateClasses are the classes of decision the delegate makes, in the
+// order ADR-0433 §4 lists them. Each is on unless the operator turns it off,
+// for the delegate alone: Manifest.DelegateDecides says whether one is, and
+// Permissions.Allows, which reads an absent permission as off, knows none.
+var DelegateClasses = []DelegateClass{
+	{"design", "a choice in an ADR, a plan, or a design document"},
+	{"scope", "what a story covers, and what is left to another"},
+	{"waivers", "a criterion that goes to review unticked"},
+	{"protected_paths", "a permission prompt for a path Claude Code protects, and the acceptance of a story that changes one"},
+	{"figures", "a cost of delay input, an estimate, or a limit"},
+	{"spend", "money: a paid service, a price, or a budget"},
+	{"host", "software or configuration on your machine, and your settings"},
+	{"outside", "an act outside the repository: a message, a publish, or a change in another service"},
+	{"routine", "anything else, such as an order of steps, a retry, or a sync"},
+}
+
+// delegatePermissionsKey is the manifest key of the delegate's classes.
+const delegatePermissionsKey = "roles." + DelegateRole + ".permissions"
+
+// DelegateClassKey is the manifest key of the delegate's class name.
+func DelegateClassKey(name string) string { return delegatePermissionsKey + "." + name }
+
+// DelegateClassNames are the names of DelegateClasses, in their order.
+func DelegateClassNames() []string {
+	names := make([]string, len(DelegateClasses))
+	for i, c := range DelegateClasses {
+		names[i] = c.Name
+	}
+	return names
+}
+
+func isDelegateClass(name string) bool {
+	return slices.ContainsFunc(DelegateClasses, func(c DelegateClass) bool { return c.Name == name })
+}
+
+// classElsewhere is what is wrong with the class name as a permission of
+// another role or of the orchestrator's.
+func classElsewhere(name string) string {
+	return "is not read: only the delegate has that class of decision; set " + DelegateClassKey(name) + " instead"
+}
+
+// DelegateDecides reports whether the delegate decides threads of the class
+// name, one of DelegateClasses: on when the manifest does not write its
+// setting, and off when it is false. A value that is neither true nor false,
+// an empty one among them, is off too, and RoleErrors reports it, so that a
+// switch flai cannot read never lets the delegate decide. A name that is no
+// class is off.
+func (m Manifest) DelegateDecides(name string) bool {
+	if !isDelegateClass(name) {
+		return false
+	}
+	v, ok := m.Roles[DelegateRole].permissions[name]
+	return !ok || v == true
+}
+
+// classErrors are what is wrong with the delegate's permissions, one
+// sentence each: its keys are its classes, each true or false, and no other
+// role's permission is one.
+func (r RoleSettings) classErrors() []string {
+	var errs []string
+	for _, k := range slices.Sorted(maps.Keys(r.permissions)) {
+		v := r.permissions[k]
+		_, boolean := v.(bool)
+		switch {
+		case !isDelegateClass(k):
+			errs = append(errs, fmt.Sprintf("%s %s, or remove it", DelegateClassKey(k), noDelegateClass()))
+		case v == nil:
+			errs = append(errs, fmt.Sprintf("%s is empty, so the delegate does not decide that class; write true or false, or remove it for true", DelegateClassKey(k)))
+		case !boolean:
+			errs = append(errs, fmt.Sprintf("%s %q is neither true nor false, so the delegate does not decide that class; write one of the two, or remove it for true", DelegateClassKey(k), fmt.Sprint(v)))
+		}
+	}
+	return errs
+}
+
+// noDelegateClass is what is wrong with a permission of the delegate's that
+// is none of its classes.
+func noDelegateClass() string {
+	return "is no class of decision the delegate makes; write one of " + strings.Join(DelegateClassNames(), ", ")
+}
 
 // builtinAgent is where a built-in role's agent and schedule are set
 // instead of roles.<name>.agent and roles.<name>.schedule: the manifest
@@ -373,13 +491,16 @@ func (m Manifest) RoleErrors() []string {
 			continue
 		}
 		r := m.Roles[name]
-		errs = append(errs, r.Permissions.errors(key+".permissions")...)
 		if name == DelegateRole {
+			errs = append(errs, r.classErrors()...)
 			if _, err := m.DelegateAfter(); err != nil {
 				errs = append(errs, err.Error())
 			}
-		} else if strings.TrimSpace(r.After) != "" {
-			errs = append(errs, fmt.Sprintf("%s.after is not read: it is for the delegate alone, as %s; remove this", key, delegateAfterKey))
+		} else {
+			errs = append(errs, r.Permissions.errors(key+".permissions")...)
+			if strings.TrimSpace(r.After) != "" {
+				errs = append(errs, fmt.Sprintf("%s.after is not read: it is for the delegate alone, as %s; remove this", key, delegateAfterKey))
+			}
 		}
 		b, builtin := builtinAgents[name]
 		if builtin && r.Agent != nil {
@@ -517,7 +638,8 @@ func (m Manifest) RoleAgent(name string) *Agent {
 // sentence each, by role name: a role no role file defines, a permission of
 // the orchestrator's turned on here rather than under
 // orchestration.permissions, and a permission turned on that its role file
-// declares no permissions entry for. declared
+// declares no permissions entry for. The delegate's classes need no entry, and
+// RoleErrors reports any other permission of its. declared
 // holds, by the name of each role a role file defines, the permissions its
 // file's entries name as roles.<name>.permissions.<p>.
 func (m Manifest) UndeclaredRoleSettings(declared map[string][]string) []string {
@@ -530,6 +652,8 @@ func (m Manifest) UndeclaredRoleSettings(declared map[string][]string) []string 
 			continue // RoleErrors reports it
 		case !defined:
 			out = append(out, fmt.Sprintf("%s names no role a role file defines, so nothing reads it; give the role a file under workflows/roles in the design folder, or remove it", key))
+			continue
+		case name == DelegateRole:
 			continue
 		}
 		p := m.Roles[name].Permissions

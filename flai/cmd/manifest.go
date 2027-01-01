@@ -65,6 +65,11 @@ literal line, written as text even when it reads as a number, such as 1.20.
 An argument named BASE is refused, since flai sets BASE to the harness's
 image, and an argument needs the layer. Unsetting the last argument removes
 args, and unsetting the layer with no argument left removes image.
+A key of roles.delegate.permissions is a class of decision the delegate makes
+for the operator (ADR-0433), with what it covers beside it. Each is on unless it
+is false: true removes the key, as --unset does, and false leaves threads of the
+class with the operator. No other role has them, and the delegate has no other
+permission.
 planning.currency is not among them: changing it re-denominates every amount
 on the items, so it is edited by hand.
 
@@ -103,7 +108,8 @@ unless the project sets dashboard.autocommit: false.`,
   flai manifest set orchestration.schedule=2h orchestration.quiet_hours=22:00-07:00
   flai manifest set analysis.schedule=daily --autocommit --json
   flai manifest set agent.image.layer=images/agent/Dockerfile agent.image.args.GO_VERSION=1.26.0
-  flai manifest set --unset agent.image.args.PNPM_VERSION`,
+  flai manifest set --unset agent.image.args.PNPM_VERSION
+  flai manifest set roles.delegate.permissions.spend=false`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 && len(unset) == 0 {
 				return fmt.Errorf("nothing to change: give key=value to set, or --unset key, such as flai manifest set planning.replan=agent")
@@ -231,7 +237,7 @@ func (a *app) refusedAgents(repo *workitem.Repo, set []manifest.Assignment, unse
 
 // settingsHelp lists the catalog's keys for the command's help, each with
 // its kind, its values, and its default, then the agent image's keys and the
-// delegate's two times.
+// delegate's two times and its classes, each with what it covers.
 func settingsHelp() string {
 	var b strings.Builder
 	for i, s := range manifest.Settings() {
@@ -256,6 +262,9 @@ func settingsHelp() string {
 		if s, ok := manifest.SettingFor("roles." + manifest.DelegateRole + "." + leaf); ok {
 			fmt.Fprintf(&b, "\n  %s (%s; default %s)", s.Key, s.Kind, s.Default)
 		}
+	}
+	for _, c := range manifest.DelegateClasses {
+		fmt.Fprintf(&b, "\n  %s (boolean; default true: %s)", manifest.DelegateClassKey(c.Name), c.Covers)
 	}
 	return b.String()
 }
