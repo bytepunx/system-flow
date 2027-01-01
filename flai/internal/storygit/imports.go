@@ -252,8 +252,8 @@ func dropCopy(p, main, src string, copies []importStmt) (string, error) {
 // from an edge of their script, where a formatter has none.
 func blankBeside(src string, start, end int) (from, to int) {
 	top := strings.TrimSpace(src[:start]) == "" || strings.HasPrefix(lineAbove(src, start), "<script")
-	below, _, _ := strings.Cut(src[end:], "\n")
-	blankBelow := strings.TrimSpace(below) == "" && end < len(src)
+	below, _, ended := strings.Cut(src[end:], "\n")
+	blankBelow := ended && strings.TrimSpace(below) == ""
 	blankAbove := start > 0 && lineAbove(src, start) == ""
 	switch {
 	case blankBelow && (top || blankAbove):
