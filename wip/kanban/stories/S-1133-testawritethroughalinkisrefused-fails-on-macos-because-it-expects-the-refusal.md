@@ -6,7 +6,7 @@ title: TestAWriteThroughALinkIsRefused fails on macOS, because it expects the re
 status: ready
 owner: alex
 created: 2027-01-01T00:36:29Z
-updated: 2027-01-01T00:47:00Z
+updated: 2027-01-01T00:50:30Z
 transitions:
   - to: ready
     at: 2027-01-01T00:47:00Z
@@ -63,10 +63,10 @@ cost_of_delay:
   at: 2027-01-01T00:44:06Z
 forecast:
   duration: 8m
-  delivery: 2027-01-02T23:06:00Z
-  basis: "flai's own figure: median 152 s per unit of size over 36 done small remediation stories, times size 3 (2 criteria, 1 touch); 31st in the pull order with an in-progress limit of 2."
-  by: planner-S-1133
-  at: 2027-01-01T00:40:32Z
+  delivery: 2027-01-01T02:03:00Z
+  basis: "Its own forecast of 8m; 2nd in the pull order with an in-progress limit of 2, behind S-1113 and S-1014."
+  by: flai
+  at: 2027-01-01T00:50:30Z
 finalized:
   by: orchestrator
   at: 2027-01-01T00:46:25Z
