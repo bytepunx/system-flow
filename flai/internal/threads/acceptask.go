@@ -225,6 +225,8 @@ func asksAcceptance(r *workitem.Repo, anchor Anchor, opt NewOptions) error {
 	switch {
 	case len(opt.AskWaiver) > 0:
 		return errors.New("a thread asks for an acceptance or for a waiver, and not for both: open one for each")
+	case opt.NeedsCredential:
+		return errors.New("a request for an acceptance needs no credential: give one of the two, and ask for the credential on a thread of its own")
 	case opt.OperatorOnly:
 		return errors.New("a request for an acceptance is the delegate's to decide, and a mark for the operator alone would say that it is not: leave out one of the two")
 	case permissionTitle.MatchString(opt.Title):

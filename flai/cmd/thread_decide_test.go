@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -77,10 +78,16 @@ var theDelegate = map[string]string{"FLAI_ROLE": guard.RoleDecide, guard.Started
 // options, whose session is the environment's, as flai mcp makes it.
 func decideTool(t *testing.T, repo *workitem.Repo, m int, args map[string]any) (out map[string]any, failed string) {
 	t.Helper()
+	return threadTool(t, repo, m, "thread_decide", args)
+}
+
+// threadTool calls the tool name as decideTool does thread_decide.
+func threadTool(t *testing.T, repo *workitem.Repo, m int, name string, args map[string]any) (out map[string]any, failed string) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	ct, st := mcp.NewInMemoryTransports()
-	opt := mcpserver.Options{Repo: repo, Agent: mcpAgent(""), Version: "test", Now: func() time.Time { return answerAt(m) }}.WithSession(mcpserver.SessionFromEnv())
+	opt := mcpserver.Options{Repo: repo, Agent: mcpAgent(""), Version: "test", Now: func() time.Time { return answerAt(m) }, HostAction: (&app{configPath: configOf(t)}).hostActionOn}.WithSession(mcpserver.SessionFromEnv())
 	if _, err := mcpserver.New(opt).Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -89,12 +96,12 @@ func decideTool(t *testing.T, repo *workitem.Repo, m int, args map[string]any) (
 		t.Fatal(err)
 	}
 	defer func() { _ = cs.Close() }()
-	got := mcpAnswer(ctx, t, cs, mcp.CallToolParams{Name: "thread_decide", Arguments: args})
+	got := mcpAnswer(ctx, t, cs, mcp.CallToolParams{Name: name, Arguments: args})
 	if why, refused := strings.CutPrefix(got, "error: "); refused {
 		return nil, why
 	}
 	if err := json.Unmarshal([]byte(got), &out); err != nil {
-		t.Fatalf("thread_decide: %v\n%s", err, got)
+		t.Fatalf("%s: %v\n%s", name, err, got)
 	}
 	return out, ""
 }
@@ -454,13 +461,17 @@ func leaveProject(t *testing.T) *workitem.Repo {
 // thread_decide.
 func decideArgs(in map[string]any) []string {
 	args := []string{"thread", "decide", in["id"].(string)}
-	for _, name := range []string{"confirm", "answer", "verdict", "classes", "passed_over", "reason", "source", "act", "no_act", "needs_credential", "leave"} {
+	for _, name := range []string{"confirm", "answer", "verdict", "classes", "passed_over", "reason", "source", "act", "no_act", "needs_credential", "leave", "allow", "deny", "waive", "accept", "commit"} {
 		flag := "--" + strings.ReplaceAll(name, "_", "-")
 		switch v := in[name].(type) {
 		case bool:
 			args = append(args, flag)
 		case string:
 			args = append(args, flag, v)
+		case []int:
+			for _, one := range v {
+				args = append(args, flag, strconv.Itoa(one))
+			}
 		case []string:
 			if name == "classes" {
 				flag = "--class"
@@ -619,6 +630,8 @@ func TestThreadDecideRefusesFormsThatDoNotGoTogether(t *testing.T) {
 		{"an act and none", given{"answer": "Yes.", "act": "Buy it.", "no_act": true}, "--act and --no-act do not go together: give --act when"},
 		{"an act and no decision", given{"act": "Buy it."}, "--act goes with a decision, and this call makes none: give --confirm or --answer with it"},
 		{"no act and no decision", given{"no_act": true, "verdict": "Yes."}, "--no-act goes with a decision, and this call makes none: give --confirm or --answer with it"},
+		{"an act and an allow", given{"act": "Buy it.", "allow": true}, "--act and --allow do not go together, since an act goes with --confirm or --answer alone: on this thread, say what is the operator's to do in --reason"},
+		{"no act and a waiver", given{"no_act": true, "waive": []int{2}}, "--no-act and --waive do not go together"},
 		{"a blank act", given{"answer": "Yes.", "act": " "}, "--act is blank: say what only the operator can carry out, or give --no-act when"},
 		{"a blank credential", given{"needs_credential": " "}, "--needs-credential is blank: say in words what is needed"},
 		{"an empty credential", given{"needs_credential": ""}, "--needs-credential is blank: say in words what is needed"},
@@ -634,7 +647,7 @@ func TestThreadDecideRefusesFormsThatDoNotGoTogether(t *testing.T) {
 		{"a credential itself in an act", given{"id": "TH-0003", "answer": "Yes.", "verdict": "Yes.", "classes": []string{"spend"}, "reason": "It fits.", "act": "Set " + token}, threads.RuleSecret},
 	}
 	for form, value := range map[string]any{"leave": true, "needs_credential": "A token."} {
-		for name, v := range map[string]any{"confirm": true, "answer": "Yes.", "verdict": "Yes.", "passed_over": []string{"No."}, "source": "design/system/plan.md", "act": "Buy it.", "no_act": true} {
+		for name, v := range map[string]any{"confirm": true, "answer": "Yes.", "verdict": "Yes.", "passed_over": []string{"No."}, "source": "design/system/plan.md", "act": "Buy it.", "no_act": true, "allow": true, "deny": true, "waive": []int{2}, "accept": true, "commit": "4f1c2d9"} {
 			a, b := "--"+strings.ReplaceAll(form, "_", "-"), "--"+strings.ReplaceAll(name, "_", "-")
 			cases = append(cases, struct {
 				name string

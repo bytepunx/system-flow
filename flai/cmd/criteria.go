@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/bytepunx/system-flow/flai/internal/docedit"
+	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -62,7 +64,8 @@ the story's waivers, with its reason, who gave it, and when, and ticks
 nothing: the box stays unticked, in the archive too, and a tick still says the
 criterion was verified. unwaive ends it, and so does rewording the criterion,
 and the story is then held again. Both are the operator's: they refuse every
-session flai serve started, as flai guard does.`,
+session flai serve started, as flai guard does. The delegate waives with flai
+thread decide --waive instead, on a thread that asks for the waiver.`,
 		Example: `  flai criteria list S-0282
   flai criteria tick S-0282 1 3
   flai criteria tick S-0282 1,3 --commit HEAD --file flai/cmd/criteria.go --test "TestCriteriaList" --autocommit
@@ -308,10 +311,13 @@ func newCriteriaWaiveCmd(a *app, waive bool) *cobra.Command {
 // operatorWaives refuses verb, waive or unwaive, to a session flai serve
 // started, the orchestrator's included: a waiver is the operator's approval
 // (ADR-0379). flai guard refuses it too, and this holds where the harness
-// runs no guard.
+// runs no guard. The delegate is told of its own way to waive.
 func operatorWaives(verb string) error {
 	if mover() == workflow.MoverOperator {
 		return nil
+	}
+	if os.Getenv("FLAI_ROLE") == guard.RoleDecide {
+		return fmt.Errorf("rule: flai criteria %s is the operator's: the delegate waives a criterion only on a thread that asks for it, with flai thread decide <thread> --waive <n> (the MCP tool thread_decide with waive), and ends no waiver (ADR-0433)", verb)
 	}
 	return fmt.Errorf("rule: flai criteria %s is the operator's: no session flai serve started gives or ends a waiver (ADR-0379); ask for it on a thread on the story that names each criterion (ask_waiver of the MCP tool thread_open, or flai thread new --ask-waiver) and says why it cannot be verified", verb)
 }

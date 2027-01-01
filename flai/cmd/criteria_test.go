@@ -234,6 +234,23 @@ func TestCriteriaWaiveIsTheOperators(t *testing.T) {
 			}
 		})
 	}
+	// S-1137: the delegate is told how it waives, and the orchestrator and a
+	// story's agent what they were told before
+	for role, want := range map[string]string{
+		"decide":      "flai thread decide <thread> --waive <n> (the MCP tool thread_decide with waive)",
+		"orchestrate": `"err":"rule: flai criteria waive is the operator's: no session flai serve started gives or ends a waiver (ADR-0379); ask for it on a thread on the story that names each criterion (ask_waiver of the MCP tool thread_open, or flai thread new --ask-waiver) and says why it cannot be verified"}`,
+		"":            "no session flai serve started gives or ends a waiver",
+	} {
+		t.Run("as "+role, func(t *testing.T) {
+			noAgentEnv(t)
+			t.Setenv("FLAI_STARTED_BY", "flai-serve")
+			t.Setenv("FLAI_ROLE", role)
+			_, errOut, code := runIn(t, root, "criteria", "waive", "S-0001", "1", "--reason", "r")
+			if code != 1 || !strings.Contains(errOut, want) || role == "decide" && strings.Contains(errOut, "ask_waiver") {
+				t.Errorf("%d %s", code, errOut)
+			}
+		})
+	}
 	if read(t, file) != before {
 		t.Error("a refused waiver changed the story")
 	}

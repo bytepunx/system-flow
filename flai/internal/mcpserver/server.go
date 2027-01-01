@@ -18,6 +18,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	ctxpack "github.com/bytepunx/system-flow/flai/internal/context"
@@ -477,6 +478,8 @@ type ThreadDetail struct {
 	// WaitingAct is the decision whose act waits for the operator
 	// (ADR-0433 § 7).
 	WaitingAct *threads.Entry `json:"waiting_act,omitempty" jsonschema:"the delegate's decision that names an act only the operator can carry out, under decision.act, while it waits for them: the thread answers nobody until they write on it or resolve it (ADR-0433)"`
+	// AcceptanceAsk is the request for an acceptance it makes (ADR-0433 §7).
+	AcceptanceAsk *agreement.AcceptanceAsk `json:"acceptance_ask,omitempty" jsonschema:"the orchestrator's request for the acceptance of a story that changes a protected path, and what became of it, in state: undecided; declined; stands, an agreement that holds for the head of the story's branch; fell, one that no longer does; off, when the delegate or its class is turned off; ended, when the story is done or cancelled; or unknown, with why in error. by, at, commit, and files are the agreement's, why says why none stands, and over names the files it fell over. Absent on a thread that makes no such request"`
 }
 
 // summary is th as r sees it, as inbox.Summarize says; r is s.reader(),
@@ -492,7 +495,7 @@ func (s *server) reader() inbox.Reader {
 }
 
 func (s *server) detail(th *threads.Thread) ThreadDetail {
-	return ThreadDetail{ThreadSummary: s.summary(s.reader(), th), Participants: th.Participants, EntryList: th.Entries(), WaiverAsk: th.WaiverAsk(s.repo), NeedsCredential: th.NeedsCredential(s.repo), Left: th.Left(s.repo), WaitingAct: th.WaitingAct(s.repo)}
+	return ThreadDetail{ThreadSummary: s.summary(s.reader(), th), Participants: th.Participants, EntryList: th.Entries(), WaiverAsk: th.WaiverAsk(s.repo), NeedsCredential: th.NeedsCredential(s.repo), Left: th.Left(s.repo), WaitingAct: th.WaitingAct(s.repo), AcceptanceAsk: s.acceptanceAsk(th)}
 }
 
 // InboxIn filters the inbox.
@@ -590,10 +593,16 @@ type ThreadOpenIn struct {
 	OperatorOnly    bool   `json:"operator_only,omitempty" jsonschema:"marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository, so flai serve never confirms a recommendation on it after orchestration.permissions.confirm_after; written as the paragraph For the operator alone: at the end of the first entry; leave it off for a question that asks for a decision an agent then carries out"`
 	NeedsCredential bool   `json:"needs_credential,omitempty" jsonschema:"marks the thread as one whose question needs a credential (ADR-0433): a question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question; only the operator answers it, and neither the delegate nor flai serve's timeout does; written as the paragraph Needs a credential: at the end of the first entry; say what is needed and where it is to be kept, never the credential itself; refused with ask_waiver"`
 	AskWaiver       []int  `json:"ask_waiver,omitempty" jsonschema:"the numbers of the acceptance criteria, of the story on names, that the thread asks the operator to waive, as item_get's boxes count them from 1 (ADR-0408); marks the thread for the operator alone, so operator_only need not be given too; refused, opening nothing, when on is not a story or a number names no criterion, a ticked one, or one already waived"`
+
+	AskAcceptance bool `json:"ask_acceptance,omitempty" jsonschema:"the orchestrator's alone: asks the delegate to agree to the acceptance of the story on names, which is in review and whose branch changes a protected path (ADR-0433); refused, opening nothing, while the delegate's host action, roles.delegate.permissions.protected_paths, or orchestration.permissions.accept_reviews is off"`
 }
 
 func (s *server) threadOpen(_ context.Context, _ *mcp.CallToolRequest, in ThreadOpenIn) (*mcp.CallToolResult, ThreadDetail, error) {
-	th, err := threads.New(s.repo, threads.NewOptions{Title: in.Title, On: in.On, Heading: in.Heading, Author: s.agent, Text: in.Text, Now: s.now(), OperatorOnly: in.OperatorOnly, NeedsCredential: in.NeedsCredential, AskWaiver: in.AskWaiver})
+	open := func(opt threads.NewOptions) (*threads.Thread, error) { return threads.New(s.repo, opt) }
+	if in.AskAcceptance {
+		open = s.requestAcceptance
+	}
+	th, err := open(threads.NewOptions{Title: in.Title, On: in.On, Heading: in.Heading, Author: s.agent, Text: in.Text, Now: s.now(), OperatorOnly: in.OperatorOnly, NeedsCredential: in.NeedsCredential, AskWaiver: in.AskWaiver})
 	if err != nil {
 		return nil, ThreadDetail{}, err
 	}

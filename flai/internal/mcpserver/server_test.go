@@ -561,11 +561,14 @@ func TestItemGetGivesEachWaiverThatHolds(t *testing.T) {
 	at := "2026-12-28T20:00:00Z"
 	want := []workitem.Waiver{
 		{Criterion: "works", Reason: "seen in review", By: "alex", At: at},
-		{Criterion: "seen by hand", Reason: "only the host shows it", By: "bea", At: at},
+		{Criterion: "seen by hand", Reason: "only the host shows it", By: "delegate", At: at, Thread: "TH-0001"},
 	}
 	block := "waivers:\n"
 	for _, w := range append(slices.Clone(want), workitem.Waiver{Criterion: "as it was worded", Reason: "r", By: "alex", At: at}) {
 		block += "  - criterion: " + w.Criterion + "\n    reason: " + w.Reason + "\n    by: " + w.By + "\n    at: " + w.At + "\n"
+		if w.Thread != "" {
+			block += "    thread: " + w.Thread + "\n"
+		}
 	}
 	s := strings.Replace(string(data), "- [x] works\n", "- [x] works\n- [ ] seen by hand\n- [ ] as it is worded now\n", 1)
 	s = strings.Replace(s, "\ntags:", "\n"+block+"tags:", 1)

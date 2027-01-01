@@ -64,7 +64,7 @@ func (a *app) digestAnswer(repo *workitem.Repo, th *threads.Thread) *digest.Answ
 // entry written or updated as a line of its own otherwise.
 func (a *app) printAnswered(repo *workitem.Repo, th *threads.Thread, e *digest.AnswerEntry) error {
 	if a.jsonOut {
-		view := threadJSON(repo, th)
+		view := a.threadView(repo, th)
 		if e != nil {
 			view["digest"] = e
 		}
@@ -86,6 +86,7 @@ func newThreadNewCmd(a *app) *cobra.Command {
 	var on, heading, by string
 	var operatorOnly, needsCredential bool
 	var askWaiver []int
+	var askAcceptance bool
 	c := &cobra.Command{
 		Use:   "new \"<title>\" \"<text>\"",
 		Short: "Open a thread on a document, a heading in it, or a work item",
@@ -97,19 +98,22 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 
 --needs-credential marks the thread as one whose question needs a credential (ADR-0433). A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question. It ends the first entry with the paragraph "Needs a credential: the operator answers this thread, and the credential itself is never written on it.", and neither the delegate nor flai serve's timeout answers the thread, which waits for the operator. Say what is needed and where it is to be kept, never the credential itself. It is refused with --ask-waiver, since a waiver needs no credential.
 
---ask-waiver 2,3 names the acceptance criteria of the story --on names that the thread asks the operator to waive, by the numbers flai criteria list prints (ADR-0408). The thread keeps their words in asks_waiver, is marked for the operator alone as with --operator-only, and says in flai thread show and at its resolve what became of each. A thread not on a story, and a number that names no criterion, a ticked one, or one already waived, is refused, and no thread is opened. Only the operator waives, with flai criteria waive or on the dashboard.`,
+--ask-waiver 2,3 names the acceptance criteria of the story --on names that the thread asks the operator to waive, by the numbers flai criteria list prints (ADR-0408). The thread keeps their words in asks_waiver, is marked for the operator alone as with --operator-only, and says in flai thread show and at its resolve what became of each. A thread not on a story, and a number that names no criterion, a ticked one, or one already waived, is refused, and no thread is opened. The operator waives, with flai criteria waive or on the dashboard, or the delegate does with flai thread decide --waive.
+
+--ask-acceptance asks the delegate to agree to the acceptance of the story --on names, whose branch changes a protected path (ADR-0433). Only the orchestrator asks, in its own session and with --by orchestrator, for a story in review. The request is refused, naming what is off, while the delegate's host action, roles.delegate.permissions.protected_paths, or orchestration.permissions.accept_reviews is off: the acceptance is then the operator's, so ask them on a thread without the flag. It is refused as well for a branch that changes no protected path, and for one only the operator accepts, which changes the board's workflow file, what defines the delegate, or its settings. No thread is opened then. In a role's container, open it with the MCP tool thread_open and ask_acceptance. flai thread show says what became of the request.`,
 		Example: `  flai thread new --on design/system/flaiover-dashboard.md --heading "Workbench (E-0006)" "Should threads mirror into docs?" "Question text"
   flai thread new --on S-0038 "Anchor format" "Do we need line anchors?"
   flai thread new --on S-0864 --operator-only "Analysis agent" "Set analysis.agent back to claude-code in system-flow.yaml."
   flai thread new --on S-1120 --needs-credential "A token for the registry" "Create a token that may push images, and keep it in the forge's secret REGISTRY_TOKEN."
-  flai thread new --on S-1056 --ask-waiver 2,3 "Waive criteria 2 and 3?" "No button can carry these two steps: ..."`,
+  flai thread new --on S-1056 --ask-waiver 2,3 "Waive criteria 2 and 3?" "No button can carry these two steps: ..."
+  flai thread new --on S-1120 --ask-acceptance --by orchestrator "May S-1120 land?" "It changes .claude/settings.json: ..."`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
 			if err != nil {
 				return err
 			}
-			th, err := threads.New(repo, threads.NewOptions{Title: args[0], Text: args[1], On: on, Heading: heading, Author: a.threadAuthor(by), Now: a.now(), OperatorOnly: operatorOnly, NeedsCredential: needsCredential, AskWaiver: askWaiver})
+			th, err := a.openThread(repo, threads.NewOptions{Title: args[0], Text: args[1], On: on, Heading: heading, Author: a.threadAuthor(by), Now: a.now(), OperatorOnly: operatorOnly, NeedsCredential: needsCredential, AskWaiver: askWaiver}, askAcceptance)
 			if err != nil {
 				return err
 			}
@@ -117,10 +121,11 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 				return err
 			}
 			if a.jsonOut {
-				return a.printJSON(threadJSON(repo, th))
+				return a.printJSON(a.threadView(repo, th))
 			}
 			fmt.Fprintf(a.out, "%s %s\n  on %s\n  %s\n", th.ID, th.Title, describeAnchor(th.Anchor), relPath(repo.MainRoot, th.Path))
 			a.printWaiverAsk(repo, th)
+			a.printAcceptanceAsk(repo, th)
 			return nil
 		},
 	}
@@ -130,6 +135,7 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 	c.Flags().BoolVar(&operatorOnly, "operator-only", false, "the thread's answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository, so flai serve never confirms a recommendation on it after orchestration.permissions.confirm_after (ADR-0345)")
 	c.Flags().BoolVar(&needsCredential, "needs-credential", false, "the question needs a credential, so only the operator answers the thread, and neither the delegate nor flai serve's timeout does: a question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question (ADR-0433)")
 	c.Flags().IntSliceVar(&askWaiver, "ask-waiver", nil, "the numbers of the acceptance criteria, of the story --on names, that the thread asks the operator to waive, such as 2,3; marks the thread for the operator alone (ADR-0408)")
+	c.Flags().BoolVar(&askAcceptance, "ask-acceptance", false, "the orchestrator's alone: ask the delegate to agree to the acceptance of the story --on names, in review, whose branch changes a protected path (ADR-0433)")
 	_ = c.MarkFlagRequired("on")
 	return c
 }
@@ -271,10 +277,11 @@ Each thread is resolved with the words flai accept, a cancellation, and flai arc
 				return err
 			}
 			if a.jsonOut {
-				return a.printJSON(threadJSON(repo, th))
+				return a.printJSON(a.threadView(repo, th))
 			}
 			fmt.Fprintf(a.out, "%s resolved\n", th.ID)
 			a.printWaiverAsk(repo, th)
+			a.printAcceptanceAsk(repo, th)
 			return nil
 		},
 	}
@@ -404,7 +411,7 @@ func newThreadListCmd(a *app) *cobra.Command {
 			if a.jsonOut {
 				rows := make([]map[string]any, 0, len(out))
 				for _, th := range out {
-					rows = append(rows, threadJSON(repo, th))
+					rows = append(rows, a.threadView(repo, th))
 				}
 				return a.printJSON(rows)
 			}
@@ -443,7 +450,12 @@ waived. With --json, they are under waiver_ask.
 An entry by which the delegate left the thread to the operator is headed
 (left), and a decision of its that names an act only they can carry out says
 so beside its heading while that act waits for them (ADR-0433). With --json,
-they are under left and waiting_act while they stand.`,
+they are under left and waiting_act while they stand.
+
+A thread that asks the delegate to agree to the acceptance of a story
+(ADR-0433) says above its entries what became of the request: no decision
+yet, an agreement that stands, with its files, or one that does not and why.
+With --json, it is under acceptance_ask, with the outcome in state.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
@@ -455,13 +467,14 @@ they are under left and waiting_act while they stand.`,
 				return err
 			}
 			if a.jsonOut {
-				return a.printJSON(threadJSON(repo, th))
+				return a.printJSON(a.threadView(repo, th))
 			}
 			fmt.Fprintf(a.out, "%s %s\n  %s · on %s · %s\n", th.ID, th.Title, th.Status, describeAnchor(th.Anchor), strings.Join(th.Participants, ", "))
 			if p := th.PendingRecommendation(); p != nil {
 				fmt.Fprintf(a.out, "  the recommendation of %s %s awaits the operator: flai thread confirm %s\n", p.At, p.Author, th.ID)
 			}
 			a.printWaiverAsk(repo, th)
+			a.printAcceptanceAsk(repo, th)
 			waiting := th.WaitingAct(repo)
 			for _, e := range th.Entries() {
 				mark := ""

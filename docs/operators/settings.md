@@ -446,6 +446,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | Flag | Taken by |
 |------|----------|
 | `--about` | [flai message send](../users/flai-reference.md#flai-message-send) |
+| `--accept` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--act` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--add` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai touches](../users/flai-reference.md#flai-touches) |
 | `--addr` | [flai mcp http](../users/flai-reference.md#flai-mcp-http), [flai mcp start](../users/flai-reference.md#flai-mcp-start) |
@@ -454,7 +455,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--agent-config` | [flai edit](../users/flai-reference.md#flai-edit), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--all` | [flai board](../users/flai-reference.md#flai-board), [flai issue list](../users/flai-reference.md#flai-issue-list), [flai message list](../users/flai-reference.md#flai-message-list), [flai preference list](../users/flai-reference.md#flai-preference-list), [flai serve agent usage](../users/flai-reference.md#flai-serve-agent-usage), [flai test](../users/flai-reference.md#flai-test), [flai thread list](../users/flai-reference.md#flai-thread-list), [flai upgrade approve](../users/flai-reference.md#flai-upgrade-approve), [flai verify](../users/flai-reference.md#flai-verify) |
 | `--all-projects` | [flai serve agent clear](../users/flai-reference.md#flai-serve-agent-clear), [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai serve agent set](../users/flai-reference.md#flai-serve-agent-set), [flai serve disable](../users/flai-reference.md#flai-serve-disable), [flai serve enable](../users/flai-reference.md#flai-serve-enable) |
-| `--allow` | [flai assistant send](../users/flai-reference.md#flai-assistant-send) |
+| `--allow` | [flai assistant send](../users/flai-reference.md#flai-assistant-send), [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--allow-unsigned` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
 | `--answer` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--api` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
@@ -462,6 +463,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--apply` | [flai order](../users/flai-reference.md#flai-order), [flai release](../users/flai-reference.md#flai-release) |
 | `--approve` | [flai upgrade block](../users/flai-reference.md#flai-upgrade-block) |
 | `--as-acceptance` | [flai verify](../users/flai-reference.md#flai-verify) |
+| `--ask-acceptance` | [flai thread new](../users/flai-reference.md#flai-thread-new) |
 | `--ask-waiver` | [flai thread new](../users/flai-reference.md#flai-thread-new) |
 | `--asked-again` | [flai digest edit](../users/flai-reference.md#flai-digest-edit) |
 | `--at` | [flai test](../users/flai-reference.md#flai-test) |
@@ -494,7 +496,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--clear-touches` | [flai edit](../users/flai-reference.md#flai-edit) |
 | `--clone` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--command` | [flai serve notify set](../users/flai-reference.md#flai-serve-notify-set) |
-| `--commit` | [flai adr new](../users/flai-reference.md#flai-adr-new), [flai criteria tick](../users/flai-reference.md#flai-criteria-tick), [flai import](../users/flai-reference.md#flai-import), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue close](../users/flai-reference.md#flai-issue-close), [flai issue new](../users/flai-reference.md#flai-issue-new) |
+| `--commit` | [flai adr new](../users/flai-reference.md#flai-adr-new), [flai criteria tick](../users/flai-reference.md#flai-criteria-tick), [flai import](../users/flai-reference.md#flai-import), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue close](../users/flai-reference.md#flai-issue-close), [flai issue new](../users/flai-reference.md#flai-issue-new), [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--config` | every command ([global flags](../users/flai-reference.md#flai)), [flai agent set](../users/flai-reference.md#flai-agent-set) |
 | `--confirm` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--context` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
@@ -504,6 +506,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--decision` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
 | `--defaults` | [flai new](../users/flai-reference.md#flai-new) |
 | `--deliver` | [flai release](../users/flai-reference.md#flai-release) |
+| `--deny` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--deny-protected` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--dir` | [flai self-upgrade](../users/flai-reference.md#flai-self-upgrade) |
 | `--disable` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
@@ -671,6 +674,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--verified` | [flai accept](../users/flai-reference.md#flai-accept), [flai move](../users/flai-reference.md#flai-move), [flai queue add](../users/flai-reference.md#flai-queue-add) |
 | `--version` | [flai host upgrade](../users/flai-reference.md#flai-host-upgrade), [flai self-upgrade](../users/flai-reference.md#flai-self-upgrade) |
 | `--wait` | [flai checks run](../users/flai-reference.md#flai-checks-run), [flai checks tail](../users/flai-reference.md#flai-checks-tail), [flai kluster deploy](../users/flai-reference.md#flai-kluster-deploy), [flai kluster teardown](../users/flai-reference.md#flai-kluster-teardown) |
+| `--waive` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--with-limit` | [flai kluster deployments](../users/flai-reference.md#flai-kluster-deployments) |
 | `--without-kluster` | [flai accept](../users/flai-reference.md#flai-accept), [flai move](../users/flai-reference.md#flai-move) |
 | `--without-queue-tiers` | [flai accept](../users/flai-reference.md#flai-accept), [flai move](../users/flai-reference.md#flai-move) |

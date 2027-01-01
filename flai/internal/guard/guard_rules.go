@@ -385,6 +385,13 @@ const operatorsWaiver = "a waiver is the operator's approval that a story goes t
 // it does instead.
 const askForWaiver = "Leave the criterion unticked, say why in the story's notes, and ask the operator on a thread on the story that names it in ask_waiver of thread_open; flai criteria list reads and is open to you."
 
+// delegatesWaiver and waivesInstead are the same two for the delegate, which
+// waives in a decision on a thread that asks for it, and nowhere else (S-1137).
+const (
+	delegatesWaiver = "flai criteria waive and unwaive are the operator's, and the delegate waives a criterion only in its decision on a thread that asks for it (ADR-0379, ADR-0433)"
+	waivesInstead   = "Call thread_decide with waive on that thread, and leave a waiver nobody asked for to the operator; flai criteria list reads and is open to you."
+)
+
 // waiving are the rules that find flai criteria waive and unwaive on a
 // command line, and no git command.
 var waiving = rules{
@@ -859,7 +866,11 @@ func (g Guard) forgePush(c Call) Verdict {
 // criteriaWaive decides on a command line that runs flai criteria waive or
 // unwaive, as forgePush does on flai forge push (S-0969, ADR-0379).
 func (g Guard) criteriaWaive(c Call) Verdict {
-	return g.operatorsOnly(c, waiving, operatorsWaiver, askForWaiver, "Name the criterion and why it cannot be verified in your final message.")
+	why, ask := operatorsWaiver, askForWaiver
+	if decides(c) {
+		why, ask = delegatesWaiver, waivesInstead
+	}
+	return g.operatorsOnly(c, waiving, why, ask, "Name the criterion and why it cannot be verified in your final message.")
 }
 
 // klusterWrite decides on a call that changes the project's kluster (S-0577),

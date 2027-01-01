@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
+	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
@@ -717,6 +718,8 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 				return nil, failed(err)
 			}
 			defer perf.Track(ctx, "threads.view")()
+			git := execx.Timed(ctx, execx.System{})
+			delegateOn := func() (bool, error) { return host.enabled(ActionDelegate, p.Root), nil }
 			out := []map[string]any{}
 			for _, th := range list {
 				if in.All || th.Open() {
@@ -724,6 +727,9 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 					v["entries"] = servedEntries(host, p.Root, th.Entries())
 					if ask, ok := v["waiver_ask"].(*threads.WaiverAsk); ok {
 						v["waiver_ask"] = serveAsk(host, p.Root, th, ask)
+					}
+					if ask := agreement.AskOn(git, repo, th, delegateOn); ask != nil {
+						v["acceptance_ask"] = ask
 					}
 					out = append(out, v)
 				}

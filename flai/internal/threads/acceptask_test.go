@@ -98,6 +98,7 @@ func TestARequestForAnAcceptanceIsRefused(t *testing.T) {
 		"on a story not there":  {func(o *NewOptions) { o.On = "S-0999" }, "S-0999"},
 		"in backlog":            {func(o *NewOptions) { o.On = p.sams.ID }, "is backlog, and the orchestrator accepts a story from review"},
 		"with a waiver":         {func(o *NewOptions) { o.AskWaiver = []int{1} }, "waive"},
+		"with a credential":     {func(o *NewOptions) { o.NeedsCredential = true }, "needs no credential"},
 		"for the operator":      {func(o *NewOptions) { o.OperatorOnly = true }, "leave out one of the two"},
 		"as a permission title": {func(o *NewOptions) { o.Title = "Allow Write .claude/settings.json?" }, "another title"},
 	} {

@@ -1210,7 +1210,7 @@ tick and untick are an edit of the body, made as flai edit makes one: an archive
 
 The MCP tool criteria\_tick and the dashboard tick and untick criteria the same way.
 
-A story goes to review, and is accepted, only with every criterion ticked or waived by the operator (ADR-0379, ADR-0406). waive records that approval in the story's waivers, with its reason, who gave it, and when, and ticks nothing: the box stays unticked, in the archive too, and a tick still says the criterion was verified. unwaive ends it, and so does rewording the criterion, and the story is then held again. Both are the operator's: they refuse every session flai serve started, as flai guard does.
+A story goes to review, and is accepted, only with every criterion ticked or waived by the operator (ADR-0379, ADR-0406). waive records that approval in the story's waivers, with its reason, who gave it, and when, and ticks nothing: the box stays unticked, in the archive too, and a tick still says the criterion was verified. unwaive ends it, and so does rewording the criterion, and the story is then held again. Both are the operator's: they refuse every session flai serve started, as flai guard does. The delegate waives with flai thread decide --waive instead, on a thread that asks for the waiver.
 
 Examples:
 
@@ -2731,7 +2731,7 @@ flai hostapi [method] [params-json] [flags]
 
 Without arguments, list the methods flai serve offers a dashboard. With a method, and optionally its params as a JSON object, print the result as JSON. An error is printed as {"error": {"code", "message", "data"}} with exit 2, data left out when it has none.
 
-threads.list serves each action a thread entry of flai's own carries, the steps it offers the operator, with host\_action, the host action its method needs, and enabled, whether that is on for the project (ADR-0402). A thread that asks the operator to waive acceptance criteria carries waiver\_ask, what became of each, and while the thread is not resolved and one is neither ticked nor waived, the action that waives those (ADR-0408). Every write keeps a run record by its request\_id, which run.status answers: its method, state (running or ended), started, ended, outcome (done, failed, refused, or disabled), and detail; flai serve also sends a run notification as each run begins and ends.
+threads.list serves each action a thread entry of flai's own carries, the steps it offers the operator, with host\_action, the host action its method needs, and enabled, whether that is on for the project (ADR-0402). A thread that asks the operator to waive acceptance criteria carries waiver\_ask, what became of each, and while the thread is not resolved and one is neither ticked nor waived, the action that waives those (ADR-0408). A thread that asks the delegate to agree to the acceptance of a story carries acceptance\_ask, what became of it, in state (ADR-0433). Every write keeps a run record by its request\_id, which run.status answers: its method, state (running or ended), started, ended, outcome (done, failed, refused, or disabled), and detail; flai serve also sends a run notification as each run begins and ends.
 
 A refusal's data carries the steps it names as actions, each served as threads.list serves an entry's, with host\_action and enabled: those the flai command it ran emitted, in its fatal event or its refused object, and the host API's own. A refusal for a host action that is off keeps action and enable, the command in a shell, for older dashboards, and adds Turn on &lt;action&gt; (settings.action); for settings, auto-approve, auto-upgrade, and auto-publish it carries no action, but reason, the operators guide's words, and guide, its section. When test.run, verify.run, or verify.status reads no result in the command's output, its refusal holds the command's standard error, its last 4000 bytes.
 
@@ -6643,7 +6643,15 @@ Give --confirm to make the pending recommendation the answer, or --answer to giv
 
 The entry is written as "delegate (decision)", whoever FLAI\_AGENT names, with the verdict, the classes, the choice, the recommendation it overrules, the options passed over, the reason, and the source, or that it rests on none. With --json each entry carries them as decision. A decision writes no digest entry.
 
---class names every class the decision is of: design, scope, waivers, protected\_paths, figures, spend, host, outside, routine. On a waiver ask flai sets the class itself. A class that is off under roles.delegate.permissions in system-flow.yaml, read at each decision, refuses it.
+--class names every class the decision is of: design, scope, waivers, protected\_paths, figures, spend, host, outside, routine. On a permission prompt, a waiver ask, and a request for an acceptance flai sets the class itself. A class that is off under roles.delegate.permissions in system-flow.yaml, read at each decision, refuses it.
+
+Three kinds of thread take a form of their own. A call takes one form, with --verdict and --reason.
+
+On a permission prompt, --allow or --deny answers the agent that waits, for the one path and call it asks about.
+
+On a thread that asks for a waiver, --waive 2 waives criterion 2 of the story, and is given once for each criterion, or as 2,3. flai writes each waiver on the story, by the delegate, with the reason, which is then one line, and the thread. Say in the reason what the agent is to do about a criterion you leave open. If the waivers were written and the thread could not be, the error says so, and the same call made again finishes the decision.
+
+On the orchestrator's request for the acceptance of a story, --accept --commit &lt;hash&gt; agrees to it, for the protected files the story's branch changes as they are at that commit. Give the commit you read, which is the head of the branch. Give --answer to say no, or what is to be done first. flai refuses to agree for a branch that only the operator accepts, which changes the board's workflow file, what defines the delegate, or its settings.
 
 The operator reads the verdict as one line of a list, without the thread. It has at most 25 words and no ID, such as TH-0012 or ADR-0001, and the reason has at most 120 words. A decision that breaks one of these is refused with every one it breaks: shorten it and give it again. An ID elsewhere stands beside words that say what it is, which flai check reports as threads.decision-summary and nothing refuses.
 
@@ -6651,11 +6659,11 @@ The operator reads the verdict as one line of a list, without the thread. It has
 
 --needs-credential leaves the thread to the operator and marks it as one that needs a credential. A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question. Say in words what is needed, and nothing more: the credential itself is never written on a thread.
 
---leave leaves the thread to the operator for another reason. Give --reason alone when it is about the delegate itself: its role file, its settings, or its powers. Give --class, for every class that fits, and --reason when one of those classes is off; with all of them on, the leave is refused, since the delegate decides the thread. On a waiver ask and a permission prompt flai sets the class itself, so --leave alone is enough when it is off.
+--leave leaves the thread to the operator for another reason. Give --reason alone when it is about the delegate itself: its role file, its settings, or its powers. Give --class, for every class that fits, and --reason when one of those classes is off; with all of them on, the leave is refused, since the delegate decides the thread. On a permission prompt, a waiver ask, and a request for an acceptance flai sets the class itself, so --leave alone is enough when it is off.
 
 A thread that is left is not answered. It stays as it was and awaits the operator, no agent is woken, and no digest entry is written. The entry is headed "delegate (left)", and with --json it carries why as leave. One call takes one form: a decision, --needs-credential, or --leave.
 
-Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist, a preference that is unknown, struck, or broken among them; and for a text with the shape of a secret.
+Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, and one the delegate opened, recommended on, or decided already; on a permission prompt for a path that defines the delegate; for a source that does not exist, a preference that is unknown, struck, or broken among them; and for a text with the shape of a secret.
 
 Examples:
 
@@ -6666,16 +6674,23 @@ flai thread decide TH-0014 --answer "Buy the second host." --verdict "Buy it." -
 flai thread decide TH-0015 --needs-credential "A token that may push images to the registry."
 flai thread decide TH-0016 --leave --class host --reason "It installs a package on the host."
 flai thread decide TH-0017 --leave --reason "It asks to widen the delegate's own role file."
+flai thread decide TH-0018 --allow --verdict "The agent may write the setting." --reason "The story asks for it."
+flai thread decide TH-0019 --waive 2 --waive 3 --verdict "Both are waived." --reason "Only a real cluster shows them."
+flai thread decide TH-0020 --accept --commit 4f1c2d9a7b30 --verdict "S-1120 may land." --reason "It only adds a read to the allow list."
 ```
 
 Flags:
 
 | Flag | Meaning |
 |------|---------|
+| `--accept` | on a thread that asks for the acceptance of a story: agree to it, at --commit |
 | `--act` string | with --confirm or --answer: what the decision leaves the operator to carry out, because only they can, such as a purchase, a login, a settings page, or an install on the host; the thread stays open and awaits them (ADR-0433) |
+| `--allow` | on a permission prompt: allow the write, for the one path and call it asks about |
 | `--answer` string | the delegate's own answer, in place of the pending recommendation if there is one; give this or --confirm |
 | `--class` stringArray | a class the decision is of, or with --leave the thread; give it once for each that fits |
+| `--commit` string | with --accept: the hash of the commit whose protected files you read, the head of the story's branch, at least 7 characters of it |
 | `--confirm` | make the pending recommendation the answer; give this or --answer |
+| `--deny` | on a permission prompt: deny the write |
 | `--leave` | leave the thread to the operator and decide nothing: with --reason alone when it is about the delegate itself, its role file, its settings, or its powers, and with --class and --reason when one of its classes is off (ADR-0433) |
 | `--needs-credential` string | leave the thread to the operator and decide nothing, because answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login: what is needed, in words and never the credential itself; using one the project already has is no such question (ADR-0433) |
 | `--no-act` | with --confirm or --answer: the decision leaves the operator nothing to carry out; this or --act is needed on a thread marked for the operator alone (ADR-0433) |
@@ -6683,6 +6698,7 @@ Flags:
 | `--reason` string | why this and not another option, in at most 120 words, or with --leave why the thread is the operator's |
 | `--source` string | what the decision rests on: &lt;path&gt;[#&lt;heading&gt;], a file in the repository and a heading in it, or the number of one of the operator's standing preferences that applies, such as P-03 |
 | `--verdict` string | what was decided, in one line of at most 25 words and with no ID in it |
+| `--waive` ints | on a thread that asks for a waiver: the number of a criterion to waive; give it once for each |
 
 #### flai thread list
 
@@ -6715,7 +6731,9 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 
 --needs-credential marks the thread as one whose question needs a credential (ADR-0433). A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question. It ends the first entry with the paragraph "Needs a credential: the operator answers this thread, and the credential itself is never written on it.", and neither the delegate nor flai serve's timeout answers the thread, which waits for the operator. Say what is needed and where it is to be kept, never the credential itself. It is refused with --ask-waiver, since a waiver needs no credential.
 
---ask-waiver 2,3 names the acceptance criteria of the story --on names that the thread asks the operator to waive, by the numbers flai criteria list prints (ADR-0408). The thread keeps their words in asks\_waiver, is marked for the operator alone as with --operator-only, and says in flai thread show and at its resolve what became of each. A thread not on a story, and a number that names no criterion, a ticked one, or one already waived, is refused, and no thread is opened. Only the operator waives, with flai criteria waive or on the dashboard.
+--ask-waiver 2,3 names the acceptance criteria of the story --on names that the thread asks the operator to waive, by the numbers flai criteria list prints (ADR-0408). The thread keeps their words in asks\_waiver, is marked for the operator alone as with --operator-only, and says in flai thread show and at its resolve what became of each. A thread not on a story, and a number that names no criterion, a ticked one, or one already waived, is refused, and no thread is opened. The operator waives, with flai criteria waive or on the dashboard, or the delegate does with flai thread decide --waive.
+
+--ask-acceptance asks the delegate to agree to the acceptance of the story --on names, whose branch changes a protected path (ADR-0433). Only the orchestrator asks, in its own session and with --by orchestrator, for a story in review. The request is refused, naming what is off, while the delegate's host action, roles.delegate.permissions.protected\_paths, or orchestration.permissions.accept\_reviews is off: the acceptance is then the operator's, so ask them on a thread without the flag. It is refused as well for a branch that changes no protected path, and for one only the operator accepts, which changes the board's workflow file, what defines the delegate, or its settings. No thread is opened then. In a role's container, open it with the MCP tool thread\_open and ask\_acceptance. flai thread show says what became of the request.
 
 Examples:
 
@@ -6725,12 +6743,14 @@ flai thread new --on S-0038 "Anchor format" "Do we need line anchors?"
 flai thread new --on S-0864 --operator-only "Analysis agent" "Set analysis.agent back to claude-code in system-flow.yaml."
 flai thread new --on S-1120 --needs-credential "A token for the registry" "Create a token that may push images, and keep it in the forge's secret REGISTRY_TOKEN."
 flai thread new --on S-1056 --ask-waiver 2,3 "Waive criteria 2 and 3?" "No button can carry these two steps: ..."
+flai thread new --on S-1120 --ask-acceptance --by orchestrator "May S-1120 land?" "It changes .claude/settings.json: ..."
 ```
 
 Flags:
 
 | Flag | Meaning |
 |------|---------|
+| `--ask-acceptance` | the orchestrator's alone: ask the delegate to agree to the acceptance of the story --on names, in review, whose branch changes a protected path (ADR-0433) |
 | `--ask-waiver` ints | the numbers of the acceptance criteria, of the story --on names, that the thread asks the operator to waive, such as 2,3; marks the thread for the operator alone (ADR-0408) |
 | `--by` string | author (default: FLAI\_AGENT, then config author) |
 | `--heading` string | heading in the document (must exist) |
@@ -6821,6 +6841,8 @@ An entry of flai's own can carry actions, the steps it offers the operator, whic
 A thread that asks the operator to waive acceptance criteria (ADR-0408) has each of them printed above its entries with what became of it: ticked, waived by whom and why, reworded or removed since, or neither ticked nor waived. With --json, they are under waiver\_ask.
 
 An entry by which the delegate left the thread to the operator is headed (left), and a decision of its that names an act only they can carry out says so beside its heading while that act waits for them (ADR-0433). With --json, they are under left and waiting\_act while they stand.
+
+A thread that asks the delegate to agree to the acceptance of a story (ADR-0433) says above its entries what became of the request: no decision yet, an agreement that stands, with its files, or one that does not and why. With --json, it is under acceptance\_ask, with the outcome in state.
 
 ### flai touches
 

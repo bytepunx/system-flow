@@ -77,6 +77,13 @@ func delegateWrites() []Call {
 		delegateTool(ThreadDecide, Args{ID: "TH-0001", Source: "design/adrs/0433-x.md"}),
 		delegateShell(`flai thread decide TH-0001 --confirm --verdict "Build it." --class scope --reason "It comes first."`),
 		delegateShell(`scripts/flai.sh thread decide TH-0001 --answer 'Use $HOME.' --verdict "One." --class routine --passed-over "Two" --reason "Why." --source "design/x.md#A heading"`),
+		// S-1137: the forms a permission prompt, a waiver ask, and a request
+		// for an acceptance take
+		delegateShell(`flai thread decide TH-0001 --allow --verdict "It may." --reason "The story asks for it."`),
+		delegateShell(`flai thread decide TH-0001 --deny --verdict "It may not." --reason "It widens the tools."`),
+		delegateShell(`flai thread decide TH-0001 --waive 2 --waive 3 --verdict "Waived." --reason "Only the host shows them."`),
+		delegateShell(`flai --json thread decide TH-0001 --waive 2,3 --verdict "Waived." --reason "Only the host shows them."`),
+		delegateShell(`flai thread decide TH-0001 --accept --commit 4f1c2d9a7b30 --verdict "It may land." --reason "I read it."`),
 		delegateTool("issue_new", Args{}), delegateTool("issue_bump", Args{ID: "I-0001"}), delegateTool("issue_story", Args{ID: "I-0001"}),
 	}
 	for _, line := range delegateIssueLines {
@@ -495,6 +502,18 @@ func TestTheDelegateWithNoProjectIsHeldToTheBaselineFile(t *testing.T) {
 	for _, c := range []Call{delegateWrite("Write", "/x/README.md"), delegateShell("echo x > README.md"), delegateTool("thread_reply", Args{ID: "TH-0001"}), delegateShell("git commit -m x")} {
 		if v := Decide(gr, c); v.Outcome != Deny || !strings.Contains(v.Reason, leaveThread) {
 			t.Errorf("%+v: %+v, want a refusal", c, v)
+		}
+	}
+}
+
+// S-1137: the delegate waives in its decision alone, so the refusal of flai
+// criteria waive names thread_decide and sends it to no thread of its own.
+func TestTheDelegateIsToldHowItWaives(t *testing.T) {
+	gr := delegating(t.TempDir())
+	for _, line := range []string{"flai criteria waive S-0001 1 --reason x", "flai criteria unwaive S-0001 1"} {
+		v := Decide(gr, delegateShell(line))
+		if v.Outcome != Deny || !strings.Contains(v.Reason, "flai criteria waive and unwaive are the operator's") || !strings.Contains(v.Reason, "thread_decide with waive") || strings.Contains(v.Reason, "thread_open") {
+			t.Errorf("%s: %+v", line, v)
 		}
 	}
 }

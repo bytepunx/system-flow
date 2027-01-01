@@ -35,6 +35,8 @@ needs, and enabled, whether that is on for the project (ADR-0402). A
 thread that asks the operator to waive acceptance criteria carries
 waiver_ask, what became of each, and while the thread is not resolved and
 one is neither ticked nor waived, the action that waives those (ADR-0408).
+A thread that asks the delegate to agree to the acceptance of a story
+carries acceptance_ask, what became of it, in state (ADR-0433).
 Every write keeps a run record by its request_id, which run.status answers: its
 method, state (running or ended), started, ended, outcome (done, failed,
 refused, or disabled), and detail; flai serve also sends a run notification

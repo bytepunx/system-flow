@@ -1082,6 +1082,7 @@ func TestTheOrchestratorAlwaysReadsAndAsks(t *testing.T) {
 		"flai promote --candidates --json",
 		"flai release --evaluate",
 		"flai thread new --on S-0001 'Ready?' 'S-0001 has no forecast'",
+		"flai thread new --on S-0001 --ask-acceptance --by orchestrator 'May it land?' 'It changes an agent'",
 		"flai issue new 'friction' && flai issue bump I-0001",
 		"flai board --json; flai show S-0001; flai stats",
 		"flai move --help",
