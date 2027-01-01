@@ -3,10 +3,10 @@ id: S-1131
 type: story
 nature: remediation
 title: The assistant doesn't have the ability to work on any file under design
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-31T23:46:32Z
-updated: 2027-01-01T01:46:36Z
+updated: 2027-01-01T03:29:06Z
 transitions:
   - to: ready
     at: 2027-01-01T01:42:17Z
@@ -14,13 +14,22 @@ transitions:
   - to: in-progress
     at: 2027-01-01T01:42:26Z
     by: agent-S-1131
+  - to: review
+    at: 2027-01-01T03:16:22Z
+    by: agent-S-1131
+  - to: validate
+    at: 2027-01-01T03:21:15Z
+    by: flai
+  - to: done
+    at: 2027-01-01T03:29:06Z
+    by: orchestrator
 blocked:
   - from: 2027-01-01T01:42:27Z
     until: 2027-01-01T01:46:36Z
     reason: awaiting the operator on TH-1825
 tags: [flai]
 topics: [assistant]
-touches: [design/adrs/README.md, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/cmd/doc.go, flai/cmd/doc_test.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go, docs/operators/settings.md, docs/users/flai-reference.md, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/documents.go, flai/internal/guard/documents_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0624-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md, design/issues/I-0585-the-assistant-cannot-record-an-adr-even-when-the-operator-asks-it-to-write-the.md, design/issues/summary.md, design/adrs/0434-the-operator-s-assistant-writes-documents-under-the-design-and-docs-folders.md]
+touches: [design/adrs/README.md, flai/internal/docedit/docedit.go, flai/cmd/doc.go, flai/cmd/doc_test.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go, docs/operators/settings.md, docs/users/flai-reference.md, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/guard/documents.go, flai/internal/guard/documents_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0624-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md, design/issues/I-0585-the-assistant-cannot-record-an-adr-even-when-the-operator-asks-it-to-write-the.md, design/issues/summary.md, design/adrs/0434-the-operator-s-assistant-writes-documents-under-the-design-and-docs-folders.md, flai/internal/docedit/create.go, flai/internal/docedit/create_test.go, flai/internal/docedit/file.go, flai/internal/roles/documents_test.go, flai/internal/roles/roles.go, flai/cmd/guard_documents_test.go, flai/internal/hostapi/guardreads_test.go, design/issues/I-0626-flai-guard-ends-a-quote-at-its-first-escaped-quote-so-a-refused-command-behind.md, design/issues/I-0627-flai-guard-passes-xargs-flai-with-no-command-so-a-role-or-a-sub-agent-runs-any.md, flai/internal/docedit/confine.go, flai/internal/guard/commit_test.go, flai/internal/guard/push.go, flai/internal/guard/push_test.go, flai/internal/guard/npm_test.go, flai/internal/guard/update_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -30,9 +39,38 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5643
+  priced_by: harness
+  turns:
+    - day: 2027-01-01
+      test_runs: 1
+      hand_edits: 2
+      work: 65
+  subagents:
+    - type: claude
+      runs: 2
+      calls: 26
+      cost: 5.3811
+      last: 2027-01-01T02:05:53Z
+    - type: verifier
+      runs: 3
+      calls: 41
+      cost: 2.2765
+      last: 2027-01-01T03:11:06Z
+  models:
+    - model: claude-opus-5-6
+      input: 3920
+      output: 195685
+      cache_read: 17434430
+      cache_write: 1775878
+      cost: 18.8846
+    - model: claude-sonnet-5-6
+      input: 88
+      output: 69194
+      cache_read: 4389621
+      cache_write: 458176
+      cost: 2.2765
   strategic:
     - kind: planner
       seconds: 490
@@ -45,15 +83,21 @@ usage:
           cache_write: 389091
           cost: 6.3066
     - kind: orchestrator
-      seconds: 116
+      seconds: 318
       estimated: true
       models:
         - model: claude-opus-5-6
+          input: 34
+          output: 259
+          cache_read: 1437114
+          cache_write: 327868
+          cost: 2.2595
+        - model: claude-sonnet-5-6
           input: 24
-          output: 188
-          cache_read: 1035216
-          cache_write: 175831
-          cost: 1.5513
+          output: 111
+          cache_read: 1433535
+          cache_write: 198204
+          cost: 0.8652
 cost_of_delay:
   inputs:
     penalty_per_week: 100
@@ -71,6 +115,19 @@ forecast:
 finalized:
   by: alex
   at: 2027-01-01T01:42:14Z
+evidence:
+  - criterion: The cause I-0624 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 442aaaaed235705ad56473aa2e8873109bac9f2d
+    files: [flai/internal/guard/documents.go, flai/internal/guard/documents_test.go, flai/cmd/guard_documents_test.go, flai/internal/docedit/create.go, flai/internal/roles/conditions.go, design/workflows/roles/assistant.md]
+    test: "TestTheAssistantSavesADesignDocument reproduces I-0624; flai/cmd/guard_documents_test.go saves a document on main after the guard; close-out S-1131-20270101T031056Z passed"
+    by: agent-S-1131
+    at: 2027-01-01T03:16:14Z
+  - criterion: "I-0624 is closed with `flai issue close I-0624 --reason` saying what fixed it"
+    commit: dfb4aad5155add94745dee8922e7442ebc214284
+    files: [design/issues/I-0624-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md, design/issues/summary.md]
+    test: "flai check in close-out S-1131-20270101T031056Z; the issue reads status: closed, with the reason under Remediation"
+    by: agent-S-1131
+    at: 2027-01-01T03:16:14Z
 ---
 # S-1131 The assistant doesn't have the ability to work on any file under design
 
@@ -79,8 +136,8 @@ finalized:
 This story remediates [I-0624](../../../design/issues/I-0624-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md), "The assistant doesn't have the ability to work on any file under design". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0624 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0624 is closed with `flai issue close I-0624 --reason` saying what fixed it
+- [x] The cause I-0624 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0624 is closed with `flai issue close I-0624 --reason` saying what fixed it
 
 ## Tasks
 - T-4864 Decide in an ADR how the assistant edits a document under design and docs, under which permission, and which files stay closed
@@ -131,3 +188,15 @@ Forecast 2h16m, flai's figure, unchanged. S-0976, the nearest story, spent 1h52m
 Cost of delay 100 USD a week, as `flai cod` works it out from `penalty_per_week` of 100. The orchestrator set that input, as the planner recommended on TH-1825. It is the figure S-0976 and S-0981 have, which also gave the assistant something it lacked.
 
 No `after`: the story reads no other open story's output. S-1000, S-1002, and S-1005 change some of the same files, which a trial merge judges. S-1000 also keeps the story's role files from being saved on main, which agrees with leaving `design/workflows/` closed here.
+- 2027-01-01T03:21:15Z: moved to validate: approved by orchestrator at 2027-01-01T03:20:14Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 8100eb0a6f6e1e55f9996a49b06a745ab9f58b88
+- Lane: S-1131-20270101T032116Z
+- Enqueued verified: 442aaaaed235705ad56473aa2e8873109bac9f2d
+- At: 2027-01-01T03:29:06Z
+
+Verdict: holds. Both criteria are met at 442aaaaed235705ad56473aa2e8873109bac9f2d, the head of story/S-1131, where the close-out passed.
+- 1: flai/internal/guard/documents.go, flai/internal/guard/documents_test.go, flai/internal/guard/roles.go, flai/internal/guard/push.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/cmd/guard.go, flai/cmd/guard_documents_test.go, flai/internal/docedit/create.go, flai/internal/docedit/create_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/confine.go, flai/cmd/doc.go, flai/cmd/doc_test.go, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/roles/conditions.go, flai/internal/roles/roles.go, flai/internal/roles/documents_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md
+- 2: design/issues/I-0624-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md, design/issues/summary.md

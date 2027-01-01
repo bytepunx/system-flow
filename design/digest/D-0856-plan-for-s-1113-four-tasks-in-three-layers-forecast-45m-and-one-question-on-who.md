@@ -2,7 +2,7 @@
 id: D-0856
 title: "Plan for S-1113: four tasks in three layers, forecast 45m, and one question on who may answer the ADR's choices: Recommended: yes"
 kind: answer
-sources: [TH-1796]
+sources: [TH-1796, S-1113]
 topics: [orchestration, threads, roles, permissions, digest, flai, cli, go, flaiover, dashboard, sveltekit, template, conventions, code, all]
 paths: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md]
 date: 2027-01-01
@@ -50,4 +50,6 @@ The cost of delay is on TH-1795.
 Source: design/adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md § Decision
 ```
 
-Source: TH-1796.
+S-1113's agent used the exception once, on TH-1829, and named it so in its Decisions (`wip/archive/agents/S-1113.md`): "TH-1829 is marked for the operator alone, the exception the operator allowed on TH-1796 for this one thread." Another story that wants to mark a question for the operator alone, though an agent carries out its answer, still needs the operator's word first.
+
+Sources: TH-1796, S-1113.

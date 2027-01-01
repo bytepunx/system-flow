@@ -3,11 +3,11 @@ id: T-4864
 type: task
 nature: remediation
 title: Decide in an ADR how the assistant edits a document under design and docs, under which permission, and which files stay closed
-status: in-progress
+status: done
 parent: S-1131
 owner: alex
 created: 2026-12-31T23:53:21Z
-updated: 2027-01-01T01:44:54Z
+updated: 2027-01-01T01:59:26Z
 transitions:
   - to: ready
     at: 2027-01-01T01:44:53Z
@@ -15,9 +15,30 @@ transitions:
   - to: in-progress
     at: 2027-01-01T01:44:54Z
     by: agent-S-1131
+  - to: done
+    at: 2027-01-01T01:59:26Z
+    by: agent-S-1131
 stream: S-1131
 tags: [flai]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 872
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 85
+      output: 4219
+      cache_read: 375884
+      cache_write: 38288
+      cost: 0.4071
+    - model: claude-sonnet-5-6
+      input: 88
+      output: 69194
+      cache_read: 4389621
+      cache_write: 458176
+      cost: 2.2765
 ---
 # T-4864 Decide in an ADR how the assistant edits a document under design and docs, under which permission, and which files stay closed
 

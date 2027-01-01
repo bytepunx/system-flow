@@ -3,16 +3,37 @@ id: T-4867
 type: task
 nature: remediation
 title: Grant flai doc save, flai file save, and flai adr in the assistant's role files under edit_documents, with how to edit a document
-status: backlog
+status: done
 parent: S-1131
 owner: alex
 created: 2026-12-31T23:53:53Z
-updated: 2026-12-31T23:58:40Z
-transitions: []
+updated: 2027-01-01T02:05:13Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:02:49Z
+    by: agent-S-1131
+  - to: in-progress
+    at: 2027-01-01T02:02:49Z
+    by: agent-S-1131
+  - to: done
+    at: 2027-01-01T02:05:13Z
+    by: agent-S-1131
 stream: S-1131
 tags: [flai]
-touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md]
+touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/assistant.md, design/workflows/roles/assistant.md, template/root/design/workflows/roles/assistant.md, flai/internal/roles/documents_test.go, flai/internal/roles/roles.go]
 after: [T-4865, T-4866]
+usage:
+  source: log
+  seconds: 144
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 249
+      output: 12411
+      cache_read: 1105708
+      cache_write: 112628
+      cost: 1.1977
 ---
 # T-4867 Grant flai doc save, flai file save, and flai adr in the assistant's role files under edit_documents, with how to edit a document
 

@@ -3,16 +3,37 @@ id: T-4874
 type: task
 nature: feature
 title: The delegate's role file ships with flai and the template, behind the delegate host action, off until the operator turns it on
-status: backlog
+status: done
 parent: S-1134
 owner: alex
 created: 2027-01-01T01:49:02Z
-updated: 2027-01-01T01:57:16Z
-transitions: []
+updated: 2027-01-01T02:44:00Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:14:47Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T02:14:47Z
+    by: system-flow
+  - to: done
+    at: 2027-01-01T02:44:00Z
+    by: system-flow
 stream: S-1134
 tags: [cli, template]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline.go, flai/internal/roles/baseline_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/conventions/conventions.go, flai/internal/context/strategic.go, flai/internal/context/strategic_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/settings_roles_test.go, flai/internal/agentimage/agentimage.go, flai/internal/agentimage/status_test.go, flai/internal/check/roles_test.go, flai/internal/metrics/testdata/good/design/workflows/roles/delegate.md, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/statsread/testdata/good-report.json, flai/cmd/role.go, flai/cmd/role_test.go, flai/cmd/check_stats_test.go, flai/cmd/serve_actions_test.go, flai/cmd/serve_harness_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/README.md, docs/operators/settings.md, docs/users/flai-reference.md]
 after: [T-4872, T-4873]
+usage:
+  source: log
+  seconds: 1749
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 62
+      output: 217
+      cache_read: 5447459
+      cache_write: 461357
+      cost: 4.8234
 ---
 # T-4874 The delegate's role file ships with flai and the template, behind the delegate host action, off until the operator turns it on
 

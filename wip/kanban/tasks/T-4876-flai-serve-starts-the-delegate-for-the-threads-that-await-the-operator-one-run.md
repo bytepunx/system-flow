@@ -3,12 +3,18 @@ id: T-4876
 type: task
 nature: feature
 title: flai serve starts the delegate for the threads that await the operator, one run for all of them, and on its schedule for those it missed
-status: backlog
+status: in-progress
 parent: S-1134
 owner: alex
 created: 2027-01-01T01:49:24Z
-updated: 2027-01-01T01:58:01Z
-transitions: []
+updated: 2027-01-01T02:44:21Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:44:21Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T02:44:21Z
+    by: system-flow
 stream: S-1134
 tags: [cli]
 touches: [flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go, flai/internal/serve/serve.go, flai/internal/serve/agents.go, flai/internal/serve/kinds.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/serve/role_events.go, flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/harness/harness.go, flai/internal/harness/adapters.go, flai/internal/harness/harness_test.go, flai/cmd/serve_agent.go, flai/cmd/serve_view.go, flai/cmd/serve_actions_test.go]

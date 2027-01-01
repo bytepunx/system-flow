@@ -3,12 +3,18 @@ id: S-1134
 type: story
 nature: feature
 title: The delegate is a built-in role with its own agent settings, started by threads that await the operator and by a schedule
-status: backlog
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:38Z
-updated: 2027-01-01T01:58:47Z
-transitions: []
+updated: 2027-01-01T02:01:05Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:00:58Z
+    by: orchestrator
+  - to: in-progress
+    at: 2027-01-01T02:01:05Z
+    by: agent-S-1134
 tags: [cli, dashboard, template]
 topics: [orchestration, roles]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline.go, flai/internal/roles/roles.go, flai/internal/roles/conditions.go, flai/internal/guard/roles.go, flai/internal/manifest/manifest_roles.go, flai/internal/serve/kinds.go, flai/internal/serve/role_events.go, flai/internal/serve/delegate.go, flaiover/src/lib/roles.ts, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/strategic-agents.md, design/system/project-manifest.md, docs/operators/settings.md, template/CHANGELOG.md, flai/internal/roles/baseline_test.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles_test.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings_test.go, flai/internal/conventions/conventions.go, flai/internal/context/strategic.go, flai/internal/context/strategic_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/settings_roles_test.go, flai/internal/agentimage/agentimage.go, flai/internal/agentimage/status_test.go, flai/internal/check/roles_test.go, flai/internal/metrics/testdata/good/design/workflows/roles/delegate.md, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/statsread/testdata/good-report.json, flai/internal/guard/delegate_test.go, flai/internal/serve/delegate_test.go, flai/internal/serve/serve.go, flai/internal/serve/agents.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/harness/harness.go, flai/internal/harness/adapters.go, flai/internal/harness/harness_test.go, flai/cmd/manifest.go, flai/cmd/role.go, flai/cmd/role_test.go, flai/cmd/check_stats_test.go, flai/cmd/serve_actions_test.go, flai/cmd/serve_harness_test.go, flai/cmd/serve_agent.go, flai/cmd/serve_view.go, flai/cmd/guard.go, flai/cmd/guard_roles_test.go, flai/cmd/mcp_judge_test.go, flaiover/src/lib/roles.test.ts, flaiover/src/lib/settings.test.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/README.md, design/system/conventions.md, design/system/workflow-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/operators/index.md, template/root/wip/agents/README.md]
@@ -22,9 +28,26 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2572
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-01
+      work: 20
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 44
+      cost: 6.0589
+      last: 2027-01-01T02:15:15Z
+  models:
+    - model: claude-opus-5-6
+      input: 140
+      output: 599
+      cache_read: 9905282
+      cache_write: 1142247
+      cost: 9.0184
   strategic:
     - kind: planner
       seconds: 454
@@ -37,22 +60,21 @@ usage:
           cache_write: 486078
           cost: 6.1339
     - kind: orchestrator
-      seconds: 138
+      seconds: 225
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 23
-          output: 119
-          cache_read: 1112238
-          cache_write: 176387
-          cost: 1.6494
+          input: 41
+          output: 290
+          cache_read: 2045423
+          cache_write: 304713
+          cost: 3.0064
         - model: claude-sonnet-5-6
           input: 2
           output: 17
           cache_read: 12849
           cache_write: 12819
           cost: 0.0136
-draft: true
 cost_of_delay:
   value: 288.26
   by: planner-S-1134
@@ -63,6 +85,9 @@ forecast:
   basis: "Its own forecast of 2h15m; 30th in the pull order with an in-progress limit of 2, behind S-1131, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128 and S-1129."
   by: flai
   at: 2027-01-01T01:58:47Z
+finalized:
+  by: orchestrator
+  at: 2027-01-01T02:00:52Z
 ---
 # S-1134 The delegate is a built-in role with its own agent settings, started by threads that await the operator and by a schedule
 

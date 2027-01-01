@@ -3,16 +3,37 @@ id: T-4869
 type: task
 nature: remediation
 title: Document how the assistant edits design and docs in the design and the users' guide, and close I-0624 and I-0585
-status: backlog
+status: done
 parent: S-1131
 owner: alex
 created: 2026-12-31T23:54:19Z
-updated: 2026-12-31T23:54:19Z
-transitions: []
+updated: 2027-01-01T02:39:56Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:38:48Z
+    by: agent-S-1131
+  - to: in-progress
+    at: 2027-01-01T02:38:48Z
+    by: agent-S-1131
+  - to: done
+    at: 2027-01-01T02:39:55Z
+    by: agent-S-1131
 stream: S-1131
 tags: [flai]
-touches: [design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0624-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md, design/issues/I-0585-the-assistant-cannot-record-an-adr-even-when-the-operator-asks-it-to-write-the.md, design/issues/summary.md]
+touches: [design/system/strategic-agents.md, design/system/project-manifest.md, design/system/flai-cli.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, docs/users/flai.md, template/CHANGELOG.md, design/issues/I-0624-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md, design/issues/I-0585-the-assistant-cannot-record-an-adr-even-when-the-operator-asks-it-to-write-the.md, design/issues/summary.md, docs/operators/settings.md]
 after: [T-4868]
+usage:
+  source: log
+  seconds: 67
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 285
+      output: 14240
+      cache_read: 1268711
+      cache_write: 129231
+      cost: 1.3742
 ---
 # T-4869 Document how the assistant edits design and docs in the design and the users' guide, and close I-0624 and I-0585
 

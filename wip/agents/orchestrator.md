@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3033.7384
-accrued_seconds: 1694087
-tasks_completed: 7371
-last_run: 2027-01-01T01:58:07Z
+accrued_cost: 3065.1917
+accrued_seconds: 1696868
+tasks_completed: 7440
+last_run: 2027-01-01T03:22:53Z
 ---
 
 # Orchestrator activity
@@ -51650,6 +51650,489 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 51
 - Cost: 0.6990 USD, estimated
 
+### 2027-01-01T01:58:47Z
+
+- Summary: Approved the plan of S-1135, the delegate's nine switches, on TH-1835 and finalized its draft: flai promote --drafts ranked it 2 by wsjf and complete (1h35m, 202.85 USD a week), and its five tasks cover the criteria and the 43 touches. On the same thread, recommended the planner's proposal to the operator, since it widens S-1137: a story whose branch changes anything under roles.delegate in system-flow.yaml is accepted by the operator alone. The thread stays open for that answer. Promoted nothing: flai promote --candidates lists no candidate, and S-1135 waits for S-1134.
+- Items: S-1135, TH-1835
+- Seconds: 40
+- Cost: 0.3489 USD, estimated
+
+### 2027-01-01T01:59:29Z
+
+- Summary: S-1135, the story that gives the delegate its nine on/off switches, now has an approved plan and is no longer a draft. It can start once S-1134, which builds the delegate role, is done.
+- Items: none
+- Seconds: 42
+- Cost: 0.1926 USD, estimated
+
+### 2027-01-01T02:00:04Z
+
+- Summary: Answered TH-1834, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 2. What starts it
+- Items: S-1134
+- Seconds: 27
+- Cost: 0.5743 USD, estimated
+
+### 2027-01-01T02:01:04Z
+
+- Summary: Settled the planner's thread TH-1834 on S-1134: both additions asked for are in T-4876 and T-4874, checked against ADR-0433 section 2, so approved the revised plan and resolved the thread. Finalized the draft S-1134 (flai promote --drafts: complete, lacks nothing; 8 criteria, 76 touches, forecast 2h15m, value 288.26 USD a week). Promoted it to ready as candidate 1 of 1 by wsjf at 128.12/h, with ready at 2 of 10. Ordered ready by wsjf: S-1014 (kept, placed by hand), S-1134 at 128.12/h, S-0241 at 12.5/h.
+- Items: S-1134
+- Seconds: 60
+- Cost: 0.7827 USD, estimated
+
+### 2027-01-01T02:01:52Z
+
+- Summary: S-1134, the story that builds the delegate role, is finalized and in progress. Its agent started at 2027-01-01T02:01Z.
+- Items: none
+- Seconds: 48
+- Cost: 0.3179 USD, estimated
+
+### 2027-01-01T02:03:50Z
+
+- Summary: Left the draft S-1136 as it is: flai promote --drafts ranks it 17 by wsjf, incomplete, with no forecast duration, no forecast delivery, and no cost of delay value. Its planner is still at work: seven tasks in three layers, T-4884 to T-4890, were written by 02:03:40Z, and the edit to tags, topics, and touches is part of that planning. Opened no thread, since the planner's run writes what is missing. Promoted nothing: flai promote --candidates lists no candidate. Started no planner for E-0048: alex's entry on TH-1827 was judged in an earlier run and asks for no change to the plan. flai guard refused one read, flai serve agents, as outside the role; not retried.
+- Items: S-1136
+- Seconds: 39
+- Cost: 0.5939 USD, estimated
+
+### 2027-01-01T02:04:34Z
+
+- Summary: S-1136, the story for the `flai thread decide` command, stays a draft because its planner is still working on it.
+- Items: none
+- Seconds: 44
+- Cost: 0.1331 USD, estimated
+
+### 2027-01-01T02:07:12Z
+
+- Summary: Answered TH-1836, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 5. How it decides, and how flai records it
+- Items: S-1136
+- Seconds: 66
+- Cost: 1.0789 USD, estimated
+
+### 2027-01-01T02:07:44Z
+
+- Summary: Approved the plan of S-1136, the delegate's flai thread decide, on TH-1836, citing ADR-0433 section 5, and asked its planner for two additions: T-4891 also leaves a thread whose pending recommendation is marked for the operator alone, and S-1137's planning notes record that a decision agreeing to an acceptance does not send the story back. Left the draft S-1136 as it is until both are in: flai promote --drafts ranks it 1 by wsjf at 107.14/h and complete (2h38m, 282.14 USD a week). The thread stays open for the planner. Promoted nothing: flai promote --candidates lists no candidate, and S-1136 waits for S-1134 and S-1135.
+- Items: S-1136, TH-1836
+- Seconds: 32
+- Cost: 0.1966 USD, estimated
+
+### 2027-01-01T02:08:17Z
+
+- Summary: The plan for S-1136, the story that lets the delegate decide threads in your place, is approved with two small additions. It stays a draft until its planner has made them.
+- Items: none
+- Seconds: 33
+- Cost: 0.1879 USD, estimated
+
+### 2027-01-01T02:08:42Z
+
+- Summary: Left S-1136 a draft, though flai promote --drafts lists it complete (first by wsjf; value 282.14 USD a week, forecast 2h38m). Its plan was approved on TH-1836 at 02:07:12Z with two additions, to T-4891 and to S-1137's planning notes, and neither is in yet. flai serve starts the planner on that reply; finalizing and resolving TH-1836 follow once they are in. No promotion: flai promote --candidates lists none, and S-1136 waits for S-1134 and S-1135.
+- Items: S-1136
+- Seconds: 20
+- Cost: 0.4222 USD, estimated
+
+### 2027-01-01T02:09:16Z
+
+- Summary: S-1136 stays a draft for now. It's the story that lets the delegate decide threads with `flai thread decide`. Its plan is approved, but the planner still has two additions to make.
+- Items: none
+- Seconds: 34
+- Cost: 0.2454 USD, estimated
+
+### 2027-01-01T02:10:44Z
+
+- Summary: Left S-1137, the story that lets the delegate waive criteria, answer permission prompts, and agree to acceptances, a draft. flai promote --drafts lists it incomplete (18th by wsjf: no forecast duration, no forecast delivery, no cost of delay value). Its planner has run since 02:05:46Z and is still writing it: the edit that started this run is the planner's own, and tasks T-4893 to T-4897 existed at 02:10:32Z. No thread opened, since the planner sets the missing figures itself.
+- Items: S-1137
+- Seconds: 34
+- Cost: 0.5026 USD, estimated
+
+### 2027-01-01T02:11:19Z
+
+- Summary: S-1137 stays a draft for now, because its planner is still writing the plan. This is the story that lets the delegate waive criteria, answer permission prompts, and agree to acceptances.
+- Items: none
+- Seconds: 35
+- Cost: 0.1514 USD, estimated
+
+### 2027-01-01T02:13:20Z
+
+- Summary: Answered TH-1837, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 7. Spend, host changes, and acts outside the repository
+- Items: S-1137
+- Seconds: 67
+- Cost: 0.8889 USD, estimated
+
+### 2027-01-01T02:13:54Z
+
+- Summary: Approved the plan for S-1137 on TH-1837 and resolved the thread: nine tasks cover its nine criteria and its 88 files, with flai's forecast of 3h11m and value of 283.31 USD a week. Left it a draft although flai promote --drafts lists it complete (rank 2 by wsjf), because the recommendation pending on TH-1835 would add a criterion to it; it is held behind S-1136 anyway. flai guard refused me `flai serve agents`, which the orchestrator never runs; not retried.
+- Items: S-1137
+- Seconds: 34
+- Cost: 0.1990 USD, estimated
+
+### 2027-01-01T02:14:25Z
+
+- Summary: The plan for S-1137 is approved, but I left the story as a draft because one open question could still add a criterion to it. S-1137 lets the delegate waive criteria, answer permission prompts, and agree to the acceptance of a story that changes a protected path.
+- Items: none
+- Seconds: 31
+- Cost: 0.2198 USD, estimated
+
+### 2027-01-01T02:14:57Z
+
+- Summary: Changed nothing for S-1137, the story that lets the delegate waive criteria, answer permission prompts, and agree to acceptances. Its plan was already approved and TH-1837 resolved at 02:13:52Z, by the run before this one. Kept it a draft, though flai promote --drafts lists it complete (rank 1 by wsjf; value 283.31 USD a week, forecast 3h11m): the recommendation pending on TH-1835 would add a criterion to it, and it waits for S-1136 in any case. Left S-1136 a draft too (rank 2), since its planner is still making the two additions asked for on TH-1836. Promoted nothing: flai promote --candidates lists none. flai guard refused `flai serve agents`, which the orchestrator never runs; not retried.
+- Items: S-1137
+- Seconds: 29
+- Cost: 0.8110 USD, estimated
+
+### 2027-01-01T02:15:37Z
+
+- Summary: S-1137 stays a draft for now. It is the story that lets the delegate waive criteria, answer permission prompts, and agree to the acceptance of stories that change protected files. The previous run had already approved its plan and resolved TH-1837, so I changed nothing.
+- Items: none
+- Seconds: 40
+- Cost: 0.2559 USD, estimated
+
+### 2027-01-01T02:16:16Z
+
+- Summary: Resolved TH-1836 and finalized S-1136, the story that lets the delegate decide threads with flai thread decide. Its planner made both additions I asked for, in T-4891 and in the planning notes of S-1137. flai promote --drafts listed it complete (rank 2 by wsjf), with flai's value of 234.36 USD a week and forecast of 2h38m.
+- Items: S-1136
+- Seconds: 32
+- Cost: 0.7984 USD, estimated
+
+### 2027-01-01T02:16:43Z
+
+- Summary: Kept S-1137, the story on the delegate's waivers, permission prompts, and agreements to acceptances, a draft. flai promote --drafts lists it complete (rank 1 by wsjf; value 283.31 USD a week, forecast 3h11m), but the recommendation pending on TH-1835 would add a criterion to it. The edit that started this run only added the planning note I asked for on TH-1836.
+- Items: S-1137
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2027-01-01T02:17:14Z
+
+- Summary: S-1136, the story that lets the delegate decide threads in your place, is finalized. Nothing could move to ready.
+- Items: none
+- Seconds: 31
+- Cost: 0.2330 USD, estimated
+
+### 2027-01-01T02:17:52Z
+
+- Summary: Changed nothing for S-1136, the story that lets the delegate decide threads with flai thread decide. The run before this one had already resolved its plan thread TH-1836 and finalized it at 02:16:12Z, after the planner's edit to T-4891 that started this run (value 234.36 USD a week, forecast 2h38m). Promoted nothing: flai promote --candidates lists none, and S-1136 waits for S-1134 (in progress) and S-1135 (in backlog). S-1137 stays a draft until TH-1835 is answered. flai guard refused `flai serve agents`, which the orchestrator never runs; not retried.
+- Items: S-1136
+- Seconds: 26
+- Cost: 0.7481 USD, estimated
+
+### 2027-01-01T02:18:23Z
+
+- Summary: S-1136, the story that lets the delegate decide threads in your place, was already settled, so I changed nothing. This run started because its planner edited T-4891, the task for the delegate's instructions. The previous run had already read that edit, closed the plan's thread (TH-1836), and finalized the story.
+- Items: none
+- Seconds: 31
+- Cost: 0.1961 USD, estimated
+
+### 2027-01-01T02:20:04Z
+
+- Summary: Changed nothing for S-1138, the story that keeps credential questions with the operator and stops the confirm timeout while the delegate is on. The edit that started this run was planner-S-1138's own, and its plan is still being written: a fourth task, T-4905, appeared during this run, and no plan thread is open yet. flai promote --drafts lists it incomplete (rank 18 by wsjf): no forecast duration, no forecast delivery, no cost of delay value. Opened no thread on what it lacks, since its planner writes those figures. flai guard refused `flai serve agents`, which the orchestrator never runs; not retried.
+- Items: S-1138
+- Seconds: 23
+- Cost: 0.6023 USD, estimated
+
+### 2027-01-01T02:20:41Z
+
+- Summary: S-1138 stays a draft for now because its plan is not finished. This is the story that keeps questions needing a credential with the operator, and stops the confirmation timeout while the delegate is on.
+- Items: none
+- Seconds: 37
+- Cost: 0.1269 USD, estimated
+
+### 2027-01-01T02:23:11Z
+
+- Summary: Answered TH-1838, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 7. Spend, host changes, and acts outside the repository
+- Items: S-1138
+- Seconds: 55
+- Cost: 0.9171 USD, estimated
+
+### 2027-01-01T02:23:47Z
+
+- Summary: Approved the plan for S-1138 on TH-1838, with its ten tasks and seven choices, citing ADR-0433, and resolved the thread. Its forecast is 2h38m and its cost of delay 206.31 USD a week, as flai forecast and flai cod give them.
+- Items: S-1138
+- Seconds: 36
+- Cost: 0.3990 USD, estimated
+
+### 2027-01-01T02:24:21Z
+
+- Summary: Finalized the draft S-1138: flai promote --drafts listed it as complete, 2nd by wsjf, and its eight criteria, 72 touches, forecast of 2h38m, and value of 206.31 USD a week agree. Promoted nothing: flai lists no candidates, and S-1138 waits for S-1136, which is in the backlog.
+- Items: S-1138
+- Seconds: 34
+- Cost: 0.2089 USD, estimated
+
+### 2027-01-01T02:24:57Z
+
+- Summary: S-1138, the story on what still reaches you once the delegate decides threads for you, is planned and no longer a draft.
+- Items: none
+- Seconds: 36
+- Cost: 0.1795 USD, estimated
+
+### 2027-01-01T02:25:37Z
+
+- Summary: Changed nothing for S-1138, the story on which threads still reach the operator once the delegate decides: the run before this one had already approved its plan of ten tasks, resolved TH-1838, and finalized it at 02:23:43Z (value 206.31 USD a week, forecast 2h38m). Kept S-1137 a draft, though flai promote --drafts lists it complete (rank 1 by wsjf; 283.31 USD a week, 3h11m), since the recommendation pending on TH-1835 would add a criterion to it. Promoted nothing: flai promote --candidates lists none.
+- Items: S-1138, S-1137
+- Seconds: 37
+- Cost: 0.7285 USD, estimated
+
+### 2027-01-01T02:26:09Z
+
+- Summary: S-1138 needed nothing more from this run, so I changed nothing. It is the story that decides which threads still reach you once the delegate answers the rest. The run before this one had already approved its plan of ten tasks, resolved the plan's thread (TH-1838), and finalized the story.
+- Items: none
+- Seconds: 32
+- Cost: 0.2100 USD, estimated
+
+### 2027-01-01T02:26:59Z
+
+- Summary: Changed nothing for S-1139, the story that puts the operator's standing preferences in one document the delegate reads. The edit that started this run was planner-S-1139's own, and its plan is still being written: two more tasks, T-4917 and T-4918, appeared during this run, and no plan thread is open yet. flai promote --drafts lists it incomplete (rank 18 by wsjf): no forecast duration, no forecast delivery, no cost of delay value. Opened no thread on what it lacks, since its planner writes those figures. Kept S-1137 a draft (rank 1 by wsjf) until TH-1835 is answered. Promoted nothing: flai promote --candidates lists none. flai guard refused `flai serve agents`, which the orchestrator never runs; not retried.
+- Items: S-1139
+- Seconds: 42
+- Cost: 0.6516 USD, estimated
+
+### 2027-01-01T02:27:34Z
+
+- Summary: S-1139 stays a draft for now, because its planner is still writing the plan. This is the story that puts your standing preferences in one document the delegate reads on every run.
+- Items: none
+- Seconds: 35
+- Cost: 0.3089 USD, estimated
+
+### 2027-01-01T02:29:30Z
+
+- Summary: Answered TH-1839, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 9. The standing preferences
+- Items: S-1139
+- Seconds: 44
+- Cost: 0.9263 USD, estimated
+
+### 2027-01-01T02:30:04Z
+
+- Summary: Approved the plan of S-1139, the operator's standing preferences in one document the delegate reads, on TH-1839 and resolved the thread: its nine tasks cover the seven criteria and name exactly the story's 50 files, and its seven choices fit ADR-0433 section 9. Then finalized the draft: flai promote --drafts listed it complete, 2nd by wsjf, with a value of 136.42 USD a week and a forecast of 1h53m.
+- Items: S-1139
+- Seconds: 34
+- Cost: 0.3858 USD, estimated
+
+### 2027-01-01T02:30:43Z
+
+- Summary: S-1139, the story that puts your standing preferences in one document the delegate reads, is approved and no longer a draft. It waits in the backlog until S-1136 is done, which builds the command the delegate decides with.
+- Items: none
+- Seconds: 39
+- Cost: 0.1815 USD, estimated
+
+### 2027-01-01T02:31:24Z
+
+- Summary: Changed nothing for S-1139, the story that puts the operator's standing preferences in one document the delegate reads: the run before this one had already approved its plan of nine tasks on TH-1839 and finalized the draft at 02:30:01Z (value 136.42 USD a week, forecast 1h53m). Promoted nothing: flai promote --candidates lists none, and S-1139 waits for S-1136, in the backlog. Kept S-1137 a draft (complete, rank 1 by wsjf), since the recommendation pending on TH-1835 would add a criterion to it. The operator's entry of 00:24:57Z on TH-1827, for which flai plan --candidates lists E-0048, only resolves that thread, so no planner was started. flai guard refused `flai serve agents`, which the orchestrator never runs; not retried.
+- Items: S-1139
+- Seconds: 36
+- Cost: 0.7717 USD, estimated
+
+### 2027-01-01T02:31:57Z
+
+- Summary: S-1139, the story that puts your standing preferences in one document the delegate reads, needed nothing more, so I changed nothing. The previous orchestrator run had already approved its nine-task plan, resolved the plan's thread (TH-1839), and finalized the story.
+- Items: none
+- Seconds: 33
+- Cost: 0.2260 USD, estimated
+
+### 2027-01-01T02:40:19Z
+
+- Summary: Answered TH-1840, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 10. The decision ledger
+- Items: S-1140
+- Seconds: 63
+- Cost: 0.9374 USD, estimated
+
+### 2027-01-01T02:41:01Z
+
+- Summary: Approved the plan for S-1140, the story that lists the delegate's decisions in flai ledger and lets the operator reverse one with flai thread overrule. Resolved its plan thread TH-1840, and TH-1832, where I had asked for S-1137 and S-1138 to be added to what it waits for: its planner added both. Finalized the draft, which flai promote --drafts listed complete (rank 2 by wsjf, 64.52/h; value 182.80 USD a week, forecast 2h50m). Kept S-1137 a draft (rank 1 by wsjf, 89/h), since the recommendation pending on TH-1835 would add a criterion to it. flai guard refused `flai serve agents`, which the orchestrator never runs; not retried.
+- Items: S-1140
+- Seconds: 42
+- Cost: 0.6452 USD, estimated
+
+### 2027-01-01T02:41:38Z
+
+- Summary: S-1140 is planned, approved, and no longer a draft. It adds `flai ledger`, which lists what the delegate decided for you, and `flai thread overrule`, which reverses a decision.
+- Items: none
+- Seconds: 37
+- Cost: 0.1967 USD, estimated
+
+### 2027-01-01T02:42:36Z
+
+- Summary: Changed nothing for S-1140, the story that adds flai ledger and flai thread overrule: the run before this one had already approved its plan on TH-1840, resolved the thread, and finalized the draft at 02:40:57Z (value 182.80 USD a week, forecast 2h50m). Opened TH-1841 on the draft S-1143, which reports how often decisions are overruled: its last criterion tests a decision overruled twice, which S-1140's approved plan rules out, and its planner can reword it. Promoted nothing: flai promote --candidates lists none, and S-1140 waits for S-1136, S-1137, S-1138, and S-1139, all in the backlog. Kept S-1137 a draft (complete, rank 1 by wsjf), since the recommendation pending on TH-1835 would add a criterion to it. flai guard refused `flai serve agents`, which the orchestrator never runs; not retried.
+- Items: S-1140, S-1143
+- Seconds: 53
+- Cost: 1.2831 USD, estimated
+
+### 2027-01-01T02:43:16Z
+
+- Summary: The plan for S-1140 was already approved when this run started, so I changed nothing on it. S-1140 adds `flai ledger`, which lists what the delegate decided for you, and `flai thread overrule`, which reverses a decision. The previous orchestrator run had resolved its plan thread, TH-1840, and finalized the draft.
+- Items: none
+- Seconds: 40
+- Cost: 0.2739 USD, estimated
+
+### 2027-01-01T02:43:49Z
+
+- Summary: Left the draft S-1141, the dashboard's page for the decision ledger, as it is: its planner has been running since 2027-01-01T02:39:53Z, and its edit of the touches is what started this run. So far it has written three tasks, T-4932 to T-4934. flai promote --drafts ranks the story 18 by wsjf, incomplete: no forecast duration, no forecast delivery, no cost of delay value, which the planner writes, so I opened no thread. To check once the plan is done: the touches still name design/components/LedgerCard.examples.json from the first guess, beside the path T-4933 uses, design/components/flaiover/src/lib/components/LedgerCard.examples.json. Promoted nothing: flai promote --candidates lists none.
+- Items: S-1141
+- Seconds: 28
+- Cost: 0.3749 USD, estimated
+
+### 2027-01-01T02:44:28Z
+
+- Summary: I left S-1141, the dashboard's page for the decision ledger, as a draft, because its planner is still working on it. The planner's own edit of the story's touches is what started this run.
+- Items: none
+- Seconds: 39
+- Cost: 0.1855 USD, estimated
+
+### 2027-01-01T02:46:27Z
+
+- Summary: Answered TH-1842, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 10. The decision ledger
+- Items: S-1141
+- Seconds: 41
+- Cost: 0.7171 USD, estimated
+
+### 2027-01-01T02:47:01Z
+
+- Summary: Approved the plan for S-1141, the dashboard's Ledger page, on TH-1842 and resolved the thread: seven tasks, and seven choices that fit ADR-0433 section 10. Finalized the draft, which flai promote --drafts listed complete (rank 2 by wsjf, 62.01/h; value 83.72 USD a week, forecast 1h21m). Promoted nothing: flai promote --candidates lists none, and S-1141 waits for S-1140. Kept two other complete drafts as they are, since each has a recommendation awaiting the operator: S-1137 (TH-1835) and S-1111 (TH-1792).
+- Items: S-1141
+- Seconds: 34
+- Cost: 0.3486 USD, estimated
+
+### 2027-01-01T02:47:31Z
+
+- Summary: S-1141, the dashboard's Ledger page, is planned, approved, and no longer a draft. The page lists what needs you, what the delegate (the new role that decides for you) decided, and what is done, and you can overrule a decision there.
+- Items: none
+- Seconds: 30
+- Cost: 0.3012 USD, estimated
+
+### 2027-01-01T02:48:09Z
+
+- Summary: Changed nothing for S-1141, the dashboard's page for the decision ledger: the run before this one had already approved its plan of seven tasks on TH-1842, resolved that thread, and finalized the draft at 02:46:54Z (value 83.72 USD a week, forecast 1h21m). Promoted nothing: flai promote --candidates lists none, and S-1141 waits for S-1140, in the backlog. Kept the complete drafts S-1137 (rank 1 by wsjf) and S-1111 (rank 2) as drafts, since each has a recommendation awaiting the operator, on TH-1835 and TH-1792. Started no planner for E-0048: the operator's entry on TH-1827 only says "Resolved." flai guard refused one read, flai serve agents, as outside the role; not retried.
+- Items: S-1141
+- Seconds: 34
+- Cost: 0.7354 USD, estimated
+
+### 2027-01-01T02:48:45Z
+
+- Summary: S-1141, the dashboard page for the decision ledger, needed nothing more from this run. The previous orchestrator run had already approved its seven-task plan on TH-1842 and finalized the draft at 02:46:54Z.
+- Items: none
+- Seconds: 36
+- Cost: 0.1904 USD, estimated
+
+### 2027-01-01T02:49:35Z
+
+- Summary: Changed nothing for S-1142, the story on how a decision is summed up for the operator. The edit that started this run was planner-S-1142's own, and that planner is still running: it has drafted tasks, but opened no plan thread yet. flai promote --drafts lists the draft incomplete (rank 18 by wsjf): no forecast duration, no forecast delivery, no cost of delay value. Opened no thread on what it lacks, since its planner writes those figures. Promoted nothing: flai promote --candidates lists none. Kept the complete drafts S-1137 (rank 1 by wsjf) and S-1111 (rank 2) as drafts, since each has a recommendation awaiting the operator, on TH-1835 and TH-1792.
+- Items: S-1142
+- Seconds: 44
+- Cost: 0.3853 USD, estimated
+
+### 2027-01-01T02:50:08Z
+
+- Summary: I've finished checking S-1142 and I'm ending this run. I changed nothing, because its planner is still writing the plan.
+- Items: none
+- Seconds: 33
+- Cost: 0.3359 USD, estimated
+
+### 2027-01-01T02:51:11Z
+
+- Summary: Answered TH-1843, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 11. The summary rules
+- Items: S-1142
+- Seconds: 55
+- Cost: 0.7164 USD, estimated
+
+### 2027-01-01T02:51:53Z
+
+- Summary: Approved planner-S-1142's plan on TH-1843 (six tasks in four layers, 26 touches, 1h, six choices checked against ADR-0433 section 11), resolved the thread, and finalized the draft S-1142: 2nd by wsjf among the drafts flai promote --drafts lists, complete, value 60.45 USD a week over 1h. Not promoted: it waits for S-1136.
+- Items: S-1142
+- Seconds: 42
+- Cost: 0.5714 USD, estimated
+
+### 2027-01-01T02:52:37Z
+
+- Summary: Promoted nothing: flai promote --candidates lists none, and S-1142, the story on how a decision is summed up for the operator, waits for S-1136, in the backlog. Kept the complete drafts S-1137 (rank 1 by wsjf) and S-1111 as drafts, since each has a recommendation awaiting the operator, on TH-1835 and TH-1792. Started no planner for E-0048: the operator's entry on TH-1827 only resolves that thread. flai guard refused one call, flai run through a shell variable; I ran flai by its path instead, as the refusal says.
+- Items: S-1142
+- Seconds: 44
+- Cost: 0.4330 USD, estimated
+
+### 2027-01-01T02:53:12Z
+
+- Summary: S-1142, the story that sets the rules for summing up a decision for the operator, is planned and no longer a draft. Both reasons for this run are done, so I'm ending here.
+- Items: none
+- Seconds: 35
+- Cost: 0.1904 USD, estimated
+
+### 2027-01-01T02:53:55Z
+
+- Summary: Changed nothing on S-1142 or S-1143. S-1142, how a decision is summed up for the operator: its plan was approved on TH-1843 and the draft finalized in the last run (value 60.45 USD a week, forecast 1h); flai promote --candidates lists no candidate, and S-1142 is held until S-1136 is done. S-1143, the overrule rate: left as a draft, since its planner is still running and flai promote --drafts lists it as incomplete, with no forecast duration, delivery, or cost of delay value; TH-1841 already asks for its last criterion to be reworded, so no new thread. flai guard refused two calls, flai through a shell variable, which I ran by its path as the refusal says, and flai serve agents, which I did not retry.
+- Items: S-1142, S-1143
+- Seconds: 39
+- Cost: 0.6883 USD, estimated
+
+### 2027-01-01T02:54:29Z
+
+- Summary: Neither story needed a change, and you have nothing to do for them now.
+- Items: none
+- Seconds: 34
+- Cost: 0.1992 USD, estimated
+
+### 2027-01-01T02:55:20Z
+
+- Summary: Answered TH-1844, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 12. The overrule rate
+- Items: S-1143
+- Seconds: 39
+- Cost: 0.6808 USD, estimated
+
+### 2027-01-01T02:55:55Z
+
+- Summary: Approved the plan for S-1143, the story that reports how often the operator overrules the delegate, on TH-1844 with its six choices, citing ADR-0433 section 12, and resolved the thread. Resolved my TH-1841: the criterion's "overruled twice" stays, since the planned tests cover both cases that remain. Finalized the draft, which flai promote --drafts listed complete at rank 2 by wsjf (value 62.69 USD a week, forecast 1h04m). S-1137 stays a draft until TH-1835 is answered.
+- Items: S-1143
+- Seconds: 35
+- Cost: 0.3270 USD, estimated
+
+### 2027-01-01T02:56:29Z
+
+- Summary: S-1143, the story that shows how often you overrule the delegate in each class of decision, is planned and is no longer a draft. It stays in the backlog until S-1140, which builds the decision ledger and the overrule, is done.
+- Items: none
+- Seconds: 34
+- Cost: 0.1654 USD, estimated
+
+### 2027-01-01T02:57:02Z
+
+- Summary: Changed nothing for S-1143, the story that reports how often the operator overrules the delegate: the run before this one had already approved its four-task plan on TH-1844, resolved that thread and TH-1841, and finalized the draft at 02:55:51Z (value 62.69 USD a week, forecast 1h04m). Promoted nothing: flai promote --candidates lists none, and S-1143 is held until S-1140, in the backlog, is done. Kept the complete drafts S-1137 (rank 1 by wsjf) and S-1111 (rank 2) as drafts, since each has a recommendation awaiting the operator, on TH-1835 and TH-1792.
+- Items: S-1143
+- Seconds: 28
+- Cost: 0.5446 USD, estimated
+
+### 2027-01-01T02:57:43Z
+
+- Summary: I'm wrapping up: S-1143's plan needed nothing more, so I changed nothing in this run and am ending it.
+- Items: none
+- Seconds: 41
+- Cost: 0.1995 USD, estimated
+
+### 2027-01-01T03:20:22Z
+
+- Summary: Enqueued S-1131, which lets the assistant save documents under design and docs, at commit 442aaaaed235705ad56473aa2e8873109bac9f2d: 1st and only in the queue, value 100 USD a week, forecast 2h16m. Its close-out passed at that head, the verifier matched both ticked criteria to changed files, and the accept preview lists no blocker. The verifier noted two older guard holes the story does not close and records as issues on its branch, I-0626 and I-0627: until they are fixed, a command hidden that way still gets past the closures ADR-0434 describes.
+- Items: S-1131
+- Seconds: 202
+- Cost: 1.5734 USD, estimated
+
+### 2027-01-01T03:20:54Z
+
+- Summary: ready-empty: ordered the ready column by wsjf after the operator moved nine stories of E-0046 into it: S-1014 first (kept where the operator placed it, no value), then S-1135 (128.12/h) down to S-1143 (58.77/h), and S-0241 last (12.5/h). Promoted nothing: flai promote --candidates lists none, and ready holds 11 stories against a limit of 10. None of the 11 can start: S-1014 and S-0241 are blocked, and the other nine wait, directly or through each other, for S-1134, which is in progress. Kept the draft S-1111 (complete, 1st by wsjf), since its solution awaits the operator on TH-1792. Started no planner for E-0048: the operator's entry on TH-1827 only says "Resolved."
+- Items: S-1135, S-1137, S-1136, S-1138, S-1139, S-1140, S-1141, S-1142, S-1143, S-0241, S-1111
+- Seconds: 32
+- Cost: 0.0000 USD
+
+### 2027-01-01T03:21:34Z
+
+- Summary: S-1131, which lets the assistant save documents under `design/` and `docs/`, is approved and now in the validating lane, where `flai serve` lands it. Nothing else can start until S-1134, the delegate role, is done.
+- Items: none
+- Seconds: 40
+- Cost: 0.6514 USD, estimated
+
+### 2027-01-01T03:22:10Z
+
+- Summary: reordered: applied flai order --by wsjf again and the ready order did not change: S-1014 first (kept where the operator placed it, no cost of delay value), S-1135 (128.12/h) down to S-1143 (58.77/h), then S-0241 (12.5/h). Promoted nothing: flai promote --candidates lists none, and ready holds 11 stories against a limit of 10. Kept the draft S-1111 (complete, 1st by wsjf), since its solution awaits the operator on TH-1792. Started no planner for E-0048: the operator's entry on TH-1827 only says "Resolved." Answered no thread: each one awaiting the operator already ends with an orchestrator entry, and TH-1528, the plan for E-0040, asks for nothing.
+- Items: S-1014, S-1135, S-1143, S-0241, S-1111
+- Seconds: 29
+- Cost: 0.5282 USD, estimated
+
+### 2027-01-01T03:22:53Z
+
+- Summary: The ready column was already in the right order, so the reorder changed nothing. I applied the `wsjf` policy (cost of delay over forecast duration) again and got the same result:
+- Items: none
+- Seconds: 43
+- Cost: 0.1711 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -53300,4 +53783,79 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-01T01:51:20Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:03:40Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:06:45Z
+
+- Call: `python3 -I /tmp/orc_t.py`
+- Needs: none
+
+### 2027-01-01T02:10:26Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:12:32Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:14:48Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:17:45Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:19:56Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:26:43Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:31:14Z
+
+- Call: `/home/alex/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:39:44Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:42:09Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:48:00Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-01T02:50:28Z
+
+- Call: `$F promote --drafts`
+- Needs: none
+
+### 2027-01-01T02:53:32Z
+
+- Call: `$F promote --drafts`
+- Needs: none
+
+### 2027-01-01T02:53:36Z
+
+- Call: `/home/alex/.flai/bin/flai serve agents`
 - Needs: none

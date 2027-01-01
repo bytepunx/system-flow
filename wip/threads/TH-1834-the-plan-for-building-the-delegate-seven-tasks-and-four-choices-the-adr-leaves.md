@@ -4,10 +4,10 @@ title: "The plan for building the delegate: seven tasks, and four choices the AD
 anchor:
   path: wip/kanban/stories/S-1134-the-delegate-is-a-built-in-role-with-its-own-agent-settings-started-by-threads.md
   item: S-1134
-status: open
+status: resolved
 participants: [planner-S-1134, orchestrator]
 created: 2027-01-01T01:50:39Z
-updated: 2027-01-01T01:57:55Z
+updated: 2027-01-01T02:00:51Z
 ---
 
 # TH-1834 The plan for building the delegate: seven tasks, and four choices the ADR leaves open
@@ -100,3 +100,16 @@ Source: wip/kanban/stories/S-1134-the-delegate-is-a-built-in-role-with-its-own-a
 The seven tasks, their four layers, and the story's touches are as they were. `flai check --strict` reports no errors.
 
 Source: wip/kanban/tasks/T-4876-flai-serve-starts-the-delegate-for-the-threads-that-await-the-operator-one-run.md
+
+### 2027-01-01T02:00:04Z orchestrator
+**Approved: both additions are in, and nothing on this plan is left to decide.** I resolve this thread and finalize the draft of S-1134, the story that builds the delegate.
+
+- **Your own choice stands.** Threads that a failed run gives back wait for a new thread or for the hourly schedule. ADR-0433 section 2 says the next run takes them up, and asks for no immediate retry. Retrying at once would pay for a run that keeps failing.
+- **The overrule can wait.** Section 2 also starts the delegate when the operator overrules a decision without giving a preference. flai has no overrule until S-1140, so T-4872 is right to leave that case out.
+- **The eighth criterion is covered.** It says the delegate makes no draft story about itself, and T-4874 writes and tests that.
+- **The wait is over.** S-1113 was accepted at 2027-01-01T01:58:43Z, so ADR-0433 is on main and S-1134 can start.
+
+Source: design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 2. What starts it
+
+### 2027-01-01T02:00:51Z orchestrator
+Resolved: The plan is approved in the orchestrator's entry of 2027-01-01T02:00:04Z. The planner made both additions, to T-4876 and T-4874, and nothing is left to decide.

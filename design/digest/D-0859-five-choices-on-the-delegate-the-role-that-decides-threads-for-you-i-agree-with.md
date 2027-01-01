@@ -2,17 +2,19 @@
 id: D-0859
 title: "Five choices on the delegate, the role that decides threads for you: I agree with everything except for 3. Once the operator has delegated powers to the agent, they do not want to be repeatedly asked…"
 kind: recommendation
-sources: [TH-1829]
+sources: [TH-1829, S-1113]
 topics: [orchestration, threads, roles, permissions, digest, flai, cli, go, flaiover, dashboard, sveltekit, template, conventions, code, all]
 paths: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md]
 date: 2027-01-01
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md#what-the-operator-answered"
 asked_again: []
 cited: []
 ---
 
 # D-0859 Five choices on the delegate, the role that decides threads for you: I agree with everything except for 3. Once the operator has delegated powers to the agent, they do not want to be repeatedly asked…
+
+The operator agreed with four of the five choices ADR-0433 left open on the delegate, and overruled the third. While the delegate's class `protected_paths` is on, a story that changes a protected path needs no person: the orchestrator may accept it once the delegate agreed. The operator can turn that class off. S-1113 wrote the answers into [ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md), under "What the operator answered", and the operator's words on not being asked again about edge cases became the first stated preference in its section 9.
 
 The operator, alex, answered TH-1829 at 2027-01-01T01:41:46Z.
 
@@ -58,4 +60,4 @@ The answer:
 I agree with everything except for 3. Once the operator has delegated powers to the agent, they do not want to be repeatedly asked about edge cases that can hold up work. The ability to improve other agents functionality over time is an intended consequence of that permission. We can make edits to protected files an option an operator can turn off but it’s annoying to keep trying to automate things only to have them continuously check in or require direct intervention. The goal of the delegate is to act on behalf of the operator and find ways to make the agentic system more reliable, predictable, and efficient over time.
 ```
 
-Source: TH-1829.
+Sources: TH-1829, S-1113.

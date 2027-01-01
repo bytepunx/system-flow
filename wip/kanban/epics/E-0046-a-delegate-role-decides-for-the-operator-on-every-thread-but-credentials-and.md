@@ -18,14 +18,20 @@ tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions]
 usage:
   source: sum
-  seconds: 1077
-  priced_by: harness
+  seconds: 3649
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2027-01-01
       test_runs: 6
       hand_edits: 3
-      work: 35
+      work: 55
   subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 44
+      cost: 6.0589
+      last: 2027-01-01T02:15:15Z
     - type: verifier
       runs: 3
       calls: 23
@@ -33,11 +39,11 @@ usage:
       last: 2027-01-01T01:52:22Z
   models:
     - model: claude-opus-5-6
-      input: 1829
-      output: 81344
-      cache_read: 7762044
-      cache_write: 679781
-      cost: 8.6249
+      input: 1969
+      output: 81943
+      cache_read: 17667326
+      cache_write: 1822028
+      cost: 17.6433
     - model: claude-sonnet-5-6
       input: 52
       output: 38921
@@ -46,25 +52,31 @@ usage:
       cost: 1.4492
   strategic:
     - kind: planner
-      seconds: 1693
+      seconds: 4879
       estimated: true
       models:
+        - model: claude-haiku-5-5
+          input: 158
+          output: 63729
+          cache_read: 10233405
+          cache_write: 227771
+          cost: 0.6779
         - model: claude-opus-5-6
-          input: 194
-          output: 123704
-          cache_read: 17418762
-          cache_write: 1178471
-          cost: 15.3863
+          input: 606
+          output: 472130
+          cache_read: 62524572
+          cache_write: 3891144
+          cost: 53.079
     - kind: orchestrator
-      seconds: 747
+      seconds: 2227
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 145
-          output: 864
-          cache_read: 6133017
-          cache_write: 1145758
-          cost: 9.3108
+          input: 499
+          output: 3336
+          cache_read: 21510936
+          cache_write: 3860787
+          cost: 32.4474
         - model: claude-sonnet-5-6
           input: 20
           output: 106

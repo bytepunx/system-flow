@@ -3,10 +3,10 @@ id: TH-1831
 title: "The board is starved: nothing in ready can start and no backlog story can be promoted"
 anchor:
   path: wip/kanban/board.md
-status: open
+status: resolved
 participants: [flai serve]
 created: 2027-01-01T01:16:29Z
-updated: 2027-01-01T01:53:29Z
+updated: 2027-01-01T02:15:57Z
 ---
 
 # TH-1831 The board is starved: nothing in ready can start and no backlog story can be promoted
@@ -95,3 +95,6 @@ Each backlog story, in the pull order, and the decision it waits on:
 - S-1141 The dashboard has a page for the decision ledger, where the operator opens a line for detail and overrules it: a draft; finalize it.
 - S-1142 A convention says how a decision is summed up for the operator, and flai refuses a summary that breaks it: a draft; finalize it.
 - S-1143 flai stats reports how often the operator overrules the delegate in each class, and the dashboard shows it: a draft; finalize it.
+
+### 2027-01-01T02:15:57Z flai serve
+Resolved: Every in-progress lane is taken, so the board is no longer starved.

@@ -3,12 +3,18 @@ id: T-4877
 type: task
 nature: feature
 title: The delegate's page on the dashboard says what starts it and changes its agent, its wait, and its schedule
-status: backlog
+status: in-progress
 parent: S-1134
 owner: alex
 created: 2027-01-01T01:49:30Z
-updated: 2027-01-01T01:49:30Z
-transitions: []
+updated: 2027-01-01T02:44:22Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:44:21Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T02:44:22Z
+    by: system-flow
 stream: S-1134
 tags: [dashboard]
 touches: [flaiover/src/lib/roles.ts, flaiover/src/lib/roles.test.ts, flaiover/src/lib/settings.test.ts, flaiover/src/lib/agents.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, docs/users/flaiover.md]

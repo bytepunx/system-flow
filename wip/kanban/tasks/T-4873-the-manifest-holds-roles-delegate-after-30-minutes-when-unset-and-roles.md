@@ -3,15 +3,36 @@ id: T-4873
 type: task
 nature: feature
 title: The manifest holds roles.delegate.after, 30 minutes when unset, and roles.delegate.schedule, every hour when unset
-status: backlog
+status: done
 parent: S-1134
 owner: alex
 created: 2027-01-01T01:48:45Z
-updated: 2027-01-01T01:48:45Z
-transitions: []
+updated: 2027-01-01T02:13:54Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:02:05Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T02:02:05Z
+    by: system-flow
+  - to: done
+    at: 2027-01-01T02:13:54Z
+    by: system-flow
 stream: S-1134
 tags: [cli]
 touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings_test.go, flai/cmd/manifest.go, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai-reference.md]
+usage:
+  source: log
+  seconds: 709
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 32
+      output: 149
+      cache_read: 1931121
+      cache_write: 179188
+      cost: 1.7227
 ---
 # T-4873 The manifest holds roles.delegate.after, 30 minutes when unset, and roles.delegate.schedule, every hour when unset
 

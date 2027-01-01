@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 711.1866
-accrued_seconds: 125889
-tasks_completed: 506
-last_run: 2027-01-01T01:14:10Z
+accrued_cost: 712.6780
+accrued_seconds: 126411
+tasks_completed: 507
+last_run: 2027-01-01T02:07:31Z
 ---
 
 # Curator activity
@@ -4058,3 +4058,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0475, D-0554, D-0616, D-0617
 - Seconds: 206
 - Cost: 1.0727 USD, estimated
+
+### 2027-01-01T02:07:31Z
+
+- Summary: Took in S-1113 and the answers on TH-1829 and TH-1825: wrote no new entry; merged S-1113 into D-0430 (with TH-1829), D-0856, and D-0859; absorbed D-0859 into ADR-0433 § What the operator answered; left D-0860 (TH-1825) unchanged and active, since the ADR that S-1131 is to write is not on main yet; left out S-1113's other decisions, which ADR-0433 already states or which are one-off; absorbed nothing else, having run a design search on every active title, judged most by the headings it returned, and compared D-0632, D-0729, D-0750, D-0772, D-0800, D-0805, D-0826, and D-0847 with the documents closest to them; `flai digest compact` compacted nothing and updated no citers.
+- Trigger: accepted S-1113
+- Items: D-0430, D-0856, D-0859
+- Seconds: 522
+- Cost: 1.4914 USD, estimated

@@ -2,7 +2,7 @@
 id: D-0430
 title: An ADR that widens the orchestrator's powers is written proposed while the operator's answer on its plan thread is pending, and accepted on that answer, a confirm_after confirmation included
 kind: decision
-sources: [S-0524, TH-0695, S-0529, TH-0701, S-0576, TH-0832, S-0852, TH-1329, S-0883, TH-1375, S-0978, TH-1500]
+sources: [S-0524, TH-0695, S-0529, TH-0701, S-0576, TH-0832, S-0852, TH-1329, S-0883, TH-1375, S-0978, TH-1500, S-1113, TH-1829]
 topics: [orchestration, planning, conventions]
 paths: [design/adrs, design/adrs/0222-with-plan-backlog-epics-or-plan-backlog-stories-on-the-orchestrator-may-ask-the.md, design/adrs/0221-while-the-merge-queue-can-batch-a-hand-acceptance-is-refused-until-the-queue.md, design/adrs/0254-flai-runs-one-kluster-per-project-from-the-config-its-manifest-s-kluster-block.md, design/adrs/0322-with-keep-removals-on-the-orchestrator-keeps-a-recorded-removal-of-main-s-lines.md]
 date: 2026-10-30
@@ -50,4 +50,6 @@ So an ADR whose decision waits on the operator's answer on a thread stays `propo
 
 S-0978 cited this entry for ADR-0387, which widens where the operator's assistant may write. It built all four tasks on the recommendation pending on TH-1499, with the ADR `proposed`, and passed its close-out before the answer came. From its Decisions (`wip/archive/agents/S-0978.md`): "The ADR stays `proposed` until the thread is answered, as D-0430 says." The operator's confirmation on TH-1500 let it accept the ADR. That commit moved the branch's head, so the close-out ran a second time, 13m36s, before the move to review.
 
-Source: the Decisions of wip/archive/agents/S-0524.md and TH-0695; the Decisions of wip/archive/agents/S-0529.md and TH-0701; the Decisions of wip/archive/agents/S-0576.md and TH-0832; the Decisions of wip/archive/agents/S-0852.md and TH-1329; the Decisions of wip/archive/agents/S-0883.md and TH-1375; the Decisions of wip/archive/agents/S-0978.md and TH-1500.
+S-1113 applied the rule to ADR-0433, which settles the delegate, the role that decides threads for the operator. It wrote the ADR `proposed` and put five choices to the operator on TH-1829. Their answer overruled one of them, the acceptance of a story that changes a protected path, so the agent changed the ADR before accepting it. It had a second reason to wait, from its Decisions (`wip/archive/agents/S-1113.md`): "The ADR stays proposed until T-4792 has written the story IDs into its table, because an accepted ADR is not edited." So an ADR that lists the stories that build it is accepted once those stories exist as drafts.
+
+Source: the Decisions of wip/archive/agents/S-0524.md and TH-0695; the Decisions of wip/archive/agents/S-0529.md and TH-0701; the Decisions of wip/archive/agents/S-0576.md and TH-0832; the Decisions of wip/archive/agents/S-0852.md and TH-1329; the Decisions of wip/archive/agents/S-0883.md and TH-1375; the Decisions of wip/archive/agents/S-0978.md and TH-1500; the Decisions of wip/archive/agents/S-1113.md and TH-1829.

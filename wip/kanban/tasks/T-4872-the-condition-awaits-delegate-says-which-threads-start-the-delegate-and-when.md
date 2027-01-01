@@ -3,15 +3,36 @@ id: T-4872
 type: task
 nature: feature
 title: The condition awaits-delegate says which threads start the delegate, and when
-status: backlog
+status: done
 parent: S-1134
 owner: alex
 created: 2027-01-01T01:48:39Z
-updated: 2027-01-01T01:57:21Z
-transitions: []
+updated: 2027-01-01T02:13:28Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:02:04Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T02:02:05Z
+    by: system-flow
+  - to: done
+    at: 2027-01-01T02:13:28Z
+    by: system-flow
 stream: S-1134
 tags: [cli]
 touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go]
+usage:
+  source: log
+  seconds: 683
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 24
+      output: 116
+      cache_read: 1672338
+      cache_write: 152976
+      cost: 1.4901
 ---
 # T-4872 The condition awaits-delegate says which threads start the delegate, and when
 

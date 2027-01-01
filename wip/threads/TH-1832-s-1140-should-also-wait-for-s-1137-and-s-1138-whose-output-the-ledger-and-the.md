@@ -4,10 +4,10 @@ title: S-1140 should also wait for S-1137 and S-1138, whose output the ledger an
 anchor:
   path: wip/kanban/stories/S-1140-flai-ledger-lists-what-needs-the-operator-what-was-decided-for-them-and-what-is.md
   item: S-1140
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2027-01-01T01:47:21Z
-updated: 2027-01-01T01:47:21Z
+updated: 2027-01-01T02:40:54Z
 ---
 
 # TH-1832 S-1140 should also wait for S-1137 and S-1138, whose output the ledger and the overrule read
@@ -29,3 +29,6 @@ Without these, S-1140 could start before either exists, and criteria 1 and 6 cou
 **Alternative:** keep `after` as it is, and move those parts of criteria 1 and 6 into S-1137 and S-1138. Those two would then have to wait for S-1140 instead.
 
 The draft also lacks a forecast, a cost of delay value, and tasks. Its planner writes those: epic E-0046 already has its input, 8h lost per cycle.
+
+### 2027-01-01T02:40:54Z orchestrator
+Resolved: planner-S-1140 added S-1137 and S-1138 to what S-1140 waits for, each with its reason under Planning, and wrote the forecast, the cost of delay value, and the tasks that were missing. Nothing is left to do.

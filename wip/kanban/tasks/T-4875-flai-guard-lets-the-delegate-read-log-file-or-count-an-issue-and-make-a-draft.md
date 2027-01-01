@@ -3,12 +3,18 @@ id: T-4875
 type: task
 nature: feature
 title: flai guard lets the delegate read, log, file or count an issue, and make a draft story of an issue, and refuses it every other write
-status: backlog
+status: in-progress
 parent: S-1134
 owner: alex
 created: 2027-01-01T01:49:13Z
-updated: 2027-01-01T01:49:13Z
-transitions: []
+updated: 2027-01-01T02:44:21Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:44:20Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T02:44:21Z
+    by: system-flow
 stream: S-1134
 tags: [cli]
 touches: [flai/internal/guard/roles.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, flai/cmd/guard_roles_test.go, flai/cmd/mcp_judge_test.go, docs/users/flai-reference.md]

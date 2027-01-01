@@ -3,16 +3,37 @@ id: T-4868
 type: task
 nature: remediation
 title: flai guard lets the assistant save documents under design and docs while edit_documents is on, and refuses the files the ADR keeps closed
-status: backlog
+status: done
 parent: S-1131
 owner: alex
 created: 2026-12-31T23:54:09Z
-updated: 2026-12-31T23:54:09Z
-transitions: []
+updated: 2027-01-01T02:38:25Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:05:27Z
+    by: agent-S-1131
+  - to: in-progress
+    at: 2027-01-01T02:05:27Z
+    by: agent-S-1131
+  - to: done
+    at: 2027-01-01T02:38:25Z
+    by: agent-S-1131
 stream: S-1131
 tags: [flai]
-touches: [flai/internal/guard/documents.go, flai/internal/guard/documents_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/guard/documents.go, flai/internal/guard/documents_test.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, docs/users/flai-reference.md, flai/cmd/guard_documents_test.go, flai/internal/hostapi/guardreads_test.go]
 after: [T-4867]
+usage:
+  source: log
+  seconds: 1978
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1212
+      output: 60484
+      cache_read: 5388827
+      cache_write: 548908
+      cost: 5.8371
 ---
 # T-4868 flai guard lets the assistant save documents under design and docs while edit_documents is on, and refuses the files the ADR keeps closed
 

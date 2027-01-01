@@ -3,16 +3,37 @@ id: T-4866
 type: task
 nature: remediation
 title: Add edit_documents to the assistant's permissions in the manifest and its settings
-status: backlog
+status: done
 parent: S-1131
 owner: alex
 created: 2026-12-31T23:53:39Z
-updated: 2026-12-31T23:53:57Z
-transitions: []
+updated: 2027-01-01T02:02:13Z
+transitions:
+  - to: ready
+    at: 2027-01-01T01:59:42Z
+    by: agent-S-1131
+  - to: in-progress
+    at: 2027-01-01T01:59:43Z
+    by: agent-S-1131
+  - to: done
+    at: 2027-01-01T02:02:13Z
+    by: agent-S-1131
 stream: S-1131
 tags: [flai]
 touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings.go, flai/cmd/assistant.go, docs/operators/settings.md, docs/users/flai-reference.md]
 after: [T-4864]
+usage:
+  source: log
+  seconds: 150
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 110
+      output: 5507
+      cache_read: 490624
+      cache_write: 49975
+      cost: 0.5314
 ---
 # T-4866 Add edit_documents to the assistant's permissions in the manifest and its settings
 
