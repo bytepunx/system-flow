@@ -17,8 +17,8 @@ import (
 // held to flai's baseline role file, under the permissions p and those the
 // operator allowed for the message.
 func assisting(p manifest.Permissions, allowed ...string) Guard {
-	return Guard{Commands: append(slices.Clone(g.Commands), "assistant", "checks", "criteria", "forge", "hostapi", "import", "kluster", "manifest", "order", "plan", "serve"),
-		Role: RoleAssist, Served: true, Agent: "assistant-c1", Design: "design", RolePermissions: p, Allowed: allowed, ImportRoots: []string{"/srv/repos", "/srv/more"},
+	return Guard{Commands: append(slices.Clone(g.Commands), "assistant", "checks", "criteria", "file", "forge", "hostapi", "import", "kluster", "manifest", "order", "plan", "serve"),
+		Role: RoleAssist, Served: true, Agent: "assistant-c1", Design: "design", Docs: "docs", Wip: "wip", RolePermissions: p, Allowed: allowed, ImportRoots: []string{"/srv/repos", "/srv/more"},
 		Root: "/srv/demo", GitDir: gitDirs, Folder: func(p string) bool { return !strings.HasSuffix(p, ".tgz") },
 		ReadScript: func(name string) ([]byte, error) {
 			text, ok := map[string]string{
@@ -59,7 +59,7 @@ func with(t *testing.T, name string) manifest.Permissions {
 	var p manifest.Permissions
 	on := map[string]*bool{
 		manifest.PermitUseKluster: &p.UseKluster, manifest.PermitManageDeployments: &p.ManageDeployments, manifest.PermitRunScripts: &p.RunScripts, manifest.PermitRunCommands: &p.RunCommands, manifest.PermitImportProjects: &p.ImportProjects, manifest.PermitPublishRepos: &p.PublishRepos,
-		manifest.PermitCommitRepos: &p.CommitRepos, manifest.PermitPublishPackages: &p.PublishPackages,
+		manifest.PermitCommitRepos: &p.CommitRepos, manifest.PermitPublishPackages: &p.PublishPackages, manifest.PermitEditDocuments: &p.EditDocuments,
 		manifest.PermitPlanBacklogEpics: &p.PlanBacklogEpics, manifest.PermitPlanBacklogStories: &p.PlanBacklogStories, manifest.PermitSetCostOfDelay: &p.SetCostOfDelay,
 		manifest.PermitFinalizeDrafts: &p.FinalizeDrafts, manifest.PermitPromoteToReady: &p.PromoteToReady, manifest.PermitOrderReady: &p.OrderReady,
 	}[name]
@@ -116,6 +116,11 @@ var assistantCalls = map[string][]Call{
 		{Kind: Shell, Command: "npm publish /srv/other"}, {Kind: Shell, Command: "npm publish /srv/plain --dry-run --json 2>&1 | tail -20"}, {Kind: Shell, Command: "npm publish --tag next --access=public /srv/other/packages/a"},
 		{Kind: Shell, Command: "pnpm publish /srv/other --access public"}, {Kind: Shell, Command: "yarn publish /srv/other"}, {Kind: Shell, Command: "yarn publish /srv/other --non-interactive --tag next"},
 		{Kind: Shell, Command: "npm publish '/srv/other' --dry-run && npm publish /srv/other"},
+	},
+	manifest.PermitEditDocuments: {
+		{Kind: Shell, Command: savesOverview}, {Kind: Shell, Command: "flai doc save docs/users/new.md --message 'say how' < /tmp/new.md"},
+		{Kind: Shell, Command: "flai file save design/system/design-system.tokens.json --hash abc --json < /tmp/tokens.json 2>&1 | tail -5"},
+		{Kind: Shell, Command: "flai adr new 'Saves are checked' --body-stdin --autocommit < /tmp/adr.md"}, {Kind: Shell, Command: "flai adr accept 7 --autocommit"}, {Kind: Shell, Command: "flai adr topics 7 cli code --autocommit"},
 	},
 	manifest.PermitPlanBacklogEpics:   {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "E-0001"}}, {Kind: Shell, Command: "flai plan E-0001"}},
 	manifest.PermitPlanBacklogStories: {{Kind: FlaiTool, Tool: "plan", Args: Args{ID: "S-0007"}}, {Kind: Shell, Command: "flai plan S-0007"}},
@@ -195,6 +200,7 @@ func TestTheAssistantActsWithoutAPermission(t *testing.T) {
 		{Kind: FlaiTool, Tool: "thread_resolve", Args: Args{ID: "TH-0001"}}, {Kind: FlaiTool, Tool: "issue_new"}, {Kind: FlaiTool, Tool: "issue_bump"},
 		{Kind: FlaiTool, Tool: "item_move", Args: Args{ID: "S-0007", To: "backlog"}},
 		{Kind: Shell, Command: "flai move S-0007 backlog"}, {Kind: Shell, Command: "flai thread resolve TH-0001"}, {Kind: Shell, Command: "flai issue bump I-0001"},
+		{Kind: Shell, Command: "flai doc lint design/a.md --stdin < /tmp/a.md"}, {Kind: Shell, Command: "flai file show design/a.json --json"},
 		{Kind: Shell, Command: "flai kluster status"}, {Kind: Shell, Command: "flai kluster deployments --json"}, {Kind: Shell, Command: "scripts/flai.sh board"},
 		{Kind: Shell, Command: "/usr/bin/env-tool --version"}, {Kind: Shell, Command: "bash -c 'date; ls'"},
 		{Kind: Shell, Command: "python3 -c 'print(1)'"}, {Kind: Shell, Command: "python3 - <<'E'\nprint(1)\nE"}, {Kind: Shell, Command: "node --version"},

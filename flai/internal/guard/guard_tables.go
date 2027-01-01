@@ -70,7 +70,9 @@ const (
 // formula alone prints its help (S-0421). flai kluster status and
 // deployments read the project's cluster and its deployments, open to every
 // agent (kluster.md, What the agent runs against its namespace; S-0829,
-// I-0355).
+// I-0355). flai doc lint lints the content it is given and flai file show
+// prints a file with its hash, which is what an agent reads before it saves
+// one; neither writes (S-1131, I-0585).
 var cliReads = map[string][]string{
 	"board":      {""},
 	"check":      nil,
@@ -78,7 +80,8 @@ var cliReads = map[string][]string{
 	"components": {"", "list"},
 	"criteria":   {"list"},
 	"digest":     {"list", "show"},
-	"doc":        {"search", "show"},
+	"doc":        {"lint", "search", "show"},
+	"file":       {"show"},
 	"forecast":   nil,
 	"formula":    {"", "list", "show"},
 	"help":       nil,
@@ -182,7 +185,7 @@ var roleReads = []string{"", "definition", "list", "show"}
 var HostAPIReads = []string{
 	"accept.preview", "activity.document", "activity.get", "adrs.list", "agent.status", "agent.stream",
 	"board.get", "components.list", "design.get", "design.proposals", "doc.get", "doc.lint", "doc.show",
-	"docs.tree", "forge.status", "formula.list", "inbox.designer", "issue.list", "item.get", "item.move.preview", "item.show",
+	"docs.tree", "file.get", "forge.status", "formula.list", "inbox.designer", "issue.list", "item.get", "item.move.preview", "item.show",
 	"items.count", "items.list", "items.match", "kluster.status", "main.status", "messages.get", "messages.list", "order.by", "paths.complete", "project.info",
 	"promote.candidates", "publish.preview", "release.evaluate", "resolve.status", "run.status", "search.query", "settings.get", "stats.get",
 	"stream.diff", "tests.manual", "threads.list", "usage.subagents", "verify.status",

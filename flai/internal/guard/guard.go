@@ -219,6 +219,18 @@
 // publishes nothing, and the guard reads these three programs for no other
 // session.
 //
+// The assistant writes documents in this project while edit_documents is on,
+// or allowed for the message (S-1131, ADR-0434), through flai's own saves,
+// which check what they write, refuse a file that changed since it was read,
+// and commit it: flai doc save and flai file save of one file under the design
+// or docs folder, after .. and symbolic links are followed, and flai adr new,
+// accept, and topics. Whatever its permissions, it saves nothing under the
+// design folder's workflows, which a story changes, nothing under the wip
+// folder or outside the two, and nothing in a story's worktree, by --story,
+// --commit, or the folder the line runs in. Its Edit and Write, and its shell's
+// writes, are refused as before. The content is input, so what it names
+// refuses nothing. Every other session and sub-agent is held as before.
+//
 // No session flai serve starts, and no sub-agent, runs flai assistant, or the
 // host API's assistant methods (S-0970): the conversations are the
 // operator's, and a message in one has the assistant act for them.
@@ -337,6 +349,10 @@ import (
 // are matched against; nil when not given. Design is the design folder,
 // relative to Root and slash separated, for {design} in the file's files;
 // while it is "", the parent of Reports stands for it when Reports is given.
+// Docs and Wip are the docs and the wip folder, written as Design is, and
+// Worktree says Root is a linked worktree, as a story's is, and not the main
+// checkout: the assistant saves documents under Design and Docs on the main
+// checkout alone (S-1131), and none while Root, Design, or Docs is "".
 // Workflow is the workflow the project runs (ADR-0301), from which the guard
 // reads a move's target: the initial state the planner moves an item to, the
 // state a commit moves it into, and the state only an acceptance moves a
@@ -389,6 +405,9 @@ type Guard struct {
 	ImportRoots     []string
 	Subcommands     map[string][]string
 	Design          string
+	Docs            string
+	Wip             string
+	Worktree        bool
 	Workflow        *workflow.Workflow
 	NoValue         NoValue
 	ReadScript      func(name string) ([]byte, error)

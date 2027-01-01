@@ -36,8 +36,8 @@ thread, a narrative, or the repository's history (ADR-0059, ADR-0060): any
 of flai's MCP tools but board, doc_get, doc_search, item_get,
 order_by_policy, prime, promote_candidates, release_evaluate, shared_paths,
 thread_get, and who_touches; a flai command other than one that reads
-(board, check, cod, components list or alone, doc search and show,
-forecast, help, issue list, order
+(board, check, cod, components list or alone, doc lint, search, and show,
+file show, forecast, help, issue list, order
 --by without --apply and without a story to place, plan --candidates,
 prime, promote --candidates or --drafts, release --evaluate, role list,
 show, and definition without --write or role alone, shared list
@@ -373,6 +373,8 @@ project's (S-0976, ADR-0386), and there git fetch, git ls-remote, git switch,
 git checkout of a new or detached branch, and git merge and git pull with
 --ff-only, to bring its clone up to date (S-0981, ADR-0388); publish_packages npm publish, pnpm publish, and yarn
 publish of a package in a folder outside this project;
+edit_documents flai doc save and flai file save of a file under the design or
+docs folder, and flai adr new, accept, and topics (S-1131, ADR-0434);
 plan_backlog_epics and
 plan_backlog_stories the planner on an epic or a story;
 set_cost_of_delay cost of delay inputs; finalize_drafts finalizing a draft
@@ -399,7 +401,17 @@ checkout <name> is refused, naming git -C <folder> switch <name>, since git
 reads a name no branch has as a path. A package's publish passes
 only as npm publish <folder>, pnpm publish <folder>, or yarn publish <folder>,
 a command of its own with the folder's full path; npm --prefix is refused,
-since npm publishes the working directory under it. It writes through flai in its
+since npm publishes the working directory under it. A save passes only as
+flai doc save <path> or flai file save <path>, a command of its own with the
+path from the project's root, each word written out, no flag but --hash,
+--json, --message, --no-commit, --trailer, --verbose, and --yes, and no other
+file written on the line but a temporary one, such as the content's. The path
+must lie under the manifest's design or docs folder as written and with ..
+and symbolic links followed. The content, from a file or a heredoc whose
+delimiter is in quotes, is not judged. flai adr new, accept, and topics pass
+without --commit, --story, and --config. Each runs at the root of the main
+checkout, on a line that changes no folder but begins with cd <the project's
+root> &&. It writes through flai in its
 own project alone, the one Claude Code names to the hook in CLAUDE_PROJECT_DIR
 or else the working directory's (S-0978): every flai write its file lists but
 flai import, which names its folder, is refused on a line that changes to a
@@ -428,7 +440,11 @@ git's abbreviations and clusters of flags, a publish of one of this
 project's folders, npm, pnpm, and yarn unpublish, deprecate, dist-tag, owner,
 access, team, org, profile, token, login, logout, and adduser, which take back
 what is published or change the operator's npm account, and version, which
-commits and tags by itself, the kluster
+commits and tags by itself, a save of a file under the design folder's
+workflows, which holds the role files, the board, and the formulas and which a
+story changes, under the wip folder, in a .git or .claude folder, of a
+.mcp.json, or outside the design and docs folders, a document written in a
+story's worktree, the kluster
 program, the cluster's own kubeconfig, a file edit, git's other writes, an
 acceptance, a release in any other form, flai push, and the host
 configuration are refused it, and so is a shell command that writes, or
@@ -692,7 +708,7 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 
 // holdToRole gives g what holds its role to its file in repo, for the hook
 // and for the HTTP MCP server's judge alike (ADR-0413): the project's root,
-// design folder, and workflow, the analyzer's reports folder, the threads'
+// folders, and workflow, the analyzer's reports folder, the threads'
 // openers, the merger's rebase merge, the file whose role is g.Role, and the
 // manifest's roles.<name>.permissions of it; the orchestrator's stay in
 // orchestration.permissions, which the caller reads. A folder of role files it
@@ -709,6 +725,7 @@ func holdToRole(g *guard.Guard, repo *workitem.Repo) {
 	// states, its own workflow file's when it has one (ADR-0307)
 	flow := repo.Flow()
 	g.Root, g.Design, g.Opener, g.Workflow = repo.Root, design, guard.ThreadOpener(repo), &flow
+	g.Docs, g.Wip, g.Worktree = repo.Manifest.Layout["docs"], repo.Manifest.Layout["wip"], repo.IsWorktree()
 	if g.Merge != nil {
 		mergeScope(g.Merge, repo.Root)
 	}

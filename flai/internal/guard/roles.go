@@ -497,7 +497,8 @@ func (h held) toolHolds(e roles.Call, perm string, p manifest.Permissions, tool 
 // assistant's lists, each clone and import held to the host's import folders
 // (S-0973) and each push (S-0974), commit, and tag (S-0976) to repositories
 // other than this project's, as is each package it publishes (S-0976), and
-// each flai command that writes to this project (S-0978).
+// each flai command that writes to this project (S-0978), or a document in it
+// (S-1131).
 func (h held) rules() rules {
 	es := h.entries(true)
 	var script func() (string, string)
@@ -526,6 +527,10 @@ func (h held) rules() rules {
 				if why := h.away.refuses(); why != "" {
 					return why, ""
 				}
+			}
+			// any other role names these plainly, and its entry alone holds it
+			if h.away != nil && documentCondition(cmd, sub) != "" && slices.ContainsFunc(es, func(e entry) bool { return names(e.call.Call) }) {
+				return h.documents(es, names, cmd, sub, rest)
 			}
 			why, needs := h.judge(es, names,
 				func(e roles.Call, perm string, p manifest.Permissions) bool {

@@ -49,7 +49,6 @@ var hostAPIWrites = []string{
 	"dashboard.versions",       // host-level, not a guard read
 	"design.init",              // writes the design system's files and commits them
 	"doc.save",                 // write documents and files
-	"file.get",                 // reads, but flai file show is not a guard read
 	"file.save",                // write documents and files
 	"forge.branch_delete",      // deletes a story's branch from origin
 	"forge.push",               // pushes a story's branch to origin and opens or updates its pull request
