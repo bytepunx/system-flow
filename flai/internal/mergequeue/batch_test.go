@@ -530,6 +530,103 @@ func TestTheBatchPutsEachStorysChangelogLinesUnderTheTopUnreleased(t *testing.T)
 	untouched(t, repo, map[string]string{a: headA, b: headB})
 }
 
+// reviewFile is a component two stories add one import to, linkImport.
+const reviewFile, linkImport = "src/Review.svelte", "\timport IdLink from './IdLink.svelte';\n"
+
+// reviewSource is reviewFile with early and late added to its imports, far
+// enough apart for git to merge an addition at each.
+func reviewSource(early, late string) string {
+	return "<script>\n" + early + "\timport a from './a';\n\timport b from './b';\n\timport c from './c';\n\timport d from './d';\n" + late + "\tlet x = a + b + c + d;\n</script>\n"
+}
+
+// doubledImport is a project with reviewFile on main and two enqueued stories
+// that each add linkImport to it, early and late, with their heads.
+func doubledImport(t *testing.T) (repo *workitem.Repo, proc *tierProc, a, b string, heads map[string]string) {
+	t.Helper()
+	repo, proc = gitProject(t, "")
+	writeFile(t, repo.MainRoot, reviewFile, reviewSource("", ""))
+	runGit(t, repo.MainRoot, "add", "-A")
+	runGit(t, repo.MainRoot, "commit", "-q", "-m", "a component")
+	a, headA := readyStory(t, repo, "A", t0.Add(time.Hour), reviewFile, reviewSource(linkImport, ""))
+	b, headB := readyStory(t, repo, "B", t0.Add(2*time.Hour), reviewFile, reviewSource("", linkImport))
+	enqueue(t, repo, a, b)
+	return repo, proc, a, b, map[string]string{a: headA, b: headB}
+}
+
+// refusingGit is the system's git, which fails each call whose arguments hold
+// refuses, and runs every other.
+type refusingGit struct {
+	execx.System
+	refuses string
+}
+
+func (g refusingGit) Run(dir, name string, args ...string) (string, error) {
+	if strings.Contains(strings.Join(args, " "), g.refuses) {
+		return "", errors.New("git refused")
+	}
+	return g.System.Run(dir, name, args...)
+}
+
+// I-0599, ADR-0437: two stories of one batch each added one import to a
+// component, at different places, so that both rebases are clean and the batch
+// would hold it twice. The second story's copy is taken out on the batch's
+// copy of it, in a commit of its own, and the stories' own branches are not
+// touched.
+func TestTheBatchTakesOutAnImportAStoryAheadAddedToo(t *testing.T) {
+	repo, proc, a, b, heads := doubledImport(t)
+
+	_, st := runBatch(t, deps(proc, t1), repo)
+	if st.Batch == nil || !slices.Equal(st.Batch.Stories, []string{a, b}) || len(st.Batch.LeftOut) != 0 || st.Batch.Step != StepVerified {
+		t.Fatalf("batch %+v, outcomes %+v; want both stories kept", st.Batch, st.Outcomes)
+	}
+	if got := runGit(t, repo.MainRoot, "show", st.Batch.Branch+":"+reviewFile) + "\n"; got != reviewSource(linkImport, "") {
+		t.Errorf("the component on the batch:\n%s\nwant:\n%s", got, reviewSource(linkImport, ""))
+	}
+	want := []string{"fix: [" + b + "] take out the import main added too", b + "'s change", a + "'s change"}
+	if got := subjects(t, repo, "main.."+st.Batch.Branch); !slices.Equal(got, want) {
+		t.Errorf("the batch's commits %q, want %q", got, want)
+	}
+	untouched(t, repo, heads)
+}
+
+// ADR-0437: what git cannot show is logged and the batch goes on with the file
+// as the rebase made it.
+func TestTheBatchGoesOnPastAnImportItCannotRead(t *testing.T) {
+	repo, proc, a, b, heads := doubledImport(t)
+	var logs bytes.Buffer
+	d := deps(proc, t1)
+	d.Runner, d.Log = refusingGit{refuses: "show " + heads[b] + ":"}, slog.New(slog.NewTextHandler(&logs, nil))
+	_, st := runBatch(t, d, repo)
+	if st.Batch == nil || !slices.Equal(st.Batch.Stories, []string{a, b}) || st.Batch.Step != StepVerified {
+		t.Fatalf("batch %+v, outcomes %+v; want both stories kept", st.Batch, st.Outcomes)
+	}
+	if got := runGit(t, repo.MainRoot, "show", st.Batch.Branch+":"+reviewFile) + "\n"; got != reviewSource(linkImport, linkImport) {
+		t.Errorf("the component on the batch:\n%s", got)
+	}
+	if says := "left a file's imports as the rebase made them"; !strings.Contains(logs.String(), says) || !strings.Contains(logs.String(), b) {
+		t.Errorf("logged:\n%s\nwant %q naming %s", logs.String(), says, b)
+	}
+	untouched(t, repo, heads)
+}
+
+// ADR-0437: a file written and not committed ends the build with an error that
+// says what to do, as a changelog does.
+func TestTheBatchStopsOnAnImportTakenOutAndNotCommitted(t *testing.T) {
+	repo, proc, _, b, heads := doubledImport(t)
+	d := deps(proc, t1)
+	d.Runner = refusingGit{refuses: "take out the import main added too"}
+	_, err := RunBatch(context.Background(), d, repo)
+	if err == nil {
+		t.Fatal("the batch is built")
+	}
+	for _, says := range []string{reviewFile, b, "remove the worktree", "the queue builds the batch again"} {
+		if !strings.Contains(err.Error(), says) {
+			t.Errorf("error %q does not say %q", err, says)
+		}
+	}
+	untouched(t, repo, heads)
+}
+
 // S-0401 criterion 2: a stop on a markdown file inside claims.shared that
 // the section merge cannot settle, the same line changed two ways, here by
 // main, leaves the story waiting with the path: it stays enqueued and in

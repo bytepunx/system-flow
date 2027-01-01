@@ -453,7 +453,8 @@ func (b *build) run(ctx context.Context, prev *Batch, picks []Entry, now time.Ti
 // again at a stop, the generated files are written again at the rebased
 // head and what differs is committed there (ADR-0286); then the story's own
 // changelog lines are put back under the batch's top "## Unreleased"
-// (ADR-0257). A stop they do not settle is aborted, and answers the story's
+// (ADR-0257), and its copy of an import the batch has too is taken out
+// (ADR-0437). A stop they do not settle is aborted, and answers the story's
 // outcome by where its paths conflict, as unsettled decides with before,
 // the stories kept ahead of it, and the paths that stop conflicted on; a
 // rebase git failed without stopping answers it left out. The batch's
@@ -485,6 +486,9 @@ func (b *build) rebase(e Entry, onto string, before []ahead) (rebased, error) {
 			}
 		}
 		if err := b.settleChangelogs(e, onto, strings.TrimSpace(from)); err != nil {
+			return rebased{}, err
+		}
+		if err := b.settleImports(e, onto, strings.TrimSpace(from)); err != nil {
 			return rebased{}, err
 		}
 		if _, err := r.Run(wt, "git", "checkout", "--quiet", "-B", b.branch); err != nil {
@@ -560,6 +564,34 @@ func (b *build) settleChangelogs(e Entry, onto, from string) error {
 	if len(written) > 0 {
 		b.d.Log.Info("merge queue batch put a story's changelog lines back under Unreleased", "component", "mergequeue",
 			"batch", b.id, "story", e.Story, "changelogs", written)
+	}
+	return nil
+}
+
+// settleImports takes e's copy of each import out that e and onto, the
+// batch's head it was rebased onto, both added since from, e's merge base
+// with the main branch, as flai stream sync does after its rebase
+// (ADR-0437): the other copy may be the main branch's or a story's ahead in
+// the batch. It commits that on the rebased copy, never on e's own branch.
+// What it could not read is logged and the batch goes on; files written but
+// not committed are an error, and the queue builds the batch again.
+func (b *build) settleImports(e Entry, onto, from string) error {
+	written, left, err := storygit.SettleImports(b.d.Runner, b.path, onto, from, e.Head, e.Story)
+	for _, l := range left {
+		b.d.Log.Warn("merge queue batch left a file's imports as the rebase made them", "component", "mergequeue",
+			"batch", b.id, "story", e.Story, "err", l)
+	}
+	if err != nil && len(written) == 0 {
+		b.d.Log.Warn("merge queue batch did not take out the imports a story and the batch both added", "component", "mergequeue",
+			"batch", b.id, "story", e.Story, "err", err)
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("build merge queue batch %s: %w; remove the worktree %s, and the queue builds the batch again", b.id, err, b.path)
+	}
+	if len(written) > 0 {
+		b.d.Log.Info("merge queue batch took out the imports a story and the batch both added", "component", "mergequeue",
+			"batch", b.id, "story", e.Story, "imports", written)
 	}
 	return nil
 }
