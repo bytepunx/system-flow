@@ -122,6 +122,46 @@ func roundTripProblems(w workflow.Workflow, items []*Item) []string {
 	return problems
 }
 
+// TestRoundTripJudgesItemsByTheRepositorysOwnWorkflow reproduces I-0504: a
+// story accepted through the validating lane, a state its project's workflow
+// file adds. The old check judged each item by the baseline workflow, which
+// has no such state, so the first such story failed every later run.
+func TestRoundTripJudgesItemsByTheRepositorysOwnWorkflow(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	flow, problem := workflow.Parse("design/workflows/board.md", string(data))
+	if problem != nil {
+		t.Fatal(problem)
+	}
+	r := newProject(t)
+	r.Workflow = &flow
+	it := mustCreate(t, r, Story, "Accepted through the lane", "")
+	for i, to := range []string{Ready, InProgress, Review, "validating", Done} {
+		at := t0.Add(time.Duration(i+1) * time.Minute).Format(TimeFormat)
+		it.Transitions = append(it.Transitions, Transition{To: to, At: at, By: "test"})
+		it.Status, it.Updated = to, at
+	}
+	if err := r.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	items, err := r.List(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("listed %d items, want 1", len(items))
+	}
+	if problems := roundTripProblems(r.Flow(), items); len(problems) > 0 {
+		t.Errorf("judged by the project's workflow, round trip reported %q, want none", problems)
+	}
+	problems := roundTripProblems(workflow.Baseline(), items)
+	if want := `transitions[3].to "validating" is not a state that can be entered`; len(problems) != 1 || !strings.Contains(problems[0], want) {
+		t.Errorf("judged by the baseline, round trip reported %q, want one problem with %q", problems, want)
+	}
+}
+
 // TestRoundTripItemsRewrittenSinceTheList reproduces I-0079: an item rewritten
 // and another removed between the list and the check. The old check compared
 // the listed item's marshal with a second read of its file, so it reported
