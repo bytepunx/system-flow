@@ -52,7 +52,7 @@ func Target(w workflow.Workflow, it *workitem.Item) string {
 // meanwhile it is on system-flow.yaml (ADR-0365). acts are the operator's
 // steps the entry carries beside text, such as actions.RebaseAndResolve
 // (ADR-0402 § 2). A text the project's markdown lint refuses is written once
-// more quoted whole (quotedWhole), under the same title and with the same
+// more quoted whole (QuotedWhole), under the same title and with the same
 // actions, so that what a tool printed never costs the story its thread
 // (I-0614); any other error, and a second refusal, is answered.
 func Thread(repo *workitem.Repo, story, title, text string, now time.Time, acts ...actions.Action) (*threads.Thread, error) {
