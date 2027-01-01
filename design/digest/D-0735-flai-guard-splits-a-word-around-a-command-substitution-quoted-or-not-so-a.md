@@ -2,9 +2,9 @@
 id: D-0735
 title: "flai guard splits a word around a command substitution, quoted or not, so a redirect whose target is a substitution, > \"$(mktemp)\", has no target the guard judges"
 kind: decision
-sources: [S-0919, T-3879, S-0974, S-1087, I-0593]
+sources: [S-0919, T-3879, S-0974, S-1087, I-0593, S-1134, I-0630]
 topics: [guard, flai, go, code]
-paths: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/push.go, flai/internal/guard/effects.go, flai/internal/guard/writers_test.go]
+paths: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/push.go, flai/internal/guard/effects.go, flai/internal/guard/writers_test.go, flai/internal/guard/delegate.go]
 date: 2026-12-10
 status: active
 absorbed_by: ""
@@ -45,4 +45,6 @@ a command's output: its reading of the line drops what the substitution adds, so
 
 The test is `substitutes` in `flai/internal/guard/push.go`, and `design/system/strategic-agents.md` § What it does for the operator states the rule. It covers those calls and a release alone.
 
-Sources: S-0919, T-3879, S-0974, S-1087, I-0593.
+S-1134 did the same for the delegate and its sub-agents, on every line and not only for some calls: `madeWords` in `flai/internal/guard/delegate.go` refuses a line that holds a command or process substitution outside single quotes. The other roles still pass one, as I-0593 and I-0630 record.
+
+Sources: S-0919, T-3879, S-0974, S-1087, I-0593, S-1134, I-0630.

@@ -3,16 +3,37 @@ id: T-4880
 type: task
 nature: feature
 title: The delegate's role file names its classes, and a role file that sets a default or grants a call under a class is refused
-status: backlog
+status: done
 parent: S-1135
 owner: alex
 created: 2027-01-01T01:54:29Z
-updated: 2027-01-01T01:54:29Z
-transitions: []
+updated: 2027-01-01T09:19:51Z
+transitions:
+  - to: ready
+    at: 2027-01-01T08:50:05Z
+    by: agent-S-1135
+  - to: in-progress
+    at: 2027-01-01T08:50:05Z
+    by: agent-S-1135
+  - to: done
+    at: 2027-01-01T09:19:51Z
+    by: agent-S-1135
 stream: S-1135
 tags: [cli]
-touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go]
+touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/cmd/role_test.go]
 after: [T-4879]
+usage:
+  source: log
+  seconds: 1786
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1770
+      output: 15328
+      cache_read: 1207177
+      cache_write: 120080
+      cost: 1.3276
 ---
 # T-4880 The delegate's role file names its classes, and a role file that sets a default or grants a call under a class is refused
 

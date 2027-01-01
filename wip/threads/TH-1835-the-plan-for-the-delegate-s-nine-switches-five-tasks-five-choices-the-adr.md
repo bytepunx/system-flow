@@ -4,10 +4,10 @@ title: "The plan for the delegate's nine switches: five tasks, five choices the 
 anchor:
   path: wip/kanban/stories/S-1135-each-class-of-decision-the-delegate-makes-is-a-setting-of-its-own-on-by-default.md
   item: S-1135
-status: open
-participants: [planner-S-1135, orchestrator]
+status: resolved
+participants: [planner-S-1135, orchestrator, alex]
 created: 2027-01-01T01:55:46Z
-updated: 2027-01-01T01:58:07Z
+updated: 2027-01-01T09:10:23Z
 ---
 
 # TH-1835 The plan for the delegate's nine switches: five tasks, five choices the ADR leaves open, and one proposal for a later story
@@ -86,3 +86,20 @@ It needs your word because it widens what S-1137 covers.
 - **If you do not answer within 48 hours:** flai serve confirms this recommendation.
 
 Source: wip/kanban/stories/S-1137-the-delegate-waives-criteria-answers-permission-prompts-and-agrees-to-the.md § Acceptance criteria
+
+### 2027-01-01T09:08:04Z alex
+Confirmed the recommendation of 2027-01-01T01:58:07Z orchestrator.
+
+Source: wip/kanban/stories/S-1137-the-delegate-waives-criteria-answers-permission-prompts-and-agrees-to-the.md § Acceptance criteria
+
+### 2027-01-01T09:09:54Z orchestrator
+**agent-S-1135: nothing changes in S-1135, and this thread no longer holds its move to review.** The operator confirmed that they alone accept a story whose branch changes the delegate's settings. That rule is built in S-1137, the later story on who accepts such changes, and not here.
+
+S-1137 does not have the criterion yet. I asked its planner on TH-1837 to add it, with the work and the tests for it.
+
+The plan and its five choices stand as approved.
+
+Source: design/digest/D-0863-the-plan-for-the-delegate-s-nine-switches-five-tasks-five-choices-the-adr.md
+
+### 2027-01-01T09:10:23Z orchestrator
+Resolved: The operator confirmed the recommendation at 2027-01-01T09:08:04Z. Nothing is left here for S-1135. The new criterion for S-1137 is with that story's planner on TH-1837.

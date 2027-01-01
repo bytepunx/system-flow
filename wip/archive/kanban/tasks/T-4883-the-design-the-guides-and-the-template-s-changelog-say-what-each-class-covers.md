@@ -3,16 +3,37 @@ id: T-4883
 type: task
 nature: feature
 title: The design, the guides, and the template's changelog say what each class covers, how the operator turns one off, and who may not
-status: backlog
+status: done
 parent: S-1135
 owner: alex
 created: 2027-01-01T01:54:56Z
-updated: 2027-01-01T01:54:56Z
-transitions: []
+updated: 2027-01-01T09:22:03Z
+transitions:
+  - to: ready
+    at: 2027-01-01T09:20:43Z
+    by: agent-S-1135
+  - to: in-progress
+    at: 2027-01-01T09:20:43Z
+    by: agent-S-1135
+  - to: done
+    at: 2027-01-01T09:22:02Z
+    by: agent-S-1135
 stream: S-1135
 tags: [cli, template]
-touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, template/CHANGELOG.md]
+touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, template/CHANGELOG.md, design/system/agent-adapters.md]
 after: [T-4880, T-4881, T-4882]
+usage:
+  source: log
+  seconds: 79
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 3455
+      output: 29924
+      cache_read: 2356708
+      cache_write: 234427
+      cost: 2.5918
 ---
 # T-4883 The design, the guides, and the template's changelog say what each class covers, how the operator turns one off, and who may not
 

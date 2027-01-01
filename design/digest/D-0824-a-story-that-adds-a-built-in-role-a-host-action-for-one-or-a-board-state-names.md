@@ -2,9 +2,9 @@
 id: D-0824
 title: A story that adds a built-in role, a host action for one, or a board state names it in the lists two Go tests hold, and searches the design, docs, and command help for the other lists, which no test holds
 kind: decision
-sources: [S-1088, I-0513, I-0595]
+sources: [S-1088, I-0513, I-0595, S-1134, I-0628]
 topics: [conventions, template, workflow, documentation, flai]
-paths: [design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/strategic-agents.md, template/root/design/conventions/README.md, CLAUDE.md, template/root/CLAUDE.md.tmpl, docs/users/index.md, flai/internal/roles/baseline_test.go, flai/internal/workflow/docs_test.go]
+paths: [design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/strategic-agents.md, template/root/design/conventions/README.md, CLAUDE.md, template/root/CLAUDE.md.tmpl, docs/users/index.md, flai/internal/roles/baseline_test.go, flai/internal/workflow/docs_test.go, flai/internal/serve/claudecheck.go, flai/internal/formulas/formulas.go]
 date: 2026-12-30
 status: active
 absorbed_by: ""
@@ -27,6 +27,13 @@ What the tests hold:
 
 Both fail when the heading they read is renamed. No test holds the other lists of roles, in `design/system`, `docs/`, and the help of flai's commands. S-1088's reviews found many of them stale and it corrected those near its work; I-0595, open when this was written, names those it left.
 
-The convention's front matter `roles` still lists only the four roles whose rules it holds, so the assistant and the merger do not prime with it: "The front matter stays, so neither the assistant nor the merger primes with rules that are not theirs." A new role that follows its own role file is named in the first rule and left out of `roles` the same way.
+flai's code has such lists too. S-1134, which added the delegate, found two that had left out the assistant and the merger, and recorded them as I-0628:
 
-Sources: S-1088, I-0513, I-0595.
+- `claudeChecker.consider` in `flai/internal/serve/claudecheck.go`, the host actions that start the Claude Code permission check.
+- `unstartedBuiltins` in `flai/internal/formulas/formulas.go`, the built-in roles a formula's role step cannot start.
+
+It added the delegate to both and left the other two roles to I-0628, open when this was written. So the search for the other lists covers the Go code, by the name of a role or host action already there, such as `curate`.
+
+The convention's front matter `roles` still lists only the four roles whose rules it holds, so the assistant and the merger do not prime with it: "The front matter stays, so neither the assistant nor the merger primes with rules that are not theirs." A new role that follows its own role file is named in the first rule and left out of `roles` the same way, as the delegate is.
+
+Sources: S-1088, I-0513, I-0595, S-1134, I-0628.

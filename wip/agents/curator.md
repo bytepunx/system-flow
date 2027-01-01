@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 714.3553
-accrued_seconds: 126889
-tasks_completed: 508
-last_run: 2027-01-01T03:37:14Z
+accrued_cost: 716.5008
+accrued_seconds: 127194
+tasks_completed: 509
+last_run: 2027-01-01T08:37:42Z
 ---
 
 # Curator activity
@@ -4074,3 +4074,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0591, D-0689, D-0821, D-0827, D-0860, D-0861
 - Seconds: 478
 - Cost: 1.6773 USD, estimated
+
+### 2027-01-01T08:37:42Z
+
+- Summary: Took in S-1134, the only story with candidates since the last run: wrote D-0862 (a `flai guard` rule that holds a session to reads refuses every word the shell makes as it runs, not each hiding form one by one); merged S-1134 into D-0735 (with I-0630), D-0824 (with I-0628), and D-0861; left out its other decisions, which ADR-0433 and `design/system/strategic-agents.md` § The delegate already state or which are one-off; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared D-0740, D-0756, D-0757, D-0766, D-0779, D-0798, D-0802, and D-0803 with the ADRs closest to them; `flai digest compact` compacted nothing and updated no citers.
+- Trigger: accepted S-1134
+- Items: D-0735, D-0824, D-0861, D-0862
+- Seconds: 305
+- Cost: 2.1455 USD, estimated

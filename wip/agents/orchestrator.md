@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3068.8809
-accrued_seconds: 1697303
-tasks_completed: 7444
-last_run: 2027-01-01T06:46:45Z
+accrued_cost: 3075.1380
+accrued_seconds: 1698071
+tasks_completed: 7458
+last_run: 2027-01-01T10:17:48Z
 ---
 
 # Orchestrator activity
@@ -52160,6 +52160,104 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 30
 - Cost: 0.2223 USD, estimated
+
+### 2027-01-01T08:33:34Z
+
+- Summary: Published S-1134 under the threshold policy (1 accepted story not yet released, at or over the count threshold of 1; value 288.26 USD per week): flai 1.136.52 to 1.137.0 (flai/v1.137.0), flaiover 0.78.29 to 0.78.30 (flaiover/v0.78.30), template 1.1.106 to 1.1.107 (system-flow-template v1.1.107, 8ff3d77); pushed, no warnings.
+- Items: S-1134
+- Seconds: 27
+- Cost: 0.3146 USD, estimated
+
+### 2027-01-01T08:34:09Z
+
+- Summary: S-1134 is released and pushed, with no warnings. The threshold policy was met: 1 accepted story was not yet released, and the count threshold is 1.
+- Items: none
+- Seconds: 35
+- Cost: 0.1143 USD, estimated
+
+### 2027-01-01T09:09:26Z
+
+- Summary: Answered TH-1837, citing design/digest/D-0863-the-plan-for-the-delegate-s-nine-switches-five-tasks-five-choices-the-adr.md
+- Items: S-1137
+- Seconds: 43
+- Cost: 0.6649 USD, estimated
+
+### 2027-01-01T09:09:54Z
+
+- Summary: Answered TH-1835, citing design/digest/D-0863-the-plan-for-the-delegate-s-nine-switches-five-tasks-five-choices-the-adr.md
+- Items: S-1135
+- Seconds: 28
+- Cost: 0.1748 USD, estimated
+
+### 2027-01-01T09:10:25Z
+
+- Summary: Acted on the operator's confirmation on TH-1835 that they alone accept a story whose branch changes the delegate's settings. S-1137 had no such criterion, since the operator moved it to ready at 02:59:36Z, before confirming. Reopened its plan thread TH-1837 asking planner-S-1137 to add the criterion, its work, and its tests (S-1137: value 283.31 USD a week, forecast 3h11m). Told agent-S-1135 that nothing changes in S-1135, and resolved TH-1835. Promoted and finalized nothing: flai promote --candidates lists none, and the one complete draft, S-1111, has a recommendation awaiting the operator on TH-1792.
+- Items: S-1135, S-1137
+- Seconds: 31
+- Cost: 0.1789 USD, estimated
+
+### 2027-01-01T09:10:56Z
+
+- Summary: Your confirmation on TH-1835 is being carried out: a planner is now adding your rule to S-1137. That story covers who accepts changes to protected files. The rule is that you alone accept a story whose branch changes the delegate's settings.
+- Items: none
+- Seconds: 31
+- Cost: 0.2193 USD, estimated
+
+### 2027-01-01T09:15:31Z
+
+- Summary: Answered TH-1837, citing design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md § 7. Spend, host changes, and acts outside the repository
+- Items: S-1137
+- Seconds: 38
+- Cost: 0.6430 USD, estimated
+
+### 2027-01-01T09:16:03Z
+
+- Summary: Approved the revised plan for S-1137 (the delegate waives criteria, answers permission prompts, and agrees to an acceptance) on TH-1837 and resolved the thread. It now has the criterion the operator confirmed on TH-1835, with the work in new task T-4949 and five changed tasks. The ten tasks name exactly the story's 94 files with no clash in a layer; forecast 3h26m, value 223.71 USD a week, both flai's own figures. It stays in ready until S-1136 is done.
+- Items: S-1137, TH-1837
+- Seconds: 32
+- Cost: 0.3956 USD, estimated
+
+### 2027-01-01T09:16:29Z
+
+- Summary: Ordered the ready column by wsjf after S-1137's value changed: S-1136 89/h, S-1138 78.35/h, S-1139 72.44/h, S-1137 65.16/h, S-1140 64.52/h, S-1141 62.01/h, S-1142 60.45/h, S-1143 58.77/h, S-0241 12.5/h, then S-1014, which has no cost of delay value. S-1137 went from 2nd to 4th and S-1014 from 1st to last.
+- Items: S-1137, S-1014
+- Seconds: 26
+- Cost: 0.0000 USD
+
+### 2027-01-01T09:17:05Z
+
+- Summary: **The revised plan for S-1137 is approved, and its thread, TH-1837, is resolved.** S-1137 is the story that lets the delegate waive criteria, answer permission prompts, and agree to the acceptance of a story that changes a protected path.
+- Items: none
+- Seconds: 36
+- Cost: 0.2338 USD, estimated
+
+### 2027-01-01T09:17:44Z
+
+- Summary: reordered: applied flai order --by wsjf again and the ready order did not change: S-1136 (89/h), S-1138 (78.35/h), S-1139 (72.44/h), S-1137 (65.16/h), S-1140 (64.52/h), S-1141 (62.01/h), S-1142 (60.45/h), S-1143 (58.77/h), S-0241 (12.5/h), then S-1014, which has no cost of delay value. Promoted nothing: flai promote --candidates lists none, and ready is full at 10 of 10. Kept the draft S-1111 (complete, 1st by wsjf), since its solution awaits the operator on TH-1792. Started no planner for E-0048: the operator's entry on TH-1827 only says "Resolved." Answered no thread: none awaiting the operator ends with a question from a story's agent or a planner.
+- Items: S-1136, S-1138, S-1139, S-1137, S-1140, S-1141, S-1142, S-1143, S-0241, S-1014, S-1111
+- Seconds: 31
+- Cost: 0.4912 USD, estimated
+
+### 2027-01-01T09:18:22Z
+
+- Summary: The ready column was already in the right order, so this run changed nothing. I applied the `wsjf` policy (cost of delay over forecast duration) again and got the same result:
+- Items: none
+- Seconds: 38
+- Cost: 0.1896 USD, estimated
+
+### 2027-01-01T10:17:17Z
+
+- Summary: Enqueued S-1135, the delegate's nine decision classes as settings, at e4ea9baa829e, 1st and only in the queue, for the validating lane to land. Its close-out passed at that commit, the accept preview listed no blocker, and the verifier matched all five criteria to changed files and tests. Policy wsjf: value 202.85 USD per week, forecast 1h35m. One unconfirmed observation, not held against it: flai guard may misread an edit of system-flow.yaml with an empty new_string, if Claude Code also removes the following newline (flai/internal/guard/classes.go, results); I could not confirm that in the installed Claude Code. Shell writes already have the same documented limit, and the rule planned for S-1137, that the operator alone accepts a branch changing roles.delegate, would cover both.
+- Items: S-1135
+- Seconds: 341
+- Cost: 2.4434 USD, estimated
+
+### 2027-01-01T10:17:48Z
+
+- Summary: S-1135 is approved and first in the merge queue, at commit `e4ea9baa829e`. It has not landed yet: the validating lane still has to check it over main, including the integration and smoke tests the close-out does not run.
+- Items: none
+- Seconds: 31
+- Cost: 0.1937 USD, estimated
 
 ## Refusals
 

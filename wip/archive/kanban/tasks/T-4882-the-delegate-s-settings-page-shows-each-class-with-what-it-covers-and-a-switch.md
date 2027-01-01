@@ -3,16 +3,37 @@ id: T-4882
 type: task
 nature: feature
 title: The delegate's settings page shows each class with what it covers and a switch, and says when the host action is off
-status: backlog
+status: done
 parent: S-1135
 owner: alex
 created: 2027-01-01T01:54:46Z
-updated: 2027-01-01T01:54:46Z
-transitions: []
+updated: 2027-01-01T09:20:10Z
+transitions:
+  - to: ready
+    at: 2027-01-01T08:50:06Z
+    by: agent-S-1135
+  - to: in-progress
+    at: 2027-01-01T08:50:06Z
+    by: agent-S-1135
+  - to: done
+    at: 2027-01-01T09:20:09Z
+    by: agent-S-1135
 stream: S-1135
 tags: [dashboard, cli]
-touches: [flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/roles.ts, flaiover/src/lib/roles.test.ts, "flaiover/src/routes/workflow/[role]/+page.svelte", "flaiover/src/routes/workflow/[role]/role.svelte.test.ts", flai/internal/hostapi/settings_roles_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, "flaiover/src/routes/workflow/[role]/+page.svelte", flai/internal/hostapi/settings_roles_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/internal/hostapi/settings_test.go, design/components/flaiover/src/lib/components/StrategicSettings.examples.json]
 after: [T-4879]
+usage:
+  source: log
+  seconds: 1803
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 3342
+      output: 28945
+      cache_read: 2279673
+      cache_write: 226764
+      cost: 2.5071
 ---
 # T-4882 The delegate's settings page shows each class with what it covers and a switch, and says when the host action is off
 

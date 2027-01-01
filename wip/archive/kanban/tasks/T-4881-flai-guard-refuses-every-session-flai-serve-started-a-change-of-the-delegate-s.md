@@ -3,16 +3,37 @@ id: T-4881
 type: task
 nature: feature
 title: flai guard refuses every session flai serve started a change of the delegate's classes, by command, by the host API, and by an edit of system-flow.yaml
-status: backlog
+status: done
 parent: S-1135
 owner: alex
 created: 2027-01-01T01:54:38Z
-updated: 2027-01-01T01:54:38Z
-transitions: []
+updated: 2027-01-01T09:20:18Z
+transitions:
+  - to: ready
+    at: 2027-01-01T08:50:05Z
+    by: agent-S-1135
+  - to: in-progress
+    at: 2027-01-01T08:50:05Z
+    by: agent-S-1135
+  - to: done
+    at: 2027-01-01T09:20:17Z
+    by: agent-S-1135
 stream: S-1135
 tags: [cli]
-touches: [flai/internal/guard/classes.go, flai/internal/guard/classes_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/roles.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/opencode.go, flai/internal/guard/opencode_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/guard/classes.go, flai/internal/guard/classes_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/opencode.go, flai/internal/guard/opencode_test.go, flai/cmd/guard.go, docs/users/flai-reference.md, flai/cmd/guard_classes_test.go]
 after: [T-4879]
+usage:
+  source: log
+  seconds: 1812
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 5562
+      output: 48173
+      cache_read: 3793956
+      cache_write: 377393
+      cost: 4.1725
 ---
 # T-4881 flai guard refuses every session flai serve started a change of the delegate's classes, by command, by the host API, and by an edit of system-flow.yaml
 

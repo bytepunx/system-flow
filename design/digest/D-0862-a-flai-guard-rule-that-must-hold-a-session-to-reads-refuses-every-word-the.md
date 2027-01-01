@@ -1,0 +1,32 @@
+---
+id: D-0862
+title: A flai guard rule that must hold a session to reads refuses every word the shell makes as it runs, rather than each form that hides a write one by one, since each form closed singly leaves a neighbour that passes
+kind: decision
+sources: [S-1134, I-0629, I-0630]
+topics: [guard, flai, go, code, roles]
+paths: [flai/internal/guard/delegate.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/delegate_test.go]
+date: 2027-01-01
+status: active
+absorbed_by: ""
+asked_again: []
+cited: []
+---
+
+# D-0862 A flai guard rule that must hold a session to reads refuses every word the shell makes as it runs, rather than each form that hides a write one by one, since each form closed singly leaves a neighbour that passes
+
+S-1134 had `flai guard` hold the delegate and its sub-agents to reads, their log, and their issues. Its first version judged a command by its words, as the guard does for every role. Reviews then kept finding a form that hid a write: `flai check --fix`, which the guard takes for a read, a flag given as another flag's value, an unset variable, a brace expansion, a script file, a heredoc, and a `$'` quote.
+
+The agent closed them in ten fix commits between 2027-01-01T04:24Z and 06:32Z. From its Decisions (`wip/archive/agents/S-1134.md`):
+
+> The delegate and its sub-agents run only what their lines show: no substitution, no program or flai word the shell makes as it runs, and no script file but the project's `scripts/flai.sh`. Each form closed singly had a neighbour that passed. The other roles are judged as before, and I-0630 records what passes them.
+
+The rule itself is in `design/system/strategic-agents.md` § The delegate's guard. In the code it is `madeWords` in `flai/internal/guard/delegate.go`, with `hidesFlag` and `writesAsRead` in `roles.go`.
+
+What a later story takes from it:
+
+- A story that closes one of these gaps for the other roles, I-0629 or I-0630, starts from `madeWords` and `hidesFlag` and does not list the forms again.
+- A story that holds another session to reads starts from the same rule in its plan, and its tests cover the neighbours named above.
+
+The cost is that some harmless lines are refused, such as one that substitutes a date. The refusal says how to write the line instead.
+
+Sources: S-1134, I-0629, I-0630.

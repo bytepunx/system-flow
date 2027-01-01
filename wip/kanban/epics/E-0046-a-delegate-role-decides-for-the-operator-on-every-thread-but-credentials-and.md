@@ -18,40 +18,41 @@ tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions]
 usage:
   source: sum
-  seconds: 17886
+  seconds: 23789
   priced_by: harness
   turns:
     - day: 2027-01-01
-      test_runs: 28
+      ceremony: 1
+      test_runs: 29
       hand_edits: 3
-      work: 131
+      work: 198
   subagents:
     - type: general-purpose
-      runs: 7
-      calls: 141
-      cost: 22.2285
-      last: 2027-01-01T03:49:03Z
+      runs: 10
+      calls: 175
+      cost: 27.7034
+      last: 2027-01-01T08:50:54Z
     - type: verifier
-      runs: 14
-      calls: 155
-      cost: 8.7831
-      last: 2027-01-01T06:32:51Z
+      runs: 20
+      calls: 204
+      cost: 11.3267
+      last: 2027-01-01T10:05:33Z
   models:
     - model: claude-opus-5-6
-      input: 14242
-      output: 596126
-      cache_read: 57620076
-      cache_write: 5202235
-      cost: 54.5758
+      input: 40769
+      output: 825857
+      cache_read: 75713137
+      cache_write: 7001989
+      cost: 74.4739
     - model: claude-sonnet-5-6
-      input: 342
-      output: 238614
-      cache_read: 16090218
-      cache_write: 1914890
-      cost: 8.7831
+      input: 456
+      output: 310434
+      cache_read: 20220738
+      cache_write: 2479754
+      cost: 11.3267
   strategic:
     - kind: planner
-      seconds: 4879
+      seconds: 5131
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -61,27 +62,27 @@ usage:
           cache_write: 227771
           cost: 0.6779
         - model: claude-opus-5-6
-          input: 606
-          output: 472130
-          cache_read: 62524572
-          cache_write: 3891144
-          cost: 53.079
+          input: 644
+          output: 503184
+          cache_read: 65400542
+          cache_write: 4123578
+          cost: 56.1349
     - kind: orchestrator
-      seconds: 2499
+      seconds: 3063
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 519
-          output: 3437
-          cache_read: 22789245
-          cache_write: 4027580
-          cost: 34.2972
+          input: 579
+          output: 3941
+          cache_read: 25124588
+          cache_write: 4513356
+          cost: 37.9096
         - model: claude-sonnet-5-6
-          input: 54
-          output: 264
-          cache_read: 2732759
-          cache_write: 357068
-          cost: 1.6341
+          input: 94
+          output: 473
+          cache_read: 5483439
+          cache_write: 573210
+          cost: 3.1945
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8h

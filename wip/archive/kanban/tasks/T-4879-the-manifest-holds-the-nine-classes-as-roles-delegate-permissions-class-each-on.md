@@ -3,15 +3,42 @@ id: T-4879
 type: task
 nature: feature
 title: "The manifest holds the nine classes as roles.delegate.permissions.<class>, each on when absent for the delegate alone, and flai manifest set reads and writes them"
-status: backlog
+status: done
 parent: S-1135
 owner: alex
 created: 2027-01-01T01:54:20Z
-updated: 2027-01-01T01:54:20Z
-transitions: []
+updated: 2027-01-01T08:49:29Z
+transitions:
+  - to: ready
+    at: 2027-01-01T08:34:00Z
+    by: agent-S-1135
+  - to: in-progress
+    at: 2027-01-01T08:34:00Z
+    by: agent-S-1135
+  - to: done
+    at: 2027-01-01T08:49:29Z
+    by: agent-S-1135
 stream: S-1135
 tags: [cli]
-touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings_test.go, flai/internal/check/roles_test.go, flai/cmd/manifest.go, flai/cmd/manifest_test.go, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai-reference.md]
+touches: [flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/check/roles_test.go, flai/cmd/manifest.go, flai/cmd/manifest_test.go, design/system/project-manifest.md, docs/operators/settings.md, docs/users/flai-reference.md, flai/cmd/settings_doc_test.go, flai/internal/check/check_layout.go, flai/internal/manifest/delegate_classes_test.go]
+usage:
+  source: log
+  seconds: 929
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2959
+      output: 25627
+      cache_read: 2018282
+      cache_write: 200763
+      cost: 2.2196
+    - model: claude-sonnet-5-6
+      input: 60
+      output: 37510
+      cache_read: 2157271
+      cache_write: 295015
+      cost: 1.3285
 ---
 # T-4879 The manifest holds the nine classes as roles.delegate.permissions.<class>, each on when absent for the delegate alone, and flai manifest set reads and writes them
 

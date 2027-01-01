@@ -8,16 +8,16 @@ wip_limits:
   review: 2
   validate: 1
 order:
-  - S-1014
-  - S-1137
   - S-1136
   - S-1138
   - S-1139
+  - S-1137
   - S-1140
   - S-1141
   - S-1142
   - S-1143
   - S-0241
+  - S-1014
 placed:
   S-1014:
     by: flaiover
