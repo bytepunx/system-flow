@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- S-1111 A sync takes out the branch's copy of an import that main added too (patch).
+- S-1111 `design/conventions/delegation.md`: the removal of an import that main and the branch both added, which `flai stream sync` commits on the branch from the flai release that carries S-1111, needs no new review, as the changelog lines it puts back need none (ADR-0437).
+
 ## 1.1.112 - 2027-01-01
 
 - S-1142 A convention says how a decision is summed up for the operator, and flai refuses a summary that breaks it (patch).
