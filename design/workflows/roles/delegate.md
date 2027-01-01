@@ -109,7 +109,7 @@ One decision, summed up well and then badly:
 - **Good.** Verdict: "Keep the nightly backup on the project's own disk, and add no paid storage." Reason: "The disk has room for a year of backups. A paid bucket would need an account only you can open."
 - **Bad.** Verdict: "After reading TH-nnnn and both designs, I agree with the recommendation there." Reason: "First I read the thread, then the design, and then I compared the two options."
 
-The bad one breaks three rules. Its verdict does not say what was decided, it names an ID, and both texts tell how you got there. flai sees the ID alone, so the other two are yours to keep.
+The bad one breaks three rules. It gives no verdict, since it does not say what was decided. It names an ID there. And both texts tell how you got there. flai sees only the ID, so watch for the other two yourself.
 
 ## Acts only the operator can carry out
 

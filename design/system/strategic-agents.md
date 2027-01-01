@@ -1792,7 +1792,7 @@ The operator reads a decision as one line, without the thread. ADR-0433 § 11 se
 - **A word** is a run of characters between spaces with a letter or a digit in it, so a dash alone is none.
 - **An ID** is that of an epic, a story, a task, an issue, a thread, a conversation, an ADR, a digest entry, or a preference, by its prefix and number. `UTF-8` is none.
 - **An ID stands alone** when its sentence, or its list entry, holds nothing else but other IDs, the names of their kinds, and words that only join, such as "see" or "per". "Per ADR-0433." is one. What a fenced block holds is not looked at.
-- **flai's own words are not judged**: the class, the source, and the choice of a confirmation.
+- **flai's own words are not judged**: the class, the source, and the choice of a confirmation. Neither is an entry changed by hand to have one of its paragraphs twice, since which of the two counts cannot be told.
 
 A refusal names every rule broken and by how much, and quotes nothing but the IDs, so that the delegate can shorten the text and call again. It comes before anything is written.
 

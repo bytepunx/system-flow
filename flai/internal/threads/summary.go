@@ -172,12 +172,13 @@ func countWords(text string) int {
 
 var (
 	// hyphenated is a word with what hyphens join to it, such as S-0001,
-	// UTF-8, or 2027-01-01.
-	hyphenated = regexp.MustCompile(`[\pL\pN_]+(?:-[\pL\pN_]+)*`)
+	// UTF-8, or 2027-01-01. An underscore is none of it, since it may be
+	// markdown's emphasis around the word.
+	hyphenated = regexp.MustCompile(`[\pL\pN]+(?:-[\pL\pN]+)*`)
 	// recordID is the ID of an epic, a story, a task, an issue, a thread, a
 	// conversation, an ADR, a digest entry, or a preference that such a word is
-	// or begins with, as a file's name does.
-	recordID = regexp.MustCompile(`^((?:E|S|T|I|TH|MS|ADR|D|P)-[0-9]{1,6})(?:-|$)`)
+	// or holds, as a file's name does.
+	recordID = regexp.MustCompile(`(?:^|-)((?:E|S|T|I|TH|MS|ADR|D|P)-[0-9]{1,6})(?:-|$)`)
 )
 
 // idsIn are the IDs of the project's records that text names, each once.
@@ -200,7 +201,9 @@ var (
 	// ownLine opens a line that does not go on with the one before: a list
 	// entry, a heading, or a table's row.
 	ownLine = regexp.MustCompile(`^\s*(?:[-*+]\s|[0-9]+[.)]\s|#+\s|\|)`)
-	fence   = regexp.MustCompile("^\\s*(?:```|~~~)")
+	// fence opens or closes a fenced block. A line that closes its own
+	// backticks is a span of code, and no fence.
+	fence = regexp.MustCompile("^\\s*(?:`{3,}[^`]*$|~~~)")
 )
 
 // sayNothing are the words that beside an ID do not say what it is: the names

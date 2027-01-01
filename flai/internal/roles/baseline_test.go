@@ -445,7 +445,7 @@ func TestTheDelegatesExamplesOfASummary(t *testing.T) {
 	if found := th.SummaryFindings(); len(found) != 1 || len(found[0].Breaks) != 1 || !strings.HasPrefix(found[0].Breaks[0].Says, "the verdict names TH-0001:") {
 		t.Errorf("the bad example breaks other rules than its ID, of those flai counts: %+v", found)
 	}
-	if want := "The bad one breaks three rules. Its verdict does not say what was decided, it names an ID, and both texts tell how you got there."; !strings.Contains(text, want) {
+	if want := "The bad one breaks three rules. It gives no verdict, since it does not say what was decided. It names an ID there. And both texts tell how you got there."; !strings.Contains(text, want) {
 		t.Errorf("the file does not say %q", want)
 	}
 }

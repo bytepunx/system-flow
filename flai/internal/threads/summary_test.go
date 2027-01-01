@@ -35,7 +35,7 @@ func TestAVerdictNamesNoID(t *testing.T) {
 	p := newDecided(t)
 	id := p.ask().ID
 	for _, named := range []string{"E-0046", "S-39", "T-4939", "I-0636", "TH-1836", "MS-1019", "ADR-0433", "D-0824", "P-03"} {
-		for _, verdict := range []string{"Do as " + named + " says.", "(`" + named + "`): do so.", "Read docs/" + named + "-a-name.md first."} {
+		for _, verdict := range []string{"Do as " + named + " says.", "(`" + named + "`): do so.", "Read docs/" + named + "-a-name.md first.", "_" + named + "_ waits for __" + named + "__.", "Keep what was there pre-" + named + "."} {
 			opt := anAnswer()
 			opt.Verdict = verdict
 			p.refused(verdict, id, opt, "the verdict names "+named+": say in words what it is, and leave the ID to the reason or the source")
@@ -105,6 +105,8 @@ func TestAnIDThatStandsAloneIsFound(t *testing.T) {
 		{"The order is left open\nby ADR-0433, and\nS-1136.", nil},
 		{"The order is left open, e.g. by ADR-0433.", nil},
 		{"It is smaller. Nothing is named.", nil},
+		{"As in __S-1136__ and _S-1137_.", []string{"S-1136", "S-1137"}},
+		{"```flai check``` passes.\n\nPer S-1136.", []string{"S-1136"}},
 		{"Run this:\n\n```bash\nS-1136\n```\n\nThen wait.", nil},
 		{"Use UTF-8.", nil},
 		{"", nil},
