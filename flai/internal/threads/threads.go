@@ -868,6 +868,9 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 		}
 	}
 	text = strings.TrimSpace(text)
+	if d := th.WaitingAct(r); d != nil && Resolves(Entry{Text: text}) && !OperatorName(r, StoryOf(r, th), author) {
+		return nil, fmt.Errorf("a reply on %s that begins as a resolve does would read as the end of the wait for the act the delegate's decision of %s left the operator: write it in other words, or resolve the thread with flai thread resolve", th.ID, d.At)
+	}
 	if marks.OperatorOnly {
 		text += "\n\n" + operatorOnlyLine
 	}
@@ -1195,7 +1198,8 @@ type OperatorReply struct {
 	FlaiAfter bool
 }
 
-// OperatorReplies answers, for each open thread whose StoryOf is story, in
+// OperatorReplies answers, for each open thread whose StoryOf is story, and
+// each resolved while the act of a decision waited for the operator, in
 // ID order, the newest entry written after since by one of the operator's
 // names for it (OperatorName) that is not flai's, an agent's (AgentAuthor), a
 // strategic agent's, or a resolve: the operator's reply since the story came
@@ -1204,7 +1208,10 @@ type OperatorReply struct {
 // recommendation awaiting confirmation gives none, being the operator's to
 // answer still; a confirmation of the operator's is a reply, and so is a
 // decision of the delegate's, which answers for them (ADR-0433 §5). A thread
-// where the act of a decision waits for the operator gives none (WaitingAct).
+// where the act of a decision waits for the operator gives none (WaitingAct);
+// a resolve after since that ended such a wait gives that decision, which
+// answers only then (ADR-0436), save the resolve of an agent of the story's,
+// which knows, or of flai's, which settles a thread and does no act.
 func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]OperatorReply, error) {
 	all, err := List(r)
 	if err != nil {
@@ -1212,7 +1219,7 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 	}
 	var out []OperatorReply
 	for _, th := range all {
-		if !th.Open() || StoryOf(r, th) != story || th.WaitingAct(r) != nil {
+		if !th.Open() && th.ActResolved(r) == nil || StoryOf(r, th) != story || th.WaitingAct(r) != nil {
 			continue
 		}
 		es := th.Entries()
@@ -1224,6 +1231,14 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 			e := es[i]
 			if at, err := time.Parse(workitem.TimeFormat, e.At); err != nil || !at.After(since) {
 				break
+			}
+			if Resolves(e) {
+				if d := th.actIn(r, es[:i]); d != nil {
+					if !FlaiAuthor(e.Author) && !agentOfStory(story, e.Author) {
+						out = append(out, OperatorReply{Thread: th.ID, Entry: *d, FlaiAfter: flaiAfter})
+					}
+					break
+				}
 			}
 			if FlaiAuthor(e.Author) {
 				flaiAfter = true
@@ -1237,6 +1252,12 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 		}
 	}
 	return out, nil
+}
+
+// agentOfStory reports whether author is the agent of the story or a
+// sub-agent of its.
+func agentOfStory(story, author string) bool {
+	return author == "agent-"+story || strings.HasPrefix(author, "agent-"+story+"-")
 }
 
 // Resolves reports whether the entry is the note Resolve writes, "Resolved."
@@ -1357,6 +1378,9 @@ func View(r *workitem.Repo, th *Thread) map[string]any {
 	}
 	if th.NeedsCredential(r) {
 		v["needs_credential"] = true
+	}
+	if th.AwaitsCredential(r) {
+		v["awaits_credential"] = true
 	}
 	if l := th.Left(r); l != nil {
 		v["left"] = l

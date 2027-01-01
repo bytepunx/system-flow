@@ -211,6 +211,29 @@ func (th *Thread) NeedsCredential(r *workitem.Repo) bool {
 	return th.OpenedNeedingCredential() || th.leftFor(r, LeftForCredential) != nil
 }
 
+// AwaitsCredential reports whether the thread needs a credential and nobody
+// has answered it for the operator since anyone last wrote: its newest entry,
+// past flai's notices and the delegate's entries that answer nothing, is
+// neither theirs nor flai serve's confirmation in their absence. Another
+// agent's reply gives no credential, whatever status it sets.
+func (th *Thread) AwaitsCredential(r *workitem.Repo) bool {
+	if !th.Open() || !th.NeedsCredential(r) {
+		return false
+	}
+	es := th.Entries()
+	for i := len(es) - 1; i >= 0; i-- {
+		e := es[i]
+		if e.ConfirmsByTimeout() {
+			return false
+		}
+		if FlaiAuthor(e.Author) || e.answersNothing(es[0].Author) {
+			continue
+		}
+		return !OperatorName(r, StoryOf(r, th), e.Author)
+	}
+	return true
+}
+
 // leaves are the leaves that stand, newest first, as Left says.
 func (th *Thread) leaves(r *workitem.Repo) []Entry {
 	es := th.Entries()

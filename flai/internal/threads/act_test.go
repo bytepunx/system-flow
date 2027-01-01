@@ -109,6 +109,85 @@ func TestResolvingAThreadEndsTheWaitForItsAct(t *testing.T) {
 	p.decide(th.ID, anAnswer())
 }
 
+// ADR-0436: a resolve that ends the wait for an act answers the story with the
+// decision, whoever resolves, once, and also on a thread flai opened again
+// after it. The story's agent knows, flai does no act, and a resolve of any
+// other thread answers nothing.
+func TestAResolveThatEndsTheWaitForAnActIsAnAnswerToTheStory(t *testing.T) {
+	for name, c := range map[string]struct {
+		by   string
+		act  bool
+		want bool
+	}{
+		"the operator":            {"alex", true, true},
+		"the orchestrator":        {"orchestrator", true, true},
+		"the story's agent":       {"", true, false},
+		"its sub-agent":           {"-T-0001", true, false},
+		"flai":                    {"flai", true, false},
+		"flai serve":              {TimeoutAuthor, true, false},
+		"the operator, of no act": {"alex", false, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newDecided(t)
+			th := p.ask()
+			by := c.by
+			if by == "" || by[0] == '-' {
+				by = p.agent + by
+			}
+			if c.act {
+				if _, err := Decide(p.r, th.ID, aPurchase(), p.next()); err != nil {
+					t.Fatal(err)
+				}
+			}
+			decided := p.next()
+			if _, err := Resolve(p.r, th.ID, by, "", p.next()); err != nil {
+				t.Fatal(err)
+			}
+			since := decided.Add(-time.Second) // the story came to wait after the decision
+			got, err := OperatorReplies(p.r, p.story.ID, since)
+			if err != nil || (len(got) == 1) != c.want || c.want && (got[0].Entry.Decision == nil || got[0].FlaiAfter) {
+				t.Fatalf("replies %+v %v, want one: %v", got, err, c.want)
+			}
+			if !c.want {
+				return
+			}
+			if got, err := OperatorReplies(p.r, p.story.ID, p.next()); err != nil || len(got) != 0 {
+				t.Errorf("a resolve before the story came to wait is a reply: %+v %v", got, err)
+			}
+			p.reply(th.ID, "flai", "It is not sent back: it is blocked.")
+			if got, err := OperatorReplies(p.r, p.story.ID, since); err != nil || len(got) != 1 || !got[0].FlaiAfter {
+				t.Errorf("after flai's note: %+v %v", got, err)
+			}
+		})
+	}
+}
+
+// A reply that reads as a resolve would end the wait for an act, so flai
+// refuses it from anyone but the operator, whose word ends the wait anyway, and
+// takes it once no act waits.
+func TestAReplyThatReadsAsAResolveEndsNoWaitForAnAct(t *testing.T) {
+	p := newDecided(t)
+	th := p.ask()
+	p.reply(th.ID, "orchestrator", "Resolved: no act waits here.")
+	p.reply(th.ID, p.agent, "No, which?")
+	if _, err := Decide(p.r, th.ID, aPurchase(), p.next()); err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"Resolved.", " Resolved: it was ordered."} {
+		if _, err := Reply(p.r, th.ID, "orchestrator", text, p.next()); err == nil || !strings.Contains(err.Error(), "flai thread resolve") {
+			t.Errorf("%q: %v", text, err)
+		}
+	}
+	back, _ := Get(p.r, th.ID)
+	if back.WaitingAct(p.r) == nil {
+		t.Error("the act no longer waits")
+	}
+	p.reply(th.ID, "alex", "Resolved: it was ordered.")
+	if back, _ = Get(p.r, th.ID); back.WaitingAct(p.r) != nil {
+		t.Error("the act waits after the operator wrote")
+	}
+}
+
 // ADR-0433 § 7, ADR-0345: a thread marked for the operator alone, by its
 // opener or on its recommendation, is decided when the decision says what act
 // it leaves them, or that it leaves none, and a waiver ask needs neither. A

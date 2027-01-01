@@ -57,6 +57,10 @@ type OwnerReply struct {
 	Thread string `json:"thread"`
 	Owner  Owner  `json:"owner"`
 	Entry  Entry  `json:"entry"`
+	// Decided is set when the reply tells the owner of a decision of the
+	// delegate's: the decision itself, or the resolve that ended the wait for
+	// its act (ADR-0436).
+	Decided bool `json:"decided,omitempty"`
 }
 
 // OwnerOf answers who owns th (ADR-0407 § 1). A thread whose StoryOf is a
@@ -226,7 +230,7 @@ func RepliesToOwners(r *workitem.Repo) ([]OwnerReply, error) {
 			continue // before its owner is read, since most are resolved
 		}
 		if o, e := ReplyToOwner(r, th); e != nil {
-			out = append(out, OwnerReply{Thread: th.ID, Owner: o, Entry: *e})
+			out = append(out, OwnerReply{Thread: th.ID, Owner: o, Entry: *e, Decided: e.Decision != nil || !th.Open()})
 		}
 	}
 	return out, nil

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -601,5 +603,44 @@ func TestALeaveOrAnActSendsNoStoryBackUntilTheOperatorWrites(t *testing.T) {
 			lab.l.look(ctx, false)
 			lab.sentBackOnReply(id, th.ID)
 		})
+	}
+}
+
+// ADR-0436: the resolve of a thread whose act waited sends a story in review
+// back for the decision, and starts its agent once. The decision was made
+// while the story was still in progress, so only the resolve is new.
+func TestAResolveThatEndsTheWaitForAnActSendsTheStoryBack(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, _ := lab.inReviewSince("The act is done in review", at)
+	lab.setAgent(id, &manifest.Agent{Harness: harness.ClaudeCode})
+	th := lab.replyStartOpens(id, "orchestrator", at.Add(-3*time.Minute))
+	decidesWithAnAct(t, lab.repo, th.ID, at.Add(-2*time.Minute))
+	lab.l.look(ctx, false)
+	if got := lab.storyNow(id); got.Status != workitem.Review {
+		t.Fatalf("%s was moved to %s while the act waits", id, got.Status)
+	}
+	if _, err := threads.Resolve(lab.repo, th.ID, "alex", "", at.Add(5*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.look(ctx, false)
+	it := lab.storyNow(id)
+	if want := ": moved to " + workitem.InProgress + ": " + sendback.DecisionReason(th.ID, verdictText) + "\n"; it.Status != workitem.InProgress || !strings.Contains(it.Body, want) {
+		t.Fatalf("%s is %s, want it sent back with %q:\n%s", id, it.Status, want, it.Body)
+	}
+	waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r != nil && r.live() && r.SentBack == th.ID })
+	if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "the delegate decided thread "+th.ID) || !strings.Contains(got, "Then go on working "+id+" to review as before.") {
+		t.Errorf("the agent was not told of the decision:\n%s", got)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	started := lab.run(id).Started
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.Started != started {
+		t.Errorf("a second look started the agent again: %+v", r)
 	}
 }

@@ -113,7 +113,7 @@ Leave each of these with `thread_decide`, and log it. A leave decides nothing: t
 
 Two kinds of thread you may have to pass over, writing nothing on them but your log:
 
-- **A permission prompt**: a thread on which a tool call waits to be allowed. Only the operator's answer lets the call through, so flai refuses your decision, and a leave too unless the class `protected_paths` is off or the prompt is about you.
+- **A permission prompt**: a thread on which a tool call waits to be allowed. Only the operator's answer lets the call through, so flai refuses your decision, and a leave too unless the class `protected_paths` is off, the prompt is about you, or it needs a credential.
 - **Any other on which flai refuses both** a decision and a leave. Log the refusal.
 
 A thread that asks for a waiver has `asks_waiver`. Its opener's mark is always there, and does not keep it from you. Deciding it waives nothing, since only the operator runs `flai criteria waive`. Read the criterion and the evidence. flai refuses a confirmation while a criterion it names is open, so answer it yourself when the work can go on another way, and pass it over, with your log, when it needs the waiver.

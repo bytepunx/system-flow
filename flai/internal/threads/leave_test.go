@@ -11,6 +11,60 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
+// A thread that needs a credential awaits it until the operator answers,
+// whatever status another's reply sets, and again once an agent writes after.
+func TestACredentialIsAwaitedUntilTheOperatorAnswers(t *testing.T) {
+	marked := func(p *decidedProject) string {
+		th, err := New(p.r, NewOptions{Title: "A token", On: p.story.ID, Author: p.agent, Text: "Make one.", Now: p.next(), NeedsCredential: true})
+		if err != nil {
+			p.t.Fatal(err)
+		}
+		return th.ID
+	}
+	left := func(p *decidedProject) string {
+		th, err := New(p.r, NewOptions{Title: "How does it go?", On: p.story.ID, Author: "alex", Text: "Say.", Now: p.next()})
+		if err != nil {
+			p.t.Fatal(err)
+		}
+		p.reply(th.ID, p.agent, "It needs a token.") // its status is answered from here
+		if _, err := LeaveToOperator(p.r, th.ID, LeaveOptions{Credential: "A token."}, p.next()); err != nil {
+			p.t.Fatal(err)
+		}
+		return th.ID
+	}
+	for name, open := range map[string]func(*decidedProject) string{"marked by its opener": marked, "left on the operator's thread": left} {
+		t.Run(name, func(t *testing.T) {
+			p := newDecided(t)
+			id := open(p)
+			awaits := func(when string, want bool) {
+				t.Helper()
+				th, err := Get(p.r, id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got := View(p.r, th)["awaits_credential"] == true; got != want || th.AwaitsCredential(p.r) != want {
+					t.Errorf("%s: awaited %v, want %v (%s)", when, got, want, th.Status)
+				}
+			}
+			awaits("at first", true)
+			p.reply(id, "agent-S-0002", "I need it too.")
+			p.reply(id, "flai", "A notice.")
+			awaits("after another agent and flai wrote", true)
+			p.reply(id, "alex", "It is in the forge's secrets.")
+			p.reply(id, "flai", "A notice.")
+			awaits("after the operator wrote", false)
+			if _, err := Resolve(p.r, id, "alex", "", p.next()); err != nil {
+				t.Fatal(err)
+			}
+			awaits("once resolved", false)
+		})
+	}
+	p := newDecided(t)
+	if th := p.ask(); th.AwaitsCredential(p.r) {
+		t.Error("a thread with no mark awaits a credential")
+	}
+}
+
 // leave leaves the thread and answers the entry as it reads back, checking
 // that the status, the pending recommendation, and whom it awaits stay.
 func (p *decidedProject) leave(id string, opt LeaveOptions) Entry {

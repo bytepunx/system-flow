@@ -77,14 +77,15 @@ func (l *launcher) resume(ctx context.Context, cfg AgentConfig, repo *workitem.R
 }
 
 // delegateDecided reports whether the newest reply to the owner of thread is a
-// decision of the delegate's.
+// decision of the delegate's, or the resolve that ended the wait for its act
+// (ADR-0436), the one reply a resolved thread has.
 func delegateDecided(repo *workitem.Repo, thread string) bool {
 	th, err := threads.Get(repo, thread)
 	if err != nil {
 		return false
 	}
 	_, reply := threads.ReplyToOwner(repo, th)
-	return reply != nil && reply.Decision != nil
+	return reply != nil && (reply.Decision != nil || !th.Open())
 }
 
 // startSentBack starts the agent of each story in a state of the active kind
@@ -167,7 +168,7 @@ func (l *launcher) startOnReplies(ctx context.Context, cfg AgentConfig, repo *wo
 		if cfg.refuseHarness(repo, r.it.ID, agent) != nil {
 			continue
 		}
-		s := readyStory{ID: r.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: r.reply.Thread, Replied: true, Reply: r.reply.Entry.Author, Decided: r.reply.Entry.Decision != nil}}
+		s := readyStory{ID: r.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: r.reply.Thread, Replied: true, Reply: r.reply.Entry.Author, Decided: r.reply.Decided}}
 		if r.run.Session != "" {
 			s.Resume, s.SentBack.Resumed = r.run, true
 		}
@@ -550,7 +551,8 @@ func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, rep
 // startReplySentBack starts the agent of each story flai serve sent back to
 // in-progress on the operator's reply on a thread on it or on one of its tasks
 // (sendBackOnReplies, S-1061), as startSentBack does a forge's: one not blocked
-// by hand (blockedByHand), with that thread still open (replySentBacks), told
+// by hand (blockedByHand), with that thread still open, or resolved once the
+// act a decision left the operator was done (replySentBacks), told
 // of the thread, whose reply it is, and the state the story waited in, in its
 // last run's session where it has one, and in a new one, told to take the story
 // up, otherwise, a story flai serve never ran an agent for included, as
@@ -572,6 +574,10 @@ func (l *launcher) startReplySentBack(ctx context.Context, cfg AgentConfig, repo
 			theirs = openedByOperator(repo, b.it.ID, b.thread)
 		}
 		s := readyStory{ID: b.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: b.thread, RepliedIn: b.from, Reply: replier, Decided: decided, Theirs: theirs}}
+		if b.resolved {
+			// nothing is left to answer or resolve on it: the decision is done as on a story in progress
+			s.SentBack = &harness.SentBack{Thread: b.thread, Replied: true, Reply: threads.Delegate, Decided: true}
+		}
 		if b.run != nil && b.run.Session != "" {
 			s.Resume, s.SentBack.Resumed = b.run, true
 		}
@@ -639,19 +645,23 @@ func (l *launcher) noteReplySentBackOff(repo *workitem.Repo, cfg AgentConfig, sa
 // operator's reply on a thread (S-1061) whose agent waits to be started for
 // it: the story, its newest run, nil when it has none, the thread, when the
 // send back was made, the state the story waited in, and since when it
-// waited: the start of its stretch of waiting states (waitingSince).
+// waited: the start of its stretch of waiting states (waitingSince). resolved
+// is set when the thread's resolve, ending the wait for the act of a decision,
+// sent it back (ADR-0436).
 type replySentBack struct {
-	it     *workitem.Item
-	run    *AgentRun
-	thread string
-	at     time.Time
-	from   string
-	waited time.Time
+	it       *workitem.Item
+	run      *AgentRun
+	thread   string
+	at       time.Time
+	from     string
+	waited   time.Time
+	resolved bool
 }
 
 // replySentBacks are the stories in a state of the active kind, not blocked by
 // hand (blockedByHand), whose newest transition is flai's send back on the
-// operator's reply on a thread (replySentBackOf) still open, and whose newest
+// operator's reply on a thread (replySentBackOf) still open, or resolved while
+// the act of a decision waited (threads.ActResolved), and whose newest
 // run, if it has one, started before the send back and has ended, not stopped
 // by the operator; none when the stories cannot be read, which, as resume does
 // with what it cannot read, starts nothing.
@@ -673,7 +683,11 @@ func replySentBacks(repo *workitem.Repo, st AgentState) []replySentBack {
 		if b.run != nil && (b.run.live() || b.run.Stopped != "" || !startedBefore(b.run, b.at)) {
 			continue
 		}
-		if th, err := threads.Get(repo, b.thread); err != nil || !th.Open() {
+		th, err := threads.Get(repo, b.thread)
+		if err != nil {
+			continue
+		}
+		if b.resolved = !th.Open(); b.resolved && th.ActResolved(repo) == nil {
 			continue
 		}
 		out = append(out, b)

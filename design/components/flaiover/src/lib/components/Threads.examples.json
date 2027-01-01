@@ -769,6 +769,7 @@
               "story": "S-0444",
               "pending_recommendation": null,
               "needs_credential": true,
+              "awaits_credential": true,
               "left": {
                 "at": "2026-10-16T11:08:00Z",
                 "author": "delegate",
@@ -806,7 +807,8 @@
               ],
               "story": "S-0444",
               "pending_recommendation": null,
-              "needs_credential": true
+              "needs_credential": true,
+              "awaits_credential": true
             }
           ]
         }

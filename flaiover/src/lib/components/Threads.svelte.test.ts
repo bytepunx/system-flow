@@ -915,6 +915,7 @@ describe('Threads', () => {
 		const needing = (fields: object = {}) =>
 			on([asked, left('credential')], {
 				needs_credential: true,
+				awaits_credential: true,
 				left: left('credential'),
 				...fields
 			});
@@ -982,7 +983,7 @@ describe('Threads', () => {
 		});
 
 		it('points at the first entry when the opener marked the thread', async () => {
-			await draw(on([asked], { needs_credential: true }));
+			await draw(on([asked], { needs_credential: true, awaits_credential: true }));
 
 			expect(words(line('needs-credential'))).toEqual([
 				'This thread needs a credential from you. Its first entry says what is needed.',
@@ -992,7 +993,13 @@ describe('Threads', () => {
 
 		it('still names the credential when the delegate left the thread for its class after', async () => {
 			const later = { ...left('class'), at: '2026-09-26T07:09:00Z' };
-			await draw(on([asked, left('credential'), later], { needs_credential: true, left: later }));
+			await draw(
+				on([asked, left('credential'), later], {
+					needs_credential: true,
+					awaits_credential: true,
+					left: later
+				})
+			);
 
 			expect(words(line('needs-credential'))[1]).toBe(what);
 		});
@@ -1008,14 +1015,17 @@ describe('Threads', () => {
 			}
 		});
 
+		it('keeps the line while flai says the credential is awaited, whatever the status', async () => {
+			await draw(needing({ status: 'answered' }));
+			expect(line('needs-credential')).not.toBeNull();
+		});
+
 		it('drops the line for a credential once the thread is answered or resolved', async () => {
 			await draw(needing());
 			expect(line('needs-credential')).not.toBeNull();
-			await rereads(needing({ status: 'answered' }));
+			await rereads(needing({ status: 'answered', awaits_credential: undefined }));
 			expect(line('needs-credential')).toBeNull();
-			await rereads(needing({ status: 'answered', pending_recommendation: recommended }));
-			expect(line('needs-credential')).not.toBeNull();
-			await rereads(needing({ status: 'resolved', pending_recommendation: recommended }));
+			await rereads(needing({ status: 'resolved' }));
 			expect(line('needs-credential')).toBeNull();
 		});
 

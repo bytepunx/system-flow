@@ -18,7 +18,8 @@ import (
 // open thread on it or on one of its tasks, or on the delegate's decision of
 // one, which answers in the operator's place (ADR-0433 §5), since it began
 // waiting (waitingSince, S-1061): the first such thread, in ID order, names
-// the send back. A resolve, a waiver, or an acceptance writes no such reply, and a
+// the send back. A waiver or an acceptance writes no such reply, nor does a
+// resolve, save one that ended the wait for the act of a decision, and a
 // story in another state is left as it is. It holds no state of its own: a
 // send back the workflow refuses or heldBack holds is tried again at each
 // look, even once the story has moved from review into the lane, and once a

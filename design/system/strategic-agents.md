@@ -1671,7 +1671,7 @@ The delegate decides a thread in the operator's place, so that the work does not
 - **The operator's word stands.** flai refuses a decision on a thread the operator answered since the agent that asked last wrote on it, whatever another agent added. When the operator replies on a decided thread, their reply is the newest answer, and `flai serve` starts the agent on it.
 - **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator carries them out. An act only the operator can carry out [waits for them](#threads-the-operator-answers-or-acts-on) as something to do.
 
-**A permission prompt** is the operator's to answer. flai refuses every decision there, since an entry neither allows nor refuses the write its agent is held on. It takes a leave there when the class `protected_paths` is off or the prompt is about the delegate. Otherwise the delegate writes nothing on it, and logs that it passed it over.
+**A permission prompt** is the operator's to answer. flai refuses every decision there, since an entry neither allows nor refuses the write its agent is held on. It takes a leave there when the class `protected_paths` is off, the prompt is about the delegate, or it needs a credential. Otherwise the delegate writes nothing on it, and logs that it passed it over.
 
 On a thread that asks for a waiver flai refuses a confirmation while a criterion is neither ticked nor waived, since it would read as a waiver and waive nothing. The delegate may answer there with what the agent is to do instead.
 
@@ -1699,11 +1699,11 @@ Two things keep a thread with the operator while the delegate's host action is o
 
 No run is started for the thread while the leave stands, whoever else writes on it. flai refuses a leave for a class while every class it names is on, since the delegate is to decide that thread.
 
-**An act** is what a decision leaves the operator to carry out because only they can: a purchase, a login, a settings page, or an install on the host. The delegate names it in `act`, beside its choice. The thread then stays open and awaits the operator as something to do, and no longer as something to decide. The agent that asked is not answered until the operator writes on the thread, or anyone resolves it. Either starts the agent ([ADR-0436](../adrs/0436-a-resolve-that-ends-the-wait-for-an-act-the-delegate-s-decision-left-the.md)), which reads the decision then. No other entry ends the wait.
+**An act** is what a decision leaves the operator to carry out because only they can: a purchase, a login, a settings page, or an install on the host. The delegate names it in `act`, beside its choice. The thread then stays open and awaits the operator as something to do, and no longer as something to decide. The agent that asked is not answered until the operator writes on the thread, or anyone resolves it. Either starts the agent ([ADR-0436](../adrs/0436-a-resolve-that-ends-the-wait-for-an-act-the-delegate-s-decision-left-the.md)), which reads the decision then. On a story in review, either sends the story back first, as an answer does, save a resolve by the story's own agent or by flai. No other entry ends the wait.
 
 **The mark for the operator alone**, on a thread or on the recommendation that waits there, says that the act may be theirs. While the class is on, the delegate decides such a thread, and flai takes the decision only with `act`, or with `no_act` when nothing is left for them. A thread that asks for a waiver has the mark and needs neither. While the class or the host action is off, the mark means what it means without a delegate: `flai serve` confirms no recommendation there.
 
-**In the operator's lists.** Such a thread awaits the operator in the inbox, on the dashboard, and in the reminder. The entry says which of the two it is, a thread left or an act. The time it waits counts as waiting for the operator ([metrics.md](metrics.md#waiting)). The orchestrator answers none that needs a credential.
+**In the operator's lists.** Such a thread awaits the operator in the inbox, on the dashboard, and in the reminder. The first two say which of the two it is, a thread left or an act. The time it waits counts as waiting for the operator ([metrics.md](metrics.md#waiting)). The orchestrator answers none that needs a credential.
 
 ### The delegate's settings
 

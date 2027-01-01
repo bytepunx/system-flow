@@ -48,6 +48,8 @@
 		waiver_ask?: Ask;
 		/** Its opener, or the delegate, marked it as needing a credential (ADR-0433). */
 		needs_credential?: boolean;
+		/** It needs one still: nobody answered it for the operator since anyone last wrote. */
+		awaits_credential?: boolean;
 		/** The delegate's decision whose act waits for the operator, until they write or it is resolved (ADR-0433). */
 		waiting_act?: Entry | null;
 	};
@@ -120,11 +122,6 @@
 		return agent.state === 'working' || (agent.state === 'waiting' && agent.thread === t.id);
 	}
 
-	/** Whether the thread needs a credential and still awaits the operator's answer. */
-	const awaitsCredential = (t: Thread) =>
-		!!t.needs_credential &&
-		t.status !== 'resolved' &&
-		(t.status !== 'answered' || !!t.pending_recommendation);
 	/** What credential is needed, in the delegate's words; none when the opener marked the thread, whose first entry says it. */
 	const credentialOf = (t: Thread) =>
 		t.entries.findLast((e) => e.leave?.credential)?.leave?.credential;
@@ -426,7 +423,7 @@
 			</header>
 			<!-- What the thread wants of the operator that no agent can do, in words flai serves as
 			     data and drawn as text (ADR-0433). -->
-			{#if awaitsCredential(t)}
+			{#if t.awaits_credential && t.status !== 'resolved'}
 				{@const needed = credentialOf(t)}
 				<div
 					class="mt-2 rounded border border-warn bg-warn-soft p-2 text-xs text-warn"
