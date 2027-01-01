@@ -631,3 +631,49 @@ describe('agentGate (S-0963)', () => {
 		expect(tileHref('story-agent')).toBe('/settings/agents#story-agent');
 	});
 });
+
+describe("the delegate's tile (S-1134)", () => {
+	const KEY = 'roles.delegate.agent';
+	const delegate = (over: Partial<AgentUse> = {}) =>
+		gateTiles([
+			gateUse('agent', { harness: DEFAULT }),
+			gateUse(KEY, { action: 'delegate', ...over })
+		]);
+
+	it('is a role at /workflow/delegate, with a harness and a model of its own', () => {
+		const h = host();
+		h.agent.agents!.push(use(KEY, 'Fast Claude', 'claude-sonnet-5'));
+		h.strategic!.roles!.push({
+			name: 'delegate',
+			title: 'Delegate',
+			path: 'design/workflows/roles/delegate.md',
+			description: '',
+			action: 'delegate',
+			settings: [agentSetting(KEY, { harness: 'Fast Claude', model: 'claude-sonnet-5' })]
+		});
+		const t = tileOf(agentTiles(h), KEY);
+		expect(row(t)).toBe(
+			'roles.delegate.agent | delegate | Delegate | /workflow/delegate | roles.delegate.agent.enabled | manifest'
+		);
+		expect([t.kind, harnessText(t), modelText(t)]).toEqual([
+			'role',
+			'Fast Claude',
+			'claude-sonnet-5'
+		]);
+	});
+
+	it('is off while the delegate host action is, and turning it on turns that on first', () => {
+		const tiles = delegate();
+		const t = tileOf(tiles, KEY);
+		expect([t.enabled, t.blockEnabled, t.actionOn]).toEqual([false, true, false]);
+		expect(enablementRequests(t, true, tiles)).toEqual([
+			{ kind: 'action', action: 'delegate', on: true },
+			{ kind: 'manifest', set: { 'roles.delegate.agent.enabled': true } }
+		]);
+		expect(tileOf(delegate({ action_on: true }), KEY).enabled).toBe(true);
+	});
+
+	it('is not there with an older flai that reports no delegate', () => {
+		expect(agentTiles(host()).map((t) => t.name)).not.toContain('delegate');
+	});
+});

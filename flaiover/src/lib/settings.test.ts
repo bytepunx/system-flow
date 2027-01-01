@@ -17,6 +17,7 @@ import {
 	componentList,
 	ofHostAction,
 	settingsOff,
+	settingsPanel,
 	componentRows,
 	manifestRequest,
 	notifySet,
@@ -25,7 +26,8 @@ import {
 	strategicForm,
 	webhookText,
 	type SettingsView,
-	type StrategicSetting
+	type StrategicSetting,
+	type StrategicSettings
 } from './settings';
 
 describe('the components of the kluster: block (S-0595)', () => {
@@ -307,5 +309,62 @@ describe('the reminder channel (S-1041)', () => {
 		});
 		expect(notifySet('  ', '\t')).toBeNull();
 		expect(NOTIFY_CLEAR).toEqual({ kind: 'notify', clear: true });
+	});
+});
+
+describe("the delegate's settings (S-1134)", () => {
+	const settings: StrategicSetting[] = [
+		{ key: 'roles.delegate.agent', kind: 'agent', meaning: '', set: false },
+		{
+			key: 'roles.delegate.schedule',
+			kind: 'cron',
+			default: '0 * * * *',
+			meaning: '',
+			set: false
+		},
+		{ key: 'roles.delegate.after', kind: 'duration', default: '30m', meaning: '', set: false }
+	];
+	const strategic: StrategicSettings = {
+		editable: true,
+		enable: 'flai serve enable settings',
+		settings: [{ key: 'planning.agent', kind: 'agent', meaning: '', set: false }],
+		roles: [
+			{
+				name: 'delegate',
+				title: 'Delegate',
+				path: 'design/workflows/roles/delegate.md',
+				description: '',
+				action: 'delegate',
+				settings
+			}
+		]
+	};
+
+	it('are those flai lists for the role, and none from a flai that lists no delegate', () => {
+		expect(settingsPanel(strategic, { role: 'delegate' })).toEqual({
+			id: 'delegate',
+			title: "The delegate's settings",
+			prefix: 'roles.delegate.',
+			rows: settings
+		});
+		expect(settingsPanel({ ...strategic, roles: [] }, { role: 'delegate' }).rows).toEqual([]);
+		expect(settingsPanel({ ...strategic, roles: undefined }, { role: 'delegate' }).rows).toEqual(
+			[]
+		);
+	});
+
+	it('send a wait of 0 as typed, a model alone as the agent, and an emptied schedule as an unset', () => {
+		const set = settings.map((s) =>
+			s.key === 'roles.delegate.schedule' ? { ...s, value: 'daily', set: true } : s
+		);
+		const before = strategicForm(set);
+		const now = strategicForm(set);
+		now.values['roles.delegate.after'] = '0';
+		now.values['roles.delegate.schedule'] = '';
+		now.agents['roles.delegate.agent'].model = 'claude-sonnet-5';
+		expect(strategicChange(set, before, now)).toEqual({
+			set: { 'roles.delegate.agent': { model: 'claude-sonnet-5' }, 'roles.delegate.after': '0' },
+			unset: ['roles.delegate.schedule']
+		});
 	});
 });

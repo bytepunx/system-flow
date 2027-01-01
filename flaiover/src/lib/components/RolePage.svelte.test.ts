@@ -825,6 +825,146 @@ describe('/workflow/<name> (S-0420)', () => {
 		expect(text(one('curator-state'))).toBe('Idle');
 	});
 
+	// S-1134: the delegate, a built-in role nobody asks for, whose settings flai lists under roles
+	describe("the delegate's page", () => {
+		const settingsOf = (on: boolean) => ({
+			here: true,
+			host: {
+				agent: {
+					name: '',
+					command: [],
+					harnesses: {},
+					agents: [
+						{
+							key: 'roles.delegate.agent',
+							harness: '',
+							resolved: '',
+							model: '',
+							enabled: true,
+							action: 'delegate',
+							...(on ? { action_on: true } : {})
+						}
+					]
+				},
+				strategic: {
+					editable: true,
+					enable: 'flai serve enable settings',
+					settings: [],
+					roles: [
+						{
+							name: 'delegate',
+							title: 'Delegate',
+							path: 'design/workflows/roles/delegate.md',
+							description: '',
+							action: 'delegate',
+							settings: [
+								{ key: 'roles.delegate.agent', kind: 'agent', meaning: 'Its agent.', set: false },
+								{
+									key: 'roles.delegate.schedule',
+									kind: 'cron',
+									default: '0 * * * *',
+									meaning: 'Its schedule.',
+									set: false
+								},
+								{
+									key: 'roles.delegate.after',
+									kind: 'duration',
+									default: '30m',
+									meaning: 'Its wait.',
+									set: false
+								}
+							]
+						}
+					]
+				}
+			}
+		});
+		/** Answers as a flai that reports the delegate, its host action on or off. */
+		const reporting = (on: boolean) => {
+			params = { role: 'delegate' };
+			api.mockImplementation(async (url: string, init?: RequestInit) => {
+				if (url === '/api/settings')
+					return answer(init?.method === 'POST' ? { commit: 'abcdef1234' } : settingsOf(on));
+				if (!url.startsWith('/api/roles/')) return answer(stream);
+				return answer({
+					role: reviewer({
+						name: 'delegate',
+						role: 'decide',
+						path: 'design/workflows/roles/delegate.md',
+						item: [],
+						trigger: ['event', 'schedule'],
+						action: { name: 'delegate', enabled: on },
+						run: null,
+						running: [],
+						runs: []
+					}),
+					activity: activity({ kind: 'delegate', path: 'wip/agents/delegate.md', entries: [] }),
+					activity_page: { page: 1, size: 20, total: 0 }
+				});
+			});
+		};
+
+		it('says what starts it, and offers no Run', async () => {
+			reporting(true);
+			await show();
+			expect(text(one('delegate-header')!.querySelector('h1'))).toBe('Delegate');
+			expect(text(one('delegate-state'))).toBe('Idle');
+			expect(text(one('delegate-action-on'))).toBe(
+				'On: flai serve starts the delegate when a thread awaits you (at once or after its wait) and when its schedule comes round (for the threads it missed). It reads each thread, logs what it found, and decides nothing.'
+			);
+			for (const control of ['run-now', 'item', 'stop', 'start'])
+				expect(one(`delegate-${control}`)).toBeNull();
+		});
+
+		it('says its host action is off, with its Turn on and its tile, and still no Run', async () => {
+			reporting(false);
+			await show();
+			expect(text(one('delegate-state'))).toBe('Off');
+			expect(text(one('delegate-action-off'))).toBe(
+				'Off: flai serve starts no delegate for this project.'
+			);
+			expect(one('delegate-action-on')).toBeNull();
+			const notice = one('host-action-notice')!;
+			expect(text(notice.querySelector('[data-testid="action-button"]'))).toBe('Turn on delegate');
+			expect(one('delegate-turn-on')!.querySelector('a')!.getAttribute('href')).toBe(
+				'/settings/agents#delegate'
+			);
+			expect(one('delegate-run-now')).toBeNull();
+		});
+
+		it('has its three settings on the Settings tab, and saves a harness and a model', async () => {
+			reporting(true);
+			await show('?tab=settings');
+			const panel = one('delegate-settings')!;
+			for (const key of ['agent', 'schedule', 'after'])
+				expect(panel.contains(one(`row-roles.delegate.${key}`))).toBe(true);
+			type(one('input-roles.delegate.agent-harness') as HTMLInputElement, 'Fast Claude');
+			type(one('input-roles.delegate.agent-model') as HTMLInputElement, 'claude-sonnet-5');
+			button('strategic-save')!.click();
+			await settle();
+			const post = api.mock.calls.find(([, init]) => init?.method === 'POST')!;
+			expect(post[0]).toBe('/api/settings');
+			expect(JSON.parse(post[1].body)).toEqual({
+				kind: 'manifest',
+				set: { 'roles.delegate.agent': { harness: 'Fast Claude', model: 'claude-sonnet-5' } }
+			});
+			expect(text(one('strategic-said'))).toBe('saved in abcdef1');
+		});
+
+		it('is not there with an older flai that reports no delegate', async () => {
+			params = { role: 'delegate' };
+			const error =
+				'the project runs no role named delegate; it runs analyzer, orchestrator, planner';
+			api.mockImplementation(async (url: string) =>
+				url.startsWith('/api/roles/') ? answer({ error }, 404) : answer(stream)
+			);
+			await show('?tab=settings');
+			expect(text(one('role-not-found'))).toBe(error);
+			for (const part of ['header', 'action', 'settings', 'run-now'])
+				expect(one(`delegate-${part}`)).toBeNull();
+		});
+	});
+
 	it('says it is loading before the first answer', async () => {
 		api.mockImplementation(() => new Promise(() => {}));
 		await show();

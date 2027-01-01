@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 ---
 
@@ -483,7 +483,7 @@ Run works when the dashboard can write, and needs no host action: the `formula` 
 
 ## A role's page
 
-Each strategic role the project runs has a page of its own: the orchestrator, the planner, the analyzer, and the curator that flai has built in, and each role you define in a file under `design/workflows/roles/` ([Role files](flai.md#role-files)). Find them in the rail's Agents group: Orchestration, Planning, and Analysis first, then [Assistant](#the-assistants-page), then the others by name, such as Curator. A role's page is at `/workflow/<name>`. The Planner, Orchestrator, and Analyzer pages below are this page for their roles, each with its own controls. Your flai on the host needs to be as new as the dashboard for the rail to list the others; an older one lists the three it always did.
+Each strategic role the project runs has a page of its own: the orchestrator, the planner, the analyzer, the curator, and the [delegate](#delegate) that flai has built in, and each role you define in a file under `design/workflows/roles/` ([Role files](flai.md#role-files)). Find them in the rail's Agents group: Orchestration, Planning, and Analysis first, then [Assistant](#the-assistants-page), then the others by name, such as Curator. A role's page is at `/workflow/<name>`. The Planner, Orchestrator, and Analyzer pages below are this page for their roles, each with its own controls. Your flai on the host needs to be as new as the dashboard for the rail to list the others; an older one lists the three it always did.
 
 Every role's page has a header over a row of tabs.
 
@@ -517,7 +517,7 @@ On **Runs**:
 
 On **Settings**:
 
-- **Settings** are edited as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says. For a role you define, they are its agent, its schedule when its trigger names one, and each permission its file declares. Beside each permission the page says what it lets the role do, and **Allows:** lists the calls its file lists under it. For the curator, they are the `digest` keys of `system-flow.yaml`. A role flai lists no settings for says so in one line.
+- **Settings** are edited as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says. For a role you define, they are its agent, its schedule when its trigger names one, and each permission its file declares. Beside each permission the page says what it lets the role do, and **Allows:** lists the calls its file lists under it. For the curator, they are the `digest` keys of `system-flow.yaml`. For the delegate, they are its agent, its schedule, and its wait ([Delegate](#delegate)). A role flai lists no settings for says so in one line.
 
 On **Activity**:
 
@@ -646,6 +646,34 @@ Every role's page edits its role's settings the same way, on its Settings tab: t
 - **A refusal.** flai checks the whole `system-flow.yaml` as it would be after your change, as `flai check` does. When it finds something wrong, nothing is saved, what you typed stays, and the reason is said under each field it is about, such as a release value below zero, a schedule that never comes round, or quiet hours written `10pm-7am`. A problem elsewhere in the file is said at the top of the panel: it blocks every save until it is fixed by hand.
 
 The same settings are changed in a shell with `flai manifest set` ([Changing the strategic agents' settings](flai.md#changing-the-strategic-agents-settings)).
+
+## Delegate
+
+The delegate acts on your behalf on the threads that await you. It reads each thread and what it is about, and logs what it found. It can file an issue, or make a draft story of one. It decides nothing: each thread still waits for your answer.
+
+Its page is at `/workflow/delegate`, **Delegate** in the rail's Agents group, and is laid out as [A role's page](#a-roles-page) says. It has no **Run**, since nobody starts the delegate by hand. A flai on the host that is too old to have the delegate shows no page for it: the rail does not list it, and its address says the project runs no role by that name.
+
+**Turning it on.** The delegate is off until you turn it on. Use either of these:
+
+- **Turn on delegate**, on the page's Overview, which turns the `delegate` host action on for the project.
+- Its tile on the [Agents](#agents) page, which turns the same action on with the delegate's own `enabled` key.
+
+Both need the `settings` host action. While the delegate is off, its page says **Off**. Each run is a paid agent's, and whoever can write on a thread can start one.
+
+**What starts it.** While it is on, `flai serve` starts it in two cases:
+
+- **A thread awaits you.** It starts at once when the orchestrator may not answer threads. It also starts at once on a thread that has a recommendation, asks you to allow an agent's write, asks for a waiver, or was opened by the orchestrator. Otherwise it waits first, so that the orchestrator can recommend an answer.
+- **Its schedule comes round.** It then takes the threads it missed.
+
+**Its settings**, on the Settings tab, are saved as [Editing a strategic agent's settings](#editing-a-strategic-agents-settings) says:
+
+| Setting | When unset | What it does |
+|---------|------------|--------------|
+| `roles.delegate.agent` | The project's agent | The harness, model, and options the delegate runs on |
+| `roles.delegate.schedule` | `0 * * * *`, every hour | When it starts for the threads it missed: a five-field cron expression in UTC, or `daily` |
+| `roles.delegate.after` | `30m` | How long a thread waits for the orchestrator's recommendation before the delegate takes it, such as `30m` or `2h`; `0` is no wait |
+
+**A model of its own.** On the Settings tab, under `agent`, type the model's id in **model**, and a harness in **harness** if it needs another one, then click **Save**. What you leave empty stays the project's. Its tile on the [Agents](#agents) page changes the same fields.
 
 ## The assistant's page
 

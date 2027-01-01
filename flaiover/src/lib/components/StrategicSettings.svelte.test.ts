@@ -595,6 +595,150 @@ describe('StrategicSettings for a role (S-0420)', () => {
 	});
 });
 
+describe("the delegate's settings (S-1134)", () => {
+	const AGENT = 'roles.delegate.agent';
+	const SCHEDULE = 'roles.delegate.schedule';
+	const AFTER = 'roles.delegate.after';
+	const KEYS = [AGENT, SCHEDULE, AFTER];
+	/** settings.get's strategic block with the delegate as flai lists it, nothing set. */
+	const withDelegate = (editable: boolean): Strategic => ({
+		...strategic(editable),
+		roles: [
+			{
+				name: 'delegate',
+				title: 'Delegate',
+				path: 'design/workflows/roles/delegate.md',
+				description: 'Acts on behalf of the operator.',
+				action: 'delegate',
+				settings: [
+					{
+						key: AGENT,
+						kind: 'agent',
+						meaning: "The agent of the role delegate, over the project's.",
+						set: false
+					},
+					{
+						key: SCHEDULE,
+						kind: 'cron',
+						default: '0 * * * *',
+						meaning: 'When the delegate is started on its schedule.',
+						set: false
+					},
+					{
+						key: AFTER,
+						kind: 'duration',
+						default: '30m',
+						meaning: 'How long a thread that awaits you waits before the delegate takes it.',
+						set: false
+					}
+				]
+			}
+		]
+	});
+	const input = (id: string) => q<HTMLInputElement>(`input-${id}`)!;
+	const save = async () => {
+		q<HTMLButtonElement>('strategic-save')!.click();
+		await settle();
+	};
+	let c: ReturnType<typeof mount> | undefined;
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		document.body.innerHTML = '';
+	});
+	function show(editable = true, onsaved?: () => void) {
+		c = mount(StrategicSettings, {
+			target: document.body,
+			props: { role: 'delegate', strategic: withDelegate(editable), onsaved }
+		});
+		flushSync();
+	}
+
+	it('shows its agent, its schedule, and its wait, each with its meaning and its default', () => {
+		show();
+		expect(q('strategic-delegate')!.querySelector('h2')!.textContent).toBe(
+			"The delegate's settings"
+		);
+		expect(
+			[...document.querySelectorAll<HTMLElement>('[data-testid^="row-"]')].map(
+				(r) => r.dataset.testid
+			)
+		).toEqual(KEYS.map((k) => `row-${k}`));
+		for (const s of withDelegate(true).roles![0].settings)
+			expect(q(`row-${s.key}`)!.textContent).toContain(s.meaning);
+		expect(q(`default-${AGENT}`)!.textContent).toContain("the project's agent");
+		expect(q(`default-${SCHEDULE}`)!.querySelector('code')!.textContent).toBe('0 * * * *');
+		expect(q(`default-${AFTER}`)!.querySelector('code')!.textContent).toBe('30m');
+		expect([input(SCHEDULE).value, input(SCHEDULE).placeholder]).toEqual(['', '0 * * * *']);
+		expect([input(AFTER).value, input(AFTER).placeholder]).toEqual(['', '30m']);
+	});
+
+	it('saves a changed harness and model alone, through settings.manifest', async () => {
+		const onsaved = vi.fn();
+		api.mockResolvedValue(answer(200, { set: [], unset: [], commit: 'abcdef1234', warnings: [] }));
+		show(true, onsaved);
+		type(input(`${AGENT}-harness`), 'Fast Claude');
+		type(input(`${AGENT}-model`), 'claude-sonnet-5');
+		await save();
+		expect(api).toHaveBeenCalledOnce();
+		const [url, init] = api.mock.calls[0];
+		expect([url, init.method]).toEqual(['/api/settings', 'POST']);
+		expect(JSON.parse(init.body)).toEqual({
+			kind: 'manifest',
+			set: { [AGENT]: { harness: 'Fast Claude', model: 'claude-sonnet-5' } }
+		});
+		expect(q('strategic-said')!.textContent).toContain('saved in abcdef1');
+		expect(onsaved).toHaveBeenCalledOnce();
+	});
+
+	it('saves a changed wait and schedule as typed', async () => {
+		api.mockResolvedValue(answer(200, { commit: 'abcdef1234' }));
+		show();
+		type(input(AFTER), '0');
+		type(input(SCHEDULE), '0 */4 * * *');
+		await save();
+		expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({
+			kind: 'manifest',
+			set: { [SCHEDULE]: '0 */4 * * *', [AFTER]: '0' }
+		});
+	});
+
+	it('keeps what was typed when flai refuses it, with the reason under the field', async () => {
+		const reason =
+			'"soon" is not a duration; write one such as 30m or 2h, 0 for no wait, or unset it for 30m';
+		const onsaved = vi.fn();
+		api.mockResolvedValue(
+			answer(422, { error: `${AFTER} ${reason}`, refused: [{ field: AFTER, reason }] })
+		);
+		show(true, onsaved);
+		type(input(AFTER), 'soon');
+		await save();
+		const under = q(`refused-${AFTER}`)!;
+		expect(under.textContent).toContain(reason);
+		expect(q(`row-${AFTER}`)!.contains(under)).toBe(true);
+		expect(input(AFTER).value).toBe('soon');
+		expect(input(AFTER).getAttribute('aria-invalid')).toBe('true');
+		expect(q(`refused-${SCHEDULE}`)).toBeNull();
+		expect(onsaved).not.toHaveBeenCalled();
+	});
+
+	it('disables every input, saying why, while the settings host action is off', () => {
+		show(false);
+		expect(q('strategic-readonly')!.textContent).toContain('settings host action is off');
+		const inputs = [...document.querySelectorAll<HTMLInputElement>('[data-testid^="input-"]')];
+		expect(inputs.map((el) => el.dataset.testid)).toEqual([
+			`input-${AGENT}-harness`,
+			`input-${AGENT}-model`,
+			`input-${AGENT}-config`,
+			`input-${SCHEDULE}`,
+			`input-${AFTER}`
+		]);
+		for (const el of inputs) expect(el.disabled).toBe(true);
+		expect(q<HTMLButtonElement>('strategic-save')!.disabled).toBe(true);
+	});
+});
+
 describe('StrategicSettings read again (S-0574)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {

@@ -170,4 +170,41 @@ describe('roles (S-0420)', () => {
 			'for as long as the action stays on'
 		);
 	});
+
+	// S-1134: agent.status carries a trigger's kind alone, so the page has the delegate's own words
+	describe('the delegate', () => {
+		const delegate = role('delegate', {
+			role: 'decide',
+			trigger: ['event', 'schedule'],
+			action: { name: 'delegate', enabled: true }
+		});
+
+		it('says which threads start it, when, and that it decides nothing', () => {
+			expect(triggerLine(delegate)).toBe(
+				'flai serve starts the delegate when a thread awaits you (at once or after its wait) and when its schedule comes round (for the threads it missed). It reads each thread, logs what it found, and decides nothing.'
+			);
+		});
+
+		it('says only what its file names, and gives no other role its words', () => {
+			expect(triggerLine({ ...delegate, trigger: ['event'] })).not.toContain('schedule');
+			expect(triggerLine(role('watcher', { trigger: ['event', 'schedule'] }))).toBe(
+				'flai serve starts the watcher on the events its file names and when its schedule comes round.'
+			);
+		});
+
+		it('has no control, since its file does not name asked', () => {
+			expect(roleControls(delegate)).toEqual({
+				run: false,
+				item: false,
+				stop: false,
+				start: false
+			});
+		});
+
+		it("is concerned by its own runs' events alone, and its stream is read by its name", () => {
+			expect(concernsRole(delegate, 'delegate')).toBe(true);
+			expect(concernsRole(delegate, 'S-0001')).toBe(false);
+			expect(roleStream(delegate, {})).toEqual({ story: 'delegate', role: 'delegate' });
+		});
+	});
 });

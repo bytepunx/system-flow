@@ -178,12 +178,24 @@ const TRIGGER_WORDS: Record<string, string> = {
 	schedule: 'when its schedule comes round'
 };
 
+/** The verb of the delegate (S-1134), which flai keeps for that role alone. */
+const DELEGATE_ROLE = 'decide';
+
+/** What starts the delegate, which its triggers' kinds alone do not tell. */
+const DELEGATE_TRIGGER_WORDS: Record<string, string> = {
+	event: 'when a thread awaits you (at once or after its wait)',
+	schedule: 'when its schedule comes round (for the threads it missed)'
+};
+
 /** What the role's host action does while it is on, from its triggers, for the page's "On:" line. */
 export function triggerLine(role: Pick<RoleState, 'name' | 'role' | 'trigger'>): string {
 	if (role.role === HOLDING_ROLE)
 		return `flai serve runs the ${role.name} for as long as the action stays on, and starts it again when a run ends.`;
-	const when = role.trigger.map((t) => TRIGGER_WORDS[t] ?? `on ${t}`);
+	const delegate = role.role === DELEGATE_ROLE;
+	const words = delegate ? { ...TRIGGER_WORDS, ...DELEGATE_TRIGGER_WORDS } : TRIGGER_WORDS;
+	const when = role.trigger.map((t) => words[t] ?? `on ${t}`);
 	if (!when.length) return `flai serve starts the ${role.name} as its file says.`;
 	const said = when.length < 2 ? when[0] : `${when.slice(0, -1).join(', ')} and ${when.at(-1)}`;
-	return `flai serve starts the ${role.name} ${said}.`;
+	const does = delegate ? ' It reads each thread, logs what it found, and decides nothing.' : '';
+	return `flai serve starts the ${role.name} ${said}.${does}`;
 }
