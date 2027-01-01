@@ -380,6 +380,27 @@ func TestThreadDecideRefusesASummaryThatBreaksARule(t *testing.T) {
 	}
 }
 
+// A project whose own role file says nothing of summaries still has its
+// delegate, and a summary that breaks a rule is refused there all the same.
+func TestThreadDecideHoldsARoleFileWithoutTheSummaryRulesToThem(t *testing.T) {
+	sessionOf(t, theDelegate)
+	repo := decideProject(t)
+	before, after, _ := strings.Cut(baselineDelegate(t), "### Summing up a decision\n")
+	_, after, found := strings.Cut(after, "\n## ")
+	if !found {
+		t.Fatal("the baseline has no section on summing up a decision")
+	}
+	writeIn(t, repo.Root, "design/workflows/roles/delegate.md", before+"## "+after)
+	out, errOut, code := runIn(t, repo.Root, "role", "definition", "delegate")
+	if code != 0 || strings.Contains(out, "Leave out how you got there") || !strings.Contains(out, "thread_decide") {
+		t.Errorf("the project's own file gives no definition: %d %s%s", code, out, errOut)
+	}
+	_, errOut, code = runInAt(t, repo.Root, answerAt(2), "thread", "decide", "TH-0001", "--confirm", "--class", "scope", "--verdict", "As S-0001 says.", "--reason", "It fits.")
+	if code != 1 || !strings.Contains(errOut, "the verdict names S-0001") {
+		t.Errorf("a summary that breaks a rule is taken: %d %s", code, errOut)
+	}
+}
+
 // The limits are in the help of the two flags, as the threads package has them.
 func TestThreadDecideHelpGivesTheSummaryLimits(t *testing.T) {
 	out, _, _ := runIn(t, t.TempDir(), "thread", "decide", "--help")

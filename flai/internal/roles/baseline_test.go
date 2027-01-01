@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 )
 
 // templateRoles is the template's role files' folder, relative to this
@@ -375,6 +377,9 @@ func TestTheDelegatesCopiesStateItsGoalAndItsRules(t *testing.T) {
 			"**Confirm** a pending recommendation you would stand behind, with `confirm` true.",
 			"**Answer** with `answer` when you would not stand behind the recommendation, which overrules it,",
 			"`verdict` is what was decided, in one line. The operator reads it alone first,",
+			"are in the communication convention, under `Decision summaries`, which your pack holds.",
+			"**Leave out how you got there**: what you read, in which order, and what you weighed first.",
+			"shorten the text it names and make the call again. Never move what you cut into another field.",
 			"`classes` name every class the decision is of, from the table below, and not only the closest.",
 			"`passed_over` lists each option you did not take,",
 			"`reason` is why this option and not another.",
@@ -416,6 +421,32 @@ func TestTheDelegatesCopiesStateItsGoalAndItsRules(t *testing.T) {
 				t.Errorf("copy %d of delegate.md still says %q", i+1, was)
 			}
 		}
+	}
+}
+
+// ADR-0433 § 11: the role file's good example of a summary breaks no rule that
+// flai counts, and its bad one is named so, with the rules it breaks.
+func TestTheDelegatesExamplesOfASummary(t *testing.T) {
+	text := roleCopies(t, Delegate)[0]
+	examples := map[string][]string{}
+	for _, m := range regexp.MustCompile(`(?m)^- \*\*(Good|Bad)\.\*\* Verdict: "([^"]+)" Reason: "([^"]+)"$`).FindAllStringSubmatch(text, -1) {
+		examples[m[1]] = m[2:]
+	}
+	good, bad := examples["Good"], examples["Bad"]
+	if good == nil || bad == nil {
+		t.Fatalf("the file has no good and bad example: %v", examples)
+	}
+	th := threads.Thread{Body: "### 2027-01-01T10:00:00Z delegate (decision)\nVerdict: " + good[0] + "\n\nReason: " + good[1] + "\n"}
+	if found := th.SummaryFindings(); len(found) != 0 {
+		t.Errorf("the good example breaks a rule: %+v", found)
+	}
+	// the placeholder stands for an ID, so that no reader takes it for a record
+	th.Body = strings.NewReplacer(good[0], strings.Replace(bad[0], "TH-nnnn", "TH-0001", 1), good[1], bad[1]).Replace(th.Body)
+	if found := th.SummaryFindings(); len(found) != 1 || len(found[0].Breaks) != 1 || !strings.HasPrefix(found[0].Breaks[0].Says, "the verdict names TH-0001:") {
+		t.Errorf("the bad example breaks other rules than its ID, of those flai counts: %+v", found)
+	}
+	if want := "The bad one breaks three rules. Its verdict does not say what was decided, it names an ID, and both texts tell how you got there."; !strings.Contains(text, want) {
+		t.Errorf("the file does not say %q", want)
 	}
 }
 
