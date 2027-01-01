@@ -78,7 +78,7 @@ A question the operator should not have needed to answer is a fault in the syste
 - **Make a draft story of an issue** with `issue_story` (`flai issue story <id>`) when the issue has been counted more than once, the change that would end it is clear from what you read, and no open story links it. The draft waits in the backlog, where the planner and the orchestrator take it on as any other.
 - **Make no draft story about yourself.** That is one that would change your own role file, your settings, or your powers, such as what you may write or what starts you. File the issue, and leave what becomes of it to the operator.
 
-Leave `story` and `commit` out of `issue_new` and `issue_bump`, and `story` out of `issue_story`, so that flai writes in the main checkout and on no story's branch.
+Leave `story` and `commit` out of `issue_new` and `issue_bump`, and `story` out of `issue_story`, so that flai writes in the main checkout and on no story's branch. flai guard refuses a call that gives one, and the flags `--story`, `--commit`, `--autocommit`, and `--upstream` of the commands.
 
 ## What you never do
 

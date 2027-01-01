@@ -89,12 +89,14 @@ budget has room, with a count of those left out. No open issues, nothing
 ranked, no catalog. Its budget is half the story's agent's unless --budget
 is given.
 
---role plan, orchestrate, analyze, or curate prints the pack for a
+--role plan, orchestrate, analyze, curate, or decide prints the pack for a
 strategic agent, one that works above a story: the planner (plan), with
 --epic E-nnnn or --story S-nnnn, and the orchestrator (orchestrate), the
-analyzer (analyze), and the curator (curate), for the whole project, with
-neither. Its topics are the role's, planning, orchestration, analysis, or
-digest and planning, with the planner's item's as well; it
+analyzer (analyze), the curator (curate), and the delegate (decide), for the
+whole project, with neither. Its topics are the role's, planning,
+orchestration, analysis, digest and planning, or those the delegate's role
+file names, flai's baseline file when the project has none, with the planner's
+item's as well; it
 holds the conventions whose roles are empty or list the role, with the
 sections its topics leave out taken out, and no README; the open issues;
 for the planner, what the item names, whole, as a story's pack loads it (a
@@ -242,7 +244,7 @@ JSON: parts of at most 40,000 bytes each, every one carrying part and parts
 	c.Flags().BoolVar(&cat, "cat", false, "print file contents instead of paths")
 	c.Flags().StringVar(&story, "story", "", "print the context pack for this story: the conventions its agent reads, the design, tech, and ADRs it selects, and a catalog of the rest")
 	c.Flags().StringVar(&budget, "budget", "", "the size the context pack fits, such as 80KB (default: prime.budget in system-flow.yaml, else 80KB; half that with --role explore or verify)")
-	c.Flags().StringVar(&role, "role", "", "print the pack for an agent in this role: explore or verify, a sub-agent of the story's agent (ADR-0059), with --story; or plan, orchestrate, analyze, curate, or a role a role file defines, a strategic agent")
+	c.Flags().StringVar(&role, "role", "", "print the pack for an agent in this role: explore or verify, a sub-agent of the story's agent (ADR-0059), with --story; or plan, orchestrate, analyze, curate, decide, or a role a role file defines, a strategic agent")
 	c.Flags().StringVar(&epic, "epic", "", "with --role plan, or a role whose role file takes an epic, print its pack for this epic")
 	c.Flags().StringArrayVar(&reasons, "reason", nil, "with --role orchestrate, prime the orchestrator for this reason of its run (ADR-0217): "+ctxpack.ReasonForms()+"; repeatable")
 	c.Flags().IntVar(&part, "part", 0, "print part N of the pack, from 1, as JSON, as the MCP prime tool returns it (ADR-0104)")

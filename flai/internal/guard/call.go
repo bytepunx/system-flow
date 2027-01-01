@@ -314,16 +314,23 @@ func Hold(ctx context.Context, g Guard, a ask.Asker, c Call, bound time.Duration
 // asSubAgent decides on a sub-agent's call: it reads, writes an ADR without
 // committing it, writes a protected path only while auto-approve is on, and,
 // when read-only, writes no file through the shell but under the temporary
-// folder.
+// folder. The delegate's reads alone, whatever its definition: it writes no
+// file and no ADR, since the delegate may write neither (ADR-0433 §3).
 func (g Guard) asSubAgent(c Call) Verdict {
 	who := cmp.Or(c.Agent, "unnamed")
+	delegates := c.Role == RoleDecide
 	switch c.Kind {
 	case FileWrite:
+		if delegates {
+			return deny(fmt.Sprintf("a sub-agent (%s) cannot use %s: %s. Put what you found in your final message.", who, c.Name, delegatesRead))
+		}
 		if file, ok := protectedWrite(c); ok && !g.AutoApprove {
 			return deny(fmt.Sprintf("a sub-agent (%s) cannot use %s on %s: a path flai protects, such as a file in a .claude/ folder or .mcp.json, is written only with the operator's approval on a thread, which would hold this call, and the layer with it, until they answer (ADR-0086, ADR-0106). Put the file's whole new content in your final message; the story's agent writes it.", who, c.Name, file))
 		}
 	case FlaiTool:
 		switch {
+		case c.Tool == ADRNew && delegates:
+			return deny(fmt.Sprintf("a sub-agent (%s) cannot call %s: %s. Put what you found in your final message.", who, c.Tool, delegatesRead))
 		case c.Tool == ADRNew && c.Args.Commit:
 			return deny(fmt.Sprintf("a sub-agent (%s) cannot call %s with commit true: %s; call it without commit %s. Put what you need done in your final message; the story's agent does it.", who, c.Tool, commitsADR, leavesADRToIt))
 		case slices.Contains(MCPReads, c.Tool), slices.Contains(MCPStoryReads, c.Tool), c.Tool == ADRNew:
@@ -331,10 +338,19 @@ func (g Guard) asSubAgent(c Call) Verdict {
 		}
 		return deny(fmt.Sprintf("a sub-agent (%s) cannot call %s: it reads, and only the story's agent changes work items, threads, and conversations with other stories or reads the inbox (ADR-0059). Put what you need done, or the question for the designer, in your final message.", who, c.Tool))
 	case Shell:
-		readOnly := g.ReadOnly != nil && g.ReadOnly(c.Agent)
+		readOnly := delegates || g.ReadOnly != nil && g.ReadOnly(c.Agent)
 		// flai kluster exec and log reach here only for the sub-agent's own
 		// story's namespace (klusterWrite)
 		r := reachOpen(subAgent(readOnly))
+		if delegates {
+			all := r.flai
+			r.flai = func(cmd, sub string, rest []string) (string, string) {
+				if cmd == "adr" && !reads(cmd, sub, rest) {
+					return delegatesRead, ""
+				}
+				return all(cmd, sub, rest)
+			}
+		}
 		if c.Role == RoleAssist {
 			// with no entries of a role file, the rule refuses every publish
 			r.npm = func(manager string, words []string, at int) (string, string) {

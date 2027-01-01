@@ -528,6 +528,48 @@ func TestADefinedRoleKeepsAnActivityDocument(t *testing.T) {
 	}
 }
 
+// ADR-0433: the delegate's activity is accepted in a project with no role
+// file of it, which lists it only once its activity document exists, and
+// StartActivity makes that with no entry and leaves one there is as it is.
+func TestTheDelegateKeepsAnActivityDocumentWithoutARoleFile(t *testing.T) {
+	r := lintProject(t)
+	kinds := func() string {
+		t.Helper()
+		got, err := r.ActivityKinds()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(got, ",")
+	}
+	const builtin = "planner,orchestrator,analyzer,curator"
+	if a, err := r.Activity("delegate"); err != nil || len(a.Entries) != 0 || kinds() != builtin {
+		t.Errorf("before its first activity: %+v, %v, kinds %s", a, err, kinds())
+	}
+	if err := r.StartActivity("delegate"); err != nil {
+		t.Fatal(err)
+	}
+	mustLintClean(t, r.ActivityPath("delegate"))
+	if kinds() != builtin+",delegate" {
+		t.Errorf("with its document, kinds %s", kinds())
+	}
+	if _, err := r.AppendActivity("delegate", ActivityEntry{At: activityAt, Summary: "Read TH-0001."}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.StartActivity("delegate"); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := r.Activities(); err != nil || len(list) != 1 || list[0].Kind != "delegate" || list[0].TasksCompleted != 1 {
+		t.Errorf("activities %+v, %v", list, err)
+	}
+	defineRoles(t, r, "delegate", "reviewer")
+	if kinds() != builtin+",delegate,reviewer" {
+		t.Errorf("with its role file too, kinds %s", kinds())
+	}
+	if err := r.StartActivity("designer"); err == nil {
+		t.Error("a document for no strategic agent was made")
+	}
+}
+
 // A role file read from the main checkout: a story worktree's role files
 // do not decide which of the main checkout's documents are activity
 // documents.

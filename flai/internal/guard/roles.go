@@ -26,7 +26,8 @@ import (
 // assistant are held to their role files the same way, or, when the project
 // has none, to flai's baseline copy of it; the first four's rules in Go only
 // word a refusal as before the files held them, and the assistant, held to
-// its file from the start, has none (ADR-0373 § 5).
+// its file from the start, has none (ADR-0373 § 5). Nor have the merger and
+// the delegate, held to their files in the same way.
 
 // RoleAssist is the assistant's role, as what runs its turn sets it in
 // FLAI_ROLE (ADR-0373 § 5).
@@ -38,6 +39,13 @@ const RoleAssist = "assist"
 // session's worktree and to flai upgrade status and resolve, and every
 // refusal tells it how to record a block instead.
 const RoleMerge = "merge"
+
+// RoleDecide is the delegate's role, as flai serve sets it in FLAI_ROLE when
+// threads that await the operator, or its schedule, start it (ADR-0433 §2).
+// Its role file lets it read, log what it found, file or count an issue, and
+// make a draft story of one, and every refusal leaves the thread to the
+// operator.
+const RoleDecide = "decide"
 
 // MergeStoryEnv names the story whose rebase merge the merger's run
 // settles, as flai serve sets it beside FLAI_ROLE=merge (ADR-0400 §3); unset
@@ -57,11 +65,11 @@ const StoryWorktrees = ".flai-cache/worktrees"
 // DefinedRole says whether role is one a project's role file defines, which
 // the guard holds to the file: neither "", nor the planner's, the
 // orchestrator's, the analyzer's, or the curator's, nor the verb of the
-// story's agent or its sub-agents, which no role file takes. The assistant's
-// and the merger's are, as well as built-in roles (BuiltInFromFile), so that
-// each is held
-// to its own name and named by its file's name, as a defined role is, while
-// flai's baseline file holds it when the project has none of its own.
+// story's agent or its sub-agents, which no role file takes. The assistant's,
+// the merger's, and the delegate's are, as well as built-in roles
+// (BuiltInFromFile), so that each is held to its own name and named by its
+// file's name, as a defined role is, while flai's baseline file holds it when
+// the project has none of its own.
 func DefinedRole(role string) bool {
 	switch role {
 	case "", RolePlan, RoleOrchestrate, RoleAnalyze, RoleCurate:
@@ -74,9 +82,9 @@ func DefinedRole(role string) bool {
 // rule in Go that words a refusal of the file's as the role was refused
 // before the file held it, the zero Verdict when that rule would allow the
 // call. The orchestrator's names the call and the permission that would
-// allow it, which flai guard logs in its activity document. The assistant's
-// and the merger's allow every call, so that their files word each of their
-// refusals (ADR-0373 § 5, ADR-0398 §4).
+// allow it, which flai guard logs in its activity document. The assistant's,
+// the merger's, and the delegate's allow every call, so that their files word
+// each of their refusals (ADR-0373 § 5, ADR-0398 §4, ADR-0433 §3).
 var explains = map[string]func(Guard, Call) Verdict{
 	RolePlan:        worded(Guard.plan),
 	RoleOrchestrate: Guard.orchestrate,
@@ -84,6 +92,7 @@ var explains = map[string]func(Guard, Call) Verdict{
 	RoleCurate:      worded(Guard.curate),
 	RoleAssist:      func(Guard, Call) Verdict { return Verdict{} },
 	RoleMerge:       func(Guard, Call) Verdict { return Verdict{} },
+	RoleDecide:      func(Guard, Call) Verdict { return Verdict{} },
 }
 
 // worded is a rule that words a refusal as a plain one, a Verdict that names
@@ -94,7 +103,7 @@ func worded(rule func(Guard, Call) string) func(Guard, Call) Verdict {
 
 // BuiltInFromFile says whether role is a built-in role the guard holds to its
 // role file: the planner's, the orchestrator's, the analyzer's, the
-// curator's, the assistant's, or the merger's.
+// curator's, the assistant's, the merger's, or the delegate's.
 func BuiltInFromFile(role string) bool {
 	_, ok := explains[role]
 	return ok
@@ -109,14 +118,16 @@ func HeldByFile(role string) bool { return DefinedRole(role) || BuiltInFromFile(
 var costFlags = append(slices.Clone(costInputFlags), "--clear-cost-of-delay")
 
 // askOperatorOnRole ends a defined role's refusal, tellOperator the
-// assistant's, whose operator reads its answer, and leaveOpen the merger's,
-// which opens no thread and leaves to the operator what it cannot settle;
+// assistant's, whose operator reads its answer, leaveOpen the merger's, which
+// opens no thread and leaves to the operator what it cannot settle, and
+// leaveThread the delegate's, which opens none either and logs what it left;
 // fixesRoleFile ends any while its file cannot hold it.
 const (
 	askOperatorOnRole = "Ask the operator with thread_open on the item if it needs doing"
 	tellOperator      = "Tell the operator in your answer what you could not do, and do not work around it"
 	leaveOpen         = "Edit only files in the upgrade session's worktree, never under .claude/ or .mcp.json, and record each block with flai upgrade resolve <path> <block> --note \"<how>\", or, when only the operator can settle it, with --open --note \"<why>\"; answer a block's conversation with flai upgrade block <path> <block> --say \"<reply>\"; restoring and approving a block, and committing, approving, finishing, and abandoning the session, are the operator's, so do not work around it"
 	leaveOpenStory    = "Edit only the round's conflicting paths in %[1]s's worktree, never under .claude/ or .mcp.json, and record each block with flai upgrade resolve --story %[1]s <path> <block> --note \"<how>\", or, when only the operator can settle it, with --open --note \"<why>\"; answer a block's conversation with flai upgrade block --story %[1]s <path> <block> --say \"<reply>\"; restoring and approving a block are the operator's, and flai stages the files and the story's sync continues the rebase, so stage, commit, continue, and abort nothing, and do not work around it"
+	leaveThread       = "Leave the thread to the operator, say so with activity_log, and do not work around it"
 	fixesRoleFile     = "Say so in your final summary, for the operator to fix the role file"
 )
 
@@ -301,6 +312,8 @@ func (h held) refused(call, what, why, needs string) Verdict {
 		if m := h.g.Merge; m != nil {
 			end, source = fmt.Sprintf(leaveOpenStory, m.Story), "ADR-0400"
 		}
+	case RoleDecide:
+		end, source = leaveThread, "ADR-0433"
 	}
 	if h.file.Path != "" {
 		source = h.file.Path + ", " + source
@@ -450,12 +463,30 @@ func underText(e roles.Call, cond roles.Cond) string {
 }
 
 // tool says why the role's file refuses a flai tool with its arguments, and
-// the setting that would allow it; both "" when it allows it.
+// the setting that would allow it; both "" when it allows it. The delegate's
+// issue tools are allowed only without story and commit (mainIssues).
 func (h held) tool(tool string, in Args) (why, needs string) {
-	return h.judge(h.entries(false),
+	why, needs = h.judge(h.entries(false),
 		func(call string) bool { return call == tool },
 		func(e roles.Call, perm string, p manifest.Permissions) bool { return h.toolHolds(e, perm, p, tool, in) })
+	if why == "" && h.file.Role == RoleDecide && strings.HasPrefix(tool, "issue_") && (in.Story != "" || in.Commit) {
+		return mainIssues + "; call it without story and commit", ""
+	}
+	return why, needs
 }
+
+// delegatesRead is why a sub-agent of the delegate's writes no file and no
+// ADR, which another session's sub-agent may.
+const delegatesRead = "the delegate's sub-agents read and write nothing, since the delegate edits no file (ADR-0433)"
+
+// mainIssues is why the delegate's issue calls name no story, commit nothing,
+// and stay in this project: with a story they commit on its branch and widen
+// its touches, which are its agent's (ADR-0433 §3).
+const mainIssues = "it files and counts issues, and drafts a story of one, in this project's main checkout alone, and commits nothing and touches no story's branch"
+
+// issueFlags are the flags of flai issue new, bump, and story that reach past
+// that, and which the delegate's commands leave out.
+var issueFlags = []string{"--story", "--commit", "--autocommit", "--upstream"}
 
 // toolHolds says whether the condition of the call entry e holds for a flai
 // tool with its arguments, under perm, the permission of the setting the
@@ -543,6 +574,9 @@ func (h held) rules() rules {
 				if why := h.mergeStory(sub, rest); why != "" {
 					return why, ""
 				}
+			}
+			if why == "" && h.file.Role == RoleDecide && cmd == "issue" && slices.ContainsFunc(issueFlags, func(f string) bool { return named(rest, f) }) {
+				return mainIssues + "; run it without " + strings.Join(issueFlags[:3], ", ") + ", and " + issueFlags[3], ""
 			}
 			if why == noSuchCall && cmd == "formula" && sub == "run" {
 				why = h.formulasOnly(es)

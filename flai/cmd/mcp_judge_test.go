@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -74,7 +76,7 @@ func newJudgedLab(t *testing.T) *judgedLab {
 		Orchestrator: run(serve.AgentRun{Agent: "orchestrator"}),
 		Analyzer:     run(serve.AgentRun{Agent: "analyzer", Focus: "all"}),
 		Curator:      run(serve.AgentRun{Agent: "curator", Role: guard.RoleCurate}),
-		Roles:        map[string]map[string]*serve.AgentRun{"triager": {"": run(serve.AgentRun{Agent: "triager", Role: "triage", RoleName: "triager"})}, "merger": {"": run(serve.AgentRun{Agent: "merger", Role: guard.RoleMerge, RoleName: "merger", Merge: "S-0001"})}},
+		Roles:        map[string]map[string]*serve.AgentRun{"triager": {"": run(serve.AgentRun{Agent: "triager", Role: "triage", RoleName: "triager"})}, "merger": {"": run(serve.AgentRun{Agent: "merger", Role: guard.RoleMerge, RoleName: "merger", Merge: "S-0001"})}, roles.Delegate: {"": run(serve.AgentRun{Agent: roles.Delegate, Role: guard.RoleDecide, RoleName: roles.Delegate})}},
 		Assistant:    map[string]*serve.AgentRun{"c1": run(serve.AgentRun{Agent: "assistant-c1", Role: guard.RoleAssist, Conversation: "c1"})},
 	}
 	lab.record()
@@ -170,8 +172,8 @@ func (lab *judgedLab) wip() map[string]string {
 
 // I-0478, ADR-0413 §1: a request a role's own shell sends with its run's
 // credential reaches no tool the role's file withholds, for the planner, the
-// analyzer, the curator, the merger, a role the project defines, and the
-// assistant: the call is refused with the guard's words, nothing is written, and the
+// analyzer, the curator, the merger, the delegate, a role the project defines,
+// and the assistant: the call is refused with the guard's words, nothing is written, and the
 // refusal is logged with who, as what, and which tool, and nothing the call
 // gave.
 func TestMCPOverHTTPRefusesARunTheToolsItsRoleFileWithholds(t *testing.T) {
@@ -190,9 +192,10 @@ func TestMCPOverHTTPRefusesARunTheToolsItsRoleFileWithholds(t *testing.T) {
 		"curator":        {"item_edit", "item_move", "thread_resolve", "story_start"},
 		"triager":        {"item_edit", "item_move", "thread_resolve", "story_start"},
 		"merger":         {"inbox", "item_edit", "item_move", "thread_resolve", "story_start"},
+		"delegate":       {"inbox", "item_edit", "item_move", "thread_resolve", "story_start"},
 		"assistant-c1":   {"item_move", "story_start"},
 	} {
-		role := map[string]string{"planner-S-0001": "plan", "analyzer": "analyze", "curator": "curate", "triager": "triage", "merger": "merge", "assistant-c1": "assist"}[who]
+		role := map[string]string{"planner-S-0001": "plan", "analyzer": "analyze", "curator": "curate", "triager": "triage", "merger": "merge", "delegate": "decide", "assistant-c1": "assist"}[who]
 		for _, tool := range withheld {
 			lab.log.Reset()
 			if got := lab.call(who, tool, calls[tool]); !strings.HasPrefix(got, "error: the ") || !strings.Contains(got, " cannot ") {
@@ -254,6 +257,101 @@ func TestMCPOverHTTPAnswersARunTheToolsItsRoleFileLists(t *testing.T) {
 		t.Errorf("a story's agent changed the shared paths: %s", got)
 	}
 	lab.done("operator", "thread_resolve", map[string]any{"id": lab.thread})
+}
+
+// T-4875, ADR-0433, ADR-0413 §1: the delegate's run, known by its credential,
+// gets over HTTP the answers flai guard gives in its session. It reads, logs,
+// files and counts an issue, and makes a story of it that is a draft; every
+// other write is refused in the guard's words and changes nothing; and with a
+// delegate.md that does not parse it is answered the reads alone.
+func TestMCPOverHTTPHoldsTheDelegateAsTheHookDoes(t *testing.T) {
+	lab := newJudgedLab(t)
+	who := roles.Delegate
+	lab.done(who, "thread_get", map[string]any{"id": lab.thread})
+	lab.done(who, "item_get", map[string]any{"id": "S-0001"})
+	type made struct {
+		ID    string `json:"id"`
+		Count int    `json:"count"`
+		Draft bool   `json:"draft"`
+	}
+	write := func(tool string, args map[string]any) made {
+		t.Helper()
+		var m made
+		if err := json.Unmarshal([]byte(lab.done(who, tool, args)), &m); err != nil || m.ID == "" {
+			t.Fatalf("%s: %+v, %v", tool, m, err)
+		}
+		return m
+	}
+	// with no delegate.md in the project, flai's baseline file holds it
+	filed := write("issue_new", map[string]any{"title": "The same question comes back", "class": "efficiency", "note": "On " + lab.thread + "."})
+	if bumped := write("issue_bump", map[string]any{"id": filed.ID, "note": "Again."}); bumped.Count != 2 {
+		t.Errorf("issue_bump: %+v, want a count of 2", bumped)
+	}
+	story := write("issue_story", map[string]any{"id": filed.ID})
+	if !story.Draft {
+		t.Errorf("issue_story made %+v, want a draft", story)
+	}
+	if it, err := lab.repo.Get(story.ID); err != nil || !it.Draft || it.Status != guard.Backlog {
+		t.Errorf("the story made of the issue is %+v, %v; want a draft in the backlog", it, err)
+	}
+
+	before := lab.wip()
+	refused := []struct {
+		tool string
+		args map[string]any
+	}{
+		{"thread_open", map[string]any{"on": "S-0001", "title": "x", "text": "x"}},
+		{"thread_reply", map[string]any{"id": lab.thread, "text": "Yes."}},
+		{"thread_reply", map[string]any{"id": lab.thread, "text": "Yes.", "recommendation": true}},
+		{"thread_resolve", map[string]any{"id": lab.thread}},
+		{"item_new", map[string]any{"type": "story", "title": "x", "nature": "feature", "draft": true}},
+		{"item_edit", map[string]any{"id": "S-0001", "title": "x"}},
+		{"item_edit", map[string]any{"id": story.ID, "draft": false}},
+		{"item_move", map[string]any{"id": "S-0001", "to": "ready"}},
+		{"criteria_tick", map[string]any{"id": "S-0001", "tick": []int{1}}},
+		{"accept", map[string]any{"story": "S-0001"}},
+		{"queue_add", map[string]any{"story": "S-0001", "verified": "0123abc", "evidence": "x"}},
+		{"release_publish", map[string]any{"reason": "x"}},
+		{"subproject_edit", map[string]any{"op": "remove", "name": "x"}},
+		{"shared_paths_edit", map[string]any{"add": []string{"x"}}},
+		{"issue_close", map[string]any{"id": filed.ID, "reason": "x"}},
+		{"issue_new", map[string]any{"title": "x", "class": "defect", "story": "S-0001", "commit": true}},
+		{"issue_bump", map[string]any{"id": filed.ID, "story": "S-0001"}},
+	}
+	answers := make([]string, len(refused))
+	for i, c := range refused {
+		answers[i] = lab.call(who, c.tool, c.args)
+		if !strings.HasPrefix(answers[i], "error: the role delegate cannot ") && c.tool != guard.SharedPathsEdit || !strings.Contains(answers[i], " cannot ") {
+			t.Errorf("%s %v answered %q, want the guard's refusal", c.tool, c.args, answers[i])
+		}
+	}
+	if after := lab.wip(); !maps.Equal(after, before) {
+		t.Error("a refused call changed the project's work items or threads")
+	}
+
+	lab.write("design/workflows/roles/delegate.md", baselineDelegate(t))
+	if got := lab.call(who, "activity_log", map[string]any{"kind": "delegate", "summary": "Read " + lab.thread + "."}); strings.Contains(got, " cannot ") {
+		t.Errorf("activity_log did not reach the tool: %s", got)
+	}
+	lab.write("design/workflows/roles/delegate.md", "---\nname: [delegate\n---\n")
+	lab.done(who, "item_get", map[string]any{"id": "S-0001"})
+	for tool, args := range map[string]map[string]any{"activity_log": {"kind": "delegate", "summary": "x"}, "issue_bump": {"id": filed.ID}, "issue_story": {"id": filed.ID}, "thread_resolve": {"id": lab.thread}} {
+		if got := lab.call(who, tool, args); !strings.HasPrefix(got, "error: the role delegate cannot ") || !strings.Contains(got, "delegate.md does not parse") || !strings.Contains(got, "run flai check") {
+			t.Errorf("with its file not parsing, %s answered %q", tool, got)
+		}
+	}
+	if err := os.Remove(filepath.Join(lab.root, "design", "workflows", "roles", "delegate.md")); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("FLAI_ROLE", guard.RoleDecide)
+	t.Setenv("FLAI_AGENT", who)
+	for i, c := range refused {
+		_, said, code := runStdin(t, lab.root, hookedCall(t, "mcp__flai__"+c.tool, c.args, ""), "guard")
+		if why := strings.TrimPrefix(answers[i], "error: "); code != 2 || !strings.Contains(said, why) {
+			t.Errorf("%s %v: flai guard said %q (code %d), and the server %q", c.tool, c.args, said, code, why)
+		}
+	}
 }
 
 // ADR-0413 §1: a run's caller is judged on either revision of the protocol,

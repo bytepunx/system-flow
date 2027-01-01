@@ -28,7 +28,7 @@ func newGuardCmd(a *app) *cobra.Command {
 	var harness string
 	c := &cobra.Command{
 		Use:   "guard",
-		Short: "Refuse a sub-agent's writes, hold every strategic role, the planner, the orchestrator, the analyzer, the curator, and any a project defines, to its role file, and keep a story's agent from waiting on its sub-agents with wait_for_events, as a Claude Code hook",
+		Short: "Refuse a sub-agent's writes, hold every strategic role, the planner, the orchestrator, the analyzer, the curator, the delegate, and any a project defines, to its role file, and keep a story's agent from waiting on its sub-agents with wait_for_events, as a Claude Code hook",
 		Long: `Reads a Claude Code PreToolUse hook's input on standard input and refuses
 the call when a sub-agent makes it (the input carries an agent_id) and it
 would change a work item, a
@@ -136,13 +136,13 @@ does when the definition or the project cannot be read.
 A strategic role's own shell command that writes a file is held to the
 folders its role file's files names, as its Edit and Write are (S-0920,
 ADR-0351): the planner's, the orchestrator's, the analyzer's, the
-curator's, and a defined role's. Every file a simple command writes, by the
-forms above, passes only when it leads under /tmp, /dev/shm, or the system
+curator's, the delegate's, and a defined role's. Every file a simple command
+writes, by the forms above, passes only when it leads under /tmp, /dev/shm, or the system
 temporary folder, is a device such as /dev/null, or is under such a folder; a
 descriptor duplication (2>&1) writes none. A relative path is taken from the
 project's root; one held in a variable is refused. The analyzer may write under the design folder's
-analysis/; the planner, the orchestrator, and the curator, whose files name
-no folder, write nowhere else. The refusal names the command, the file, and
+analysis/; the planner, the orchestrator, the curator, and the delegate, whose
+files name no folder, write nowhere else. The refusal names the command, the file, and
 the folders the role may edit.
 
 Under either rule the guard reads the code the command runs (S-1087,
@@ -232,8 +232,8 @@ or a read with the harness's Read tool.
 With FLAI_ROLE set, the session's own calls, which carry no agent_id, are
 held to its role's file under the design folder's workflows/roles/, the
 one whose role is FLAI_ROLE (S-0416, ADR-0207): the planner's, the
-orchestrator's, the analyzer's, the curator's, and any role a project
-defines. The reads a sub-agent has pass. Each flai MCP tool, flai command,
+orchestrator's, the analyzer's, the curator's, the delegate's, and any role a
+project defines. The reads a sub-agent has pass. Each flai MCP tool, flai command,
 and file edit (files, a folder it may edit under) the file lists passes,
 under the condition an entry names; one inside a permissions entry passes
 only while its setting is on in the system-flow.yaml of the project the
@@ -241,7 +241,8 @@ hook runs in, read at each call: orchestration.permissions.<p> for the
 orchestrator, roles.<name>.permissions.<p> for any other role. An entry
 flai check reports as roles.grant is never granted. Everything else is
 refused, naming the role, the rule, and the file, and telling it to ask the
-operator with thread_open on the item. A shell command that writes a file
+operator with thread_open on the item, or the delegate, which opens no thread,
+to leave the thread to them. A shell command that writes a file
 is held to its files as an edit is, as above. A built-in role with no file
 in the project is held to flai's baseline copy of it. A defined role with no file
 or whose project cannot be read, and any role whose own file does not
@@ -348,6 +349,20 @@ that writes, curate, analyze, and plan among them, and git's writes; each
 refusal says that the curator writes digest entries only with flai digest
 new, edit, absorb, cited, and compact. The curator's sub-agents are held
 as any sub-agent is.
+
+In a delegate session, one flai serve starts with FLAI_ROLE=decide, the
+session's own calls are held to delegate.md (ADR-0433): besides what a
+sub-agent may do, the MCP tools activity_log, issue_new, issue_bump, and
+issue_story, and flai issue new, bump, and story, the last of which makes a
+draft story of an issue. It is refused every other flai tool and command that
+writes, on a thread, a work item, a criterion, an acceptance, a release, or a
+setting, git's writes, and Edit, MultiEdit, Write, and NotebookEdit on every
+file, whatever the project's settings. A refusal of its role file's tells it to
+leave the thread to the operator and say so with activity_log. Its issue calls
+work in the main checkout alone: story and commit, and --story, --commit,
+--autocommit, and --upstream, are refused. The file is the main checkout's,
+whichever worktree the session stands in. The delegate's sub-agents only read:
+they write no file but under the temporary folder, and no ADR.
 
 In an assistant turn, one flai starts with FLAI_ROLE=assist, the session's
 own calls are held to assistant.md (ADR-0373, S-0970): besides what a
@@ -645,14 +660,15 @@ func (a *app) assistantsProject(g *guard.Guard) (*workitem.Repo, error) {
 	return a.guardProject()
 }
 
-// mergersProject is the project whose upgrade session the merger merges: its
-// main checkout, where flai serve starts it, even once it changed to the
-// session's worktree, a linked worktree of the project with a manifest of its
-// own (ADR-0398 §4), or to the worktree of the story whose rebase merge it
-// settles (ADR-0400 §3). Its files entries and the merge are read from the
-// main checkout's root, and its role file is the main checkout's, never the
-// worktree's copy, which it may edit.
-func (a *app) mergersProject() (*workitem.Repo, error) {
+// mainProject is the main checkout of the project, for a role held to it
+// whichever linked worktree, with a manifest of its own, its session changed
+// to. It is the merger's, where flai serve starts it: the session's worktree
+// (ADR-0398 §4) and that of the story whose rebase merge it settles (ADR-0400
+// §3) hold copies of its role file it may edit, so its files entries, the
+// merge, and its role file are read from the main checkout. It is the
+// delegate's, so that a story's branch does not change what it may do before
+// the story is accepted (ADR-0433 §7).
+func (a *app) mainProject() (*workitem.Repo, error) {
 	repo, err := a.guardProject()
 	if err != nil || !repo.IsWorktree() {
 		return repo, err
@@ -662,8 +678,8 @@ func (a *app) mergersProject() (*workitem.Repo, error) {
 
 // guardRole gives g what it needs to hold a session to its role file
 // (S-0416, ADR-0207): flai's subcommands from root's tree and, from the
-// project the hook runs in, the merger's main checkout of it
-// (mergersProject), what holdToRole reads. For a role a project defines, a
+// project the hook runs in, the merger's and the delegate's main checkout of
+// it (mainProject), what holdToRole reads. For a role a project defines, a
 // project it cannot read sets RoleProblem, and the guard fails closed. A
 // built-in role is held to flai's baseline file of it, with no root, when the
 // project cannot be read, so that it edits no file.
@@ -680,8 +696,8 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 	switch g.Role {
 	case guard.RoleAssist:
 		repo, err = a.assistantsProject(g)
-	case guard.RoleMerge:
-		repo, err = a.mergersProject()
+	case guard.RoleMerge, guard.RoleDecide:
+		repo, err = a.mainProject()
 	default:
 		repo, err = a.guardProject()
 	}

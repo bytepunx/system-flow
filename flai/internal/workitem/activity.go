@@ -16,6 +16,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/filelock"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
 // The strategic agents (ADR-0075, ADR-0196) that each keep one activity
@@ -64,10 +65,16 @@ var roleName = regexp.MustCompile(`^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`)
 // wip/agents holds the documents. A file whose name is not kebab-case, such
 // as README.md, names no role, and nor does index.md, whose name is wip/
 // agents' index's. A built-in role that keeps none, NoActivity, is left out.
+// The delegate, which flai runs from its baseline in a project with no file
+// for it, is listed there once its activity document exists (ADR-0433).
 func (r *Repo) ActivityKinds() ([]string, error) {
 	roles, err := r.Roles()
 	if err != nil {
 		return nil, err
+	}
+	if _, err := os.Stat(r.ActivityPath(manifest.DelegateRole)); err == nil && !slices.Contains(roles, manifest.DelegateRole) {
+		roles = append(roles, manifest.DelegateRole)
+		slices.Sort(roles)
 	}
 	kinds := slices.Clone(ActivityKinds)
 	for _, name := range roles {
@@ -103,8 +110,12 @@ func (r *Repo) Roles() ([]string, error) {
 }
 
 // requireActivityKind returns nil when kind is one of the project's
-// strategic agents' kinds, and otherwise an error naming them.
+// strategic agents' kinds, or the delegate, whose document its first entry
+// may make, and otherwise an error naming them.
 func (r *Repo) requireActivityKind(kind string) error {
+	if kind == manifest.DelegateRole {
+		return nil
+	}
 	kinds, err := r.ActivityKinds()
 	if err != nil {
 		return err
@@ -483,6 +494,20 @@ func heading(count map[string]int, at time.Time) string {
 		return fmt.Sprintf("%s (%d)", s, n)
 	}
 	return s
+}
+
+// StartActivity makes the activity document of the strategic agent kind, with
+// no entry, when it is missing, so that the project lists the kind
+// (ActivityKinds).
+func (r *Repo) StartActivity(kind string) error {
+	if err := r.requireActivityKind(kind); err != nil {
+		return err
+	}
+	if _, err := os.Stat(r.ActivityPath(kind)); !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	_, err := r.updateActivity(kind, "start the "+kind+"'s activity document", func(*Activity) {})
+	return err
 }
 
 // AppendActivity logs an activity of the strategic agent kind: it creates
