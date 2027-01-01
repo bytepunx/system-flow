@@ -7,7 +7,7 @@ status: ready
 parent: E-0046
 owner: alex
 created: 2026-12-31T01:36:22Z
-updated: 2026-12-31T23:51:40Z
+updated: 2027-01-01T00:26:28Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
@@ -48,6 +48,11 @@ usage:
           cache_read: 775057
           cache_write: 249250
           cost: 1.3025
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 8h
+    by: alex
+    at: 2027-01-01T00:26:28Z
 forecast:
   duration: 45m
   delivery: 2027-01-01T04:40:00Z
