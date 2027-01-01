@@ -309,7 +309,9 @@ func TestAnswerersAreTheOwnersNamedEachOnce(t *testing.T) {
 }
 
 // recommend writes the orchestrator's recommendation, two minutes in, as an
-// older flai did, with no check of its first word, by replying and marking the entry's heading.
+// older flai did, with no check of its first word, by replying and marking the
+// entry's heading. Between those two writes the entry reads as a plain reply,
+// so a test that holds a write with no owner named uses threads.ReplyWith.
 func (f *fixture) recommend(t *testing.T, id, text string) {
 	t.Helper()
 	const author, at = "orchestrator", 2 * time.Minute
@@ -489,7 +491,9 @@ func TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed(t *testing.T) {
 	f := setup(t, "", "")
 	got := f.hold(context.Background())
 	th := f.waitForThread(t)
-	f.recommend(t, th.ID, "allow")
+	if _, err := threads.ReplyWith(f.repo, th.ID, "orchestrator", "allow", t0.Add(2*time.Minute), threads.Marks{Recommendation: true}); err != nil {
+		t.Fatal(err)
+	}
 	held(t, got)
 	f.clock.set(t0.Add(4 * time.Minute))
 	f.confirm(t, th.ID, "sam")
