@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: alex
 created: 2026-12-31T12:58:53Z
-updated: 2027-01-01T00:30:42Z
+updated: 2027-01-01T01:58:47Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, devex]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 30m
-  delivery: 2027-01-01T19:07:00Z
-  basis: "Its own forecast of 30m; 19th in the pull order with an in-progress limit of 2, behind S-1130, S-1113, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115 and S-1116."
+  delivery: 2027-01-01T19:38:00Z
+  basis: "Its own forecast of 30m; 18th in the pull order with an in-progress limit of 2, behind S-1131, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115 and S-1116."
   by: flai
-  at: 2027-01-01T00:30:42Z
+  at: 2027-01-01T01:58:47Z
 ---
 # S-1118 A test tier fails a change that makes a domain of flai's code import one it may not
 

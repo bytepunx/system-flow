@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2027-01-01T01:58:44Z
+updated: 2027-01-01T01:58:47Z
 ---
 
 # Active streams
@@ -8,7 +8,7 @@ updated: 2027-01-01T01:58:44Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | ready | agent-S-1014 | 2026-12-21T04:37:26Z |
-| [S-1131](S-1131.md) | The assistant doesn't have the ability to work on any file under design | in-progress | agent-S-1131 | 2027-01-01T01:44:37Z |
+| [S-1131](S-1131.md) | The assistant doesn't have the ability to work on any file under design | in-progress | agent-S-1131 | 2027-01-01T01:58:45Z |
 
 ## Strategic agents
 

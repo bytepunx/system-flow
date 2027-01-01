@@ -7,7 +7,7 @@ status: backlog
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:38Z
-updated: 2027-01-01T01:57:45Z
+updated: 2027-01-01T01:58:47Z
 transitions: []
 tags: [cli, dashboard, template]
 topics: [orchestration, roles]
@@ -59,10 +59,10 @@ cost_of_delay:
   at: 2027-01-01T01:57:45Z
 forecast:
   duration: 2h15m
-  delivery: 2027-01-03T00:14:00Z
-  basis: "S-1018, S-0953, S-0431, and S-0218, which each added a built-in role, took 1h49m, 2h24m, 1h53m, and 2h33m of agent time, 2h10m on average; flai's 2h46m counts some thirty files that change by a line or two."
-  by: planner-S-1134
-  at: 2027-01-01T01:57:45Z
+  delivery: 2027-01-02T23:40:00Z
+  basis: "Its own forecast of 2h15m; 30th in the pull order with an in-progress limit of 2, behind S-1131, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128 and S-1129."
+  by: flai
+  at: 2027-01-01T01:58:47Z
 ---
 # S-1134 The delegate is a built-in role with its own agent settings, started by threads that await the operator and by a schedule
 
