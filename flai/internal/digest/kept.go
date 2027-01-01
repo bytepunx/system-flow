@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/secretshape"
 )
 
 // RulesVersion is the version of what validate decides of an entry file.
@@ -122,10 +124,7 @@ var rulesHash = sync.OnceValue(func() string {
 	h := sha256.New()
 	fmt.Fprintf(h, "digest rules %d kept %d\n", RulesVersion, keptVersion)
 	fmt.Fprintf(h, "kinds %s\nstatuses %s\n", strings.Join(Kinds, ","), strings.Join(Statuses, ","))
-	fmt.Fprintf(h, "assigned %s\n", assigned.String())
-	for _, s := range shapes {
-		fmt.Fprintf(h, "shape %s %s %s %d %t\n", s.kind, s.name, s.re.String(), s.value, s.also != nil)
-	}
+	fmt.Fprint(h, secretshape.Rules())
 	return fmt.Sprintf("%x", h.Sum(nil))
 })
 

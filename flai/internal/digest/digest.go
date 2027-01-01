@@ -21,6 +21,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/secretshape"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -337,7 +338,7 @@ func validate(name, content string) (Entry, []Problem) {
 		out = append(out, Problem{Field: field, Line: line, Rule: RuleEntry, Message: fmt.Sprintf(format, args...)})
 	}
 	var secrets []Problem
-	for _, s := range Secrets(content) {
+	for _, s := range secretshape.Find(content) {
 		secrets = append(secrets, Problem{Line: s.Line, Rule: RuleSecret, Message: s.Description + "; an entry says where a secret lives, never its value: remove the value and name the file or variable that holds it"})
 	}
 	m := fileName.FindStringSubmatch(name)

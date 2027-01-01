@@ -15,11 +15,11 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/analysis"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
-	"github.com/bytepunx/system-flow/flai/internal/digest"
 	"github.com/bytepunx/system-flow/flai/internal/hostmigrate"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/itemnew"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
+	"github.com/bytepunx/system-flow/flai/internal/secretshape"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -136,7 +136,7 @@ func checkUpstream(c *cobra.Command, note string, text ...string) error {
 	if strings.TrimSpace(note) == "" {
 		return errors.New("--upstream needs --note: what was asked, what could not be done and why, and what had to be done by hand instead; nothing was written")
 	}
-	if found := digest.Secrets(strings.Join(append(text, note), "\n")); len(found) > 0 {
+	if found := secretshape.Find(strings.Join(append(text, note), "\n")); len(found) > 0 {
 		return fmt.Errorf("the issue holds %s; leave it out and run this again; nothing was written", found[0].Description)
 	}
 	return nil

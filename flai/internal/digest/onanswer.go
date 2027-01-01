@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/secretshape"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -78,7 +79,7 @@ func OnAnswer(repo *workitem.Repo, r execx.Runner, th *threads.Thread) *AnswerEn
 	env := EnvFor(main)
 	if e := answeredIn(entries, c.Source); e != nil {
 		block := answerBlock(c, owner)
-		if len(Secrets(block)) > 0 {
+		if len(secretshape.Find(block)) > 0 {
 			return secret()
 		}
 		body := withBlock(e.Body, block)
@@ -89,7 +90,7 @@ func OnAnswer(repo *workitem.Repo, r execx.Runner, th *threads.Thread) *AnswerEn
 		return &AnswerEntry{ID: res.ID, Path: res.Path, Action: ActionUpdated}
 	}
 	title, body := seedTitle(c.Title), seedBody(c, owner)
-	if len(Secrets(title+"\n"+body)) > 0 {
+	if len(secretshape.Find(title+"\n"+body)) > 0 {
 		return secret()
 	}
 	res, err := New(main, r, NewOptions{Title: title, Kind: c.Kind, Sources: []string{c.Source}, Topics: c.Topics, Paths: c.Paths, Body: body, Now: learned(c), Env: env})

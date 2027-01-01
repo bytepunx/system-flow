@@ -1,4 +1,4 @@
-package digest
+package secretshape
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 
 // ADR-0191: each shape of a key or token is found, once, on its line, and
 // described without its value.
-func TestSecretsFindsEachShape(t *testing.T) {
+func TestFindFindsEachShape(t *testing.T) {
 	gh := "ghp_" + strings.Repeat("a1B2", 9)
 	for _, c := range []struct{ text, kind, value string }{
 		{"-----BEGIN RSA PRIVATE KEY-----", "private-key", ""},
@@ -26,7 +26,7 @@ func TestSecretsFindsEachShape(t *testing.T) {
 		{`{"client_secret": "c2VjcmV0LXZhbHVlLWhlcmUxMjM0NQ=="}`, "assigned-secret", "c2VjcmV0LXZhbHVlLWhlcmUxMjM0NQ=="},
 		{"DB_PASSWORD=abcd1234efgh5678ijkl", "assigned-secret", "abcd1234efgh5678ijkl"},
 	} {
-		got := Secrets("first line\n" + c.text + "\n")
+		got := Find("first line\n" + c.text + "\n")
 		if len(got) != 1 {
 			t.Errorf("%q: want one match, got %+v", c.text, got)
 			continue
@@ -38,13 +38,18 @@ func TestSecretsFindsEachShape(t *testing.T) {
 		if c.value != "" && (strings.Contains(m.Description, c.value) || !strings.Contains(m.Description, c.value[:4]+"…")) {
 			t.Errorf("%q: description %q shows the value, or not its first characters", c.text, m.Description)
 		}
+		// ADR-0433 §6: the kind and the line are all a decision's refusal
+		// names, and neither holds the value or its end.
+		if c.value != "" && strings.Contains(m.Kind, c.value[len(c.value)-4:]) {
+			t.Errorf("%q: kind %q shows the value", c.text, m.Kind)
+		}
 	}
 }
 
 // ADR-0191: what only looks near a secret passes: the word in prose, an
 // environment variable's name, a path, a short value, a slug, a public key,
 // and a commit hash given to no key or token.
-func TestSecretsPassesNearMisses(t *testing.T) {
+func TestFindPassesNearMisses(t *testing.T) {
 	for _, text := range []string{
 		"the token is in ~/.flai/config.json",
 		"FLAI_TOKEN=$(cat ~/.flai/token)",
@@ -64,8 +69,22 @@ func TestSecretsPassesNearMisses(t *testing.T) {
 		"-----BEGIN PUBLIC KEY-----",
 		"monkey: the keyboard shortcut",
 	} {
-		if got := Secrets(text); len(got) != 0 {
+		if got := Find(text); len(got) != 0 {
 			t.Errorf("%q: want no match, got %+v", text, got)
 		}
+	}
+}
+
+// Rules names each shape, so that answers kept under it are dropped once a
+// shape changes.
+func TestRulesNamesEachShape(t *testing.T) {
+	rules := Rules()
+	for _, s := range shapes {
+		if !strings.Contains(rules, s.kind) || !strings.Contains(rules, s.re.String()) {
+			t.Errorf("the rules leave out the shape %s: %s", s.kind, s.re)
+		}
+	}
+	if !strings.Contains(rules, assigned.String()) {
+		t.Error("the rules leave out the value given to a word")
 	}
 }

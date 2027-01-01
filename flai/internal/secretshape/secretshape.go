@@ -1,4 +1,8 @@
-package digest
+// Package secretshape finds text with the shape of a key or a token. The
+// digest refuses such text, flai refuses it in an issue it files upstream, and
+// the threads package refuses it in a decision of the delegate's (ADR-0433
+// §6). It imports nothing of flai's, so that any package may use it.
+package secretshape
 
 import (
 	"fmt"
@@ -9,7 +13,8 @@ import (
 
 // Match is text with the shape of a secret: the 1-based line it is on, the
 // kind of secret it looks like, and a description that names the kind and
-// shows the value's first characters only.
+// shows the value's first characters only. Line and Kind hold no character of
+// the text: a message that may show none of it uses these two alone.
 type Match struct {
 	Line        int    `json:"line"`
 	Kind        string `json:"kind"`
@@ -39,12 +44,12 @@ var shapes = []shape{
 	{kind: "jwt", name: "a JSON web token", re: regexp.MustCompile(`\b(eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})`), value: 1},
 }
 
-// Secrets finds the text with the shape of a key or token: a private key
+// Find finds the text with the shape of a key or token: a private key
 // block, an sk- API key, a GitHub, Slack, or AWS token, a JSON web token, or
 // a long random value given to a word naming a key, token, secret, or
 // password. A word such as token in prose, an environment variable's name, a
 // path, a short value, or a commit hash given to no such word is not one.
-func Secrets(text string) []Match {
+func Find(text string) []Match {
 	var out []Match
 	for i, line := range strings.Split(text, "\n") {
 		var taken [][2]int
@@ -71,6 +76,17 @@ func Secrets(text string) []Match {
 		}
 	}
 	return out
+}
+
+// Rules is text that differs whenever the shapes Find looks for do, for a
+// caller that keeps what Find answered and must know when it is out of date.
+func Rules() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "assigned %s\n", assigned.String())
+	for _, s := range shapes {
+		fmt.Fprintf(&b, "shape %s %s %s %d %t\n", s.kind, s.name, s.re.String(), s.value, s.also != nil)
+	}
+	return b.String()
 }
 
 // redact shows a value's first four characters and its length, never more.

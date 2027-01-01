@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/secretshape"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -123,8 +124,8 @@ func Seed(repo *workitem.Repo, r execx.Runner, opts SeedOptions) (SeedResult, er
 		if opts.DryRun {
 			// The check a dry run can refuse on without writing: a secret's
 			// shape, as New would report it.
-			if len(Secrets(title+"\n"+body)) > 0 {
-				if len(Secrets(c.Title)) > 0 {
+			if len(secretshape.Find(title+"\n"+body)) > 0 {
+				if len(secretshape.Find(c.Title)) > 0 {
 					title = ""
 				}
 				skip(title, "refused: "+RuleSecret)
@@ -137,7 +138,7 @@ func Seed(repo *workitem.Repo, r execx.Runner, opts SeedOptions) (SeedResult, er
 		wrote, err := New(repo, r, NewOptions{Title: title, Kind: c.Kind, Sources: []string{c.Source}, Topics: c.Topics, Paths: c.Paths, Body: body, Now: learned(c), Env: env})
 		var refused *RefusedError
 		if errors.As(err, &refused) {
-			if len(Secrets(c.Title)) > 0 {
+			if len(secretshape.Find(c.Title)) > 0 {
 				title = "" // a skip names the rules it broke, never the text
 			}
 			skip(title, "refused: "+brokenRules(refused.Problems))
