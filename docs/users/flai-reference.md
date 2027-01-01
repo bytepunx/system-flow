@@ -6639,7 +6639,7 @@ Answer a thread in the operator's place, or leave it to them, as the delegate fl
 flai thread decide <id> [flags]
 ```
 
-Answers a thread in the operator's place (ADR-0433). Only the delegate runs it, in a session flai serve started as the delegate: FLAI\_ROLE is decide and FLAI\_STARTED\_BY is flai-serve. Every other session is refused before the thread is read. The operator answers with flai thread reply or flai thread confirm, and an agent asks or recommends on the thread.
+Answers a thread in the operator's place (ADR-0433). Only the delegate runs it, in a session flai serve started as the delegate: FLAI\_ROLE is decide and FLAI\_STARTED\_BY is flai-serve. Every other session is refused before the thread is read, and so is a decision while the delegate host action is off. The operator answers with flai thread reply or flai thread confirm, and an agent asks or recommends on the thread.
 
 Give --confirm to make the pending recommendation the answer, or --answer to give one, which overrules the pending recommendation if there is one. Either way the thread is answered, as the operator's own answer makes it, unless --act names what is left for them.
 
