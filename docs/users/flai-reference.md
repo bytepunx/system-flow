@@ -3555,6 +3555,8 @@ roles.assistant.permissions.promote_to_ready (boolean; default false)
 roles.assistant.permissions.order_ready (boolean; default false)
 agent.image.layer (text: a Dockerfile's path, such as images/agent/Dockerfile)
 agent.image.args.<NAME> (text: the layer's ARG <NAME>, such as GO_VERSION; not BASE)
+roles.delegate.schedule (cron; default 0 * * * *)
+roles.delegate.after (duration; default 30m)
 ```
 
 A boolean is true or false; a number is written as digits, a count a whole one; a duration is a Go duration such as 168h; a cron expression has five fields in UTC, or is daily; an interval is how often, of a minute or more, such as 30m, 2h, 1d, or 1w; a span is a part of every day, HH:MM-HH:MM in 24-hour time on the host's clock, past midnight when it ends before it starts, such as 22:00-07:00; an agent is JSON, such as {"harness":"claude-code","model":"claude-sonnet-5","config":{"effort":"medium"}}, and {} unsets it. agent.image.layer is the path of a Dockerfile from the repository root, and agent.image.args.&lt;NAME&gt; the value of its ARG &lt;NAME&gt;, one literal line, written as text even when it reads as a number, such as 1.20. An argument named BASE is refused, since flai sets BASE to the harness's image, and an argument needs the layer. Unsetting the last argument removes args, and unsetting the layer with no argument left removes image. planning.currency is not among them: changing it re-denominates every amount on the items, so it is edited by hand.

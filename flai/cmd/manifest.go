@@ -230,7 +230,8 @@ func (a *app) refusedAgents(repo *workitem.Repo, set []manifest.Assignment, unse
 }
 
 // settingsHelp lists the catalog's keys for the command's help, each with
-// its kind, its values, and its default, then the agent image's keys.
+// its kind, its values, and its default, then the agent image's keys and the
+// delegate's two times.
 func settingsHelp() string {
 	var b strings.Builder
 	for i, s := range manifest.Settings() {
@@ -251,6 +252,11 @@ func settingsHelp() string {
 	}
 	b.WriteString("\n  agent.image.layer (text: a Dockerfile's path, such as images/agent/Dockerfile)")
 	b.WriteString("\n  agent.image.args.<NAME> (text: the layer's ARG <NAME>, such as GO_VERSION; not BASE)")
+	for _, leaf := range []string{"schedule", "after"} {
+		if s, ok := manifest.SettingFor("roles." + manifest.DelegateRole + "." + leaf); ok {
+			fmt.Fprintf(&b, "\n  %s (%s; default %s)", s.Key, s.Kind, s.Default)
+		}
+	}
 	return b.String()
 }
 

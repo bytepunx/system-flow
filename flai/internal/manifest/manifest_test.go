@@ -710,6 +710,72 @@ func TestRoleSchedule(t *testing.T) {
 	}
 }
 
+// ADR-0433: roles.delegate.after is how long a thread waits for the delegate,
+// 30 minutes unset, and roles.delegate.schedule is every hour unset, for that
+// role alone; a manifest that names no delegate has no error, and a wait that
+// is no duration, is negative, or is another role's is one naming its key.
+func TestDelegateTimes(t *testing.T) {
+	head := "version: 1\nname: demo\nlayout:\n  design: d\n  docs: docs\n  wip: wip\n"
+	for _, c := range []struct {
+		name, body string
+		after      time.Duration
+		schedule   string
+	}{
+		{"no roles", "", 30 * time.Minute, "0 * * * *"},
+		{"another role alone", "roles:\n  scout:\n    agent:\n      model: claude-sonnet-5\n", 30 * time.Minute, "0 * * * *"},
+		{"neither set", "roles:\n  delegate:\n    agent:\n      model: claude-sonnet-5\n", 30 * time.Minute, "0 * * * *"},
+		{"both blank", "roles:\n  delegate:\n    after: \" \"\n    schedule: \" \"\n", 30 * time.Minute, "0 * * * *"},
+		{"both set", "roles:\n  delegate:\n    after: 1h30m\n    schedule: daily\n", 90 * time.Minute, "daily"},
+		{"no wait", "roles:\n  delegate:\n    after: 0\n", 0, "0 * * * *"},
+	} {
+		m := loaded(t, []byte(head+c.body))
+		if errs := m.RoleErrors(); len(errs) != 0 {
+			t.Errorf("%s: %v", c.name, errs)
+		}
+		if d, err := m.DelegateAfter(); err != nil || d != c.after {
+			t.Errorf("%s: after %v, %v; want %v", c.name, d, err, c.after)
+		}
+		if s, err := m.RoleSchedule(DelegateRole); err != nil || s == nil || s.String() != c.schedule {
+			t.Errorf("%s: schedule %v, %v; want %q", c.name, s, err, c.schedule)
+		}
+		if spec, s, err := m.ScheduleSetting("roles.delegate.schedule"); err != nil || spec != c.schedule || s == nil || s.String() != c.schedule {
+			t.Errorf("%s: schedule setting %q, %v, %v; want %q", c.name, spec, s, err, c.schedule)
+		}
+		if spec, s, err := m.ScheduleSetting("roles.scout.schedule"); err != nil || spec != "" || s != nil {
+			t.Errorf("%s: another role's unset schedule: %q, %v, %v", c.name, spec, s, err)
+		}
+	}
+	s, err := (Manifest{}).RoleSchedule(DelegateRole)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Next(time.Date(2027, 1, 1, 9, 20, 0, 0, time.UTC)); !got.Equal(time.Date(2027, 1, 1, 10, 0, 0, 0, time.UTC)) {
+		t.Errorf("the hourly default comes round next at %v", got)
+	}
+
+	for _, c := range []struct {
+		role string
+		set  RoleSettings
+		want string
+	}{
+		{"delegate", RoleSettings{After: "soon"}, `roles.delegate.after "soon" is not a duration; write one such as 30m`},
+		{"delegate", RoleSettings{After: "30"}, `roles.delegate.after "30" is not a duration; write one such as 30m`},
+		{"delegate", RoleSettings{After: "-5m"}, `roles.delegate.after "-5m" is negative; write a duration such as 30m`},
+		{"delegate", RoleSettings{Schedule: "hourly"}, `roles.delegate.schedule "hourly" has 1 fields, not five`},
+		{"scout", RoleSettings{After: "30m"}, "roles.scout.after is not read: it is for the delegate alone"},
+		{"scout", RoleSettings{After: "0"}, "roles.scout.after is not read: it is for the delegate alone"},
+		{"planner", RoleSettings{After: "30m"}, "roles.planner.after is not read: it is for the delegate alone"},
+	} {
+		m := Manifest{Roles: map[string]RoleSettings{c.role: c.set}}
+		if got := m.RoleErrors(); len(got) != 1 || !strings.HasPrefix(got[0], c.want) {
+			t.Errorf("%s %+v: got %q, want one error beginning %q", c.role, c.set, got, c.want)
+		}
+		if d, err := m.DelegateAfter(); (err != nil) != (c.role == DelegateRole && c.set.After != "") || (err != nil && d != 0) {
+			t.Errorf("%s %+v: after %v, %v", c.role, c.set, d, err)
+		}
+	}
+}
+
 // S-0417: a role no role file defines, and a permission turned on that its
 // role's file has no entry for, are named; a permission its file declares,
 // and one left off, are not.

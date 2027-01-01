@@ -542,8 +542,8 @@ func Settings() []Setting {
 // it: a key in the catalog, agent.image.layer or agent.image.args.<NAME>
 // (S-0839), test_schedules.<tier> (ADR-0391 § 1), roles.<name>.agent for a
 // role's kebab-case name (S-0417) and roles.<name>.agent.enabled (ADR-0372
-// § 4), roles.<name>.schedule (S-0418), or roles.<name>.permissions.<p>
-// (S-0420).
+// § 4), roles.<name>.schedule (S-0418), roles.delegate.after (ADR-0433), or
+// roles.<name>.permissions.<p> (S-0420).
 func SettingFor(key string) (Setting, bool) {
 	i := slices.IndexFunc(catalog, func(s Setting) bool { return s.Key == key })
 	if i >= 0 {
@@ -563,6 +563,9 @@ func SettingFor(key string) (Setting, bool) {
 	}
 	if s, ok := rolePermissionSetting(key); ok {
 		return s, true
+	}
+	if key == delegateAfterKey {
+		return delegateAfterSetting(), true
 	}
 	return roleScheduleSetting(key)
 }
@@ -699,6 +702,9 @@ func withheldReason(key string) (string, bool) {
 	if !ok {
 		return "", false
 	}
+	if name, ok := strings.CutSuffix(rest, ".after"); ok && roleName.MatchString(name) {
+		return "is not read: it is for the delegate alone; set " + delegateAfterKey + " instead", true
+	}
 	name, perm, ok := strings.Cut(rest, ".permissions.")
 	switch {
 	case !ok || !slices.Contains(PermissionNames, perm):
@@ -756,7 +762,7 @@ func roleAgentEnabledSetting(key string) (Setting, bool) {
 const roleScheduleKey = "roles.<name>.schedule"
 
 // roleScheduleSetting is the setting roles.<name>.schedule, for a role's
-// name in kebab-case, and whether key is one.
+// name in kebab-case, and whether key is one. The delegate's has a default.
 func roleScheduleSetting(key string) (Setting, bool) {
 	rest, ok := strings.CutPrefix(key, "roles.")
 	if !ok {
@@ -766,9 +772,21 @@ func roleScheduleSetting(key string) (Setting, bool) {
 	if !ok || !roleName.MatchString(name) {
 		return Setting{}, false
 	}
-	return Setting{Key: key, Kind: KindCron,
+	s := Setting{Key: key, Kind: KindCron,
 		Meaning: "When the role " + name + ", one a role file defines, is started on its schedule, as a five-field cron expression in UTC or daily, when its file's trigger names this setting; empty for no schedule.",
-		get:     func(m Manifest) (any, bool) { v := m.Roles[name].Schedule; return v, v != "" }}, true
+		get:     func(m Manifest) (any, bool) { v := m.Roles[name].Schedule; return v, v != "" }}
+	if name == DelegateRole {
+		s.Default = DefaultDelegateSchedule
+		s.Meaning = "When the delegate is started on its schedule, for the threads that await you and that no event started it for, as a five-field cron expression in UTC or daily; unset, every hour, on the hour."
+	}
+	return s, true
+}
+
+// delegateAfterSetting is the setting roles.delegate.after.
+func delegateAfterSetting() Setting {
+	return Setting{Key: delegateAfterKey, Kind: KindDuration, Default: durationText(DefaultDelegateAfter),
+		Meaning: "How long a thread that awaits you waits for the orchestrator's recommendation before the delegate takes it without one, while the orchestrator may answer threads; 0 means no wait.",
+		get:     func(m Manifest) (any, bool) { return text(m.Roles[DelegateRole].After) }}
 }
 
 // SettingValues are the settings with their values in m, in catalog order.
@@ -793,7 +811,8 @@ func (m Manifest) valueOf(s Setting) SettingValue {
 // name, one a role file defines, with their values in m (S-0420):
 // roles.<name>.agent; then each of schedules, the manifest settings its
 // file's schedule triggers name, roles.<name>.schedule or one a built-in
-// role's schedule is shared from; then roles.<name>.permissions.<p> for each
+// role's schedule is shared from; then, for the delegate alone,
+// roles.delegate.after (ADR-0433); then roles.<name>.permissions.<p> for each
 // of permissions, those its file declares. A key named twice is listed once,
 // and one flai manifest set does not write is left out. None for a built-in
 // role, whose settings are its own block's, in SettingValues.
@@ -803,6 +822,9 @@ func (m Manifest) RoleSettingValues(name string, schedules, permissions []string
 	}
 	keys := []string{"roles." + name + ".agent"}
 	keys = append(keys, schedules...)
+	if name == DelegateRole {
+		keys = append(keys, delegateAfterKey)
+	}
 	for _, p := range permissions {
 		keys = append(keys, "roles."+name+".permissions."+p)
 	}
@@ -1100,11 +1122,11 @@ func parseEdits(set []Assignment, unset []string) ([]write, []Problem) {
 }
 
 func settingKeys() []string {
-	keys := make([]string, len(catalog), len(catalog)+7)
+	keys := make([]string, len(catalog), len(catalog)+8)
 	for i, s := range catalog {
 		keys[i] = s.Key
 	}
-	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", testScheduleKey+" (<tier> a manual tier's name)", roleAgentEnabledKey, rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
+	return append(keys, agentImageLayerKey, agentImageArgsKey+" (<NAME> a Dockerfile ARG name such as GO_VERSION)", testScheduleKey+" (<tier> a manual tier's name)", delegateAfterKey, roleAgentEnabledKey, rolePermissionKey+" (<p> a permission the role's file declares)", roleAgentKey+" (<name> a role's name in kebab-case)", roleScheduleKey)
 }
 
 // parse reads a value given for the setting, or says why it is not one of

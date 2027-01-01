@@ -315,9 +315,30 @@ type RoleSettings struct {
 	Agent *Agent `yaml:"agent,omitempty" json:"agent,omitempty"`
 	// Schedule is when flai serve starts the role, roles.<name>.schedule,
 	// for a role file whose trigger names it: a five-field cron expression
-	// in UTC or daily; empty means no schedule (S-0418).
+	// in UTC or daily; empty means no schedule (S-0418), and for the delegate
+	// DefaultDelegateSchedule (ADR-0433).
 	Schedule string `yaml:"schedule,omitempty" json:"schedule,omitempty"`
+	// After is how long a thread waits for a recommendation before the
+	// delegate takes it, roles.delegate.after, a Go duration such as 30m;
+	// empty means DefaultDelegateAfter, and 0 no wait. It is the delegate's
+	// alone (ADR-0433).
+	After string `yaml:"after,omitempty" json:"after,omitempty"`
 }
+
+// DelegateRole is the name of the role that decides for the operator on the
+// threads that await them (ADR-0433).
+const DelegateRole = "delegate"
+
+// DefaultDelegateAfter is how long a thread waits for a recommendation before
+// the delegate takes it when roles.delegate.after is not set: 30 minutes.
+const DefaultDelegateAfter = 30 * time.Minute
+
+// DefaultDelegateSchedule is the delegate's schedule when
+// roles.delegate.schedule is not set: every hour, on the hour.
+const DefaultDelegateSchedule = "0 * * * *"
+
+// delegateAfterKey is the manifest key of the delegate's wait.
+const delegateAfterKey = "roles." + DelegateRole + ".after"
 
 // builtinAgent is where a built-in role's agent and schedule are set
 // instead of roles.<name>.agent and roles.<name>.schedule: the manifest
@@ -353,6 +374,13 @@ func (m Manifest) RoleErrors() []string {
 		}
 		r := m.Roles[name]
 		errs = append(errs, r.Permissions.errors(key+".permissions")...)
+		if name == DelegateRole {
+			if _, err := m.DelegateAfter(); err != nil {
+				errs = append(errs, err.Error())
+			}
+		} else if strings.TrimSpace(r.After) != "" {
+			errs = append(errs, fmt.Sprintf("%s.after is not read: it is for the delegate alone, as %s; remove this", key, delegateAfterKey))
+		}
 		b, builtin := builtinAgents[name]
 		if builtin && r.Agent != nil {
 			errs = append(errs, fmt.Sprintf("%s.agent is not read: the %s's agent is %s; set that instead, and remove this", key, name, b.key))
@@ -373,16 +401,46 @@ func (m Manifest) RoleErrors() []string {
 	return errs
 }
 
-// RoleSchedule is roles.<name>.schedule parsed: nil when it is empty. It is
-// read for a role a role file defines, not for a built-in role, whose
-// schedule is its own block's (RoleErrors).
+// DelegateAfter is roles.delegate.after as a duration: DefaultDelegateAfter
+// when it is empty, and zero when the delegate waits for no recommendation.
+func (m Manifest) DelegateAfter() (time.Duration, error) {
+	after := m.Roles[DelegateRole].After
+	s := strings.TrimSpace(after)
+	if s == "" {
+		return DefaultDelegateAfter, nil
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, fmt.Errorf("%s %q is not a duration; write one such as 30m or 2h, 0 for no wait, or unset it for 30m", delegateAfterKey, after)
+	}
+	if d < 0 {
+		return 0, fmt.Errorf("%s %q is negative; write a duration such as 30m or 2h, 0 for no wait, or unset it for 30m", delegateAfterKey, after)
+	}
+	return d, nil
+}
+
+// roleScheduleText is roles.<name>.schedule as written, or for the delegate
+// DefaultDelegateSchedule when it is empty.
+func (m Manifest) roleScheduleText(name string) string {
+	s := m.Roles[name].Schedule
+	if name == DelegateRole && strings.TrimSpace(s) == "" {
+		return DefaultDelegateSchedule
+	}
+	return s
+}
+
+// RoleSchedule is roles.<name>.schedule parsed: nil when it is empty, and for
+// the delegate DefaultDelegateSchedule then. It is read for a role a role
+// file defines, not for a built-in role, whose schedule is its own block's
+// (RoleErrors).
 func (m Manifest) RoleSchedule(name string) (*cron.Schedule, error) {
-	return parseSchedule("roles."+name, m.Roles[name].Schedule)
+	return parseSchedule("roles."+name, m.roleScheduleText(name))
 }
 
 // ScheduleSetting is the schedule the manifest setting named holds, as a
 // role file's {schedule: <setting>} trigger names it: the value as written
-// and parsed, nil when it is empty. The setting is roles.<name>.schedule or
+// and parsed, nil when it is empty; the delegate's, empty, is
+// DefaultDelegateSchedule in both. The setting is roles.<name>.schedule or
 // one of planning.schedule, analysis.schedule, digest.schedule, and
 // orchestration.schedule; any other is an error.
 func (m Manifest) ScheduleSetting(setting string) (string, *cron.Schedule, error) {
@@ -406,7 +464,7 @@ func (m Manifest) ScheduleSetting(setting string) (string, *cron.Schedule, error
 		return "", nil, fmt.Errorf("%s is no manifest setting that holds a schedule; name roles.<name>.schedule, planning.schedule, analysis.schedule, digest.schedule, or orchestration.schedule", setting)
 	}
 	s, err := m.RoleSchedule(name)
-	return m.Roles[name].Schedule, s, err
+	return m.roleScheduleText(name), s, err
 }
 
 // KeyedAgent is one agent block the manifest configures, by its key, such as

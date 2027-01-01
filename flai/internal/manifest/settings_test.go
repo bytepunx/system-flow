@@ -864,6 +864,88 @@ func TestEditSettingsWritesARolesSchedule(t *testing.T) {
 	}
 }
 
+// ADR-0433: roles.delegate.after is written into the delegate's block, read
+// back as its wait, and unset for its default, as its schedule is; a value
+// flai check refuses, and after on another role, is refused naming the key,
+// and the manifest file is left as it was.
+func TestEditSettingsWritesTheDelegatesTimes(t *testing.T) {
+	const after, schedule = "roles.delegate.after", "roles.delegate.schedule"
+	if s, ok := SettingFor(after); !ok || s.Key != after || s.Kind != KindDuration || s.Default != "30m" || !strings.Contains(s.Meaning, "0 means no wait") {
+		t.Errorf("%s: %+v, %v", after, s, ok)
+	}
+	if s, ok := SettingFor(schedule); !ok || s.Kind != KindCron || s.Default != "0 * * * *" || !strings.Contains(s.Meaning, "every hour") {
+		t.Errorf("%s: %+v, %v", schedule, s, ok)
+	}
+	if s, ok := SettingFor("roles.reviewer.schedule"); !ok || s.Default != "" {
+		t.Errorf("another role's schedule has a default: %+v, %v", s, ok)
+	}
+	if !slices.Contains(settingKeys(), after) {
+		t.Errorf("%s is not among the keys a refusal lists: %v", after, settingKeys())
+	}
+
+	file := filepath.Join(t.TempDir(), File)
+	if err := os.WriteFile(file, []byte(settingsFixture), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	read := func() (string, time.Duration, string) {
+		t.Helper()
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := loaded(t, data)
+		d, err := m.DelegateAfter()
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := m.RoleSchedule(DelegateRole)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data), d, s.String()
+	}
+	for _, c := range []struct {
+		set      []Assignment
+		unset    []string
+		after    time.Duration
+		schedule string
+	}{
+		{[]Assignment{{after, "45m"}, {schedule, "*/20 * * * *"}}, nil, 45 * time.Minute, "*/20 * * * *"},
+		{[]Assignment{{after, "0"}}, nil, 0, "*/20 * * * *"},
+		{nil, []string{after, schedule}, 30 * time.Minute, "0 * * * *"},
+		{[]Assignment{{after, "2h"}}, nil, 2 * time.Hour, "0 * * * *"},
+	} {
+		if err := WriteSettings(file, c.set, c.unset); err != nil {
+			t.Fatalf("set %v, unset %v: %v", c.set, c.unset, err)
+		}
+		if data, d, s := read(); d != c.after || s != c.schedule {
+			t.Errorf("set %v, unset %v: after %v, schedule %q; want %v, %q\n%s", c.set, c.unset, d, s, c.after, c.schedule, data)
+		}
+	}
+
+	before, _, _ := read()
+	for _, c := range []struct{ key, value, reason string }{
+		{after, "soon", "is not a duration"},
+		{after, "-5m", "is negative"},
+		{after, "", "is empty"},
+		{schedule, "hourly", "has 1 fields, not five"},
+		{"roles.reviewer.after", "30m", "is for the delegate alone; set roles.delegate.after instead"},
+		{"roles.planner.after", "30m", "is for the delegate alone; set roles.delegate.after instead"},
+		{"roles.Bad_Name.after", "30m", "is not a setting flai manifest set writes"},
+	} {
+		err := WriteSettings(file, []Assignment{{c.key, c.value}}, nil)
+		var refused *RefusedError
+		if !errors.As(err, &refused) {
+			t.Errorf("%s=%s: want a refusal, got %v", c.key, c.value, err)
+		} else if p := refused.Problems; len(p) != 1 || p[0].Field != c.key || !strings.Contains(p[0].Reason, c.reason) {
+			t.Errorf("%s=%s: want %s: ...%s..., got %+v", c.key, c.value, c.key, c.reason, p)
+		}
+		if data, _, _ := read(); data != before {
+			t.Errorf("%s=%s was refused but changed the manifest:\n%s", c.key, c.value, data)
+		}
+	}
+}
+
 // S-0420: roles.<name>.permissions.<p>, for a role's kebab-case name and a
 // permission a role file may declare, is a boolean, or answer_threads a
 // choice, written into the role's permissions block and read back as the
@@ -938,6 +1020,37 @@ func TestRoleSettingValues(t *testing.T) {
 	}
 	if got := m.RoleSettingValues("planner", []string{"planning.schedule"}, nil); got != nil {
 		t.Errorf("a built-in role's: %v", got)
+	}
+}
+
+// ADR-0433: the delegate's settings list its wait right after its schedule,
+// each with its default and its value in the manifest, and no other role's
+// list one.
+func TestRoleSettingValuesOfTheDelegate(t *testing.T) {
+	list := func(m Manifest, name string) []string {
+		var out []string
+		for _, v := range m.RoleSettingValues(name, []string{"roles." + name + ".schedule"}, []string{PermitPublish}) {
+			out = append(out, fmt.Sprintf("%s=%v/%v default %q", v.Key, v.Value, v.Set, v.Default))
+		}
+		return out
+	}
+	set := Manifest{Roles: map[string]RoleSettings{"delegate": {Schedule: "daily", After: "1h"}}}
+	for _, c := range []struct {
+		name string
+		m    Manifest
+		role string
+		want []string
+	}{
+		{"unset", Manifest{}, "delegate", []string{`roles.delegate.agent=<nil>/false default ""`, `roles.delegate.schedule=<nil>/false default "0 * * * *"`,
+			`roles.delegate.after=<nil>/false default "30m"`, `roles.delegate.permissions.publish=<nil>/false default "false"`}},
+		{"set", set, "delegate", []string{`roles.delegate.agent=<nil>/false default ""`, `roles.delegate.schedule=daily/true default "0 * * * *"`,
+			`roles.delegate.after=1h/true default "30m"`, `roles.delegate.permissions.publish=<nil>/false default "false"`}},
+		{"another role", set, "reviewer", []string{`roles.reviewer.agent=<nil>/false default ""`, `roles.reviewer.schedule=<nil>/false default ""`,
+			`roles.reviewer.permissions.publish=<nil>/false default "false"`}},
+	} {
+		if got := list(c.m, c.role); !slices.Equal(got, c.want) {
+			t.Errorf("%s:\n got %q\nwant %q", c.name, got, c.want)
+		}
 	}
 }
 
