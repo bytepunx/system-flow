@@ -35,3 +35,18 @@ func RequestAcceptance(r execx.Runner, repo *workitem.Repo, hostAction func() (b
 	}
 	return agreement.Ask(r, repo, opt)
 }
+
+// RefuseOff refuses a decision on the thread id while the delegate's host
+// action, which hostAction reads, is off, or cannot be read: a run that was
+// under way when the operator turned it off decides nothing more (ADR-0433
+// §7). A leave decides nothing, so it is not asked of one.
+func RefuseOff(hostAction func() (bool, error), id string) error {
+	on, err := hostAction()
+	if err != nil {
+		return fmt.Errorf("cannot tell whether the host action %s is on, so %s is not decided; in a container decide it with the MCP tool thread_decide, which runs on the host: %w", threads.Delegate, id, err)
+	}
+	if !on {
+		return fmt.Errorf("the host action %s is off, so %s is the operator's to decide: write nothing on it, log that with activity_log, and end", threads.Delegate, id)
+	}
+	return nil
+}

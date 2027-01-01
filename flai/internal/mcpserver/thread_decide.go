@@ -139,8 +139,9 @@ func argument(flag string) string { return strings.ReplaceAll(flag, "-", "_") }
 // threadDecide answers a thread as the delegate, or leaves it, and refuses any other caller
 // before it reads the thread. The session's role and mark are the server's,
 // from its own environment over stdio and from the run's credential over HTTP,
-// never from the call. It writes no digest entry: that is for the operator's
-// own answers.
+// never from the call. It refuses a
+// decision, and no leave, while the delegate's host action is off. It writes
+// no digest entry: that is for the operator's own answers.
 func (s *server) threadDecide(_ context.Context, _ *mcp.CallToolRequest, in ThreadDecideIn) (*mcp.CallToolResult, ThreadDetail, error) {
 	if err := RefuseDecision(s.sessionEnv(), in.ID); err != nil {
 		return nil, ThreadDetail{}, err
@@ -160,6 +161,9 @@ func (s *server) threadDecide(_ context.Context, _ *mcp.CallToolRequest, in Thre
 			return nil, ThreadDetail{}, err
 		}
 		return nil, s.detail(th), s.mirror(th)
+	}
+	if err := decide.RefuseOff(s.delegateOn, in.ID); err != nil {
+		return nil, ThreadDetail{}, err
 	}
 	opt.Source, err = threads.ParseSource(in.Source)
 	if err != nil {

@@ -1040,7 +1040,7 @@ A story's agent that cannot verify a criterion asks on a thread for it to be wai
 
 `flai thread decide` and the MCP tool `thread_decide` answer a thread in the operator's place ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) §5). What the delegate decides, and when, is in [strategic-agents.md](strategic-agents.md#the-delegate-e-0046). Both call `threads.Decide` (`flai/internal/threads/decide.go`), or `threads.LeaveToOperator` (`leave.go`) when the delegate leaves the thread, write the same entry, and answer as `flai thread reply --json` and `thread_reply` do. Neither writes a digest entry, since the digest holds what the operator answered. The host API has no such method.
 
-**Who may.** `mcpserver.RefuseDecision` judges the session before the thread is read. It passes one with both the role `decide` and `flai serve`'s mark, which a shell and an MCP server on stdio have in `FLAI_ROLE` and `FLAI_STARTED_BY`. Over HTTP both come from the run's credential: `mcpHTTPServer` gives them to a caller bound to the delegate's run alone, and drops the role `decide` from the server's own environment. Any other session is refused. The operator's own is told of `flai thread reply` and `flai thread confirm`, and an agent's to ask or recommend on the thread.
+**Who may.** `mcpserver.RefuseDecision` judges the session before the thread is read. It passes one with both the role `decide` and `flai serve`'s mark, which a shell and an MCP server on stdio have in `FLAI_ROLE` and `FLAI_STARTED_BY`. Over HTTP both come from the run's credential: `mcpHTTPServer` gives them to a caller bound to the delegate's run alone, and drops the role `decide` from the server's own environment. Any other session is refused. `decide.RefuseOff` then refuses a decision, and no leave, while the `delegate` host action is off or cannot be read. The operator's own is told of `flai thread reply` and `flai thread confirm`, and an agent's to ask or recommend on the thread.
 
 **The entry of a decision.** It is headed `### <time> delegate (decision)` whoever `FLAI_AGENT` names, and the thread becomes `answered`, or `open` when it names an act. Its paragraphs are fixed, and no line the delegate gives may begin with one of their names:
 
@@ -1116,13 +1116,13 @@ A story whose branch changes a path Claude Code protects lands through the orche
 
 | State | When |
 |-------|------|
-| `stands` | It agrees, the operator wrote nothing after it on its thread but a resolve, and each protected file the commit changes has the content agreed to |
+| `stands` | It agrees, the operator wrote nothing after it on its thread but a resolve, and each protected file the commit changes, and each file agreed to, has the content agreed to |
 | `not_asked`, `undecided`, `declined` | There is no request, no decision yet, or one that agrees to nothing |
-| `fell` | A file differs or is new among them, the operator wrote after it, or what defines the delegate changed |
+| `fell` | A file differs, is new among them, or was put back to what main has, the operator wrote after it, or what defines the delegate changed |
 | `off` | The host action or the class is off |
 | `ended` | The story is done or cancelled, on a request alone |
 
-**In the preview.** `preview/operator_only.go` reads the agreement and the delegate's settings for the commit that is to land: the branch's head, or the one the batch or the lane verified. Each dry run, acceptance, enqueue, and landing reads them again. The callers pass `AcceptOptions.DelegateOn`, which reads the host action. One that cannot tell counts as off, and the blocker says why.
+**In the preview.** `preview/operator_only.go` reads the agreement and the delegate's settings for the commit that is to land: the branch's head, or the one the batch or the lane verified. Each dry run, acceptance, enqueue, and landing reads them again. `mergeStoryBranch` asks `preview.RefuseLanding` once more after its rebase and merges the very commit it judged. A commit added meanwhile is not merged, and keeps the branch. Under pull-request acceptance `agreement.MovedOn` refuses the orchestrator a merge while origin's main changed a file agreed to. The callers pass `AcceptOptions.DelegateOn`, which reads the host action. One that cannot tell counts as off, and the blocker says why.
 
 | Field | What it holds |
 |-------|---------------|

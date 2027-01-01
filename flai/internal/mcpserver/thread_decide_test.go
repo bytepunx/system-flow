@@ -9,12 +9,15 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/guard"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 )
 
-// asDelegate gives the server the session flai serve starts the delegate with.
+// asDelegate gives the server the session flai serve starts the delegate with,
+// whose host action is on.
 func asDelegate(o *Options) {
 	o.Agent, o.Role, o.StartedBy = threads.Delegate, guard.RoleDecide, guard.StartedByServe
+	o.HostAction = func(action, _ string) (bool, error) { return action == hostapi.ActionDelegate, nil }
 }
 
 // routineDecision is a decision of the routine class on the thread id.

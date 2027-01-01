@@ -9,6 +9,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/protected"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -59,14 +60,13 @@ func landingCommit(it *workitem.Item, opts AcceptOptions, res *Acceptance) strin
 
 // readOperatorsOnly reads what the acceptance of it changes that only the
 // operator accepts, with prot and wf as the branch's diff has them, and
-// whether the delegate's agreement stands for the commit that is to land. It
-// keeps nothing: each acceptance, enqueue, and landing reads it again.
-func readOperatorsOnly(r execx.Runner, repo *workitem.Repo, it *workitem.Item, opts AcceptOptions, res *Acceptance, log *slog.Logger) *operatorsOnly {
-	o := &operatorsOnly{protected: res.Protected, workflowFile: res.WorkflowFile}
+// whether the delegate's agreement stands for commit, the one that is to land.
+// It keeps nothing: each acceptance, enqueue, and landing reads it again.
+func readOperatorsOnly(r execx.Runner, repo *workitem.Repo, it *workitem.Item, opts AcceptOptions, prot []string, wf, commit string, log *slog.Logger) *operatorsOnly {
+	o := &operatorsOnly{protected: prot, workflowFile: wf}
 	if it.Type != workitem.Story {
 		return o
 	}
-	commit := landingCommit(it, opts, res)
 	o.settings, o.settingsErr = storygit.DelegateSettingsChanged(r, repo, it.ID, commit)
 	if o.settingsErr != nil {
 		log.Warn("the delegate's settings cannot be compared, so only the operator accepts the story", "component", "accept", "story", it.ID, "err", o.settingsErr)
@@ -101,6 +101,11 @@ func (o *operatorsOnly) readAgreement(r execx.Runner, repo *workitem.Repo, story
 		return
 	case s.Stands():
 		o.agreed = s
+		if o.workflowFile == "" {
+			// the branch's diff has paths from the repository's root, which the
+			// project may be a folder of
+			o.workflowFile = s.WorkflowFile
+		}
 		return
 	}
 	off, err := agreement.RequestOff(repo, on)
@@ -171,7 +176,7 @@ func (o *operatorsOnly) orchestratorHeld(repo *workitem.Repo, it *workitem.Item)
 // refusal of by, for each, when they are not the operator of it: an agreement
 // is for the orchestrator's acceptance alone, which has blockers of its own.
 func (o *operatorsOnly) fill(repo *workitem.Repo, it *workitem.Item, by string, opts AcceptOptions, res *Acceptance) {
-	res.Agreement, res.DelegateSettings = o.agreed, o.settings
+	res.Agreement, res.DelegateSettings, res.WorkflowFile = o.agreed, o.settings, o.workflowFile
 	if !o.any() {
 		return
 	}
@@ -191,6 +196,39 @@ func (o *operatorsOnly) fill(repo *workitem.Repo, it *workitem.Item, by string, 
 	} else if len(o.settings) > 0 {
 		res.Blockers = append(res.Blockers, fmt.Sprintf("only the operator (%s) accepts %s, not %s: its branch changes the delegate's settings in %s, %s; the operator reads them in the diff and accepts it (ADR-0433 §7)", who, it.ID, by, manifest.File, strings.Join(o.settings, ", ")))
 	}
+}
+
+// RefuseLanding refuses the acceptance of story it by by with opts for what
+// commit, the head its branch was rebased to and the one about to land,
+// changes that only the operator accepts, or nil. The preview judged the
+// branch before the rebase, which can take in main's change of the same file,
+// and a commit may have been added since (ADR-0433 §7). The operator accepts
+// whatever it changes, so nothing is read for them.
+func RefuseLanding(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, opts AcceptOptions, commit string, log *slog.Logger) error {
+	if it.Type != workitem.Story || !opts.Orchestrator && isOperator(repo, it, by) {
+		return nil
+	}
+	res := &Acceptance{ID: it.ID}
+	diff, err := storygit.StoryDiff(r, repo, it.ID)
+	if err != nil {
+		return fmt.Errorf("%s is not merged: cannot read what its rebased branch changes to check it for paths Claude Code protects: %w", it.ID, err)
+	}
+	changed := changedPaths(diff)
+	wf := workflow.Rel(repo.Manifest.Layout["design"])
+	if !slices.Contains(changed, wf) {
+		wf = ""
+	}
+	held := readOperatorsOnly(r, repo, it, opts, protected.Changed(changed), wf, commit, log)
+	held.fill(repo, it, by, opts, res)
+	if opts.Orchestrator {
+		for _, b := range held.orchestratorHeld(repo, it) {
+			res.Blockers = append(res.Blockers, b.Message)
+		}
+	}
+	if len(res.Blockers) > 0 {
+		return fmt.Errorf("%s is not merged, and its branch is rebased onto the main branch: %s", it.ID, strings.Join(res.Blockers, "; "))
+	}
+	return nil
 }
 
 // sentence says who accepts story, whose operator is who, and why not

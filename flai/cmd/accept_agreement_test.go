@@ -15,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
+	"io"
 )
 
 const (
@@ -443,5 +444,122 @@ func TestTheWordsWithTheDelegateOffAreAsBefore(t *testing.T) {
 	}
 	if !slices.Equal(res.Protected, strings.Split(guardedFiles, ", ")) || res.Agreement != nil || res.DelegateSettings != nil {
 		t.Errorf("the preview: %+v", res)
+	}
+}
+
+// sevenLines is a protected file of seven lines, the first and the last as
+// given, so that two changes of it merge cleanly.
+func sevenLines(first, last string) string { return first + "\n2\n3\n4\n5\n6\n" + last + "\n" }
+
+// S-1137 criterion 4: the orchestrator's acceptance by hand judges the commit
+// its rebase made. Main's change of the same file, which merges cleanly, makes
+// content the delegate did not read, so nothing lands until it agrees again.
+func TestTheRebaseOfAnAcceptanceIsJudgedBeforeItLands(t *testing.T) {
+	t.Parallel()
+	root, _ := guardedStory(t, "delegate")
+	const file = ".claude/notes.md"
+	commitOnMain(t, root, file, sevenLines("1", "7"), "docs: notes")
+	rebaseS0001(t, root)
+	head := onBranch(t, root, file, sevenLines("1", "7, by the story"))
+	agrees(t, root, asks(t, root, 1))
+	commitOnMain(t, root, file, sevenLines("1, by main", "7"), "docs: main's notes")
+
+	_, errOut, code := orchestratorAccepts(t, root, head)
+	if code == 0 || !strings.Contains(errOut, "S-0001 is not merged, and its branch is rebased onto the main branch: ") || !strings.Contains(errOut, file+" has other content; ask again on a new thread") {
+		t.Errorf("main changed the same file: %d %s", code, errOut)
+	}
+	if got := gitIn(t, root, "show", "main:"+file); !strings.Contains(got, "1, by main") || strings.Contains(got, "by the story") {
+		t.Errorf("main has the file as:\n%s", got)
+	}
+	if story := acceptedS0001(t, root); story.Status != workitem.Review || gitIn(t, root, "branch", "--list", "story/S-0001") == "" {
+		t.Errorf("the story stays in review with its branch: %s", story.Status)
+	}
+
+	again := gitIn(t, root, "rev-parse", "story/S-0001")
+	verifiedAt(t, root, again)
+	repo := openProject(t, root)
+	th, err := agreement.Ask(execx.System{}, repo, threads.NewOptions{Title: "May it land now?", On: "S-0001", Author: "orchestrator", Text: "Main changed the file too.", Now: answerAt(5)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := agreement.Agree(execx.System{}, repo, th.ID, again, threads.DecideOptions{Verdict: "It may land.", Reason: "I read both changes."}, answerAt(6)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := threads.Resolve(repo, th.ID, "orchestrator", "The delegate agreed.", answerAt(7)); err != nil {
+		t.Fatal(err)
+	}
+	if _, errOut, code := orchestratorAccepts(t, root, again); code != 0 {
+		t.Fatalf("once it agreed to the merged file: %d %s", code, errOut)
+	}
+	if got := gitIn(t, root, "show", "main:"+file); got != strings.TrimSpace(sevenLines("1, by main", "7, by the story")) {
+		t.Errorf("main has the file as:\n%s", got)
+	}
+}
+
+// S-1137 criterion 4: the commit judged is the one merged. One added to the
+// branch meanwhile is not, and keeps the branch and its worktree.
+func TestACommitAddedWhileItIsJudgedDoesNotLand(t *testing.T) {
+	t.Parallel()
+	root, _ := guardedStory(t, "delegate")
+	repo := openProject(t, root)
+	wt := repo.WorktreePath("S-0001")
+	a := &app{configPath: configOf(t), runner: execx.System{}, out: io.Discard, errOut: io.Discard, cwd: root}
+	judged := ""
+	merged, err := a.mergeStoryBranch(repo, "S-0001", func(commit string) error {
+		judged = commit
+		writeIn(t, wt, ".mcp.json", "{\"late\": 1}\n")
+		gitIn(t, wt, "commit", "-q", "-a", "-m", "feat: [S-0001] late")
+		return nil
+	})
+	if err == nil || merged || !strings.Contains(err.Error(), "was changed meanwhile") {
+		t.Errorf("a commit added meanwhile: merged %v, %v", merged, err)
+	}
+	if got := gitIn(t, root, "rev-parse", "main"); got != judged {
+		t.Errorf("main is at %s, not at the commit judged, %s", got, judged)
+	}
+	if got := gitIn(t, root, "show", "story/S-0001:.mcp.json"); !strings.Contains(got, "late") {
+		t.Errorf("the branch keeps the late commit: %s", got)
+	}
+}
+
+// S-1137 criterion 4: under pull-request acceptance the forge makes the merge,
+// so the orchestrator's is refused while origin's main changed a file agreed
+// to. With no agreement there is nothing to keep, and the operator's acceptance
+// does not ask.
+func TestAForgesMergeIsRefusedWhileOriginChangedAFileAgreedTo(t *testing.T) {
+	t.Parallel()
+	root, _ := guardedStory(t, "delegate")
+	const file = ".claude/notes.md"
+	commitOnMain(t, root, file, sevenLines("1", "7"), "docs: notes")
+	rebaseS0001(t, root)
+	onBranch(t, root, file, sevenLines("1", "7, by the story"))
+	origin := filepath.Join(t.TempDir(), "origin.git")
+	gitIn(t, root, "clone", "-q", "--bare", root, origin)
+	gitIn(t, root, "remote", "add", "origin", origin)
+	agrees(t, root, asks(t, root, 1))
+	repo := openProject(t, root)
+	a := &app{configPath: configOf(t), runner: execx.System{}, out: io.Discard, errOut: io.Discard, cwd: root}
+	agreed, err := agreement.Of(a.runner, repo, "S-0001", "story/S-0001", true)
+	if err != nil || !agreed.Stands() {
+		t.Fatalf("the agreement: %+v, %v", agreed, err)
+	}
+	if err := a.refuseMovedOn(repo, "S-0001", "main", agreed); err != nil {
+		t.Errorf("origin as it was: %v", err)
+	}
+	other := filepath.Join(t.TempDir(), "other")
+	gitIn(t, root, "clone", "-q", origin, other)
+	gitIn(t, other, "config", "user.email", "o@o")
+	gitIn(t, other, "config", "user.name", "o")
+	commitOnMain(t, other, file, sevenLines("1, by another", "7"), "docs: another's notes")
+	gitIn(t, other, "push", "-q", "origin", "main")
+	if err := a.refuseMovedOn(repo, "S-0001", "main", agreed); err == nil || !strings.Contains(err.Error(), "origin's main changed "+file+" since story/S-0001 left it") {
+		t.Errorf("origin changed the file: %v", err)
+	}
+	if err := a.refuseMovedOn(repo, "S-0001", "main", nil); err != nil {
+		t.Errorf("with no agreement: %v", err)
+	}
+	gitIn(t, root, "remote", "set-url", "origin", filepath.Join(root, "nowhere"))
+	if err := a.refuseMovedOn(repo, "S-0001", "main", agreed); err == nil || !strings.Contains(err.Error(), "S-0001 is not merged: fetch origin's main") {
+		t.Errorf("an origin that cannot be read: %v", err)
 	}
 }

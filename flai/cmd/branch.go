@@ -218,9 +218,10 @@ func (a *app) checkoutFix(ctx context.Context) storygit.FixFunc {
 
 // mergeStoryBranch brings a story's branch into the main branch: the
 // worktree must be clean, the branch is rebased, fast-forwarded into main,
-// and the worktree and branch are removed. Returns false when the story has
-// no branch.
-func (a *app) mergeStoryBranch(repo *workitem.Repo, id string) (bool, error) {
+// and the worktree and branch are removed. refuse judges the commit that is
+// about to land, once it is rebased, and what it refuses is not merged.
+// Returns false when the story has no branch.
+func (a *app) mergeStoryBranch(repo *workitem.Repo, id string, refuse func(commit string) error) (bool, error) {
 	if !a.inGitWorkTree(repo.MainRoot) || !a.branchExists(repo.MainRoot, storyBranch(id)) {
 		return false, nil
 	}
@@ -247,8 +248,20 @@ func (a *app) mergeStoryBranch(repo *workitem.Repo, id string) (bool, error) {
 			return false, err
 		}
 	}
-	if _, err := a.runner.Run(repo.MainRoot, "git", "merge", "--ff-only", "--quiet", branch); err != nil {
+	// the commit judged is the one merged, whatever is added to the branch
+	// meanwhile (ADR-0433 §7)
+	head, err := a.branchHead(repo.MainRoot, branch)
+	if err != nil {
+		return false, fmt.Errorf("%s is not merged: %w", branch, err)
+	}
+	if err := refuse(head); err != nil {
+		return false, err
+	}
+	if _, err := a.runner.Run(repo.MainRoot, "git", "merge", "--ff-only", "--quiet", head); err != nil {
 		return false, fmt.Errorf("merge %s into the main branch: %w", branch, err)
+	}
+	if now, err := a.branchHead(repo.MainRoot, branch); err != nil || now != head {
+		return false, acceptAgain(id, fmt.Errorf("%s is merged at %s, and was changed meanwhile, so it and its worktree are kept: accept %s again, which judges and merges what was added", branch, short(head), id))
 	}
 	if hasWorktree {
 		if _, err := a.runner.Run(repo.MainRoot, "git", "worktree", "remove", path); err != nil {
@@ -263,6 +276,16 @@ func (a *app) mergeStoryBranch(repo *workitem.Repo, id string) (bool, error) {
 	}
 	a.logger().Info("story branch merged", "component", "git", "branch", branch)
 	return true, nil
+}
+
+// branchHead is the full hash of the commit branch is at, by its full name,
+// so that a tag of the same name is not taken for it.
+func (a *app) branchHead(root, branch string) (string, error) {
+	out, err := a.runner.Run(root, "git", "rev-parse", "--verify", "--quiet", "refs/heads/"+branch+"^{commit}")
+	if head := strings.TrimSpace(out); err == nil && head != "" {
+		return head, nil
+	}
+	return "", fmt.Errorf("git cannot read the head of %s: %s", branch, gitSaid(out, err))
 }
 
 // refuseConflictMarkers refuses a story branch any of whose files added or

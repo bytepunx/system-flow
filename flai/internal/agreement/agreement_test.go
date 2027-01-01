@@ -269,11 +269,19 @@ func TestWhatChangedSinceTheAgreement(t *testing.T) {
 			run(l.t, l.wt, "mv", agentFile, ".claude/agents/other.md")
 			run(l.t, l.wt, "commit", "-q", "-m", "chore: rename")
 		}, Fell, []string{agentFile, ".claude/agents/other.md"}, "is gone"},
-		{"a file the branch no longer changes", func(l *lab) { l.change(settings, "{\"a\": 1}\n") }, func(l *lab, _ string) { l.change(settings, "{}\n") }, Stands, nil, ""},
+		{"a file put back to what main has", func(l *lab) { l.change(settings, "{\"a\": 1}\n") }, func(l *lab, _ string) { l.change(settings, "{}\n") }, Fell, []string{settings}, "is changed no more, and is not as it was agreed to"},
+		{"a file added and taken out again", func(l *lab) { l.change(".mcp.json", "{}\n") }, func(l *lab, _ string) {
+			run(l.t, l.wt, "rm", "-q", ".mcp.json")
+			run(l.t, l.wt, "commit", "-q", "-m", "chore: gone")
+		}, Fell, []string{".mcp.json"}, "is not as it was agreed to"},
+		{"main has the same change of a file", func(l *lab) { l.change(settings, "{\"a\": 1}\n") }, func(l *lab, _ string) {
+			l.onMain(settings, "{\"a\": 1}\n")
+			run(l.t, l.wt, "rebase", "-q", "main")
+		}, Stands, nil, ""},
 		{"no protected file changed any more", nil, func(l *lab, _ string) {
 			run(l.t, l.wt, "checkout", "-q", "main", "--", agentFile)
 			run(l.t, l.wt, "commit", "-q", "-m", "chore: back")
-		}, Stands, nil, ""},
+		}, Fell, []string{agentFile}, "is not as it was agreed to"},
 		{"the delegate's role file changed", nil, func(l *lab, _ string) { l.change("design/workflows/roles/delegate.md", "more powers\n") }, Fell, []string{"design/workflows/roles/delegate.md"}, "only the operator accepts"},
 		{"the class turned off", nil, func(l *lab, _ string) {
 			write(l.t, l.repo.MainRoot, "system-flow.yaml", manifestY+"    permissions:\n      protected_paths: false\n")
@@ -756,5 +764,44 @@ func TestChangedFilesReadsWhatGitWrites(t *testing.T) {
 func TestNamesAreReadAsNames(t *testing.T) {
 	if got, want := names("a/b.md", "a b", "a\nb", "a,b"), `a/b.md, "a b", "a\nb", "a,b"`; got != want {
 		t.Errorf("%s, want %s", got, want)
+	}
+}
+
+// What a merge made on a forge would land: main's change of a file agreed to
+// is named, and its change of another is not.
+func TestMainMovedOnInAFileAgreedTo(t *testing.T) {
+	l := newLab(t)
+	l.agree(l.ask().ID)
+	s := l.of()
+	l.onMain("other.go", "package app\n")
+	l.onMain(settings, "{\"main\": 1}\n")
+	if moved, err := MovedOn(l.git, l.repo, s, "main"); err != nil || len(moved) != 0 {
+		t.Errorf("main changed other files: %v, %v", moved, err)
+	}
+	l.onMain(agentFile, "line 1, by main\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\n")
+	if moved, err := MovedOn(l.git, l.repo, s, "main"); err != nil || !slices.Equal(moved, []string{agentFile}) {
+		t.Errorf("main changed the file: %v, %v", moved, err)
+	}
+	if _, err := MovedOn(l.git, l.repo, s, "no-such-branch"); err == nil {
+		t.Error("a main branch git does not know must be an error")
+	}
+	if _, err := MovedOn(failing{word: "ls-tree"}, l.repo, s, "main"); err == nil {
+		t.Error("files git cannot read must be an error")
+	}
+}
+
+// A workflow file changed after the agreement is named, in a project that is a
+// folder of the repository too, for the caller to hold the story on.
+func TestTheWorkflowFileChangedSinceIsNamed(t *testing.T) {
+	for _, project := range []string{"", "sub"} {
+		l := newLabIn(t, project)
+		l.agree(l.ask().ID)
+		if s := l.of(); s.WorkflowFile != "" {
+			t.Errorf("project %q, before: %+v", project, s)
+		}
+		l.change("design/workflows/board.md", "another board\n")
+		if s := l.of(); !strings.HasSuffix(s.WorkflowFile, "design/workflows/board.md") {
+			t.Errorf("project %q: %+v", project, s)
+		}
 	}
 }

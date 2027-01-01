@@ -956,7 +956,7 @@ The same hand-over happens with the action on, when the merger cannot be started
 flai serve enable delegate        # for the project in the working directory; --all-projects for every project
 flai manifest set roles.delegate.agent='{"model":"claude-sonnet-5-6"}'   # a model of its own, if you want one
 flai serve journal                # every delegate started, or that could not be, and how each run ended
-flai serve disable delegate       # no more runs
+flai serve disable delegate       # no more runs, and one under way decides nothing more
 ```
 
 The dashboard does the same: **Turn on delegate** on its page, and the model on that page's Settings tab ([the delegate's page](../users/flaiover.md#delegate)).
@@ -1021,7 +1021,7 @@ When two disagree, what you stated wins over what it inferred, then the narrower
 
 **Understand what enabling it means.** Each run spends what one agent session costs, on the delegate's agent (`roles.delegate.agent` in `system-flow.yaml` over `agent`) and the harnesses and command you set with `flai serve agent`. Whoever can write on a thread that awaits you can start one: a thread is taken once for its newest entry, and again after a new one. One delegate runs per project at a time, and it does not count against the in-progress limit. `roles.delegate.schedule`, every hour unless you set it, starts a run only when a thread was missed or its last run failed. You cannot start the delegate by hand.
 
-- **Turning it off.** `flai serve disable delegate` starts no more runs and does not stop one under way. When you turn it on again, every thread that still awaits you is taken again, those a run read before included. `flai manifest set roles.delegate.agent.enabled=false` turns it off for everyone who serves the project, while the action stays on.
+- **Turning it off.** `flai serve disable delegate` starts no more runs. It does not stop one under way, but flai refuses that run every decision from then on, so each thread it has not decided waits for you. When you turn it on again, every thread that still awaits you is taken again, those a run read before included. `flai manifest set roles.delegate.agent.enabled=false` turns it off for everyone who serves the project, while the action stays on.
 - **What you hand over.** Each kind of decision is a class, and each is on until you turn it off. A class that is on is the delegate's to decide. [Settings](settings.md#project-manifest) says what each `roles.delegate.permissions.<class>` covers. Keep one with its switch on the Settings tab of the delegate's page, or with `flai manifest set roles.delegate.permissions.spend=false`, and its threads stay with you. You can choose before you enable the action, and a change holds from its next decision.
 - **Who changes a class.** You alone. `flai guard` refuses it to every agent `flai serve` starts, the delegate included. It does not see what a program writes, so when a story changes `system-flow.yaml`, look for `roles.delegate` in its diff before you accept it ([The delegate's settings](../../design/system/strategic-agents.md#the-delegates-settings)).
 - **Where it runs.** In the project's main checkout on the host, not in a container. Neither the `container` nor the `opencode` harness runs it.

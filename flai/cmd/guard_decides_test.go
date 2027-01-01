@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 )
@@ -79,6 +80,7 @@ func TestGuardKnowsFlaiThreadsSubcommands(t *testing.T) {
 func TestMCPOverHTTPLetsTheDelegatesRunAloneDecide(t *testing.T) {
 	t.Parallel()
 	lab := newJudgedLab(t)
+	actionsOn(t, config.AllProjects, "delegate")
 	var th struct {
 		ID      string `json:"id"`
 		Status  string `json:"status"`

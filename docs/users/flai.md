@@ -4275,7 +4275,7 @@ A story whose branch changes a protected path ([Writes to protected paths](#writ
 
 **When the delegate agrees.** With `accept_reviews` on, the orchestrator asks on a thread about a story that would otherwise be accepted, and the delegate reads the change and decides ([ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) §7). While the delegate may be asked, `--dry-run` says `the operator (alex) accepts S-0031, or the orchestrator once the delegate agreed: …`. Once it agreed, it says who did, when, and on which thread, and `--json` has that as `agreement`.
 
-- **It holds for the content read.** A rebase that leaves the files alone keeps the agreement. A later change to one needs a new decision. flai compares them again at each dry run, enqueue, and landing.
+- **It holds for the content read.** A rebase that leaves the files alone keeps the agreement. A later change to one needs a new decision, and so does taking one out again. flai compares them again at each dry run, enqueue, and landing, and after the rebase that comes before the merge.
 - **You can end it.** Write on its thread, and the agreement no longer stands.
 - **It is for the orchestrator alone.** You accept as before, with it or without. An agent under its own name is still refused.
 - **To keep these for yourself,** turn the class off with `flai manifest set roles.delegate.permissions.protected_paths=false`, or the delegate with `flai serve disable delegate`. Only you accept such a story then. The class also covers permission prompts.

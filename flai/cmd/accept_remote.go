@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
+	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
@@ -73,6 +74,11 @@ func (a *app) acceptThroughRemote(ctx context.Context, repo *workitem.Repo, it *
 	if err := a.remotePreflight(repo, id, main, route); err != nil {
 		return nil, err
 	}
+	if res.Orchestrator {
+		if err := a.refuseMovedOn(repo, id, main, res.Agreement); err != nil {
+			return nil, err
+		}
+	}
 	answer, err := a.mergeRemote(ctx, repo, id, res.By, plan, route)
 	if err != nil {
 		return nil, err
@@ -110,6 +116,29 @@ func (a *app) acceptThroughRemote(ctx context.Context, repo *workitem.Repo, it *
 		}
 	}
 	return changed, nil
+}
+
+// refuseMovedOn refuses a merge on the forge of a story accepted on the
+// delegate's agreement, when origin's main changed a file agreed to since the
+// story's branch left it: the forge would merge the two into content the
+// delegate did not read (ADR-0433 §7). agreed is the agreement the preview
+// found; with none there is nothing to keep.
+func (a *app) refuseMovedOn(repo *workitem.Repo, id, main string, agreed *agreement.Standing) error {
+	if agreed == nil {
+		return nil
+	}
+	root := mainRootOf(repo)
+	if out, err := a.fetchMain(root, main); err != nil {
+		return acceptAgain(id, fmt.Errorf("%s is not merged: fetch origin's %s to see whether it changed a file the delegate agreed to: %s", id, main, gitSaid(out, err)))
+	}
+	moved, err := agreement.MovedOn(a.runner, repo, agreed, "refs/remotes/origin/"+main)
+	if err != nil {
+		return fmt.Errorf("%s is not merged: %w", id, err)
+	}
+	if len(moved) > 0 {
+		return fmt.Errorf("%s is not merged: origin's %s changed %s since %s left it, which the delegate agreed to as the branch has it, so the forge would land content nobody agreed to. Bring the main branch up to origin's, sync the story, and ask the delegate again (ADR-0433 §7)", id, main, strings.Join(moved, ", "), storyBranch(id))
+	}
+	return nil
 }
 
 // remotePreflight refuses, before anything changes, a merge through the

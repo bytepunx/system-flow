@@ -25,7 +25,7 @@ func newThreadDecideCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "decide <id>",
 		Short: "Answer a thread in the operator's place, or leave it to them, as the delegate flai serve started and no other",
-		Long: `Answers a thread in the operator's place (ADR-0433). Only the delegate runs it, in a session flai serve started as the delegate: FLAI_ROLE is decide and FLAI_STARTED_BY is flai-serve. Every other session is refused before the thread is read. The operator answers with flai thread reply or flai thread confirm, and an agent asks or recommends on the thread.
+		Long: `Answers a thread in the operator's place (ADR-0433). Only the delegate runs it, in a session flai serve started as the delegate: FLAI_ROLE is decide and FLAI_STARTED_BY is flai-serve. Every other session is refused before the thread is read, and so is a decision while the delegate host action is off. The operator answers with flai thread reply or flai thread confirm, and an agent asks or recommends on the thread.
 
 Give --confirm to make the pending recommendation the answer, or --answer to give one, which overrules the pending recommendation if there is one. Either way the thread is answered, as the operator's own answer makes it, unless --act names what is left for them.
 
@@ -82,6 +82,9 @@ Nothing is written when a decision is refused. That is so as well on a resolved 
 			}
 			if leave != nil {
 				return a.leaveThread(repo, args[0], *leave)
+			}
+			if err := decide.RefuseOff(a.delegateOn(repo), args[0]); err != nil {
+				return err
 			}
 			if opt.Source, err = threads.ParseSource(source); err != nil {
 				return err

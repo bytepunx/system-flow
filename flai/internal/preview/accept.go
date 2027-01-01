@@ -552,7 +552,7 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 			if wf := workflow.Rel(repo.Manifest.Layout["design"]); slices.Contains(changed, wf) {
 				res.WorkflowFile = wf
 			}
-			held = readOperatorsOnly(r, repo, it, opts, res, log)
+			held = readOperatorsOnly(r, repo, it, opts, res.Protected, res.WorkflowFile, landingCommit(it, opts, res), log)
 			held.fill(repo, it, by, opts, res)
 		}
 	}

@@ -11,6 +11,10 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/agreement"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/gittest"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // S-1137: what cannot be read counts as no agreement, and as a change of the
@@ -39,7 +43,7 @@ func TestWhatCannotBeReadHoldsTheStory(t *testing.T) {
 	} {
 		opts := AcceptOptions{Orchestrator: true, DelegateOn: c.on}
 		res := &Acceptance{Protected: []string{".mcp.json"}}
-		o := readOperatorsOnly(noGit{}, repo, s, opts, res, log)
+		o := readOperatorsOnly(noGit{}, repo, s, opts, res.Protected, "", "HEAD", log)
 		o.fill(repo, s, "orchestrator", opts, res)
 		held := map[string]string{}
 		for _, b := range o.orchestratorHeld(repo, s) {
@@ -57,7 +61,7 @@ func TestWhatCannotBeReadHoldsTheStory(t *testing.T) {
 	}
 	// nobody asked, and git cannot say whether anyone may
 	opts := AcceptOptions{Orchestrator: true, DelegateOn: func() (bool, error) { return true, nil }}
-	o := readOperatorsOnly(noGit{}, repo, s, opts, &Acceptance{Protected: []string{".mcp.json"}}, log)
+	o := readOperatorsOnly(noGit{}, repo, s, opts, []string{".mcp.json"}, "", "HEAD", log)
 	if b := o.orchestratorHeld(repo, s); o.agreed != nil || o.askable || !strings.HasPrefix(b[0].Message, only+"; cannot tell ") {
 		t.Errorf("git that cannot be read: %+v", b)
 	}
@@ -78,5 +82,84 @@ func TestTheSentenceNamesWhatIsTheOperators(t *testing.T) {
 		if got := o.sentence("alex", "S-1"); got != want {
 			t.Errorf("got %q\nwant %q", got, want)
 		}
+	}
+}
+
+// S-1137 criterion 8: in a project that is a folder of its repository, a
+// workflow file changed after the agreement still holds the orchestrator.
+func TestTheWorkflowFileHoldsAProjectInAFolder(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration: runs real git")
+	}
+	gittest.Identity(t, "t", "t@t")
+	top := t.TempDir()
+	root := filepath.Join(top, "sub")
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := (execx.System{}).Run(top, "git", args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	write := func(rel, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, rel), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("system-flow.yaml", "version: 1\nname: t\nkey: t\nowner: alex\nlayout:\n  design: design\n  docs: docs\n  wip: wip\norchestration:\n  permissions:\n    accept_reviews: true\n")
+	git("init", "-q", "-b", "main")
+	git("add", "-A")
+	git("commit", "-q", "-m", "chore: one")
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2027, 1, 1, 8, 0, 0, 0, time.UTC)
+	s, err := repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "S", Owner: "alex", Now: at})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Status = workitem.Review
+	if err := repo.Save(s); err != nil {
+		t.Fatal(err)
+	}
+	branch := "story/" + s.ID
+	git("branch", branch)
+	// the main branch is the one the main checkout is on
+	change := func(rel, text string) {
+		t.Helper()
+		git("checkout", "-q", branch)
+		write(rel, text)
+		git("add", "--", "sub/"+rel)
+		git("commit", "-q", "-m", "feat: "+rel)
+		git("checkout", "-q", "main")
+	}
+	change(".mcp.json", "{}\n")
+	th, err := agreement.Ask(execx.System{}, repo, threads.NewOptions{Title: "May it land?", On: s.ID, Author: "orchestrator", Text: "It adds a server.", Now: at})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := agreement.Agree(execx.System{}, repo, th.ID, git("rev-parse", branch), threads.DecideOptions{Verdict: "It may land.", Reason: "I read it."}, at.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	opts := AcceptOptions{Orchestrator: true, DelegateOn: func() (bool, error) { return true, nil }}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := RefuseLanding(execx.System{}, repo, s, "orchestrator", opts, git("rev-parse", branch), log); err != nil {
+		t.Errorf("with the agreement: %v", err)
+	}
+	change("design/workflows/board.md", "another board\n")
+	if err := RefuseLanding(execx.System{}, repo, s, "orchestrator", opts, git("rev-parse", branch), log); err == nil || !strings.Contains(err.Error(), "changes the workflow file sub/design/workflows/board.md") {
+		t.Errorf("with the workflow file changed since: %v", err)
+	}
+	if err := RefuseLanding(execx.System{}, repo, s, "alex", AcceptOptions{}, branch, log); err != nil {
+		t.Errorf("the operator: %v", err)
+	}
+	if err := RefuseLanding(noGit{}, repo, s, "orchestrator", opts, branch, log); err == nil || !strings.Contains(err.Error(), "is not merged: cannot read") {
+		t.Errorf("git that cannot be read: %v", err)
 	}
 }

@@ -775,7 +775,9 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 			}
 			before = a.headOf(repo.MainRoot)
 		}
-		merged, err := a.mergeStoryBranch(repo, it.ID)
+		merged, err := a.mergeStoryBranch(repo, it.ID, func(commit string) error {
+			return preview.RefuseLanding(a.runner, repo, it, res.By, opts, commit, a.logger())
+		})
 		if err != nil {
 			met := a.logAcceptConflict(repo, it.ID, err)
 			// every acceptance that lands here sends a stop back to the

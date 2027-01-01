@@ -232,6 +232,9 @@ type Standing struct {
 	Why string `json:"why,omitempty"`
 	// Over are the files an agreement fell over.
 	Over []string `json:"over,omitempty"`
+	// WorkflowFile is the board's workflow file when the commit judged changes
+	// it, which no agreement covers: only the operator accepts the story then.
+	WorkflowFile string `json:"-"`
 }
 
 // Stands reports whether the agreement stands. Only then may the orchestrator
@@ -297,9 +300,10 @@ func RequestOff(repo *workitem.Repo, hostAction bool) ([]string, error) {
 // The newest decision on the story's requests is the one read, on a resolved
 // one too. It stands while it agrees, the operator wrote nothing after it on
 // its thread but a resolve, and each protected file the commit changes has the
-// content that was agreed to. A file that is no longer changed, and one that
-// is not protected, take nothing from it, save what defines the delegate,
-// which no agreement covers. What git, the manifest, or a thread does not tell
+// content that was agreed to. So has each file agreed to that the commit no
+// longer changes, as when main landed the same change: one put back to what
+// main had ends it. A file that is not protected takes nothing from it, save
+// what defines the delegate, which no agreement covers. What git, the manifest, or a thread does not tell
 // is an error, and then none stands.
 func Of(r execx.Runner, repo *workitem.Repo, story, commit string, hostAction bool) (*Standing, error) {
 	s, err := standing(r, repo, story, commit, hostAction)
@@ -346,7 +350,11 @@ func standing(r execx.Runner, repo *workitem.Repo, story, commit string, hostAct
 		if err != nil {
 			return nil, err
 		}
-		s.judge(c)
+		left, err := fingerprints(r, repo.MainRoot, c.commit, s.unchangedIn(c))
+		if err != nil {
+			return nil, err
+		}
+		s.judge(c, left)
 	}
 	// A request opened since, which the delegate has still to decide, is what
 	// the orchestrator waits for.
@@ -360,9 +368,22 @@ func standing(r execx.Runner, repo *workitem.Repo, story, commit string, hostAct
 	return s, nil
 }
 
+// unchangedIn are the paths of the files agreed to that c does not change.
+func (s *Standing) unchangedIn(c *changes) []string {
+	var out []string
+	for _, f := range s.Files {
+		if !slices.ContainsFunc(c.guarded, func(is threads.AgreedFile) bool { return is.Path == f.Path }) {
+			out = append(out, f.Path)
+		}
+	}
+	return out
+}
+
 // judge compares what was agreed to with what the commit that is to land
-// changes, and names each file the agreement falls over.
-func (s *Standing) judge(c *changes) {
+// changes, and with left, the files agreed to that it does not change, as it
+// has them, and names each file the agreement falls over.
+func (s *Standing) judge(c *changes, left []threads.AgreedFile) {
+	s.WorkflowFile = c.workflowFile
 	var over, why []string
 	fall := func(path, how string) {
 		over, why = append(over, path), append(why, names(path)+" "+how)
@@ -381,6 +402,11 @@ func (s *Standing) judge(c *changes) {
 			fall(is.Path, "has other content")
 		default:
 			fall(is.Path, "has another mode")
+		}
+	}
+	for _, is := range left {
+		if !slices.Contains(s.Files, is) {
+			fall(is.Path, "is changed no more, and is not as it was agreed to")
 		}
 	}
 	// Nothing else holds a story that changes the role file, which no harness

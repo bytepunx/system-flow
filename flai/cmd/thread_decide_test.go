@@ -15,6 +15,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/preferences"
@@ -29,9 +30,11 @@ const decideManifest = "version: 1\nname: t\nkey: t\nowner: alex\nlayout:\n  des
 // decideProject is a project with a story in progress whose agent asked on
 // TH-0001, where the orchestrator recommended an answer, and on TH-0002,
 // where nobody answered yet. Every one is the same, so that what the command
-// writes in one can be compared with what the tool writes in another.
+// writes in one can be compared with what the tool writes in another. The
+// delegate host action is on.
 func decideProject(t *testing.T) *workitem.Repo {
 	t.Helper()
+	actionsOn(t, config.AllProjects, "delegate")
 	root := tempProject(t)
 	writeIn(t, root, "system-flow.yaml", decideManifest)
 	writeIn(t, root, "design/system/plan.md", "---\ntitle: Plan\n---\n\n# Plan\n\n## Shape\n\nThe CLI first.\n")
@@ -820,5 +823,53 @@ func TestThreadDecideOverHTTPTakesNoRoleFromTheServer(t *testing.T) {
 	}
 	if after := lab.wip(); !reflect.DeepEqual(before, after) {
 		t.Errorf("a refused caller wrote:\n%v\n%v", before, after)
+	}
+}
+
+// S-1137 criterion 5, ADR-0433 §7: a run of the delegate's that is under way
+// when the operator turns its host action off decides nothing more, by the
+// command and by the tool, and may still leave a thread. What cannot be read
+// counts as off.
+func TestADelegateTurnedOffDecidesNothing(t *testing.T) {
+	sessionOf(t, theDelegate)
+	for _, c := range []struct {
+		name string
+		cfg  string
+		want string
+	}{
+		{"turned off", `{"host_actions": {}}`, "the host action delegate is off, so TH-0003 is the operator's to decide"},
+		{"a configuration that does not parse", `{`, "cannot tell whether the host action delegate is on, so TH-0003 is not decided"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			repo := formsProject(t)
+			if err := os.WriteFile(configOf(t), []byte(c.cfg), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			before := wipOf(t, repo)
+			for _, d := range []struct {
+				args []string
+				in   map[string]any
+			}{
+				{[]string{"TH-0003", "--allow"}, map[string]any{"id": "TH-0003", "allow": true}},
+				{[]string{"TH-0004", "--waive", "2"}, map[string]any{"id": "TH-0004", "waive": []int{2}}},
+				{[]string{"TH-0001", "--confirm", "--class", "scope"}, map[string]any{"id": "TH-0001", "confirm": true, "classes": []string{"scope"}}},
+			} {
+				want := strings.ReplaceAll(c.want, "TH-0003", d.args[0])
+				args := append([]string{"thread", "decide"}, append(d.args, "--verdict", "Yes.", "--reason", "It fits.")...)
+				if _, errOut, code := runInAt(t, repo.Root, answerAt(2), args...); code == 0 || !strings.Contains(errOut, want) {
+					t.Errorf("flai %v: %d %s", args, code, errOut)
+				}
+				d.in["verdict"], d.in["reason"] = "Yes.", "It fits."
+				if _, failed := decideTool(t, repo, 2, d.in); !strings.Contains(failed, want) {
+					t.Errorf("thread_decide %v: %q", d.in, failed)
+				}
+			}
+			if after := wipOf(t, repo); !reflect.DeepEqual(after, before) {
+				t.Error("a refused decision wrote to wip")
+			}
+			if out, failed := decideTool(t, repo, 2, map[string]any{"id": "TH-0002", "leave": true, "reason": "It is about my own settings."}); failed != "" || out["status"] != "open" {
+				t.Errorf("a leave: %v, %q", out, failed)
+			}
+		})
 	}
 }

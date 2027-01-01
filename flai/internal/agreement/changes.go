@@ -124,6 +124,70 @@ func changedFiles(out string) ([]threads.AgreedFile, error) {
 	return files, nil
 }
 
+// treeEntry is what git ls-tree writes before an entry's path.
+var treeEntry = regexp.MustCompile(`^([0-7]{6}) [a-z]+ ([0-9a-f]+)$`)
+
+// fingerprints are the files at paths as commit has them, one for each, with
+// Deleted set on one it does not have.
+func fingerprints(r execx.Runner, root, commit string, paths []string) ([]threads.AgreedFile, error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	out, err := r.Run(root, "git", append([]string{"ls-tree", "-z", "--full-tree", commit, "--"}, paths...)...)
+	if err != nil {
+		return nil, fmt.Errorf("read the files agreed to at commit %s: %w", commit, err)
+	}
+	found := map[string]threads.AgreedFile{}
+	for _, line := range strings.Split(strings.TrimSuffix(out, "\x00"), "\x00") {
+		if line == "" {
+			continue
+		}
+		entry, path, ok := strings.Cut(line, "\t")
+		m := treeEntry.FindStringSubmatch(entry)
+		if !ok || m == nil || !objectID.MatchString(m[2]) {
+			return nil, fmt.Errorf("read the files agreed to at commit %s: git ls-tree answered %q, which flai does not understand", commit, line)
+		}
+		found[path] = threads.AgreedFile{Path: path, Mode: m[1], Blob: m[2]}
+	}
+	files := make([]threads.AgreedFile, len(paths))
+	for i, p := range paths {
+		f, ok := found[p]
+		if !ok {
+			f = threads.AgreedFile{Path: p, Deleted: true}
+		}
+		files[i] = f
+	}
+	return files, nil
+}
+
+// MovedOn are the files of s, an agreement to the acceptance of story, that
+// main, a commit of the main branch, has otherwise than the merge base of the
+// story's branch with it. A merge of the two made elsewhere, as on a forge,
+// could then land content the delegate did not read.
+func MovedOn(r execx.Runner, repo *workitem.Repo, s *Standing, main string) ([]string, error) {
+	head, err := headOf(r, repo, s.Story)
+	if err != nil {
+		return nil, err
+	}
+	base, err := r.Run(repo.MainRoot, "git", "merge-base", main, head)
+	if err != nil {
+		return nil, fmt.Errorf("find where %s left %s: %w", storygit.Branch(s.Story), main, err)
+	}
+	paths := make([]string, len(s.Files))
+	for i, f := range s.Files {
+		paths[i] = f.Path
+	}
+	was, err := fingerprints(r, repo.MainRoot, base, paths)
+	if err != nil {
+		return nil, err
+	}
+	is, err := fingerprints(r, repo.MainRoot, main, paths)
+	if err != nil {
+		return nil, err
+	}
+	return differing(was, is), nil
+}
+
 // commitOf is the full hash of the commit rev names.
 func commitOf(r execx.Runner, root, rev string) (string, error) {
 	if root == "" || !storygit.InWorkTree(r, root) {
