@@ -6,7 +6,7 @@ title: A rebase that applies cleanly can still leave two stories' identical impo
 status: ready
 owner: alex
 created: 2026-12-30T15:05:26Z
-updated: 2027-01-01T16:37:37Z
+updated: 2027-01-01T19:29:13Z
 transitions:
   - to: ready
     at: 2027-01-01T15:48:26Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:41:23Z
 forecast:
   duration: 1h
-  delivery: 2027-01-02T01:33:00Z
-  basis: "Its own forecast of 1h; 6th in the pull order with an in-progress limit of 2, behind S-1137, S-1144, S-1140, S-1141, S-1142 and S-1143."
+  delivery: 2027-01-02T01:54:00Z
+  basis: "Its own forecast of 1h; 4th in the pull order with an in-progress limit of 2, behind S-1144, S-1140, S-1141 and S-1143."
   by: flai
-  at: 2027-01-01T16:37:37Z
+  at: 2027-01-01T19:29:13Z
 finalized:
   by: orchestrator
   at: 2027-01-01T15:47:54Z
