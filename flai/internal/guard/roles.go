@@ -515,11 +515,16 @@ func (h held) offMainIssue(rest []string) string {
 // that folder lies in.
 const ownThreads = "it decides the threads of this project alone"
 
+// ownPreferences is why the delegate's flai preference add runs there too.
+const ownPreferences = "it adds to the preferences of this project's operator alone"
+
 // inMain says why the delegate's line may not run flai where the rule why
 // holds it to the main checkout's root, or "" when it runs there; tools names
-// the flai MCP tools that do the same.
+// the flai MCP tools that do the same, "" for none.
 func (h held) inMain(why, tools string) string {
 	switch {
+	case h.g.Root == "" && tools == "":
+		return why + ", and the guard cannot read this project, and so not where the line runs; leave it, and say in your log what you would add"
 	case h.g.Root == "":
 		return why + ", and the guard cannot read this project, and so not where the line runs; use the flai MCP " + tools
 	case h.leavesRoot():
@@ -701,6 +706,11 @@ func (h held) rules() rules {
 			}
 			if why == "" && h.file.Role == RoleDecide && cmd == "thread" {
 				if why := h.inMain(ownThreads, "tool "+ThreadDecide); why != "" {
+					return why, ""
+				}
+			}
+			if why == "" && h.file.Role == RoleDecide && cmd == "preference" {
+				if why := h.inMain(ownPreferences, ""); why != "" {
 					return why, ""
 				}
 			}

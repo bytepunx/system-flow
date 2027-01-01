@@ -29,7 +29,7 @@ func TestEveryAgentRunsTheHostAPIsReadsButNoneItsWrites(t *testing.T) {
 	writes := map[string]string{}
 	writes[`flai hostapi item.move '{"id":"S-0001","to":"review"}'`] = "item.move"
 	writes["flai hostapi --timing settings.action"] = "settings.action"
-	writes["flai hostapi >/dev/null doc.save"] = "doc.save"
+	writes["flai hostapi >/dev/null thread.reply"] = "thread.reply"
 	writes["flai hostapi components.status"] = "components.status"
 	for _, who := range []string{"explorer", "verifier", "general-purpose"} {
 		for _, c := range reads {

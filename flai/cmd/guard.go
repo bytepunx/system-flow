@@ -254,6 +254,27 @@ whatever FLAI_ROLE the line sets. The refusal says to recommend an answer on the
 thread or to ask there. The operator's own session confirms, and flai itself
 refuses it a decision.
 
+Nor does any of them write the record of the operator's standing preferences,
+operator-preferences.md in the design folder's system folder, but the delegate by
+flai preference add in its own session (S-1139, ADR-0433): the delegate decides by
+it in the operator's place. These are refused to every other one, and to the
+delegate's sub-agents. flai preference add and strike are, and so is one whose
+subcommand the shell or xargs makes; the delegate may not strike either. flai doc
+save and flai file save of the record are, on the main checkout or with --story,
+and with a path the shell makes, as are flai hostapi doc.save and file.save,
+whatever they carry. An edit of it is, by any of the harness's tools. And a shell
+command that writes it is, as far as the guard reads one: a redirection, sed -i,
+cp, mv, rm, a patch, git checkout, restore, rm, and mv, and a script the line
+gives a shell or an interpreter, and a command whose files the shell, xargs, or
+find makes when the line names the record. The path decides, in the main checkout
+and in every worktree, with .., in full, or through a link, whether or not the
+file is there yet and the manifest reads. The guard reads the line and not what a
+program then writes, so a script of the project's own, a formatter, or a command
+given a wider folder passes this rule. flai preference list is a read, open to
+all. The refusal says that the record is the operator's, who changes it with flai
+preference or as a document on the dashboard, and to ask for a change on a thread.
+The operator's own session is not held, but for its sub-agents.
+
 Nor does any of them waive an acceptance criterion: flai criteria waive and
 unwaive, which give and end the operator's approval that a story goes to
 review and is accepted with a criterion unticked, are refused, the

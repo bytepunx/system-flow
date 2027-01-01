@@ -72,7 +72,9 @@ const (
 // agent (kluster.md, What the agent runs against its namespace; S-0829,
 // I-0355). flai doc lint lints the content it is given and flai file show
 // prints a file with its hash, which is what an agent reads before it saves
-// one; neither writes (S-1131, I-0585).
+// one; neither writes (S-1131, I-0585). flai preference list reads the
+// operator's standing preferences, and flai preference alone prints its help
+// (S-1139).
 var cliReads = map[string][]string{
 	"board":      {""},
 	"check":      nil,
@@ -88,6 +90,7 @@ var cliReads = map[string][]string{
 	"issue":      {"list"},
 	"kluster":    {"status", "deployments"},
 	"message":    {"list", "show"},
+	"preference": {"", "list"},
 	"prime":      nil,
 	"shared":     {"list", "check"},
 	"show":       nil,

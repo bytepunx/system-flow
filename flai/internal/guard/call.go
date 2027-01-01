@@ -189,7 +189,9 @@ func deny(why string) Verdict {
 // that write the host configuration (ADR-0220), flai assistant (S-0970), a
 // decision of a thread but the delegate's and a confirmation of a
 // recommendation (S-1136, ADR-0433), a change of the delegate's classes, on a
-// command line or by an edit of the manifest (S-1135), and a Write that replaces a
+// command line or by an edit of the manifest (S-1135), a write of the record of
+// the operator's standing preferences but the delegate's flai preference add
+// (S-1139), and a Write that replaces a
 // work item file with content that is not that item (ADR-0298) for every
 // caller, but the assistant's kluster calls, which its role file judges; a
 // line that takes the HTTP MCP server's bearer for a sub-agent and a role held
@@ -225,6 +227,9 @@ func Decide(g Guard, c Call) Verdict {
 		return v
 	}
 	if v := g.delegateClasses(c); v.Outcome != Allow {
+		return v
+	}
+	if v := g.preferenceRecord(c); v.Outcome != Allow {
 		return v
 	}
 	if v := itemWrite(c); v.Outcome != Allow {

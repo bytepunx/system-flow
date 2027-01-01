@@ -266,6 +266,14 @@
 // operator's. A flai thread command whose subcommand the shell or xargs makes
 // is refused too, since the guard cannot tell it from either.
 //
+// No session flai serve starts, and no sub-agent, writes the record of the
+// operator's standing preferences, operator-preferences.md in the design
+// folder's system folder (S-1139, ADR-0433), whatever its role or permissions,
+// but the delegate's own session by flai preference add: flai preference add
+// and strike, a save of it with flai doc save, flai file save, or the host API,
+// an edit of it, and a shell command that writes it are refused. Its path
+// decides, in any checkout and through links. flai preference list is a read.
+//
 // No sub-agent, and no session held to a role file, takes the bearer of the
 // project's HTTP MCP server on a shell line (S-1086, ADR-0413), whatever its
 // role file or permissions allow: a line that expands FLAI_MCP_TOKEN, names it
