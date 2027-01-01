@@ -6,7 +6,7 @@ title: TestAWriteThroughALinkIsRefused fails on macOS, because it expects the re
 status: in-progress
 owner: alex
 created: 2027-01-01T00:36:29Z
-updated: 2027-01-01T00:50:48Z
+updated: 2027-01-01T00:57:48Z
 transitions:
   - to: ready
     at: 2027-01-01T00:47:00Z
@@ -26,9 +26,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 303
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-01
+      test_runs: 2
+      work: 6
+  models:
+    - model: claude-opus-5-6
+      input: 20
+      output: 92
+      cache_read: 1246561
+      cache_write: 257403
+      cost: 1.2292
   strategic:
     - kind: planner
       seconds: 358
@@ -73,6 +85,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-01T00:46:25Z
+evidence:
+  - criterion: "`TestAWriteThroughALinkIsRefused` passes on Linux, both with the usual temporary folder and with one reached through a link, as macOS reaches it, and no case names a system folder that is a link on macOS or on Linux"
+    commit: 09e2419dc16558b892a3ba1d8e2848c2acb8ddf1
+    files: [flai/internal/guard/links_test.go]
+    test: "go test ./internal/guard/ -count=1 passed with the usual temporary folder and with TMPDIR a link; no case names a linked system folder"
+    by: agent-S-1133
+    at: 2027-01-01T00:57:48Z
+  - criterion: The case still holds that a link made to a path that climbs out of the temporary folder is refused, naming where it leads, for the planner and for a read-only sub-agent
+    commit: 09e2419dc16558b892a3ba1d8e2848c2acb8ddf1
+    files: [flai/internal/guard/links_test.go]
+    test: "TestAWriteThroughALinkIsRefused: the climbing case to /usr/x is checked for the planner and for the read-only verifier"
+    by: agent-S-1133
+    at: 2027-01-01T00:57:48Z
 ---
 # S-1133 TestAWriteThroughALinkIsRefused fails on macOS, because it expects the refusal to name a path under /etc with nothing after it, and /etc is a link there
 
@@ -86,8 +111,8 @@ The two failing lines are `links_test.go:117` and `links_test.go:120`. The other
 
 ## Acceptance criteria
 
-- [ ] `TestAWriteThroughALinkIsRefused` passes on Linux, both with the usual temporary folder and with one reached through a link, as macOS reaches it, and no case names a system folder that is a link on macOS or on Linux
-- [ ] The case still holds that a link made to a path that climbs out of the temporary folder is refused, naming where it leads, for the planner and for a read-only sub-agent
+- [x] `TestAWriteThroughALinkIsRefused` passes on Linux, both with the usual temporary folder and with one reached through a link, as macOS reaches it, and no case names a system folder that is a link on macOS or on Linux
+- [x] The case still holds that a link made to a path that climbs out of the temporary folder is refused, naming where it leads, for the planner and for a read-only sub-agent
 
 ## Tasks
 - T-4871 The climbing link case of the guard's link test names a folder that is no link on macOS or Linux, and a new case covers a link made to a path that goes through another link

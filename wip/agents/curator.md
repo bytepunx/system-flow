@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 706.9347
-accrued_seconds: 125117
-tasks_completed: 503
-last_run: 2027-01-01T00:50:18Z
+accrued_cost: 708.6841
+accrued_seconds: 125420
+tasks_completed: 504
+last_run: 2027-01-01T00:55:40Z
 ---
 
 # Curator activity
@@ -4034,3 +4034,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0475, D-0616, D-0617, D-0679, D-0714, D-0857
 - Seconds: 628
 - Cost: 1.2896 USD, estimated
+
+### 2027-01-01T00:55:40Z
+
+- Summary: Took in S-1130, the only newly accepted story (S-1117's candidates were taken in last run): wrote no new entry; merged S-1130 into D-0554, D-0591, and D-0690; absorbed D-0854 into ADR-0432 § Decision; left out S-1130's other decisions, which ADR-0432 and `design/system/flai-cli.md` already state or which are one-off; ran a design search on every active title, judging most by the headings returned and comparing 16 entries in part with the documents closest to them, which gave no further absorption; `flai digest compact` compacted nothing.
+- Trigger: accepted S-1130
+- Items: D-0554, D-0591, D-0690, D-0854
+- Seconds: 303
+- Cost: 1.7494 USD, estimated

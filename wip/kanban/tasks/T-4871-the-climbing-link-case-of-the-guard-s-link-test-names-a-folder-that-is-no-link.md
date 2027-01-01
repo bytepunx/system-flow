@@ -3,15 +3,36 @@ id: T-4871
 type: task
 nature: remediation
 title: The climbing link case of the guard's link test names a folder that is no link on macOS or Linux, and a new case covers a link made to a path that goes through another link
-status: backlog
+status: done
 parent: S-1133
 owner: alex
 created: 2027-01-01T00:39:53Z
-updated: 2027-01-01T00:39:53Z
-transitions: []
+updated: 2027-01-01T00:55:35Z
+transitions:
+  - to: ready
+    at: 2027-01-01T00:51:23Z
+    by: agent-S-1133
+  - to: in-progress
+    at: 2027-01-01T00:51:24Z
+    by: agent-S-1133
+  - to: done
+    at: 2027-01-01T00:55:35Z
+    by: agent-S-1133
 stream: S-1133
 tags: [cli, tests]
 touches: [flai/internal/guard/links_test.go]
+usage:
+  source: log
+  seconds: 250
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 6
+      output: 18
+      cache_read: 804354
+      cache_write: 8643
+      cost: 0.6644
 ---
 # T-4871 The climbing link case of the guard's link test names a folder that is no link on macOS or Linux, and a new case covers a link made to a path that goes through another link
 

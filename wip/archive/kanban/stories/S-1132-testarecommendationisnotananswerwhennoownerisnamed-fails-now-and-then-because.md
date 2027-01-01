@@ -3,10 +3,10 @@ id: S-1132
 type: story
 nature: remediation
 title: TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed fails now and then, because its helper writes the recommendation in two steps and the held write reads the thread in between
-status: review
+status: done
 owner: alex
 created: 2027-01-01T00:32:32Z
-updated: 2027-01-01T00:43:36Z
+updated: 2027-01-01T00:59:03Z
 transitions:
   - to: ready
     at: 2027-01-01T00:36:20Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2027-01-01T00:43:36Z
     by: system-flow
+  - to: validate
+    at: 2027-01-01T00:51:21Z
+    by: flai
+  - to: done
+    at: 2027-01-01T00:59:03Z
+    by: orchestrator
 tags: [cli, tests]
 topics: [testing]
 touches: [flai/internal/ask/ask_test.go]
@@ -174,3 +180,17 @@ One task, T-4870, holds the whole story. The fix is one call in one test, and th
 - **No `after`:** the story reads no other open story's output. No other story in progress or in review touches the file.
 
 D-0492 records how past stories ran `go test` by hand to reproduce such a failure, and how to use `go test -overlay` in place of editing a file for one run.
+- 2027-01-01T00:51:21Z: moved to validate: approved by orchestrator at 2027-01-01T00:47:02Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: f27419de1752ddc92020bd60db82e893ab231111
+- Lane: S-1132-20270101T005122Z
+- Enqueued verified: 06a30b8f817a49ef843ae44f06268502e6780755
+- At: 2027-01-01T00:59:03Z
+
+Verdict: all three criteria are met at 06a30b8f817a49ef843ae44f06268502e6780755, where the close-out passed. The 500 runs and the -race run of criterion 2 are the story's recorded evidence; the verifier did not run them again.
+
+- 1: flai/internal/ask/ask_test.go
+- 2: flai/internal/ask/ask_test.go
+- 3: flai/internal/ask/ask_test.go
