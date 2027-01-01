@@ -703,6 +703,8 @@ var Never = []Forbidden{
 	{Call: "flai thread confirm"},
 	{Call: "thread_decide", Only: Delegate},
 	{Call: "flai thread decide", Only: Delegate},
+	{Call: "flai preference add", Only: Delegate},
+	{Call: "flai preference strike"},
 	{Call: "item_move", Form: "to done", Unless: []string{CondTo, "to-ready"}},
 	{Call: "shared_paths_edit"},
 	{Call: "flai shared add"},

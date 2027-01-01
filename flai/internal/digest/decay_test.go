@@ -368,6 +368,55 @@ func TestAbsorbRefusesAndWritesNothing(t *testing.T) {
 	}
 }
 
+// ADR-0433 §9: no entry is absorbed by the record of the operator's standing
+// preferences, whole or by a heading, in whichever design folder the project
+// has or through a link, and compact, cited, and harvest leave the
+// record as it was.
+func TestThePreferencesAbsorbNoEntry(t *testing.T) {
+	r := decayRepo(t)
+	record := "design/system/operator-preferences.md"
+	text := "# Operator preferences\n\nIt names D-0002.\n\n## Rules\n\nA rule.\n"
+	write(t, r.Root, record, text)
+	if err := os.Symlink("operator-preferences.md", filepath.Join(r.Root, "design/system/link.md")); err != nil {
+		t.Fatal(err)
+	}
+	before := digestFolder(t, r)
+	refused := func(name string, opts AbsorbOptions) {
+		t.Helper()
+		opts.Env = EnvFor(r)
+		_, err := Absorb(r, "D-0001", opts)
+		var re *RefusedError
+		if !errors.As(err, &re) || len(re.Problems) != 1 || re.Problems[0].Field != "absorbed_by" || !strings.Contains(re.Problems[0].Message, "the record of the operator's standing preferences, which only the delegate's pack is sure to hold") {
+			t.Errorf("%s: want a refusal on the record, got %v", name, err)
+		}
+	}
+	refused("the whole record", AbsorbOptions{By: record})
+	refused("the record, written otherwise", AbsorbOptions{By: "./design/digest/../system/operator-preferences.md"})
+	refused("a heading of it", AbsorbOptions{By: record, Heading: "Rules", Anchor: anchors})
+	refused("a link to it", AbsorbOptions{By: "design/system/link.md"})
+	if after := digestFolder(t, r); !reflect.DeepEqual(after, before) {
+		t.Error("a refused absorption writes nothing")
+	}
+
+	if _, err := Compact(r, CompactOptions{Window: month, Now: decayNow, Env: EnvFor(r)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Cited(r, EnvFor(r)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Harvest(r, time.Time{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, r, record); got != text {
+		t.Errorf("the record changed:\n%s", got)
+	}
+
+	r.Manifest.Layout["design"] = "plans"
+	write(t, r.Root, "plans/digest/D-0001-kept.md", before["D-0001-kept.md"])
+	write(t, r.Root, "plans/system/operator-preferences.md", text)
+	refused("the record in another design folder", AbsorbOptions{By: "plans/system/operator-preferences.md"})
+}
+
 // ADR-0328 §5: compact, absorb, and cited lint what they rewrite as Edit
 // does. Compacting an entry whose body has no heading writes its
 // "# D-nnnn <title>" heading, which MD026 refuses when the title ends in a

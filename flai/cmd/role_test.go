@@ -143,7 +143,7 @@ func TestRoleListAndDefinitionOfTheDelegate(t *testing.T) {
 		"  action:      delegate\n",
 		"  trigger:     event thread (when awaits-delegate), schedule roles.delegate.schedule\n",
 		"  tools:       thread_decide, activity_log, issue_new, issue_bump, issue_story\n",
-		"  commands:    flai thread decide, flai issue new, flai issue bump, flai issue story\n",
+		"  commands:    flai thread decide, flai issue new, flai issue bump, flai issue story, flai preference add\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("role list lacks %q:\n%s", want, out)
@@ -167,7 +167,7 @@ func TestRoleListAndDefinitionOfTheDelegate(t *testing.T) {
 		if code != 0 || !strings.Contains(out, "\n## The classes of decision\n") {
 			t.Fatalf("role definition delegate lacks its classes of decision: %d %s %s", code, out, errOut)
 		}
-		for _, want := range []string{"mcp__flai__thread_decide", "`flai thread decide <id>`", "\n## Deciding\n", "\n## Threads you leave to the operator\n"} {
+		for _, want := range []string{"mcp__flai__thread_decide", "`flai thread decide <id>`", "\n## Deciding\n", "\n## The operator's preferences\n", "a `stated` one wins over an `inferred` one", "\n## Threads you leave to the operator\n"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("role definition delegate lacks %q:\n%s", want, out)
 			}
@@ -632,6 +632,10 @@ func TestRoleDefinitionPrintsTheGeneratedDefinition(t *testing.T) {
 	}
 	if _, errOut, code := runIn(t, root, "role", "definition"); code == 0 || !strings.Contains(errOut, "give one role's name, or --write") {
 		t.Errorf("no name: %d %s", code, errOut)
+	}
+	// ADR-0433 §9: the curator is told to leave the standing preferences alone
+	if out, errOut, code := runIn(t, root, "role", "definition", "curator"); code != 0 || !strings.Contains(out, "absorb no entry by it, since only the delegate's pack is sure to hold it") {
+		t.Errorf("role definition curator does not leave the standing preferences alone: %d %s", code, errOut)
 	}
 	thin := rolesProject(t, map[string]string{"reviewer.md": strings.Replace(reviewerRole, "  tools: [Read, mcp__flai__board, mcp__flai__inbox]\n", "", 1)})
 	if _, errOut, code := runIn(t, thin, "role", "definition", "reviewer"); code == 0 || !strings.Contains(errOut, "has no definition.tools") {

@@ -16,6 +16,7 @@ import (
 	"github.com/goccy/go-yaml"
 
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
+	"github.com/bytepunx/system-flow/flai/internal/preferences"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -264,8 +265,10 @@ type AbsorbOptions struct {
 // Absorb marks an entry absorbed by the document opts names (ADR-0199):
 // status absorbed and absorbed_by the path, or <path>#<anchor> with a
 // heading, keeping the body. An entry absorbed again names the newer
-// document. A path that is not local or names no file, or a heading the
-// document does not have, is a *RefusedError and writes nothing.
+// document. A path that is not local or names no file, a heading the document
+// does not have, or the record of the operator's standing preferences, which
+// reaches the delegate alone (ADR-0433 §9), is a *RefusedError and writes
+// nothing.
 func Absorb(repo *workitem.Repo, id string, opts AbsorbOptions) (Result, error) {
 	e, err := Get(repo, id)
 	if err != nil {
@@ -283,6 +286,9 @@ func Absorb(repo *workitem.Repo, id string, opts AbsorbOptions) (Result, error) 
 		return refuse("%q is not a path from the project root; give one such as design/system/overview.md", opts.By)
 	}
 	file := filepath.Join(repo.Root, filepath.FromSlash(by))
+	if isPreferences(repo, by, file) {
+		return refuse("%s is the record of the operator's standing preferences, which only the delegate's pack is sure to hold, so a fact it alone records would reach no other agent (ADR-0433); leave the entry active, or name the document that states the fact for everyone", by)
+	}
 	if info, err := os.Stat(file); err != nil || info.IsDir() {
 		return refuse("%s names no file; give the path, from the project root, of the document that now records the fact", by)
 	}
@@ -311,6 +317,21 @@ func Absorb(repo *workitem.Repo, id string, opts AbsorbOptions) (Result, error) 
 		got = e
 	}
 	return Result{ID: got.ID, Path: e.Path, Title: got.Title, Entry: got}, nil
+}
+
+// isPreferences reports whether by, or the file it names, is the record of
+// the operator's standing preferences, by another case or a link too.
+func isPreferences(repo *workitem.Repo, by, file string) bool {
+	record := preferences.Path(repo.Manifest)
+	if by == record {
+		return true
+	}
+	a, err := os.Stat(file)
+	if err != nil {
+		return false
+	}
+	b, err := os.Stat(filepath.Join(repo.Root, filepath.FromSlash(record)))
+	return err == nil && os.SameFile(a, b)
 }
 
 // CompactOptions say how Compact judges and whether it writes.

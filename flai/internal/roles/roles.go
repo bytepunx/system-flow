@@ -1064,7 +1064,11 @@ func (c *checker) grant(r Role, e Call, p string) {
 			return
 		}
 		if f.Only == Delegate {
-			at("%s, and a decision is the delegate's alone, which no setting grants another role (ADR-0433); remove it", reaches(name, f))
+			what := "a decision"
+			if strings.HasPrefix(f.Call, "flai preference ") {
+				what = "an inferred preference"
+			}
+			at("%s, and %s is the delegate's alone, which no setting grants another role (ADR-0433); remove it", reaches(name, f), what)
 			return
 		}
 		at("%s, which no setting allows (ADR-0207 §5); remove it", reaches(name, f))

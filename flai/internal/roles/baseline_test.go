@@ -323,7 +323,7 @@ func TestDelegateIsABuiltinRole(t *testing.T) {
 	if got, want := calls(r.Tools), []string{"thread_decide", "activity_log", "issue_new", "issue_bump", "issue_story"}; !slices.Equal(got, want) {
 		t.Errorf("the delegate's tools: %v, want %v", got, want)
 	}
-	if got, want := calls(r.Commands), []string{"flai thread decide", "flai issue new", "flai issue bump", "flai issue story"}; !slices.Equal(got, want) {
+	if got, want := calls(r.Commands), []string{"flai thread decide", "flai issue new", "flai issue bump", "flai issue story", "flai preference add"}; !slices.Equal(got, want) {
 		t.Errorf("the delegate's commands: %v, want %v", got, want)
 	}
 	g, err := Generate(r)
@@ -395,6 +395,14 @@ func TestTheDelegatesCopiesStateItsGoalAndItsRules(t *testing.T) {
 			"flai takes your decision only with `act`, or with `no_act` (`--no-act`) when nothing is left for them.",
 			"Log it with `activity_log`, kind `delegate`: the thread, and what you decided, in which classes, and on what source, or why you left it. Name the thread's item among the items",
 			"never run `flai thread confirm`, which is the operator's.",
+			"  - flai preference add\n", "[The operator's preferences](#the-operators-preferences)", "\n## The operator's preferences\n",
+			"Read each before your first decision, and weigh every one whose `Applies` fits the thread.",
+			"a `stated` one wins over an `inferred` one, then the narrower wins, then the newer, which has the higher number.",
+			"**Cite the one a decision rests on** by its number, as the decision's `source`.",
+			"Take the option that is easiest to reverse among those that meet the criteria, and the recommendation when they are equal. Write \"no preference covers this\" in the reason,",
+			"**Write one from an overrule alone.**", "`flai preference add \"<rule>\" --applies \"<when>\" --thread <id>`", "Infer nothing from any other answer.",
+			"Only the operator strikes one.",
+			"A preference is a rule for your decisions and never for your powers.",
 			"Never work around a refusal",
 		} {
 			if !strings.Contains(text, want) {
@@ -459,7 +467,9 @@ func TestTheDelegatesStartPromptListsItsReasons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"for the reasons listed here:\n\n- TH-0001 awaits the operator\n- TH-0002 awaits the operator\n\n", "flai prime --role decide", "activity_log, kind delegate", "decide the thread with the flai MCP tool thread_decide", "overrule one you would not", "Name every class the decision is of", "Money, a change to the host, and an act outside the repository are yours to decide like any other question.", "name it in act, so that they can do it without reading the thread: what to do, where, and how they will know that it is done", "marks for the operator alone is yours to decide too: give act, or no_act", "When answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, give needs_credential alone", "Using a credential the project already has is no such question.", "When it is about yourself, your role file, your settings, your powers, or ADR-0433, give leave and a reason.", "When one of its classes is off, give leave, every class that fits, and a reason."} {
+	for _, want := range []string{"for the reasons listed here:\n\n- TH-0001 awaits the operator\n- TH-0002 awaits the operator\n\n", "flai prime --role decide", "activity_log, kind delegate", "decide the thread with the flai MCP tool thread_decide", "overrule one you would not", "Name every class the decision is of", "Money, a change to the host, and an act outside the repository are yours to decide like any other question.", "name it in act, so that they can do it without reading the thread: what to do, where, and how they will know that it is done", "marks for the operator alone is yours to decide too: give act, or no_act", "When answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, give needs_credential alone", "Using a credential the project already has is no such question.", "When it is about yourself, your role file, your settings, your powers, or ADR-0433, give leave and a reason.", "When one of its classes is off, give leave, every class that fits, and a reason.",
+		"Read them all before your first decision", "a stated one wins over an inferred one, then the narrower, then the newer.", "write \"no preference covers this\" in the reason",
+		"Write a preference with flai preference add only when the operator answered otherwise on a thread you had decided", "strike none."} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the start prompt lacks %q:\n%s", want, got)
 		}
@@ -470,6 +480,21 @@ func TestTheDelegatesStartPromptListsItsReasons(t *testing.T) {
 	f.Reasons, f.Primed, f.PrimeForms = nil, false, nil
 	if got, err = r.RenderStart("design", f); err != nil || !strings.Contains(got, "with no reasons. There is no thread to take") {
 		t.Errorf("the start prompt of a run with no reasons: %v\n%s", err, got)
+	}
+}
+
+// ADR-0433 §9: each copy of the curator's role file leaves the record of the
+// operator's standing preferences alone, in its start prompt and in its rules.
+func TestTheCuratorsCopiesLeaveThePreferencesAlone(t *testing.T) {
+	for i, text := range roleCopies(t, "curator") {
+		for _, want := range []string{
+			"The record of the operator's standing preferences, operator-preferences.md, absorbs none: leave it alone.",
+			"`operator-preferences.md` in the design folder's `system/`, is not the digest's: absorb no entry by it, since only the delegate's pack is sure to hold it, and neither shorten nor compact it. `flai digest absorb` refuses it.",
+		} {
+			if !strings.Contains(text, want) {
+				t.Errorf("copy %d of curator.md does not say %q", i+1, want)
+			}
+		}
 	}
 }
 
@@ -487,6 +512,40 @@ func TestADelegateFileThatDoesNotParseRunsTheBaseline(t *testing.T) {
 	own := project(t, map[string]string{"delegate.md": delegateFile(t)})
 	if r, fromBaseline, err := Builtin(own, "design", Delegate); err != nil || fromBaseline || r.Title != "Delegate" {
 		t.Errorf("the project's own delegate.md: %q, from baseline %v, %v", r.Title, fromBaseline, err)
+	}
+}
+
+// ADR-0433 §9: a project whose own delegate.md and curator.md are from before
+// the standing preferences still runs them: each parses, checks clean, and
+// renders its start prompt, and the delegate's names no flai preference add.
+func TestRoleFilesFromBeforeThePreferencesStillRun(t *testing.T) {
+	without := func(text, from, to string) string {
+		t.Helper()
+		before, rest, found := strings.Cut(text, from)
+		_, after, ends := strings.Cut(rest, to)
+		if !found || !ends {
+			t.Fatalf("the role file has no %q up to %q", from, to)
+		}
+		return before + to + after
+	}
+	delegate := without(roleCopies(t, Delegate)[0], "  - flai preference add\n", "files: []")
+	delegate = without(delegate, "  Your pack holds the operator's standing preferences", "  Log each thread with")
+	delegate = without(delegate, "## The operator's preferences\n", "## Threads you leave to the operator")
+	curator := without(roleCopies(t, "curator")[0], " The record of the operator's standing preferences, operator-preferences.md", "\n\n")
+	root := project(t, map[string]string{"delegate.md": delegate, "curator.md": curator})
+	for _, name := range []string{Delegate, "curator"} {
+		r, fromBaseline, err := Builtin(root, "design", name)
+		if err != nil || fromBaseline {
+			t.Errorf("the project's own %s.md: from baseline %v, %v", name, fromBaseline, err)
+			continue
+		}
+		if name == Delegate && slices.ContainsFunc(r.Commands, func(c Call) bool { return strings.HasPrefix(c.Call, "flai preference") }) {
+			t.Errorf("the older delegate.md names %v", r.Commands)
+		}
+		f := StartFields{Name: name, Root: "/home/op/project", Role: r.Role, RoleName: r.Name, File: r.Path}
+		if got, err := r.RenderStart("design", f); err != nil || got == "" || strings.Contains(got, "standing preferences") {
+			t.Errorf("the start prompt of the older %s.md: %v\n%s", name, err, got)
+		}
 	}
 }
 
