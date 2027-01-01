@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -508,27 +509,49 @@ func (h held) offMainIssue(rest []string) string {
 // delegateForm is why the delegate and its sub-agents may not run a flai
 // command in a form that writes, although the guard takes the command for a
 // read.
-const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify only with --last, and flai test only with --manual"
+const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify as flai verify S-nnnn --last, and flai test as flai test --manual, each with --json or no other flag"
+
+// delegateConfig is why they give flai no configuration or identity of their
+// own: flai makes the file --config or FLAI_CONFIG names when there is none,
+// and writes as the agent FLAI_AGENT names.
+const delegateConfig = "the line has flai run on another configuration, or as somebody else, than the session it was started in; leave out --config, and every FLAI_ variable it sets"
+
+// setsFlai matches a line that sets one of flai's variables.
+var setsFlai = regexp.MustCompile(`\bFLAI_\w+\+?=`)
 
 // testTool is flai's MCP tool that runs the project's tests, a read for every
 // session but the delegate's and its sub-agents' (writesAsRead).
 const testTool = "test"
 
-// writesAsRead says whether the flai command cmd with the words after flai,
-// rest, writes although reads takes it for a read: flai check --fix rewrites
-// the generated files, its --record-issues files issues, and flai verify but
-// with --last and flai test but with --manual run what the project's suites
-// run, and keep a record of it.
-func writesAsRead(cmd string, rest []string) bool {
+// writesAsRead says why the delegate and its sub-agents may not run, on line,
+// the flai command cmd with the words after flai, rest, which reads may take
+// for a read though it writes, or "": flai check --fix rewrites the generated
+// files, its --record-issues files issues, and flai verify but with --last and
+// flai test but with --manual run what the project's suites run, and keep a
+// record of it. Beside those two flags only --json may stand, since another
+// may take the flag for its value.
+func writesAsRead(line, cmd string, rest []string) string {
+	if named(rest, "--config") || setsFlai.MatchString(line) {
+		return delegateConfig
+	}
+	only := func(flag string) bool {
+		return given(rest, flag) && !slices.ContainsFunc(rest, func(w string) bool {
+			return strings.HasPrefix(w, "-") && w != flag && w != "--json"
+		})
+	}
+	writes := false
 	switch cmd {
 	case "check":
-		return named(rest, "--fix") || named(rest, "--record-issues")
+		writes = named(rest, "--fix") || named(rest, "--record-issues")
 	case "verify":
-		return !given(rest, "--last")
+		writes = !only("--last")
 	case "test":
-		return !given(rest, "--manual")
+		writes = !only("--manual")
 	}
-	return false
+	if writes {
+		return delegateForm
+	}
+	return ""
 }
 
 // toolHolds says whether the condition of the call entry e holds for a flai
@@ -590,8 +613,10 @@ func (h held) rules() rules {
 		npm:    npm,
 		enters: enters,
 		flai: func(cmd, sub string, rest []string) (string, string) {
-			if h.file.Role == RoleDecide && writesAsRead(cmd, rest) {
-				return delegateForm, ""
+			if h.file.Role == RoleDecide {
+				if why := writesAsRead(h.line, cmd, rest); why != "" {
+					return why, ""
+				}
 			}
 			if reads(cmd, sub, rest) {
 				return "", ""

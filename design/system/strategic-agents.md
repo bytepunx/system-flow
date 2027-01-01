@@ -1628,7 +1628,7 @@ With `FLAI_ROLE=decide`, `flai guard` holds the session's own calls to the role 
 
 - **Its issues stay in the main checkout.** With a story, an issue call would commit on that story's branch and widen its touches, which are its agent's (`mainIssues`).
 - **Its issue commands run in the root.** flai writes in the project of the folder it runs in. So the guard refuses an issue command on a line that may run it in another folder, such as a story's worktree or another project, and says to begin the line with `cd <root> &&` (`offMainIssue`). When it cannot read the project, it refuses them all, and names the MCP tools.
-- **A read that writes is refused.** The guard takes some calls for reads that run or write something. It refuses these to the delegate and its sub-agents: `flai check` with `--fix` or `--record-issues`, `flai verify` without `--last`, `flai test` without `--manual`, and the MCP tool `test` (`writesAsRead`).
+- **A read that writes is refused.** The guard takes some calls for reads that run or write something. It refuses these to the delegate and its sub-agents: `flai check` with `--fix` or `--record-issues`, `flai verify` without `--last`, `flai test` without `--manual`, and the MCP tool `test`. `verify` and `test` take no other flag but `--json` then. It also refuses every flai command with `--config`, or on a line that sets a `FLAI_` variable, since flai makes a configuration file that is not there and writes as the agent it is told (`writesAsRead`).
 - **No permission widens it.** Its role file names none, so no setting of the project opens a call to it.
 - **A refusal leaves the thread to the operator.** It says: `Leave the thread to the operator, say so with activity_log, and do not work around it`, citing the role file and ADR-0433 (`leaveThread`). The other roles are told to ask with `thread_open`, which the delegate may not call.
 - **Its sub-agents only read.** They write no file but under the temporary folder, and no ADR, whatever their definition (`delegatesRead`).
@@ -1655,12 +1655,13 @@ The next run takes the threads given back with its own, and the schedule queues 
 
 The delegate is there to decide the threads, so that the work does not stop for an answer. ADR-0433 settles how, and no code does it yet.
 
-It is to confirm or overrule a recommendation, answer a thread that has none, waive a criterion, and answer a permission prompt for a protected path. It is to agree to the acceptance of a story that changes such a path, and the orchestrator then accepts the story.
+It is to confirm or overrule a recommendation, answer a thread that has none, waive a criterion, and answer a permission prompt for a protected path. It is to agree to the acceptance of a story that changes such a path, and the orchestrator is then to accept the story.
 
-- **Two parties stay on each decision.** One asks or recommends, and the delegate decides. It never recommends, and never decides on an entry of its own.
-- **The decision is its own.** Each is made with `flai thread decide` and recorded as the delegate's, never under the operator's name, with the source it rests on.
-- **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository. The agent that asked or the orchestrator carries them out. An act only the operator can carry out waits for them as something to do.
-- **It improves the system.** When the same question keeps coming back, it files an issue, and it may make a draft story of it.
+- **Two parties stay on each decision.** One is to ask or recommend, and the delegate is to decide. It is never to recommend, nor to decide on an entry of its own.
+- **The decision is its own.** Each is to be made with a command of its own, `flai thread decide`, and recorded as the delegate's, never under the operator's name, with the source it rests on.
+- **Deciding is not doing.** It is to decide about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator is to carry them out. An act only the operator can carry out is to wait for them as something to do.
+
+It already improves the system: when the same question keeps coming back, it files an issue, and it may make a draft story of it.
 
 It differs from [the assistant](#what-it-does-for-the-operator-s-0970), which does what the operator asks in a conversation.
 
@@ -1682,11 +1683,11 @@ While the host action is on, `flai serve` is to confirm no recommendation by tim
 
 ### What stays the operator's
 
-ADR-0433 keeps these decisions with the operator. No code tells them apart yet.
+ADR-0433 is to keep these decisions with the operator. No code tells them apart yet.
 
-- **Credentials.** A question needs one when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login. The agent that asks marks the thread, or the delegate does when it finds one unmarked.
-- **The delegate itself.** It decides no question about its own role file, settings, or powers.
-- **The board's workflow file.** The operator alone accepts a story that changes it.
+- **Credentials.** A question needs one when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login. The agent that asks is to mark the thread, or the delegate when it finds one unmarked.
+- **The delegate itself.** It is to decide no question about its own role file, settings, or powers.
+- **The board's workflow file.** The operator alone is to accept a story that changes it.
 
 ### The standing preferences
 

@@ -178,12 +178,16 @@ func changes(words []string) []string {
 const bareFlags = "0AbBEeHiKklnPSsVv"
 
 // flagFolders are the values words give flag, as its next word, after an =,
-// or, for a one-letter flag, joined to it, after other flags or not.
+// or, for a one-letter flag, joined to it, after other flags or not. A long
+// flag may be cut short, as in env --chd.
 func flagFolders(words []string, flag string) []string {
 	var out []string
 	for i, w := range words {
 		if len(flag) == 2 && strings.HasPrefix(w, "-") {
 			w = "-" + strings.TrimLeft(w[1:], bareFlags)
+		}
+		if name, _, _ := strings.Cut(w, "="); len(flag) > 2 && len(name) > 2 && strings.HasPrefix(flag, name) {
+			w = flag + w[len(name):]
 		}
 		v, ok := strings.CutPrefix(w, flag)
 		switch {

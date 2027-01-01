@@ -363,8 +363,9 @@ work in the main checkout alone: story and commit, and --story, --commit,
 --autocommit, and --upstream, are refused, and so is the command on a line that
 may run it in another folder than the project's root. What the guard takes for a
 read and writes is refused too: flai check --fix and --record-issues, flai verify
-without --last, and the MCP tool test and flai test without --manual. The file is
-the main checkout's, whichever worktree the session stands in. The delegate's
+without --last, the MCP tool test and flai test without --manual, and every flai
+command with --config or on a line that sets a FLAI_ variable. The file is the
+main checkout's, whichever worktree the session stands in. The delegate's
 sub-agents only read: they write no file but under the temporary folder, and no
 ADR.
 
