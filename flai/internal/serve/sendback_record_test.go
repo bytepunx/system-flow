@@ -184,6 +184,9 @@ func TestTheOperatorsThreadSaysWhoTakesTheStory(t *testing.T) {
 		{func() {
 			lab.pass.agentCan = func(string) error { return withActions(errors.New("the agent host action is off"), turnOn) }
 		}, "now it cannot: the agent host action is off.", []actions.Action{turnOn}},
+		{func() { // words the lint refuses, a bare URL, are quoted whole
+			lab.pass.agentCan = func(string) error { return errors.New("see https://example.com/why") }
+		}, "now it cannot: see https://example.com/why.", nil},
 		{func() {
 			lab.pass.agentCan = func(string) error { return nil }
 			lab.pass.o.Dir = Dir(t.TempDir())

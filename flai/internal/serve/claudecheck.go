@@ -21,6 +21,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -814,17 +815,13 @@ func newClaudeScratch(git execx.Runner, now time.Time, files map[string]string) 
 // to that project alone, naming the image.
 func (c *claudeChecker) tell(version, program, provider, image, root, why string) {
 	through := checkedThrough(provider)
-	fence := "```"
-	for strings.Contains(why, fence) {
-		fence += "`"
-	}
 	what, title := fmt.Sprintf("Claude Code %s (%s)", version, program), fmt.Sprintf("Claude Code %s through %s fails flai's permission_prompt check", version, through)
 	if image != "" {
 		what, title = fmt.Sprintf("Claude Code %s in the agent image %s", version, image), fmt.Sprintf("Claude Code %s in %s through %s fails flai's permission_prompt check", version, image, through)
 	}
-	text := fmt.Sprintf("flai serve checked %[1]s through %[3]s against permission_prompt (ADR-0106), and it failed. A headless claude -p in a scratch project, with auto-approve on and the permission arguments a story's agent gets, was asked to Write %[4]s in an in-progress story's worktree. What went wrong, and what Claude Code said:\n\n%[5]stext\n%[6]s\n%[5]s\n\n"+
-		"Until this is fixed, writes to the paths Claude Code protects (.claude/, .mcp.json, and the rest ADR-0106 lists) will not go through permission_prompt: an agent's write to one is refused. The agents still run, and a story that writes no protected path is not held up. flai does not check %[2]s through %[3]s again; to check it again, remove the %[3]s entry under %[2]s from %[7]s.",
-		what, version, through, claudeCheckFile, fence, why, c.o.Dir.claudeChecksFile())
+	text := fmt.Sprintf("flai serve checked %[1]s through %[3]s against permission_prompt (ADR-0106), and it failed. A headless claude -p in a scratch project, with auto-approve on and the permission arguments a story's agent gets, was asked to Write %[4]s in an in-progress story's worktree. What went wrong, and what Claude Code said:\n\n%[5]s\n\n"+
+		"Until this is fixed, writes to the paths Claude Code protects (.claude/, .mcp.json, and the rest ADR-0106 lists) will not go through permission_prompt: an agent's write to one is refused. The agents still run, and a story that writes no protected path is not held up. flai does not check %[2]s through %[3]s again; to check it again, remove the %[3]s entry under %[2]s from %[6]s.",
+		what, version, through, claudeCheckFile, mdlint.Fenced(why), c.o.Dir.claudeChecksFile())
 	for _, e := range c.served() {
 		if image != "" {
 			if e.Root != root {

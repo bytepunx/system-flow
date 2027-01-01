@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/cron"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/tierrun"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -381,13 +382,14 @@ func tierThreadText(tier, spec string, rec tierrun.Record) string {
 	}
 	if len(findings) > 0 {
 		b.WriteString("Its first findings:\n\n")
+		var lines []string
 		for _, f := range findings {
-			fmt.Fprintf(&b, "- %s\n", firstLine(f.Text(), f.Message))
+			lines = append(lines, firstLine(f.Text(), f.Message))
 		}
+		b.WriteString(mdlint.Fenced(strings.Join(lines, "\n")) + "\n\n")
 		if more > 0 {
-			fmt.Fprintf(&b, "- and %d more\n", more)
+			fmt.Fprintf(&b, "And %d more.\n\n", more)
 		}
-		b.WriteString("\n")
 	} else {
 		b.WriteString("It reported no findings.\n\n")
 	}

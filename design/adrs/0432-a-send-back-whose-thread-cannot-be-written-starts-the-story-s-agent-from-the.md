@@ -6,6 +6,7 @@ date: 2027-01-01
 supersedes: []
 superseded_by: []
 refines: [ADR-0248, ADR-0313]
+topics: [workflow, acceptance, flai, cli, orchestration]
 ---
 
 # ADR-0432 A send back whose thread cannot be written starts the story's agent from the job's record, and flai serve tells the operator
@@ -16,7 +17,7 @@ A rebase and resolve job ([ADR-0313](0313-rebase-and-resolve-runs-as-a-flai-serv
 
 When the second write fails, the story is in progress with nobody on it. [I-0614](../issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md) records one that sat so for over five hours and held two others. The failure was only in the job's record and in flai serve's log, which nobody reads unasked.
 
-The markdown lint refused that thread, and quoting a tool's output in a block keeps the lint from refusing another. A write can still fail for other reasons, such as a full disk or a folder that cannot be written.
+The markdown lint refused that thread, and quoting a tool's output in a block keeps the lint from refusing another. A write can still fail for other reasons, such as a threads folder that cannot be written.
 
 ## Decision
 
@@ -32,9 +33,9 @@ This refines ADR-0313 §6 and ADR-0248, whose send back starts the agent on its 
 
 ## Consequences
 
-- A failed write of a thread no longer leaves a story in progress with no agent.
+- A failed write of a job's send-back thread no longer leaves the story in progress with no agent, as long as the job's record could be written. A full disk can fail both, and then nothing starts: the job reads as running until flai serve restarts.
 - The agent reads the job's reason and its log, not the findings the thread would have quoted. The log holds them.
-- The job's record under `.flai-cache` is now read to start an agent, not only to show a job. A record that is missing or cannot be read starts nothing, and flai serve warns of one it cannot read.
+- The job's record under `.flai-cache` is now read to start an agent, not only to show a job. A record that is missing, cannot be read, or was replaced by a later job of the story starts nothing, and flai serve warns of one it cannot read.
 - flai accept's own send back is not a job and has no record. It reports the failure to whoever ran it.
 - The journal method is its own, so `flai stats` counts the entry as no validation.
 

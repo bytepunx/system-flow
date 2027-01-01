@@ -280,7 +280,7 @@ func TestAFailedScheduledRunOpensOneThreadUntilARunPasses(t *testing.T) {
 	if th.Title != tierThreadTitle("gateway") || th.Opener() != readyEmptyAuthor || !th.OpenedForOperatorAlone() || !th.Open() {
 		t.Errorf("the thread is %q by %q, for the operator alone %v, open %v", th.Title, th.Opener(), th.OpenedForOperatorAlone(), th.Open())
 	}
-	for _, want := range []string{"`gateway`", "TestGatewayOpenRouter: 402 Payment Required: the key has no credit", "TestGatewayLiteLLM", "third finding", "and 1 more", ".flai-cache/tests/gateway/last.log", "**Run the tier**", "Ops › Tests"} {
+	for _, want := range []string{"`gateway`", "TestGatewayOpenRouter: 402 Payment Required: the key has no credit", "TestGatewayLiteLLM", "third finding", "And 1 more.", ".flai-cache/tests/gateway/last.log", "**Run the tier**", "Ops › Tests"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the thread does not say %q:\n%s", want, text)
 		}

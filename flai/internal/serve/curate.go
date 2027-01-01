@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
@@ -19,6 +18,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -361,11 +361,7 @@ func curateLimitText(run *AgentRun, said string) string {
 	}
 	text := fmt.Sprintf("%s No digest entry is written until the curator runs.\n\nThe run started at %s, %s. It %s. Its log is %s.\n\n", lead, run.Started, startedBy(run), run.Why, run.Log)
 	if said != "" {
-		fence := "```"
-		for strings.Contains(said, fence) {
-			fence += "`"
-		}
-		text += fmt.Sprintf("The harness said:\n\n%[1]stext\n%[2]s\n%[1]s\n\n", fence, said)
+		text += "The harness said:\n\n" + mdlint.Fenced(said) + "\n\n"
 	}
 	text += "flai serve schedules no retry for this limit. **Curate now** starts the curator at any time."
 	if run.ResetsAt != "" {

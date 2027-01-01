@@ -59,15 +59,15 @@ func Thread(repo *workitem.Repo, story, title, text string, now time.Time, acts 
 	th, err := writeThread(repo, story, title, text, now, acts)
 	var refused *mdlint.Error
 	if errors.As(err, &refused) {
-		return writeThread(repo, story, title, quotedWhole(text, refused), now, acts)
+		return writeThread(repo, story, title, QuotedWhole(text, refused), now, acts)
 	}
 	return th, err
 }
 
-// quotedWhole is text, which refused says the project's markdown lint does
+// QuotedWhole is text, which refused says the project's markdown lint does
 // not take, in one block no rule of it reads (mdlint.Fenced), under a line
 // that says so and names the rules.
-func quotedWhole(text string, refused *mdlint.Error) string {
+func QuotedWhole(text string, refused *mdlint.Error) string {
 	var rules []string
 	for _, f := range refused.Findings {
 		if !slices.Contains(rules, f.Rule) {

@@ -2,6 +2,7 @@ package serve
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -180,8 +182,19 @@ func (p *verifyPass) unthreadedAgent(story string) (string, []actions.Action) {
 }
 
 // tellOperator writes text with acts on the open thread by flai serve on
-// system-flow.yaml titled title, or opens it.
+// system-flow.yaml titled title, or opens it, and quotes text whole when the
+// project's markdown lint refuses it, as sendback.Thread does.
 func (p *verifyPass) tellOperator(repo *workitem.Repo, title, text string, acts []actions.Action) (*threads.Thread, error) {
+	th, err := p.writeOperator(repo, title, text, acts)
+	var refused *mdlint.Error
+	if errors.As(err, &refused) {
+		return p.writeOperator(repo, title, sendback.QuotedWhole(text, refused), acts)
+	}
+	return th, err
+}
+
+// writeOperator writes text as it is, as tellOperator says.
+func (p *verifyPass) writeOperator(repo *workitem.Repo, title, text string, acts []actions.Action) (*threads.Thread, error) {
 	now := p.o.Now()
 	open, err := threads.OpenByFlai(repo, manifest.File, forgeAuthor, title)
 	if err != nil {

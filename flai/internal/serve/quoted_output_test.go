@@ -12,10 +12,12 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/tierrun"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -279,6 +281,54 @@ func TestQuotedOutputKeepsTenLines(t *testing.T) {
 	} {
 		if got := quotedOutput(said); got != want {
 			t.Errorf("quotedOutput(%q) = %q, want %q", said, got, want)
+		}
+	}
+}
+
+// The other threads flai serve writes with a program's words in them, a
+// manual tier's failed run, Claude Code's failed check, and the curator's
+// usage limit, quote them in one block too, and the lint takes each.
+func TestTheOtherNoticesQuoteAProgramsWords(t *testing.T) {
+	t.Parallel()
+	failed := tierrun.Record{Result: verify.Result{Tiers: []verify.TierResult{{Name: "gateway", State: verify.Failed, Findings: []verify.Finding{
+		{Name: "TestOne", Message: "** !\tsee https://example.com/rule  "}, {Name: "TestTwo", Message: "second"},
+	}, Omitted: 4}}}}
+	limited := &AgentRun{Started: "2027-01-01T00:00:00Z", Why: "ended on a usage limit", Log: "`curate.log`"}
+	for name, tc := range map[string]struct{ text, said string }{
+		"a manual tier's run": {tierThreadText("gateway", "daily", failed), "TestOne: ** !\tsee https://example.com/rule  \nTestTwo: second"},
+		"the curator's limit": {curateLimitText(limited, unlintable), unlintable},
+	} {
+		repo := newVerifyLab(t, true).repo
+		lintProject(t, repo.Root)
+		if _, err := threads.New(repo, threads.NewOptions{Title: name, On: manifest.File, Author: forgeAuthor, Text: tc.text, Now: time.Now()}); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		quotes(t, tc.text, tc.said)
+	}
+	if text := tierThreadText("gateway", "daily", failed); !strings.Contains(text, "\n\nAnd 4 more.\n\n") {
+		t.Errorf("the tier's thread does not count the rest:\n%s", text)
+	}
+}
+
+func TestAFailedClaudeCodeCheckQuotesWordsTheLintRefuses(t *testing.T) {
+	lab := newClaudeLab(t, true)
+	repo := lab.serve("harbour", harness.ClaudeCode)
+	lintProject(t, repo.Root)
+	lab.checker.tell(claudeLabVersion, "claude", "", "", repo.Root, unlintable)
+	ths := threadsOf(t, repo)
+	if len(ths) != 1 {
+		t.Fatalf("%d threads, want one:\n%s", len(ths), lab.logs.String())
+	}
+	quotes(t, ths[0].Body, unlintable)
+}
+
+// A send back is said to be from the state its job ran for, on a thread or
+// without one.
+func TestASendBackNamesTheStateItLeft(t *testing.T) {
+	t.Parallel()
+	for state, want := range map[string]string{"": "from review", "review": "from review", "validate": "from validate"} {
+		if got := sentBackSaid(&harness.SentBack{State: state, Thread: "TH-0001"}); got != "flai having sent it back "+want {
+			t.Errorf("state %q: %q, want it %s", state, got, want)
 		}
 	}
 }
