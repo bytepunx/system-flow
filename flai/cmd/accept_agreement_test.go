@@ -88,15 +88,15 @@ func asks(t *testing.T, root string, m int) *threads.Thread {
 	return th
 }
 
-// agrees has the delegate agree on th at minute m to the head of S-0001's
+// agrees has the delegate agree on th at minute 2 to the head of S-0001's
 // branch, and the orchestrator resolve the thread a minute later.
-func agrees(t *testing.T, root string, th *threads.Thread, m int) {
+func agrees(t *testing.T, root string, th *threads.Thread) {
 	t.Helper()
 	repo := openProject(t, root)
-	if _, err := agreement.Agree(execx.System{}, repo, th.ID, gitIn(t, root, "rev-parse", "story/S-0001"), threads.DecideOptions{Verdict: "It may land.", Reason: "I read it."}, answerAt(m)); err != nil {
+	if _, err := agreement.Agree(execx.System{}, repo, th.ID, gitIn(t, root, "rev-parse", "story/S-0001"), threads.DecideOptions{Verdict: "It may land.", Reason: "I read it."}, answerAt(2)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := threads.Resolve(repo, th.ID, "orchestrator", "The delegate agreed.", answerAt(m+1)); err != nil {
+	if _, err := threads.Resolve(repo, th.ID, "orchestrator", "The delegate agreed.", answerAt(3)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -163,7 +163,7 @@ func TestTheOrchestratorAcceptsWhatTheDelegateAgreedTo(t *testing.T) {
 	if got := blockerOf(t, previewBy(t, root, "orchestrator", head), preview.BlockProtectedPaths); !strings.Contains(got, "the delegate has not decided TH-0001 yet; wait for its decision on TH-0001") {
 		t.Errorf("before it is decided: %q", got)
 	}
-	agrees(t, root, th, 2)
+	agrees(t, root, th)
 
 	for _, by := range []string{"orchestrator", "alex"} {
 		res := previewBy(t, root, by, head)
@@ -256,7 +256,7 @@ func TestTheOrchestratorIsRefusedWithNoAgreementThatStands(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			root, _ := guardedStory(t, "delegate")
-			agrees(t, root, asks(t, root, 1), 2)
+			agrees(t, root, asks(t, root, 1))
 			c.then(t, root)
 			head, main := gitIn(t, root, "rev-parse", "story/S-0001"), gitIn(t, root, "rev-parse", "main")
 			got := blockerOf(t, previewBy(t, root, "orchestrator", head), c.code)
@@ -277,7 +277,7 @@ func TestTheOrchestratorIsRefusedWithNoAgreementThatStands(t *testing.T) {
 func TestAnAgreementIsForTheOrchestratorAlone(t *testing.T) {
 	t.Parallel()
 	root, head := guardedStory(t, "delegate")
-	agrees(t, root, asks(t, root, 1), 2)
+	agrees(t, root, asks(t, root, 1))
 	main := gitIn(t, root, "rev-parse", "main")
 	for _, by := range []string{"delegate", "agent-S-0001"} {
 		if _, errOut, code := runIn(t, root, "accept", "S-0001", "--by", by); code == 0 || !strings.Contains(errOut, "only the operator (alex) accepts S-0001, not "+by+": its branch changes paths Claude Code protects, "+guardedFiles) {
@@ -343,7 +343,7 @@ func TestTheQueueLandsWhatTheDelegateAgreedTo(t *testing.T) {
 				t.Errorf("with no agreement: %d %s", code, errOut)
 			}
 			assertNotEnqueued(t, root)
-			agrees(t, root, asks(t, root, 1), 2)
+			agrees(t, root, asks(t, root, 1))
 			if errOut, code := enqueue(t, root, head); code != 0 {
 				t.Fatalf("with an agreement: %d %s", code, errOut)
 			}
@@ -390,7 +390,7 @@ func laneStory(t *testing.T, rel, text string, agreed bool) (root, head string) 
 		if err := os.WriteFile(story, []byte(strings.Replace(string(inLane), "\nstatus: validating\n", "\nstatus: review\n", 1)), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		agrees(t, root, asks(t, root, 1), 2)
+		agrees(t, root, asks(t, root, 1))
 		if err := os.WriteFile(story, inLane, 0o644); err != nil {
 			t.Fatal(err)
 		}

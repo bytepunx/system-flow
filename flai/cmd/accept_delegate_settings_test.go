@@ -34,15 +34,10 @@ func settingsOn(m, spend string) string {
 
 // settingsStory is guardedStory's project, whose main sets spendKey when
 // before says so and whose story's branch changes the manifest as edit does.
-// With protect the branch changes protected files too.
-func settingsStory(t *testing.T, before, protect bool, edit func(m string) string, actions ...string) (root, head string) {
+func settingsStory(t *testing.T, before bool, edit func(m string) string, actions ...string) (root, head string) {
 	t.Helper()
-	if protect {
-		root, _ = protectedStoryInReview(t, "")
-	} else {
-		root, _ = orchestratedStoryInReview(t, true)
-		setOwner(t, root, "alex")
-	}
+	root, _ = orchestratedStoryInReview(t, true)
+	setOwner(t, root, "alex")
 	actionsOn(t, root, actions...)
 	plain := manifestOf(t, root)
 	if before {
@@ -78,10 +73,10 @@ func TestOnlyTheOperatorAcceptsAStoryThatChangesTheDelegatesSettings(t *testing.
 				// flai refuses an agreement on such a branch, so the settings
 				// change after it
 				root, _ = guardedStory(t, c.actions...)
-				agrees(t, root, asks(t, root, 1), 2)
+				agrees(t, root, asks(t, root, 1))
 				head = onBranch(t, root, "system-flow.yaml", changesSpend(manifestOf(t, root)))
 			} else {
-				root, head = settingsStory(t, c.before, false, c.edit, c.actions...)
+				root, head = settingsStory(t, c.before, c.edit, c.actions...)
 			}
 			main := gitIn(t, root, "rev-parse", "main")
 
@@ -126,7 +121,7 @@ func TestALandingThatChangesTheDelegatesSettingsNeedsTheOperator(t *testing.T) {
 	for _, by := range []string{"orchestrator", "alex"} {
 		t.Run("the queue, as "+by, func(t *testing.T) {
 			t.Parallel()
-			root, head := settingsStory(t, false, false, changesSpend, "merge-queue", "delegate")
+			root, head := settingsStory(t, false, changesSpend, "merge-queue", "delegate")
 			copied := rebasedCopy(t, root, "")
 			landingState(t, root, head, by, func(b *mergequeue.Batch) { b.Heads[0].Rebased = copied })
 			main := gitIn(t, root, "rev-parse", "main")
@@ -145,8 +140,8 @@ func TestALandingThatChangesTheDelegatesSettingsNeedsTheOperator(t *testing.T) {
 		})
 		t.Run("the lane, as "+by, func(t *testing.T) {
 			t.Parallel()
-			root, head := laneStory(t, "other.txt", "other\n", false)
-			head = onBranch(t, root, "system-flow.yaml", changesSpend(manifestOf(t, root)))
+			root, _ := laneStory(t, "other.txt", "other\n", false)
+			head := onBranch(t, root, "system-flow.yaml", changesSpend(manifestOf(t, root)))
 			storeS0001SuitesVerify(t, root, head, gitIn(t, root, "rev-parse", "main"), []string{"behavior", "integration"})
 			writeLaneJob(t, root, head, nil)
 			approveS0001(t, root, by, "", "")
@@ -171,7 +166,7 @@ func TestALandingThatChangesTheDelegatesSettingsNeedsTheOperator(t *testing.T) {
 // enqueue and accept, as before.
 func TestOtherSettingsAreTheOrchestratorsAsBefore(t *testing.T) {
 	t.Parallel()
-	root, head := settingsStory(t, true, false, func(m string) string { return settingsOn(m+"prime:\n  budget: 90KB\n", "true") }, "delegate")
+	root, head := settingsStory(t, true, func(m string) string { return settingsOn(m+"prime:\n  budget: 90KB\n", "true") }, "delegate")
 	res := previewBy(t, root, "orchestrator", head)
 	if len(res.OrchestratorBlockers) != 0 || res.OperatorOnly != "" || res.DelegateSettings != nil {
 		t.Errorf("the preview: %+v, %q, %v", res.OrchestratorBlockers, res.OperatorOnly, res.DelegateSettings)
@@ -188,7 +183,7 @@ func TestOtherSettingsAreTheOrchestratorsAsBefore(t *testing.T) {
 // everyone but the operator, and says why.
 func TestSettingsThatCannotBeReadHoldTheStory(t *testing.T) {
 	t.Parallel()
-	root, head := settingsStory(t, false, false, func(m string) string { return m + "roles: [\n" }, "delegate")
+	root, head := settingsStory(t, false, func(m string) string { return m + "roles: [\n" }, "delegate")
 	main := gitIn(t, root, "rev-parse", "main")
 	const unread = "cannot tell whether S-0001 changes the delegate's settings: "
 	res := previewBy(t, root, "orchestrator", head)

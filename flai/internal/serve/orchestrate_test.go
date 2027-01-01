@@ -17,6 +17,8 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -808,4 +810,191 @@ func TestAReplyToTheOrchestratorsThreadWhileTheActionIsOffIsLoggedOnce(t *testin
 	if n := ownerReasonLogged(lab.agentLab, "orchestrator not started for replies", "threads="+th); n != 2 {
 		t.Errorf("the second reply was logged %d times in all, want twice", n)
 	}
+}
+
+// asksAcceptance has the orchestrator ask for the acceptance of story at at,
+// and returns the thread's ID and its reason's line once it is answered.
+func (lab *orchestrateLab) asksAcceptance(story string, at time.Time) (thread, line string) {
+	lab.t.Helper()
+	th, err := threads.New(lab.repo, threads.NewOptions{Title: "May " + story + " land?", On: story, Author: workitem.ActivityOrchestrator, Text: "It changes .claude/settings.json.", AskAcceptance: true, Now: at})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return th.ID, "thread " + th.ID + " awaits the orchestrator: " + th.Title
+}
+
+// looksPast looks at at and again once coalesce has passed since.
+func (lab *orchestrateLab) looksPast(at time.Time) {
+	for _, at := range []time.Time{at, at.Add(manifest.DefaultCoalesce)} {
+		lab.at = at
+		lab.look()
+	}
+}
+
+// requestDecisions are the two ways the delegate decides a request for an
+// acceptance: it agrees, or it answers with what is to change.
+var requestDecisions = map[string]threads.DecideOptions{
+	"an agreement": {Verdict: "It may land.", Reason: "It only adds a read.", Accept: &threads.Agreement{
+		Commit: strings.Repeat("a", 40), Files: []threads.AgreedFile{{Path: ".claude/settings.json", Mode: "100644", Blob: strings.Repeat("b", 40)}}}},
+	"an answer that agrees to nothing": {Verdict: "Not with this rule.", Reason: "It allows every command.", Answer: "Allow the one command alone."},
+}
+
+// S-1137 criterion 3, ADR-0433 §7: the delegate's decision on the
+// orchestrator's request for an acceptance starts the orchestrator once, with
+// the thread as its reason, whether it agrees or not. The request itself and
+// the orchestrator's own resolve start nothing. An answer also sends the story
+// back, and an agreement leaves it in review.
+func TestTheDecisionOnItsRequestStartsTheOrchestratorOnce(t *testing.T) {
+	for name, decision := range requestDecisions {
+		t.Run(name, func(t *testing.T) {
+			lab := newOrchestrateLab(t)
+			lab.history()
+			story, _ := lab.inReviewSince("Changes a setting", lab.now)
+			base := time.Now().UTC().Truncate(time.Second)
+			first := lab.firstRun(base)
+			th, line := lab.asksAcceptance(story, base.Add(time.Second))
+			lab.looksPast(base.Add(2 * time.Second))
+			if r := lab.orchestrator(); r.Session != first.Session || len(lab.queuedLines()) != 0 {
+				t.Fatalf("its own request gave it a reason: %+v, queued %q", r, lab.queuedLines())
+			}
+
+			decided := base.Add(time.Hour)
+			if _, err := threads.Decide(lab.repo, th, decision, decided); err != nil {
+				t.Fatal(err)
+			}
+			lab.l.sendBackOnReplies(lab.repo)
+			want := workitem.Review
+			if decision.Accept == nil {
+				want = workitem.InProgress
+			}
+			if got := lab.storyNow(story).Status; got != want {
+				t.Errorf("%s is %s after the decision, want %s", story, got, want)
+			}
+			lab.looksPast(decided.Add(time.Second))
+			run := lab.orchestrator()
+			if run.Session == first.Session {
+				t.Fatalf("not started for the decision: %+v, queued %q", run, lab.queuedLines())
+			}
+			if got := lab.reasonsGiven(run.PID); !slices.Equal(got, []string{line}) {
+				t.Errorf("FLAI_REASONS = %q, want %q alone", got, line)
+			}
+			lab.ended(run.Session)
+			lab.looksPast(decided.Add(time.Hour))
+
+			if _, err := threads.Resolve(lab.repo, th, workitem.ActivityOrchestrator, "The delegate decided it.", decided.Add(2*time.Hour)); err != nil {
+				t.Fatal(err)
+			}
+			lab.looksPast(decided.Add(2*time.Hour + time.Second))
+			if r := lab.orchestrator(); r.Session != run.Session || len(lab.queuedLines()) != 0 {
+				t.Errorf("started again after the decision or its own resolve: %+v, queued %q", r, lab.queuedLines())
+			}
+			if n := len(lab.started()); n != 2 {
+				t.Errorf("%d starts, want the first and the decision's: %q", n, lab.started())
+			}
+		})
+	}
+}
+
+// S-1137, ADR-0433 §7: a request the delegate has not decided starts nobody:
+// not while it says nothing, not when it leaves the thread to the operator,
+// and not when an entry has its name and is no decision.
+func TestARequestLeftUndecidedStartsNobody(t *testing.T) {
+	for name, writes := range map[string]func(lab *orchestrateLab, thread string, at time.Time){
+		"nothing written": func(*orchestrateLab, string, time.Time) {},
+		"left to the operator": func(lab *orchestrateLab, thread string, at time.Time) {
+			if _, err := threads.LeaveToOperator(lab.repo, thread, threads.LeaveOptions{Reason: "It changes my own role file."}, at); err != nil {
+				lab.t.Fatal(err)
+			}
+		},
+		"an entry that is no decision": func(lab *orchestrateLab, thread string, at time.Time) {
+			delegateWrites(lab.t, lab.repo, thread, at)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			lab := newOrchestrateLab(t)
+			lab.history()
+			story, _ := lab.inReviewSince("Changes a setting", lab.now)
+			base := time.Now().UTC().Truncate(time.Second)
+			first := lab.firstRun(base)
+			th, _ := lab.asksAcceptance(story, base.Add(time.Second))
+			writes(lab, th, base.Add(time.Minute))
+			lab.l.sendBackOnReplies(lab.repo)
+			lab.looksPast(base.Add(time.Hour))
+			if r := lab.orchestrator(); r.Session != first.Session || len(lab.queuedLines()) != 0 {
+				t.Errorf("started for an undecided request: %+v, queued %q", r, lab.queuedLines())
+			}
+			if got := lab.storyNow(story).Status; got != workitem.Review {
+				t.Errorf("%s was moved to %s", story, got)
+			}
+		})
+	}
+}
+
+// olderRoleFile writes the project's own copy of the role file name at root:
+// the baseline's without what S-1137 added, each part from the first of a pair
+// up to the second.
+func olderRoleFile(t *testing.T, root, name string, added ...[2]string) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "roles", "baseline", name+".md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, part := range added {
+		before, rest, found := strings.Cut(text, part[0])
+		_, after, ends := strings.Cut(rest, part[1])
+		if !found || !ends {
+			t.Fatalf("%s.md has no %q up to %q", name, part[0], part[1])
+		}
+		text = before + part[1] + after
+	}
+	dir := filepath.Join(root, "design", "workflows", "roles")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name+".md"), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1137: a project whose own copies of the two role files are from before the
+// request for an acceptance still starts both roles: the delegate for the
+// request, and the orchestrator for the decision on it.
+func TestRoleFilesFromBeforeTheRequestStillStartBothRoles(t *testing.T) {
+	t.Run(roles.Orchestrator, func(t *testing.T) {
+		lab := newOrchestrateLab(t)
+		exception := [2]string{" The one exception is the request for the delegate's agreement", " A commit added after"}
+		olderRoleFile(t, lab.root, roles.Orchestrator, exception, exception)
+		lab.history()
+		story, _ := lab.inReviewSince("Changes a setting", lab.now)
+		base := time.Now().UTC().Truncate(time.Second)
+		first := lab.firstRun(base)
+		th, line := lab.asksAcceptance(story, base.Add(time.Second))
+		if _, err := threads.Decide(lab.repo, th, requestDecisions["an agreement"], base.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+		lab.looksPast(base.Add(time.Hour))
+		run := lab.orchestrator()
+		if run.Session == first.Session {
+			t.Fatalf("not started for the decision: %+v", run)
+		}
+		if got := lab.reasonsGiven(run.PID); !slices.Equal(got, []string{line}) {
+			t.Errorf("FLAI_REASONS = %q, want %q alone", got, line)
+		}
+		lab.ended(run.Session)
+	})
+	t.Run(roles.Delegate, func(t *testing.T) {
+		lab := newDelegateLab(t)
+		olderRoleFile(t, lab.root, roles.Delegate,
+			[2]string{"  Three kinds of thread take a form of their own", "  Money, a change to the host"},
+			[2]string{"## Prompts, waivers, and acceptances\n", "## Acts only the operator can carry out\n"})
+		story, _ := lab.inReviewSince("Changes a setting", lab.clock.now().Add(-time.Hour))
+		lab.due()
+		lab.wants("before the request", 0)
+		th := lab.opens(threads.NewOptions{Title: "May it land?", On: story, Author: workitem.ActivityOrchestrator, Text: "It changes .claude/settings.json.", AskAcceptance: true})
+		lab.due()
+		lab.wants("for the request", 1)
+		lab.told("for the request", th)
+		lab.ends(OutcomeWorked)
+	})
 }

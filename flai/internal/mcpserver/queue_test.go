@@ -23,7 +23,7 @@ import (
 // its head, which head is: a story the merge queue finds eligible.
 func queueFixture(t *testing.T, permit bool) (f *fixture, head string) {
 	t.Helper()
-	f, _, git := verifyFixtureWith(t, func(o *Options) { o.Agent, o.Role = workitem.ActivityOrchestrator, guard.RoleOrchestrate })
+	f, git := verifyFixtureWith(t, func(o *Options) { o.Agent, o.Role = workitem.ActivityOrchestrator, guard.RoleOrchestrate })
 	f.repo.Manifest.Orchestration.Permissions.AcceptReviews = permit
 	wt := f.repo.WorktreePath(f.story.ID)
 	file := filepath.Join(wt, "flai", "internal", "mcpserver", "x.go")
@@ -116,7 +116,7 @@ func TestQueueAddRefusesAsTheOrchestratorsAcceptanceWould(t *testing.T) {
 func TestQueueAddTakesTheDelegatesAgreement(t *testing.T) {
 	t.Parallel()
 	on := false
-	f, _, git := verifyFixtureWith(t, func(o *Options) {
+	f, git := verifyFixtureWith(t, func(o *Options) {
 		o.Agent, o.Role = workitem.ActivityOrchestrator, guard.RoleOrchestrate
 		o.HostAction = func(action, _ string) (bool, error) { return on && action == hostapi.ActionDelegate, nil }
 	})

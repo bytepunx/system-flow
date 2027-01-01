@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -27,9 +26,8 @@ func closeOutFixture(t *testing.T, with func(*Options)) *fixture {
 
 // verifyFixtureWith is testFixture, with the server's options changed by
 // with when it is not nil, with the story's worktree on its own branch from
-// main and its narrative's Current state and Next steps written; change
-// commits a file on the story's branch, and git runs git.
-func verifyFixtureWith(t *testing.T, with func(*Options)) (f *fixture, change func(rel string), git func(dir string, args ...string)) {
+// main and its narrative's Current state and Next steps written; git runs git.
+func verifyFixtureWith(t *testing.T, with func(*Options)) (f *fixture, git func(dir string, args ...string)) {
 	t.Helper()
 	f, git = testFixtureWith(t, with)
 	wt := f.repo.WorktreePath(f.story.ID)
@@ -49,14 +47,7 @@ func verifyFixtureWith(t *testing.T, with func(*Options)) (f *fixture, change fu
 	if err := os.WriteFile(path, []byte(narrative), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return f, func(rel string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(wt, filepath.FromSlash(rel)), []byte("changed\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		git(wt, "add", "-A")
-		git(wt, "commit", "-q", "-m", "change "+rel)
-	}, git
+	return f, git
 }
 
 // takeCloseOut stands in for flai serve: it waits for story's close-out
