@@ -274,6 +274,7 @@ func TestAStorysAgentSetsEveryOtherKey(t *testing.T) {
 		"flai hostapi settings.get", `flai hostapi --timing board.get "$BODY"`, "flai hostapi", "flai hostapi 2>&1 | head",
 		"for c in board check; do flai $c; done", "echo S-0001 | xargs flai show", "echo S-0001 | xargs -I{} flai show {}", "echo S-0001 | xargs -I X sh -c 'flai show X | grep manifest'",
 		"ls flai/internal | xargs -I X sh -c 'cd flai && go test ./internal/X'", "ls | xargs -I X sh -c 'grep -r X flai/'", "ls | xargs grep -r foo flai", "ls | xargs -I X cp X flai",
+		"ls flai/internal | xargs -I X go -C flai vet ./internal/X", "ls | xargs make -C flai", "ls | xargs -I X make -C flai X", "ls | xargs -I X diff -r flai X",
 		"find . -name '*.go' | xargs grep manifest",
 		"cd $PWD/flai && go test ./internal/manifest", `bash -c "cd $PWD && cat flai/manifest/set"`,
 	} {

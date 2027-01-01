@@ -136,7 +136,7 @@ var (
 	appending = []string{"xargs", "parallel"}
 	// folderPrograms are programs that, like textPrograms, are given the
 	// folder flai and run no flai.
-	folderPrograms = []string{"cd", "cp", "ls", "mv", "rm"}
+	folderPrograms = []string{"cd", "cp", "diff", "go", "gofmt", "golangci-lint", "make", "mv", "rm", "rsync", "tar"}
 )
 
 // classLine is a command line as the rule reads it, for what the words alone
