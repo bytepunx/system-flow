@@ -227,17 +227,21 @@ func (a Asker) askedBefore(story, agent, text string) (*threads.Thread, int, err
 		if !th.Open() {
 			continue
 		}
-		opening := openingEntries(th.Created, agent, text)
-		if entries := th.Entries(); len(entries) >= len(opening) && sameEntries(entries[:len(opening)], opening) {
-			return th, len(opening), nil
+		// the text as threads.New keeps it, then as it was kept before
+		// EscapeHeadings, on a thread opened then
+		for _, kept := range []string{threads.EscapeHeadings(strings.TrimSpace(text)), text} {
+			opening := openingEntries(th.Created, agent, kept)
+			if entries := th.Entries(); len(entries) >= len(opening) && sameEntries(entries[:len(opening)], opening) {
+				return th, len(opening), nil
+			}
 		}
 	}
 	return nil, 0, nil
 }
 
 // openingEntries are the entries a thread that author opened at created with
-// text reads as, its body opening as threads.New writes it: one, unless the
-// content shown holds lines that read as entries.
+// text, as the thread's file keeps it, reads as: one, unless the content shown
+// holds lines that read as entries, on a thread of before EscapeHeadings.
 func openingEntries(created, author, text string) []threads.Entry {
 	body := fmt.Sprintf("### %s %s\n%s\n", created, author, strings.TrimSpace(text))
 	return (&threads.Thread{Body: body}).Entries()

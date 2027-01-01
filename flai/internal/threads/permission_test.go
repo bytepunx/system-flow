@@ -93,8 +93,8 @@ func TestConfirmedRecommendationIsTheOneNamed(t *testing.T) {
 	r := project(t)
 	th := permissionThread(t, r)
 	from := len(th.Entries())
-	if from != 2 {
-		t.Fatalf("the content's lines read as an entry of their own: %d entries", from)
+	if from != 1 {
+		t.Fatalf("the content's lines read as an entry of their own (I-0616): %d entries", from)
 	}
 	for i, text := range []string{"allow", "refuse: on second thought"} {
 		if _, err := ReplyWith(r, th.ID, "orchestrator", text, t0.Add(time.Duration(i+1)*time.Minute), Marks{Recommendation: true}); err != nil {

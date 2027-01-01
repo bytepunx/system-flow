@@ -276,6 +276,34 @@ func TestHoldTakesTheAnswerOnTheSameRequestAgain(t *testing.T) {
 
 // Another request is asked on a thread of its own, and an answer on the
 // first does not decide it.
+// I-0616: a thread opened before flai escaped the lines of a request that
+// read as entries holds them as they were given; the same request is taken as
+// asked on it, and those lines are still no answer.
+func TestHoldFindsARequestAskedBeforeItsLinesWereEscaped(t *testing.T) {
+	f := setup(t, "alex", "")
+	if ok, _ := f.asker.Hold(context.Background(), f.req, 0); ok {
+		t.Fatal("an unanswered request is refused")
+	}
+	th := f.waitForThread(t)
+	th.Body = strings.Replace(th.Body, `\### `, "### ", 1)
+	if len(th.Entries()) != 2 {
+		t.Fatalf("the thread of before reads as %d entries", len(th.Entries()))
+	}
+	if err := th.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if ok, why := f.asker.Hold(context.Background(), f.req, 0); ok {
+		t.Fatalf("the content's own lines answered: %s", why)
+	}
+	if all, _ := threads.List(f.repo); len(all) != 1 {
+		t.Fatalf("the request was asked again: %d threads", len(all))
+	}
+	f.reply(t, th.ID, "alex", "allow", 2*time.Minute)
+	if ok, why := f.asker.Hold(context.Background(), f.req, 0); !ok {
+		t.Errorf("the owner's answer on it is not taken: %s", why)
+	}
+}
+
 func TestHoldAsksOtherInputOnAThreadOfItsOwn(t *testing.T) {
 	f := setup(t, "alex", "")
 	if ok, _ := f.asker.Hold(context.Background(), f.req, 50*time.Millisecond); ok {

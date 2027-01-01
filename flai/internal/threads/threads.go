@@ -224,6 +224,9 @@ func withActions(text, author string, list []actions.Action) (string, error) {
 const (
 	// recommendationMark ends the heading of a recommendation entry.
 	recommendationMark = " (recommendation)"
+	// decisionMark ends the heading of a decision of the delegate's (ADR-0433
+	// §5).
+	decisionMark = " (decision)"
 	// sourcePrefix starts an entry's last paragraph when it cites a source.
 	sourcePrefix = "Source: "
 	// sourceHeading separates a source's path from its heading.
@@ -668,6 +671,9 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	if strings.TrimSpace(opt.Author) == "" {
 		return nil, fmt.Errorf("an author is required (--by, FLAI_AGENT, or config author)")
 	}
+	if err := checkAuthor(opt.Author); err != nil {
+		return nil, err
+	}
 	anchor, err := ResolveAnchor(r, opt.On, opt.Heading)
 	if err != nil {
 		return nil, err
@@ -697,7 +703,7 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	if text, err = withActions(text, opt.Author, opt.Actions); err != nil {
 		return nil, err
 	}
-	th.Body = fmt.Sprintf("\n# %s %s\n\nOn %s.\n\n## Entries\n\n### %s %s\n%s\n", th.ID, th.Title, where, now, opt.Author, text)
+	th.Body = fmt.Sprintf("\n# %s %s\n\nOn %s.\n\n## Entries\n\n### %s %s\n%s\n", th.ID, th.Title, where, now, opt.Author, EscapeHeadings(strings.TrimSpace(text)))
 	if err := r.LintGuard(th.Path, "", th.Marshal()); err != nil {
 		return nil, err
 	}
@@ -801,6 +807,9 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 	if strings.TrimSpace(author) == "" {
 		return nil, fmt.Errorf("an author is required")
 	}
+	if err := checkAuthor(author); err != nil {
+		return nil, err
+	}
 	if marks.OperatorOnly && !marks.Recommendation {
 		return nil, fmt.Errorf("only a recommendation is marked for the operator alone: mark the reply a recommendation too, or drop the operator-alone mark")
 	}
@@ -866,6 +875,9 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 func Confirm(r *workitem.Repo, id, author string, now time.Time) (*Thread, error) {
 	if strings.TrimSpace(author) == "" {
 		return nil, fmt.Errorf("an author is required")
+	}
+	if err := checkAuthor(author); err != nil {
+		return nil, err
 	}
 	return confirm(r, id, author, now, func(th *Thread, p *Entry) (string, error) {
 		if p.Author == author {
@@ -970,6 +982,9 @@ func save(r *workitem.Repo, th *Thread, was string) error {
 // leaves one neither ticked nor waived with no reason and no answer before it
 // (ADR-0408).
 func Resolve(r *workitem.Repo, id, author, reason string, now time.Time) (*Thread, error) {
+	if err := checkAuthor(author); err != nil {
+		return nil, err
+	}
 	th, err := Get(r, id)
 	if err != nil {
 		return nil, err
@@ -998,17 +1013,40 @@ func Resolve(r *workitem.Repo, id, author, reason string, now time.Time) (*Threa
 // second and author, and a recommendation's mark; one with the same heading
 // as the last joins that entry, as narrative log entries and issue instances
 // do (I-0043): a second identical heading fails the duplicate-heading rule
-// (MD024).
+// (MD024). A line of text that reads as an entry's heading is escaped.
 func appendEntry(body, stamp, author, text string) string {
 	body = strings.TrimRight(body, "\n")
+	text = EscapeHeadings(strings.TrimSpace(text))
 	heading := fmt.Sprintf("### %s %s", stamp, author)
 	if locs := entryHeading.FindAllStringIndex(body, -1); len(locs) > 0 {
 		last := locs[len(locs)-1]
 		if body[last[0]:last[1]] == heading {
-			return body + "\n\n" + strings.TrimSpace(text) + "\n"
+			return body + "\n\n" + text + "\n"
 		}
 	}
-	return body + "\n\n" + heading + "\n" + strings.TrimSpace(text) + "\n"
+	return body + "\n\n" + heading + "\n" + text + "\n"
+}
+
+// EscapeHeadings writes a backslash before each line of an entry's text that
+// parseEntries would take for the heading of another entry, in a fenced block
+// too, so that no text reads back as an entry by whoever the line names
+// (I-0616). It is how each entry's text is kept.
+func EscapeHeadings(text string) string {
+	return entryHeading.ReplaceAllString(text, `\${0}`)
+}
+
+// checkAuthor refuses an author name that a heading could not hold as it is:
+// one that ends in a mark, which only flai writes, or that has a line break.
+func checkAuthor(name string) error {
+	for _, mark := range []string{recommendationMark, decisionMark} {
+		if mark = strings.TrimSpace(mark); strings.HasSuffix(strings.TrimSpace(name), mark) {
+			return fmt.Errorf("the author %q ends in %s, a mark flai writes itself on an entry: give the name without it", name, mark)
+		}
+	}
+	if strings.ContainsAny(name, "\r\n") {
+		return fmt.Errorf("the author %q has a line break: give the name on one line", name)
+	}
+	return nil
 }
 
 // StoryOf returns the story a thread is about, which the narrative mirror,
