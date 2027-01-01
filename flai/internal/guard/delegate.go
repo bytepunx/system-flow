@@ -31,9 +31,10 @@ const runsFile = "it runs a script from a file, and the delegate and its sub-age
 // delegatesScript refuses them every script file, as rules's script does.
 func delegatesScript() (why, needs string) { return runsFile, "" }
 
-// braceFlag matches a word that a brace expansion begins, which may make a
-// flag of it, as in sort {-o,x} or git log {--output=x,}.
-var braceFlag = regexp.MustCompile(`^-*\{[^{}]*,`)
+// braceFlag matches a word a brace expansion may make a flag of, as in
+// sort {-o,x}, git log {--output=x,}, or git log --outpu{t,t}=x; one in a
+// flag's value, as in --include=*.{go,md}, makes none.
+var braceFlag = regexp.MustCompile(`^(-[^={]*)?\{[^{}]*,`)
 
 // valued matches a long flag joined to its value, the flag in its group.
 var valued = regexp.MustCompile(`^(--[a-z][a-z-]*=)`)
@@ -52,8 +53,14 @@ func (g Guard) madeWords(line string) string {
 	if text == line && strings.Contains(line, "<<") {
 		bare = text // a heredoc's body may hold a quote that opens none
 	}
-	if substitutes.MatchString(bare) {
+	inBody := slices.ContainsFunc(parse(line), func(s simple) bool {
+		return s.in.doc != nil && !s.in.doc.quoted && substitutes.MatchString(s.in.doc.body)
+	})
+	if inBody || substitutes.MatchString(bare) {
 		return "the line substitutes a command's output, with $(, a backtick, or <(, so the guard cannot tell what it runs; run that command on a line of its own and write out what it gives, and put a note that holds a backtick in single quotes"
+	}
+	if strings.Contains(bare, "$'") {
+		return "the line holds a $' quote, which the guard does not read as the shell does; write it in single quotes"
 	}
 	text = strings.ReplaceAll(text, "$", unset)
 	inQuotes := func(before, w string) int {
@@ -119,7 +126,8 @@ func (g Guard) madeIn(texts []string) (text, why string) {
 }
 
 // withoutSingles is text without its comments and what stands in single
-// quotes, $'…' too, where the shell substitutes nothing.
+// quotes, where the shell substitutes nothing. What stands in a $' quote
+// stays, with the $'.
 func withoutSingles(text string) string {
 	var out strings.Builder
 	double := false
@@ -138,15 +146,11 @@ func withoutSingles(text string) string {
 			}
 			i += end
 		case c == '\'' && !double:
-			escapes, end := i > 0 && text[i-1] == '$', i+1
-			for end < len(text) && text[end] != '\'' {
-				if escapes && text[end] == '\\' {
-					end++
-				}
-				end++
+			if i > 0 && text[i-1] == '$' {
+				return out.String() + text[i:]
 			}
-			if end < len(text) {
-				i = end
+			if end := strings.IndexByte(text[i+1:], '\''); end >= 0 {
+				i += end + 1
 				continue
 			}
 		}
