@@ -6554,7 +6554,7 @@ The entry is written as "delegate (decision)", whoever FLAI\_AGENT names, with t
 
 A thread that is left is not answered. It stays as it was and awaits the operator, no agent is woken, and no digest entry is written. The entry is headed "delegate (left)", and with --json it carries why as leave. One call takes one form: a decision, --needs-credential, or --leave.
 
-Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist; and for a text with the shape of a secret.
+Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist, a preference that is unknown, struck, or broken among them; and for a text with the shape of a secret.
 
 Examples:
 
@@ -6580,7 +6580,7 @@ Flags:
 | `--no-act` | with --confirm or --answer: the decision leaves the operator nothing to carry out; this or --act is needed on a thread marked for the operator alone (ADR-0433) |
 | `--passed-over` stringArray | an option not taken; give it once for each |
 | `--reason` string | why this and not another option, or with --leave why the thread is the operator's |
-| `--source` string | what the decision rests on, &lt;path&gt;[#&lt;heading&gt;]: a file in the repository and a heading in it |
+| `--source` string | what the decision rests on: &lt;path&gt;[#&lt;heading&gt;], a file in the repository and a heading in it, or the number of one of the operator's standing preferences that applies, such as P-03 |
 | `--verdict` string | what was decided, in one line |
 
 #### flai thread list

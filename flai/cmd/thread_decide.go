@@ -38,7 +38,7 @@ The entry is written as "delegate (decision)", whoever FLAI_AGENT names, with th
 
 A thread that is left is not answered. It stays as it was and awaits the operator, no agent is woken, and no digest entry is written. The entry is headed "delegate (left)", and with --json it carries why as leave. One call takes one form: a decision, --needs-credential, or --leave.
 
-Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist; and for a text with the shape of a secret.`,
+Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist, a preference that is unknown, struck, or broken among them; and for a text with the shape of a secret.`,
 		Example: `  flai thread decide TH-0012 --confirm --verdict "Build the CLI first." --class scope --reason "The dashboard reads what it writes." --source "design/system/overview.md#Delivery sequence"
   flai thread decide TH-0013 --answer "Retry once, then file an issue." --verdict "One retry." --class routine --passed-over "Retry until it passes" --reason "A second failure is no longer chance."
   flai thread decide TH-0014 --answer "Buy the second host." --verdict "Buy it." --class spend --reason "One host is full." --act "Order the host in the provider's shop."
@@ -96,7 +96,7 @@ Nothing is written when a decision is refused. That is so as well on a resolved 
 	c.Flags().StringArrayVar(&opt.Classes, "class", nil, "a class the decision is of, or with --leave the thread; give it once for each that fits")
 	c.Flags().StringArrayVar(&opt.PassedOver, "passed-over", nil, "an option not taken; give it once for each")
 	c.Flags().StringVar(&opt.Reason, "reason", "", "why this and not another option, or with --leave why the thread is the operator's")
-	c.Flags().StringVar(&source, "source", "", "what the decision rests on, <path>[#<heading>]: a file in the repository and a heading in it")
+	c.Flags().StringVar(&source, "source", "", "what the decision rests on: <path>[#<heading>], a file in the repository and a heading in it, or the number of one of the operator's standing preferences that applies, such as P-03")
 	return c
 }
 

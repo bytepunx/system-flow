@@ -3,6 +3,7 @@ package threads
 import (
 	"errors"
 	"fmt"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/preferences"
 	"github.com/bytepunx/system-flow/flai/internal/secretshape"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -305,7 +307,8 @@ type DecideOptions struct {
 	// Reason is why.
 	Reason string
 	// Source is what the decision rests on, validated as an anchor is; an
-	// empty Path cites nothing, which the entry says.
+	// empty Path cites nothing, which the entry says. Its Path may be the
+	// number of one of the operator's standing preferences, such as P-03.
 	Source Source
 }
 
@@ -350,7 +353,11 @@ func Decide(r *workitem.Repo, id string, opt DecideOptions, now time.Time) (*Thr
 		return nil, err
 	}
 	if opt.Source.Path != "" {
-		a, err := ResolveAnchor(r, opt.Source.Path, opt.Source.Heading)
+		source, err := preferenceSource(r, opt.Source)
+		if err != nil {
+			return nil, fmt.Errorf("the source of the decision on %s: %w; cite another source, or none, and the decision says that it rests on none", th.ID, err)
+		}
+		a, err := ResolveAnchor(r, source.Path, source.Heading)
 		if err != nil {
 			return nil, fmt.Errorf("the source of the decision on %s: %w; name one that exists, or none, and the decision says that it rests on none", th.ID, err)
 		}
@@ -383,6 +390,61 @@ func writeDelegates(r *workitem.Repo, th *Thread, mark, text, status string, now
 	}
 	th.Updated = stamp
 	return save(r, th, was)
+}
+
+// preferenceSource is the source that cites an entry of the operator's
+// standing preferences (ADR-0433 §9), by its number or by the record's path
+// with the entry's number as the heading: the record's path and that heading.
+// Any other source is answered as it is. It refuses a number the record, as
+// it stands in the main checkout, does not have or has struck, and an entry a
+// problem is on; a problem elsewhere in the record refuses nothing.
+func preferenceSource(r *workitem.Repo, s Source) (Source, error) {
+	record := preferences.Path(r.Manifest)
+	id, byNumber := preferences.ParseID(s.Path)
+	switch {
+	case byNumber && s.Heading != "":
+		return s, fmt.Errorf("%s is a preference's number, which takes no heading after it", id)
+	case !byNumber:
+		var entry bool
+		if id, entry = preferences.ParseID(s.Heading); !entry || path.Clean(filepath.ToSlash(s.Path)) != record {
+			return s, nil
+		}
+	}
+	rec, err := preferences.ReadAt(r.MainRoot, r.Manifest)
+	if err != nil {
+		return s, err
+	}
+	if !rec.Exists {
+		return s, fmt.Errorf("this project has no preferences, so there is no %s", id)
+	}
+	e, ok := rec.Find(id)
+	switch problems := rec.ProblemsOf(id); {
+	case !ok:
+		return s, fmt.Errorf("the operator's preferences have no %s", id)
+	case e.Struck:
+		return s, fmt.Errorf("%s was struck on %s and no longer applies", id, e.On)
+	case len(problems) > 0:
+		return s, fmt.Errorf("%s cannot be cited while it has a problem in %s, %s", id, record, problems[0])
+	}
+	return Source{Path: record, Heading: id}, nil
+}
+
+// OperatorAnsweredDecision reports whether the operator wrote an answer on
+// the thread after a decision of the delegate's, which is how they reverse
+// one: a reply, or a confirmation of a recommendation, by a name that is the
+// operator's. flai serve's confirmation in their absence is none, and neither
+// is a recommendation.
+func (th *Thread) OperatorAnsweredDecision(r *workitem.Repo) bool {
+	story, decided := StoryOf(r, th), false
+	for _, e := range th.Entries() {
+		switch {
+		case e.Decision != nil:
+			decided = true
+		case decided && !e.Recommendation && !FlaiAuthor(e.Author) && OperatorName(r, story, e.Author):
+			return true
+		}
+	}
+	return false
 }
 
 // leaveIt ends a refusal of a thread the delegate has no part in.

@@ -184,9 +184,13 @@ func number(id string) int {
 
 // Read reads the record of the checkout repo is open on. A project without
 // one has no entries and no problem; a record that cannot be read is an error.
-func Read(repo *workitem.Repo) (Record, error) {
-	rel := Path(repo.Manifest)
-	data, err := os.ReadFile(filepath.Join(repo.Root, filepath.FromSlash(rel)))
+func Read(repo *workitem.Repo) (Record, error) { return ReadAt(repo.Root, repo.Manifest) }
+
+// ReadAt is Read for the checkout at root, such as the main checkout of a
+// worktree, whose layout is m's.
+func ReadAt(root string, m manifest.Manifest) (Record, error) {
+	rel := Path(m)
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 	if errors.Is(err, os.ErrNotExist) {
 		return Record{Path: rel}, nil
 	}

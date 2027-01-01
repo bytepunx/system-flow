@@ -30,6 +30,7 @@ domains:
       - internal/prompt
       - internal/protected
       - internal/search
+      - internal/secretshape
       - internal/watch
   - name: project
     may_import: [foundation]
@@ -40,6 +41,7 @@ domains:
       - internal/formulas
       - internal/manifest
       - internal/mdlint
+      - internal/preferences
       - internal/roles
       - internal/template
       - internal/topics

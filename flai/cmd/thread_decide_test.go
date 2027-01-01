@@ -15,6 +15,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
+	"github.com/bytepunx/system-flow/flai/internal/preferences"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -605,6 +606,61 @@ func TestThreadDecideRefusesEveryFormToOtherSessions(t *testing.T) {
 	}
 	if after := wipOf(t, repo); !reflect.DeepEqual(before, after) {
 		t.Errorf("a refused session wrote:\n%v\n%v", before, after)
+	}
+}
+
+// S-1139 criterion 4: flai thread decide and thread_decide cite a preference
+// by its number, in any form, as the path and the heading do, and refuse one
+// that is struck or unknown.
+func TestThreadDecideCitesAPreferenceByItsNumber(t *testing.T) {
+	sessionOf(t, theDelegate)
+	given := func(source string) map[string]any {
+		return map[string]any{"id": "TH-0002", "answer": "Daily.", "verdict": "Daily.", "classes": []string{"routine"}, "reason": "It is strict.", "source": source}
+	}
+	byCommand := func(repo *workitem.Repo, source string) (string, string, int) {
+		return runInAt(t, repo.Root, answerAt(3), "--json", "thread", "decide", "TH-0002", "--answer", "Daily.", "--verdict", "Daily.", "--class", "routine", "--reason", "It is strict.", "--source", source)
+	}
+	withRecord := func() *workitem.Repo {
+		repo := decideProject(t)
+		for _, rule := range []string{"Keep a rule strict", "Avoid spend", "Assume it runs hosted"} {
+			if _, err := preferences.Add(repo, preferences.AddOptions{Rule: rule, Applies: "always", Threads: []string{"TH-0001"}, Kind: preferences.Stated, Now: answerAt(1)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := preferences.Strike(repo, preferences.StrikeOptions{ID: "P-02", By: "alex", Now: answerAt(1)}); err != nil {
+			t.Fatal(err)
+		}
+		return repo
+	}
+	want := wipOf(t, func() *workitem.Repo {
+		repo := withRecord()
+		if out, errOut, code := byCommand(repo, "design/system/operator-preferences.md#P-03"); code != 0 {
+			t.Fatalf("by path: %d %q %s", code, out, errOut)
+		}
+		return repo
+	}())
+	for _, source := range []string{"P-03", "p-3"} {
+		repo := withRecord()
+		if out, errOut, code := byCommand(repo, source); code != 0 || !reflect.DeepEqual(wipOf(t, repo), want) {
+			t.Errorf("flai thread decide --source %s: %d %q %s", source, code, out, errOut)
+		}
+		repo = withRecord()
+		if out, failed := decideTool(t, repo, 3, given(source)); failed != "" || !reflect.DeepEqual(wipOf(t, repo), want) {
+			t.Errorf("thread_decide %s: %v %s", source, out, failed)
+		}
+	}
+	for source, why := range map[string]string{"P-02": "P-02 was struck", "P-09": "have no P-09"} {
+		repo := withRecord()
+		before := wipOf(t, repo)
+		if out, errOut, code := byCommand(repo, source); code != 1 || out != "" || !strings.Contains(errOut, why) {
+			t.Errorf("flai thread decide --source %s: %d %q %s, want %q", source, code, out, errOut, why)
+		}
+		if _, failed := decideTool(t, repo, 3, given(source)); !strings.Contains(failed, why) {
+			t.Errorf("thread_decide %s: %q, want %q", source, failed, why)
+		}
+		if !reflect.DeepEqual(wipOf(t, repo), before) {
+			t.Errorf("a refused decision citing %s wrote", source)
+		}
 	}
 }
 
