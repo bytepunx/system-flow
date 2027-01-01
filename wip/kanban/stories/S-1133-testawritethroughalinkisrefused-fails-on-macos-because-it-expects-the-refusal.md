@@ -3,14 +3,17 @@ id: S-1133
 type: story
 nature: remediation
 title: TestAWriteThroughALinkIsRefused fails on macOS, because it expects the refusal to name a path under /etc with nothing after it, and /etc is a link there
-status: ready
+status: in-progress
 owner: alex
 created: 2027-01-01T00:36:29Z
-updated: 2027-01-01T00:50:30Z
+updated: 2027-01-01T00:50:48Z
 transitions:
   - to: ready
     at: 2027-01-01T00:47:00Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-01T00:50:48Z
+    by: agent-S-1133
 tags: [cli, tests]
 topics: [testing]
 touches: [flai/internal/guard/links_test.go]

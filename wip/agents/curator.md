@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 705.6451
-accrued_seconds: 124489
-tasks_completed: 502
-last_run: 2027-01-01T00:35:40Z
+accrued_cost: 706.9347
+accrued_seconds: 125117
+tasks_completed: 503
+last_run: 2027-01-01T00:50:18Z
 ---
 
 # Curator activity
@@ -4026,3 +4026,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0470, D-0492, D-0554, D-0683, D-0856
 - Seconds: 291
 - Cost: 1.1821 USD, estimated
+
+### 2027-01-01T00:50:18Z
+
+- Summary: Took in S-1117, the only story with candidates since the last run: wrote D-0857 (`git log` reads a bare date at the present time of day); merged S-1117 into D-0679 and D-0714; left out its other decisions, which ADR-0431 and `design/system/code-domains.md` already state or which are one-off; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared D-0714, D-0729, D-0730, D-0778, D-0822, and D-0843 with the documents closest to them; `flai digest compact` compacted nothing and updated the citers on three entries.
+- Trigger: accepted S-1117
+- Items: D-0475, D-0616, D-0617, D-0679, D-0714, D-0857
+- Seconds: 628
+- Cost: 1.2896 USD, estimated

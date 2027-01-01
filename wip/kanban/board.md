@@ -9,7 +9,6 @@ wip_limits:
   validate: 1
 order:
   - S-1014
-  - S-1133
   - S-0241
 placed:
   S-1014:
