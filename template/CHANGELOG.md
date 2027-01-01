@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.111 - 2027-01-01
+
+- S-1139 The operator's standing preferences are one document that the delegate reads on every run and cites (patch).
 - S-1139 `design/workflows/roles/delegate.md`: the delegate decides by the operator's standing preferences (ADR-0433). Its pack holds each one that applies, and a decision cites one by its number. The file says which one wins when two disagree, and what to do on a design choice none covers. It grants the command `flai preference add`, for a rule drawn from an answer that reversed a decision. The preferences are `design/system/operator-preferences.md`, which the template does not ship: add the first with `flai preference add`, in your own shell. A `delegate.md` of your own without the command adds none. It needs the flai release that carries S-1139: an older one reports the command as `roles.file`.
 - S-1139 `design/workflows/roles/curator.md` and `design/conventions/strategic-agents.md`: the curator leaves the record of the standing preferences alone, and absorbs no digest entry by it. `flai digest absorb` refuses it.
 
