@@ -2065,8 +2065,13 @@ func TestAnAgentWaitsForTheOperatorOnALeaveOrAnAct(t *testing.T) {
 				if reason, open := lab.openBlock(id); open {
 					t.Errorf("still blocked: %q", reason)
 				}
-				if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "flai thread show "+th.ID) {
+				got := lab.replyStartGiven(id, th.ID)
+				if !strings.Contains(got, "flai thread show "+th.ID) {
 					t.Errorf("the agent was given\n%s\nwithout the thread to read", got)
+				}
+				// only a resolved act is the delegate's decision answering
+				if told, want := strings.Contains(got, "The delegate has decided your question "+th.ID), waits.name == "an act" && ends.name == "resolved"; told != want {
+					t.Errorf("told that the delegate decided: %v, want %v:\n%s", told, want, got)
 				}
 				lab.release(id)
 				waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
@@ -2136,4 +2141,32 @@ func TestAnAgentWaitsForTheOperatorOnALeaveOrAnAct(t *testing.T) {
 			})
 		}
 	}
+}
+
+// ADR-0436: an agent whose run ended with no question of its own is started on
+// the resolve of another's thread on its story whose act waited, and told that
+// the delegate decided it.
+func TestAResolvedActStartsTheAgentForTheDecision(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	id := lab.replyStartEnded("Decided by another's question", AgentRun{Outcome: OutcomeWorked}, "earlier")
+	th := lab.replyStartOpens(id, "orchestrator", time.Now().Add(-10*time.Minute))
+	decidesWithAnAct(t, lab.repo, th.ID, time.Now().Add(-5*time.Minute))
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() {
+		t.Fatalf("started while the act waits: %+v", r)
+	}
+	if _, err := threads.Resolve(lab.repo, th.ID, "alex", "", time.Now().Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "The delegate decided thread "+th.ID) {
+		t.Errorf("the agent was not told of the decision:\n%s", got)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
 }

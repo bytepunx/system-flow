@@ -348,7 +348,7 @@ With any issue checked, the button reads **Accept and Create Stories**. It accep
 
 **Send back** asks why, in the page, and moves the story to in-progress with your reason recorded in its notes and on the thread flai opens for the send back, on which flai on the host starts the story's agent ([Moving](#board)).
 
-Your reply on an open thread on a story in review or in the validating lane, on one of its tasks, or on its narrative, or a thread you open on one of them, sends the story back too: at its next look, about a minute later, flai on the host moves it to in-progress with a reason that quotes your reply, and starts the story's agent once on that thread, which replies there and moves the story to review again. Resolving a thread with no reply, waiving a criterion, and accepting send nothing back, so to accept a story with a finding on it, resolve the thread rather than reply on it ([Moving work](flai.md#moving-work)).
+Your reply on an open thread on a story in review or in the validating lane, on one of its tasks, or on its narrative, or a thread you open on one of them, sends the story back too: at its next look, about a minute later, flai on the host moves it to in-progress with a reason that quotes your reply, and starts the story's agent once on that thread, which replies there and moves the story to review again. Resolving a thread with no reply, waiving a criterion, and accepting send nothing back, so to accept a story with a finding on it, resolve the thread rather than reply on it ([Moving work](flai.md#moving-work)). The one resolve that does is of a thread where the delegate left you an act: it says that the act is done ([ADR-0436](../../design/adrs/0436-a-resolve-that-ends-the-wait-for-an-act-the-delegate-s-decision-left-the.md)).
 
 ### A story's pull request
 
@@ -403,7 +403,7 @@ Your reply on a thread someone else opened, and your **Confirm**, become a diges
 Some threads need something that only you can do. The thread says so itself:
 
 - **The delegate left it to you.** Its entry is marked **left to you** beside its name, and says why: the thread needs a credential, is about the delegate itself, or needs a kind of decision you turned off. The thread waits for your answer. If a recommendation on it awaits you, **Confirm** is there as usual.
-- **It needs a credential**, such as a token, a password, or a login. A notice above the entries says so, and what is needed, or that the first entry says it. Never write the credential itself on the thread. Put it where it is used, then reply that it is there. The notice goes once you have answered or the thread is resolved.
+- **It needs a credential**, such as a token, a password, or a login. A notice above the entries says so, and what is needed, or that the first entry says it. Never write the credential itself on the thread. Put it where it is used, then reply that it is there. The notice goes once you have answered or the thread is resolved. On a thread its opener marked, it is back when anyone else writes after you.
 - **The delegate decided, and an act is yours to do**, such as turning on a host action. A notice above the entries gives the act. The thread stays open, with no **Confirm**, and the agent that asked waits. Once you have done the act, say so: reply, or resolve the thread. The notice then goes.
 
 A flai on the host that is older than the dashboard may not report these. The thread then shows the entries alone.

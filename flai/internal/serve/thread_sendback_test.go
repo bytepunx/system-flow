@@ -644,3 +644,44 @@ func TestAResolveThatEndsTheWaitForAnActSendsTheStoryBack(t *testing.T) {
 		t.Errorf("a second look started the agent again: %+v", r)
 	}
 }
+
+// ADR-0436, S-1061: the resolve of an act on a story blocked by hand sends it
+// back only once the block is lifted. Until then flai says why on the thread
+// once, which opens it again.
+func TestABlockedStoryIsNotSentBackOnAResolvedActAndItsThreadSaysWhyOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, _ := lab.inReviewSince("Blocked and the act is done", at)
+	it := lab.storyNow(id)
+	if err := workitem.BlockItem(it, "the CI runner", at.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	th := lab.openFinding(id, at.Add(4*time.Minute))
+	decidesWithAnAct(t, lab.repo, th.ID, at.Add(5*time.Minute))
+	if _, err := threads.Resolve(lab.repo, th.ID, "alex", "", at.Add(6*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		lab.l.sendBackOnReplies(lab.repo)
+		if got := lab.storyNow(id); got.Status != workitem.Review {
+			t.Fatalf("the blocked %s was moved to %s", id, got.Status)
+		}
+		es := lab.threadNow(th.ID).Entries()
+		if len(es) != 4 || es[3].Author != storygit.SentBackAuthor || !strings.Contains(es[3].Text, "on the delegate's decision here: ") || !strings.Contains(es[3].Text, id+" is blocked (the CI runner)") {
+			t.Fatalf("flai's note on the held send back: %+v", es)
+		}
+	}
+
+	it = lab.storyNow(id)
+	if err := workitem.UnblockItem(it, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.sendBackOnReplies(lab.repo)
+	lab.sentBackOnDecision(id, th.ID)
+}

@@ -1217,6 +1217,7 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 	if err != nil {
 		return nil, err
 	}
+	own := ownerNames(r, Owner{Kind: OwnerStory, Name: "agent-" + story, Story: story})
 	var out []OperatorReply
 	for _, th := range all {
 		if !th.Open() && th.ActResolved(r) == nil || StoryOf(r, th) != story || th.WaitingAct(r) != nil {
@@ -1234,7 +1235,7 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 			}
 			if Resolves(e) {
 				if d := th.actIn(r, es[:i]); d != nil {
-					if !FlaiAuthor(e.Author) && !agentOfStory(story, e.Author) {
+					if !FlaiAuthor(e.Author) && !own(e.Author) {
 						out = append(out, OperatorReply{Thread: th.ID, Entry: *d, FlaiAfter: flaiAfter})
 					}
 					break
@@ -1252,12 +1253,6 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 		}
 	}
 	return out, nil
-}
-
-// agentOfStory reports whether author is the agent of the story or a
-// sub-agent of its.
-func agentOfStory(story, author string) bool {
-	return author == "agent-"+story || strings.HasPrefix(author, "agent-"+story+"-")
 }
 
 // Resolves reports whether the entry is the note Resolve writes, "Resolved."
