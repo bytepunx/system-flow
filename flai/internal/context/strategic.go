@@ -309,12 +309,14 @@ func threadReason(id string, n int, e digest.Entry) string {
 // none of the operator's names and no decision of the delegate's, which
 // answers for them (ADR-0433 §5). It is the rule inbox.Summarize gives a
 // thread its reader takes no part in, and the last entry is Newest's;
-// this package cannot import inbox, which imports it.
+// this package cannot import inbox, which imports it. A thread where the act
+// of a decision waits for the operator is left out, though it awaits them:
+// it is decided, and nothing is left to recommend there (ADR-0433 § 7).
 func awaitingOperator(repo *workitem.Repo, all []*threads.Thread) []*threads.Thread {
 	var out []*threads.Thread
 	for _, th := range all {
 		last, ok := th.Newest()
-		if !th.Open() || !ok {
+		if !th.Open() || !ok || th.WaitingAct(repo) != nil {
 			continue
 		}
 		if th.PendingRecommendation() != nil || (last.Decision == nil && !threads.OperatorName(repo, threads.StoryOf(repo, th), last.Author)) {

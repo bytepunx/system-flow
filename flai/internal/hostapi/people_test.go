@@ -397,6 +397,209 @@ func TestInboxDesignerLeavesOutAThreadTheDelegateDecided(t *testing.T) {
 	}
 }
 
+// designerThread is the designer's inbox entry for the thread id, nil when
+// there is none.
+func designerThread(t *testing.T, p channel.Project, id string) *InboxEntry {
+	t.Helper()
+	var in DesignerInbox
+	if err := call(t, p, "inbox.designer", `{}`, &in); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range in.Entries {
+		if e.Key == "thread:"+id {
+			return &e
+		}
+	}
+	return nil
+}
+
+// hostOff turns off the class of decision host in the project's manifest.
+func hostOff(t *testing.T, p channel.Project) {
+	t.Helper()
+	path := filepath.Join(p.Root, "system-flow.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, "roles:\n  delegate:\n    permissions:\n      host: false\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// ADR-0433 §§ 2, 6, 7: a thread the delegate left stays in the designer's
+// inbox, and its line says what credential it needs, or that the delegate left
+// it and why, before the recommendation that is still theirs to confirm; once
+// they answer, it is gone.
+func TestInboxDesignerSaysWhyTheDelegateLeftAThread(t *testing.T) {
+	for reason, c := range map[string]struct {
+		opt  threads.LeaveOptions
+		want string
+	}{
+		"a credential":       {threads.LeaveOptions{Credential: "A token that\npushes images."}, "needs a credential: A token that pushes images"},
+		"about the delegate": {threads.LeaveOptions{Reason: "It asks to widen\n\nmy role file."}, "the delegate left it to you, since it is about the delegate itself: It asks to widen my role file"},
+		"its class":          {threads.LeaveOptions{Classes: []string{"routine", "host"}, Reason: "It installs a package."}, "the delegate left it to you for its class (host, routine): It installs a package"},
+	} {
+		for _, on := range []string{"S-0001", "system-flow.yaml"} {
+			for _, recommended := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s, on %s, recommended %t", reason, on, recommended), func(t *testing.T) {
+					p := people(t)
+					hostOff(t, p)
+					repo, _ := workitem.Open(p.Root)
+					at := t0.Add(41 * time.Minute)
+					next := func() time.Time { at = at.Add(time.Minute); return at }
+					th, err := threads.New(repo, threads.NewOptions{On: on, Title: "Which crane?", Author: "claude", Text: "Gantry or jib?", Now: next()})
+					if err != nil {
+						t.Fatal(err)
+					}
+					want := c.want
+					if recommended {
+						if _, err := threads.ReplyWith(repo, th.ID, workitem.ActivityOrchestrator, "Gantry.", next(), threads.Marks{Recommendation: true}); err != nil {
+							t.Fatal(err)
+						}
+						want += "; orchestrator recommends an answer to confirm"
+					}
+					before := designerThread(t, p, th.ID)
+					if _, err := threads.LeaveToOperator(repo, th.ID, c.opt, next()); err != nil {
+						t.Fatal(err)
+					}
+					e := designerThread(t, p, th.ID)
+					if e == nil || e.Detail != want+", on "+on {
+						t.Fatalf("the left thread: %+v, want the detail %q", e, want+", on "+on)
+					}
+					if e.At != before.At || !reflect.DeepEqual(e.PendingRecommendation, before.PendingRecommendation) || (e.PendingRecommendation != nil) != recommended {
+						t.Errorf("the leave changed more than the line: %+v, before %+v", e, before)
+					}
+					if _, err := threads.Reply(repo, th.ID, "olive", "Jib.", next()); err != nil {
+						t.Fatal(err)
+					}
+					if e := designerThread(t, p, th.ID); e != nil {
+						t.Errorf("the designer answered, and the thread still awaits them: %+v", e)
+					}
+				})
+			}
+		}
+	}
+}
+
+// ADR-0433 § 6: a thread whose opener marked it says that it needs a
+// credential, with its heading; one left for a class that flai sets itself
+// needs no reason; and a thread whose story cannot be read has its line too.
+func TestInboxDesignerSaysThatAThreadNeedsACredentialOrWasLeftWithNoReason(t *testing.T) {
+	p := people(t)
+	repo, _ := workitem.Open(p.Root)
+	if err := os.MkdirAll(filepath.Join(p.Root, "design"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(p.Root, "design", "cranes.md"), []byte("# Cranes\n\n## Gantry\n\nTall.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	open := func(on, title string, credential bool) string {
+		t.Helper()
+		opt := threads.NewOptions{On: on, Title: title, Author: "claude", Text: "May I?", NeedsCredential: credential, Now: t0.Add(41 * time.Minute)}
+		if strings.HasSuffix(on, ".md") {
+			opt.Heading = "Gantry"
+		}
+		th, err := threads.New(repo, opt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return th.ID
+	}
+	want := func(id, detail string) {
+		t.Helper()
+		if e := designerThread(t, p, id); e == nil || e.Detail != detail {
+			t.Errorf("%s: %+v, want the detail %q", id, e, detail)
+		}
+	}
+	marked := open("design/cranes.md", "The registry's token", true)
+	want(marked, "needs a credential, and the thread says which, on design/cranes.md (Gantry)")
+	onStory := open("S-0001", "The crane's key", true)
+	prompt := open("S-0001", "Allow Write .claude/agents/delegate.md?", false)
+	hostOff(t, p)
+	if _, err := threads.LeaveToOperator(repo, prompt, threads.LeaveOptions{Classes: []string{"host"}, Reason: "It writes on the host."}, t0.Add(42*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if got := leftDetail(threads.Leave{Kind: threads.LeftForClass, Classes: []string{"waivers"}}); got != "the delegate left it to you for its class (waivers)" {
+		t.Errorf("a leave with no reason: %q", got)
+	}
+	it, err := repo.Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(it.Path); err != nil {
+		t.Fatal(err)
+	}
+	want(onStory, "needs a credential, and the thread says which, on S-0001")
+	want(prompt, "the delegate left it to you for its class (host): It writes on the host, on S-0001")
+}
+
+// ADR-0433 § 7: a decision whose act waits is in the designer's inbox as that
+// act, since the decision, whoever opened the thread and whoever writes there
+// after it, until they write; and it leaves once they resolve the thread
+// without a word.
+func TestInboxDesignerShowsADecisionsActUntilTheDesignerWrites(t *testing.T) {
+	for _, on := range []string{"S-0001", "system-flow.yaml"} {
+		for _, opener := range []string{"claude", "olive"} {
+			t.Run("on "+on+", opened by "+opener, func(t *testing.T) {
+				p := people(t)
+				repo, _ := workitem.Open(p.Root)
+				at := t0.Add(41 * time.Minute)
+				next := func() time.Time { at = at.Add(time.Minute); return at }
+				decided := func() string {
+					t.Helper()
+					th, err := threads.New(repo, threads.NewOptions{On: on, Title: "Which crane?", Author: opener, Text: "Gantry or jib?", Now: next()})
+					if err != nil {
+						t.Fatal(err)
+					}
+					if opener == "olive" {
+						if _, err := threads.Reply(repo, th.ID, "claude", "Which do you have?", next()); err != nil {
+							t.Fatal(err)
+						}
+					}
+					if _, err := threads.Decide(repo, th.ID, threads.DecideOptions{Answer: "Jib.", Act: "Buy a jib,\nand tell us its name.", Verdict: "Jib.", Classes: []string{"spend"}, Reason: "It is cheaper."}, next()); err != nil {
+						t.Fatal(err)
+					}
+					return th.ID
+				}
+				id := decided()
+				since := at.Format(workitem.TimeFormat)
+				const act = "the delegate decided and left you an act to carry out: Buy a jib, and tell us its name"
+				want := func(when, detail string, recommended bool) {
+					t.Helper()
+					if e := designerThread(t, p, id); e == nil || e.Detail != detail+", on "+on || e.At != since || (e.PendingRecommendation != nil) != recommended {
+						t.Errorf("%s: %+v, want the detail %q", when, e, detail+", on "+on)
+					}
+				}
+				want("decided", act, false)
+				if _, err := threads.Reply(repo, id, "claude", "How long will it take?", next()); err != nil {
+					t.Fatal(err)
+				}
+				want("after the agent wrote", act, false)
+				if _, err := threads.ReplyWith(repo, id, workitem.ActivityOrchestrator, "The small one.", next(), threads.Marks{Recommendation: true}); err != nil {
+					t.Fatal(err)
+				}
+				want("after a recommendation", act+"; orchestrator recommends an answer to confirm", true)
+				if opener != "olive" {
+					if _, err := threads.Reply(repo, id, "olive", "Bought.", next()); err != nil {
+						t.Fatal(err)
+					}
+					if e := designerThread(t, p, id); e != nil {
+						t.Errorf("the designer wrote, and the thread still awaits them: %+v", e)
+					}
+				}
+
+				resolved := decided()
+				if _, err := threads.Resolve(repo, resolved, "olive", "", next()); err != nil {
+					t.Fatal(err)
+				}
+				if e := designerThread(t, p, resolved); e != nil {
+					t.Errorf("the thread the designer resolved still awaits them: %+v", e)
+				}
+			})
+		}
+	}
+}
+
 // S-0747: the people reads take a state's meaning from the project's
 // workflow (ADR-0301): on a board where testing sits between in-progress
 // and review, renamed acceptance-review, a task in testing is the stream's

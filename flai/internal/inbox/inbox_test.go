@@ -474,6 +474,174 @@ func TestTheDelegatesOwnQuestionAwaitsTheOperatorEachTimeItAsks(t *testing.T) {
 	}
 }
 
+// leaves are the three reasons the delegate leaves a thread for.
+var leaves = map[string]threads.LeaveOptions{
+	"a credential":       {Credential: "A token that pushes images."},
+	"about the delegate": {Reason: "It asks to widen my role file."},
+	"its class":          {Classes: []string{"host"}, Reason: "It installs a package."},
+}
+
+// hostOff turns off the class of decision host in the project's manifest.
+func (f *fixture) hostOff(t *testing.T) {
+	t.Helper()
+	path := filepath.Join(f.repo.MainRoot, "system-flow.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, "roles:\n  delegate:\n    permissions:\n      host: false\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// leaveAt leaves the thread id to the operator as the delegate at at.
+func (f *fixture) leaveAt(t *testing.T, id string, opt threads.LeaveOptions, at time.Time) {
+	t.Helper()
+	if _, err := threads.LeaveToOperator(f.repo, id, opt, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+const purchase = "Buy the second host,\nand tell us its name."
+
+// decideWithActAt decides the thread id as the delegate at at, leaving the
+// operator purchase to carry out.
+func (f *fixture) decideWithActAt(t *testing.T, id string, at time.Time) {
+	t.Helper()
+	if _, err := threads.Decide(f.repo, id, threads.DecideOptions{Answer: "A second host.", Act: purchase, Verdict: "A second host.", Classes: []string{"routine"}, Reason: "One is full."}, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// ADR-0433 §§ 2, 6, 7: a thread the delegate left, for each of its reasons,
+// with a recommendation pending or with none, on a story or on a document,
+// awaits the operator as it did, and the agent that asked is not told that it
+// is answered; nor does any of it change once the story cannot be read.
+func TestAThreadTheDelegateLeftAwaitsTheOperatorAsItDid(t *testing.T) {
+	for reason, opt := range leaves {
+		for _, on := range []string{"story", "document"} {
+			for _, recommended := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s, on a %s, recommended %t", reason, on, recommended), func(t *testing.T) {
+					f := setup(t)
+					f.repo.Manifest.Owner = "alex"
+					f.hostOff(t)
+					asker := Options{Agent: "agent-" + f.story.ID, Own: f.story.ID}
+					anchor := f.story.ID
+					if on == "document" {
+						anchor = "design/system"
+					}
+					th := f.openAt(t, "Which way?", anchor, asker.Agent, t0)
+					if recommended {
+						f.recommendAt(t, th.ID, "codex", t0.Add(time.Minute))
+					}
+					f.leaveAt(t, th.ID, opt, t0.Add(2*time.Minute))
+					check := func(when string) {
+						t.Helper()
+						for _, r := range []Reader{{Agent: asker.Agent, Own: f.story.ID}, {Agent: "orchestrator"}, {Agent: "codex"}, {Agent: threads.Delegate}} {
+							got := Summarize(f.repo, r, mustThread(t, f, th.ID))
+							if got.Awaiting != "operator" || got.Act != "" || got.LastBy != threads.Delegate || (got.PendingRecommendation != nil) != recommended {
+								t.Errorf("%s, to %s: %+v", when, r.Agent, got)
+							}
+						}
+					}
+					check("left")
+					if in := f.read(t, asker); len(in.Threads) != 0 || in.AwaitingYou != 0 || len(in.Answered) != 0 {
+						t.Errorf("the agent that asked is told of the thread: %+v, answered %+v", in.Threads, in.Answered)
+					}
+					if in := f.read(t, Options{Agent: "orchestrator", Operator: true}); !slices.Equal(threadIDs(in), []string{th.ID}) {
+						t.Errorf("the threads awaiting the operator: %v", threadIDs(in))
+					}
+
+					if err := os.Remove(f.story.Path); err != nil {
+						t.Fatal(err)
+					}
+					check("with no story to read")
+				})
+			}
+		}
+	}
+}
+
+// ADR-0433 § 7: while the act of a decision waits, the thread awaits the
+// operator and nobody else, whoever reads it and whoever writes there, and the
+// inbox gives the act; once the operator writes, it awaits the agent that
+// asked, with no act.
+func TestADecisionWhoseActWaitsAwaitsTheOperatorWithTheAct(t *testing.T) {
+	for _, on := range []string{"story", "document"} {
+		for _, recommended := range []bool{false, true} {
+			t.Run(fmt.Sprintf("on a %s, recommended %t", on, recommended), func(t *testing.T) {
+				f := setup(t)
+				f.repo.Manifest.Owner = "alex"
+				asker := Options{Agent: "agent-" + f.story.ID, Own: f.story.ID}
+				operators := Options{Agent: "orchestrator", Operator: true}
+				anchor := f.story.ID
+				if on == "document" {
+					anchor = "design/system"
+				}
+				th := f.openAt(t, "Which way?", anchor, asker.Agent, t0)
+				if recommended {
+					f.recommendAt(t, th.ID, "orchestrator", t0.Add(time.Minute))
+				}
+				f.decideWithActAt(t, th.ID, t0.Add(2*time.Minute))
+				waits := func(when string) {
+					t.Helper()
+					for _, r := range []Reader{{Agent: asker.Agent, Own: f.story.ID}, {Agent: "orchestrator"}, {Agent: "codex"}, {Agent: threads.Delegate}} {
+						if got := Summarize(f.repo, r, mustThread(t, f, th.ID)); got.Awaiting != "operator" || got.Act != purchase {
+							t.Errorf("%s, to %s: awaiting %s, act %q", when, r.Agent, got.Awaiting, got.Act)
+						}
+					}
+					if in := f.read(t, asker); len(in.Threads) != 0 || in.AwaitingYou != 0 || len(in.Answered) != 0 {
+						t.Errorf("%s: the agent that asked is told of the thread: %+v, answered %+v", when, in.Threads, in.Answered)
+					}
+					if in := f.read(t, operators); len(in.Threads) != 1 || in.Threads[0].Act != purchase || in.AwaitingYou != 0 {
+						t.Errorf("%s: the threads awaiting the operator: %+v", when, in.Threads)
+					}
+				}
+				waits("decided")
+				f.replyAt(t, th.ID, "codex", t0.Add(3*time.Minute))
+				waits("after another agent wrote")
+				f.recommendAt(t, th.ID, "codex", t0.Add(4*time.Minute))
+				waits("after another agent recommended")
+
+				f.replyAt(t, th.ID, "alex", t0.Add(5*time.Minute))
+				if in := f.read(t, asker); len(in.Threads) != 1 || in.Threads[0].Awaiting != "you" || in.Threads[0].Act != "" || len(in.Answered) != map[string]int{"story": 1, "document": 0}[on] {
+					t.Errorf("the operator wrote, which answers the agent: %+v, answered %+v", in.Threads, in.Answered)
+				}
+				if got := Summarize(f.repo, Reader{Agent: "claude"}, mustThread(t, f, th.ID)); got.Awaiting != "other" {
+					t.Errorf("the operator wrote, and the thread still awaits them: %+v", got)
+				}
+			})
+		}
+	}
+}
+
+// ADR-0433 § 7: an act waits on a thread whose story cannot be read too, and
+// the operator who resolves the thread without a word takes it, with its act,
+// out of every inbox.
+func TestAnActWaitsWithNoStoryToReadAndNotOnAResolvedThread(t *testing.T) {
+	f := setup(t)
+	f.repo.Manifest.Owner = "alex"
+	asker := Reader{Agent: "agent-" + f.story.ID, Own: f.story.ID}
+	th := f.openAt(t, "Which way?", f.story.ID, asker.Agent, t0)
+	f.decideWithActAt(t, th.ID, t0.Add(time.Minute))
+	resolved := f.openAt(t, "And then?", f.story.ID, asker.Agent, t0)
+	f.decideWithActAt(t, resolved.ID, t0.Add(time.Minute))
+	if _, err := threads.Resolve(f.repo, resolved.ID, "alex", "", t0.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	for _, opt := range []Options{{Agent: asker.Agent, Own: asker.Own, All: true}, {Agent: "orchestrator", Operator: true}} {
+		if in := f.read(t, opt); !slices.Equal(threadIDs(in), []string{th.ID}) || len(in.Answered) != 0 {
+			t.Errorf("%s's inbox lists %v, answered %+v, want %s alone", opt.Agent, threadIDs(in), in.Answered, th.ID)
+		}
+	}
+	if err := os.Remove(f.story.Path); err != nil {
+		t.Fatal(err)
+	}
+	if got := Summarize(f.repo, asker, mustThread(t, f, th.ID)); got.Awaiting != "operator" || got.Act != purchase {
+		t.Errorf("with no story to read: awaiting %s, act %q", got.Awaiting, got.Act)
+	}
+}
+
 // Ready stories come in the board's pull order, a held one keeping its place
 // with why it is held.
 func TestReadyStoriesInPullOrderWithAHeldOne(t *testing.T) {
@@ -1017,6 +1185,15 @@ func TestFitShortensEntriesOnlyWhenTheChangesAreNotEnough(t *testing.T) {
 	}
 	if tiny.EntriesShortened != 1 || len(tiny.Changes) != 0 {
 		t.Errorf("it is cut as far as it goes: %d changes, %d shortened", len(tiny.Changes), tiny.EntriesShortened)
+	}
+}
+
+// ADR-0179, ADR-0433 § 7: Fit shortens a long act as it does a last entry,
+// counting its thread once.
+func TestFitShortensALongAct(t *testing.T) {
+	in := Inbox{Changes: []Event{}, Threads: []ThreadSummary{{ID: "TH-0001", LastEntry: strings.Repeat("e", 3000), Act: strings.Repeat("a", 3000)}}}
+	if !Fit(&in, 3000, func() int { return jsonSize(t, &in) }) || in.EntriesShortened != 1 || in.Threads[0].Act != strings.Repeat("a", ShortEntry)+"…" {
+		t.Errorf("shortened %d, the act to %d bytes", in.EntriesShortened, len(in.Threads[0].Act))
 	}
 }
 

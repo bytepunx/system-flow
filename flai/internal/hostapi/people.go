@@ -161,6 +161,56 @@ func openBlock(it *workitem.Item) *workitem.Block {
 	return nil
 }
 
+// threadDetail is why a thread awaits the designer, in one line: the act a
+// decision of the delegate's left them; or the credential it needs, or why
+// the delegate left it to them, while nobody has answered it since (ADR-0433
+// §§ 6, 7); and the recommendation that awaits their confirmation. With none
+// of these it is who wrote last.
+func threadDetail(repo *workitem.Repo, th *threads.Thread, last threads.Entry, pending, act *threads.Entry) string {
+	var why []string
+	answered := last.ConfirmsByTimeout() || threads.OperatorName(repo, threads.StoryOf(repo, th), last.Author)
+	if act != nil {
+		why = append(why, "the delegate decided and left you an act to carry out: "+inLine(act.Decision.Act))
+	} else if !answered {
+		if th.OpenedNeedingCredential() {
+			why = append(why, "needs a credential, and the thread says which")
+		} else if left := th.Left(repo); left != nil {
+			why = append(why, leftDetail(*left.Leave))
+		}
+	}
+	if pending != nil {
+		why = append(why, pending.Author+" recommends an answer to confirm")
+	}
+	if len(why) == 0 {
+		return last.Author + " wrote last"
+	}
+	return strings.Join(why, "; ")
+}
+
+// leftDetail says why the delegate left a thread. A leave for a class has no
+// reason of its own where flai sets the class itself.
+func leftDetail(l threads.Leave) string {
+	said := "the delegate left it to you"
+	switch l.Kind {
+	case threads.LeftForCredential:
+		return "needs a credential: " + inLine(l.Credential)
+	case threads.LeftAboutDelegate:
+		said += ", since it is about the delegate itself"
+	case threads.LeftForClass:
+		said += " for its class (" + strings.Join(l.Classes, ", ") + ")"
+	}
+	if l.Reason != "" {
+		said += ": " + inLine(l.Reason)
+	}
+	return said
+}
+
+// inLine is text on one line, without its closing full stop, so that the
+// detail goes on after it.
+func inLine(text string) string {
+	return strings.TrimSuffix(strings.Join(strings.Fields(text), " "), ".")
+}
+
 var leadingID = regexp.MustCompile(`^([EST]-\d+)`)
 
 func peopleMethods(now func() time.Time) map[string]channel.Method {
@@ -294,28 +344,31 @@ func peopleMethods(now func() time.Time) map[string]channel.Method {
 			}
 			// A thread awaits the designer when someone else wrote last, or
 			// when a recommendation on it awaits their confirmation (ADR-0090),
-			// but not once the delegate decided it for them (ADR-0433 §5).
+			// but not once the delegate decided it for them (ADR-0433 §5),
+			// unless the decision left them an act, which awaits them whoever
+			// wrote last (ADR-0433 § 7).
 			for _, th := range all {
 				last, ok := th.Newest()
 				if !th.Open() || !ok {
 					continue
 				}
 				pending := th.PendingRecommendation()
-				if pending == nil && (last.Author == who || last.Decision != nil) {
+				act := th.WaitingAct(repo)
+				if act == nil && pending == nil && (last.Author == who || last.Decision != nil) {
 					continue
 				}
 				on := th.Anchor.Item
 				if on == "" {
 					on = th.Anchor.Path
 				}
-				detail := last.Author + " wrote last, on " + on
-				if pending != nil {
-					detail = pending.Author + " recommends an answer to confirm, on " + on
+				detail, at := threadDetail(repo, th, last, pending, act)+", on "+on, last.At
+				if act != nil {
+					at = act.At
 				}
 				if th.Anchor.Heading != "" {
 					detail += " (" + th.Anchor.Heading + ")"
 				}
-				add(InboxEntry{Key: "thread:" + th.ID, Kind: "thread", Title: th.Title, Detail: detail, Item: th.Anchor.Item, Path: th.Anchor.Path, At: last.At, PendingRecommendation: pending})
+				add(InboxEntry{Key: "thread:" + th.ID, Kind: "thread", Title: th.Title, Detail: detail, Item: th.Anchor.Item, Path: th.Anchor.Path, At: at, PendingRecommendation: pending})
 			}
 
 			done = perf.Track(ctx, "repo.list")

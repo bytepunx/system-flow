@@ -385,6 +385,61 @@ func TestAnUnmarkedEntryByDelegateIsNoThreadEvent(t *testing.T) {
 	}
 }
 
+// ADR-0433 §§ 2, 7: a leave, for each of its reasons, and a decision whose act
+// waits are no thread event for the agent that asked, with a recommendation
+// pending or with none, and the operator's entry after it is one.
+func TestALeaveAndAnActThatWaitsAreNoThreadEventUntilTheOperatorWrites(t *testing.T) {
+	entries := map[string]func(f *fixture, t *testing.T, id string, at time.Time){
+		"an act that waits": func(f *fixture, t *testing.T, id string, at time.Time) { f.decideWithActAt(t, id, at) },
+	}
+	for reason, opt := range leaves {
+		entries["a leave for "+reason] = func(f *fixture, t *testing.T, id string, at time.Time) { f.leaveAt(t, id, opt, at) }
+	}
+	for name, write := range entries {
+		for _, recommended := range []bool{false, true} {
+			for _, on := range []string{"story", "document"} {
+				t.Run(fmt.Sprintf("%s, on a %s, recommended %t", name, on, recommended), func(t *testing.T) {
+					f := setup(t)
+					f.repo.Manifest.Owner = "alex"
+					f.hostOff(t)
+					anchor := f.story.ID
+					if on == "document" {
+						anchor = "design/system"
+					}
+					asker, orch := Reader{Agent: "agent-" + f.story.ID, Own: f.story.ID}, Reader{Agent: "orchestrator"}
+					th := f.openAt(t, "Which way?", anchor, asker.Agent, t0.Add(time.Minute))
+					if recommended {
+						f.recommendAt(t, th.ID, "codex", t0.Add(2*time.Minute))
+					}
+					f.clock = t0.Add(5 * time.Minute)
+					for _, r := range []Reader{asker, orch} {
+						f.threadChanges(t, r, r == orch)
+					}
+
+					write(f, t, th.ID, t0.Add(6*time.Minute))
+					f.clock = t0.Add(10 * time.Minute)
+					for _, r := range []Reader{asker, orch} {
+						if got := f.threadChanges(t, r, r == orch); len(got) != 0 {
+							t.Errorf("it is told to %s: %+v", r.Agent, got)
+						}
+					}
+
+					at := t0.Add(11 * time.Minute)
+					f.replyAt(t, th.ID, "alex", at)
+					f.clock = t0.Add(15 * time.Minute)
+					got := f.threadChanges(t, asker, false)
+					if len(got) != 1 || got[0].ID != th.ID || got[0].To != "you" || got[0].By != "alex" || got[0].At != at.Format(workitem.TimeFormat) {
+						t.Errorf("one thread event once the operator wrote: %+v", got)
+					}
+					if got := f.threadChanges(t, orch, true); len(got) != 0 {
+						t.Errorf("the operator's own entry awaits them: %+v", got)
+					}
+				})
+			}
+		}
+	}
+}
+
 // mustThread reads the thread id again.
 func mustThread(t *testing.T, f *fixture, id string) *threads.Thread {
 	t.Helper()

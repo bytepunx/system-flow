@@ -484,6 +484,80 @@ func TestAThreadTheDelegateDecidedIsNotAmongThoseAwaitingTheOperator(t *testing.
 	want("after the delegate asked again on its own thread", "TH-0001", own.ID)
 }
 
+// ADR-0433 §§ 2, 7: the orchestrator's pack keeps a thread the delegate left,
+// for each of its reasons, and leaves out one where the act of a decision
+// waits, whoever writes there, and one resolved without a word.
+func TestTheOrchestratorsPackKeepsALeftThreadAndLeavesOutOneWhoseActWaits(t *testing.T) {
+	repo := answersRepo(t)
+	path := filepath.Join(repo.MainRoot, "system-flow.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, "\nroles:\n  delegate:\n    permissions:\n      host: false\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 10, 4, 9, 0, 0, 0, time.UTC)
+	next := func() time.Time { at = at.Add(time.Minute); return at }
+	want := func(when string, ids ...string) {
+		t.Helper()
+		all, err := threads.List(repo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []string{}
+		for _, th := range awaitingOperator(repo, all) {
+			got = append(got, th.ID)
+		}
+		if !slices.Equal(got, ids) {
+			t.Errorf("%s: %v await the operator, want %v", when, got, ids)
+		}
+	}
+	recommend := func(id string) {
+		t.Helper()
+		if _, err := threads.ReplyWith(repo, id, "codex", "This way.", next(), threads.Marks{Recommendation: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kept := []string{"TH-0001", "TH-0002"}
+	for _, opt := range []threads.LeaveOptions{{Classes: []string{"host"}, Reason: "It installs a package."}, {Reason: "It asks to widen my role file."}, {Credential: "A token that pushes images."}} {
+		for _, recommended := range []bool{false, true} {
+			th, err := threads.New(repo, threads.NewOptions{Title: "May I?", On: "design/system/orchestration.md", Author: "agent-S-0001", Text: "May I?", Now: next()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if recommended {
+				recommend(th.ID)
+			}
+			if _, err := threads.LeaveToOperator(repo, th.ID, opt, next()); err != nil {
+				t.Fatal(err)
+			}
+			kept = append(kept, th.ID)
+		}
+	}
+	want("after the leaves", kept...)
+
+	recommend("TH-0002")
+	for _, id := range []string{"TH-0001", "TH-0002"} {
+		if _, err := threads.Decide(repo, id, threads.DecideOptions{Answer: "This way.", Act: "Buy the second host.", Verdict: "This way.", Classes: []string{"spend"}, Reason: "One is full."}, next()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want("after two decisions whose acts wait", kept[2:]...)
+	recommend("TH-0001")
+	want("after a recommendation on one of them", kept[2:]...)
+	if _, err := threads.Resolve(repo, "TH-0002", "designer", "", next()); err != nil {
+		t.Fatal(err)
+	}
+	want("after the operator resolved the other", kept[2:]...)
+	for _, by := range []string{"designer", "agent-S-0001"} {
+		if _, err := threads.Reply(repo, "TH-0001", by, "Bought, and then?", next()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want("after the operator wrote and the agent asked again", append([]string{"TH-0001"}, kept[2:]...)...)
+}
+
 // ADR-0194, TH-0624: the orchestrator's digest step never takes the pack
 // over its budget nor its items over an eighth of it, a pack over its budget
 // before the step still loads entries within that eighth, and an entry too

@@ -91,9 +91,9 @@ type Inbox struct {
 	// those awaiting the operator with Operator; zero, and absent, without a
 	// story.
 	ThreadsOmitted int `json:"threads_omitted,omitempty" jsonschema:"open threads on other items awaiting you that this story's inbox leaves out, counted rather than listed (ADR-0179, ADR-0181): call inbox to list them"`
-	// EntriesShortened counts the listed threads whose last entry or pending
-	// recommendation Fit shortened (ADR-0179).
-	EntriesShortened int `json:"entries_shortened,omitempty" jsonschema:"how many listed threads' last entries and pending recommendations were shortened to fit the answer (ADR-0179); read them whole with thread_get"`
+	// EntriesShortened counts the listed threads whose last entry, pending
+	// recommendation, or act Fit shortened (ADR-0179).
+	EntriesShortened int `json:"entries_shortened,omitempty" jsonschema:"how many listed threads' last entries, pending recommendations, and acts were shortened to fit the answer (ADR-0179); read them whole with thread_get"`
 	// Answered lists the threads the story's agent opened on its own story
 	// that are answered and not resolved (S-1062); absent for any other reader.
 	Answered []AnsweredThread     `json:"answered,omitempty" jsonschema:"the threads you opened on your own story, one of its tasks, or its narrative that are answered and not resolved: the newest entry is someone else's answer, or the operator's confirmation of a recommendation, and you have written nothing since (S-1062). Each is listed in threads too. Once you have carried its answer out, resolve it with thread_resolve and a reason naming the answer and what you did, before your next task_done or the story's move to review, which resolves those still open. Absent when there are none, or you are not this story's agent"`
@@ -270,18 +270,18 @@ func onStory(changes []Event, story string) []Event {
 	return kept
 }
 
-// ShortEntry is the most bytes of a listed thread's last entry, and of its
-// pending recommendation's text, that Fit keeps when it shortens them, before
-// the ellipsis it appends (ADR-0179).
+// ShortEntry is the most bytes of a listed thread's last entry, of its
+// pending recommendation's text, and of its act that Fit keeps when it
+// shortens them, before the ellipsis it appends (ADR-0179).
 const ShortEntry = 500
 
 // Fit cuts in until size, the encoded size of the answer that carries in, is
 // at most limit (ADR-0179), and reports whether it is. It cuts in place, so
 // that an answer holding in by pointer measures the cut: first the changes
 // from the oldest, the fewest that make the answer fit, each counted in
-// Omitted; then, when the answer is over without any changes, the last entry
-// and the pending recommendation's text of each listed thread to ShortEntry
-// bytes with an ellipsis, each thread so shortened counted once in
+// Omitted; then, when the answer is over without any changes, the last entry,
+// the pending recommendation's text, and the act of each listed thread to
+// ShortEntry bytes with an ellipsis, each thread so shortened counted once in
 // EntriesShortened. It never writes to the slices or entries in held before:
 // a caller that keeps a copy of *in keeps the inbox whole. Answered counts in
 // the size and is never cut: it lists only the threads one agent opened on
@@ -311,6 +311,9 @@ func Fit(in *Inbox, limit int, size func() int) bool {
 		cut := false
 		if s, ok := shorten(th.LastEntry); ok {
 			th.LastEntry, cut = s, true
+		}
+		if s, ok := shorten(th.Act); ok {
+			th.Act, cut = s, true
 		}
 		if rec := th.PendingRecommendation; rec != nil {
 			if s, ok := shorten(rec.Text); ok {
@@ -371,7 +374,10 @@ type ThreadSummary struct {
 	Entries   int            `json:"entries"`
 	LastBy    string         `json:"last_by"`
 	LastEntry string         `json:"last_entry" jsonschema:"text of the most recent entry"`
-	Awaiting  string         `json:"awaiting" jsonschema:"'you' when you take part in the thread (you are among its participants) or it is on your own story or one of its tasks, and its last entry is not yours, but not on a thread you opened while a recommendation on it awaits the operator's confirmation, which is no answer until they confirm it; else 'operator' when it awaits the operator, a recommendation on it pending or its last entry by neither the project's owner nor its story's and no decision of the delegate's, which answers for the operator; an entry by delegate that is no decision changes none of this; else 'other' (ADR-0181, ADR-0433)"`
+	Awaiting  string         `json:"awaiting" jsonschema:"'you' when you take part in the thread (you are among its participants) or it is on your own story or one of its tasks, and its last entry is not yours, but not on a thread you opened while a recommendation on it awaits the operator's confirmation, which is no answer until they confirm it; else 'operator' when it awaits the operator, a recommendation on it pending or its last entry by neither the project's owner nor its story's and no decision of the delegate's, which answers for the operator; an entry by delegate that is no decision changes none of this; else 'other'; but always 'operator', whoever reads it, while act is there (ADR-0181, ADR-0433)"`
+	// Act is what the delegate's decision leaves the operator to carry out
+	// while it waits for them (ADR-0433 § 7), empty when none does.
+	Act string `json:"act,omitempty" jsonschema:"what only the operator can carry out, which the delegate's decision on the thread left them: the thread awaits them to do it, not to answer a question, and the decision answers nobody until they write on the thread; absent when no act waits (ADR-0433)"`
 	// PendingRecommendation is the recommendation awaiting the operator's
 	// confirmation (ADR-0090), nil when there is none.
 	PendingRecommendation *threads.Entry `json:"pending_recommendation" jsonschema:"the recommendation awaiting the operator's confirmation, null when there is none: the thread still awaits the operator until they confirm it or answer otherwise"`
@@ -400,7 +406,11 @@ type Reader struct {
 // and is "other" otherwise, as is a thread with no entries. A decision of the
 // delegate's is the operator's answer here, and the last entry is the one
 // threads.Thread.Newest gives (ADR-0433 §5); LastBy and LastEntry are the thread's own
-// newest, whatever it is.
+// newest, whatever it is. An entry by which the delegate leaves the thread to
+// the operator changes only those two. While the act of a decision waits for
+// the operator (threads.Thread.WaitingAct), the thread awaits them whoever
+// reads it, and whatever else is pending, and Act says what is theirs to do
+// (ADR-0433 § 7).
 func Summarize(repo *workitem.Repo, r Reader, th *threads.Thread) ThreadSummary {
 	if r.Agent == "" {
 		r.Agent = "agent"
@@ -417,7 +427,13 @@ func Summarize(repo *workitem.Repo, r Reader, th *threads.Thread) ThreadSummary 
 	ownStory := r.Own != "" && out.Story != "" && workitem.CanonicalID(out.Story) == workitem.CanonicalID(r.Own)
 	takesPart := ownStory || slices.Contains(th.Participants, r.Agent) || r.owns(repo, th)
 	asked := pending && (ownStory || th.Opener() == r.Agent)
+	act := th.WaitingAct(repo)
+	if act != nil {
+		out.Act = act.Decision.Act
+	}
 	switch {
+	case act != nil:
+		out.Awaiting = "operator"
 	case takesPart && newest.Author != r.Agent && out.LastBy != r.Agent && !asked:
 		out.Awaiting = "you"
 	case pending || (newest.Decision == nil && !threads.OperatorName(repo, out.Story, newest.Author)):
