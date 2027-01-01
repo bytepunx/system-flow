@@ -1,6 +1,6 @@
 ---
 title: Agent conventions
-updated: 2026-12-30
+updated: 2027-01-01
 topics: [all]
 ---
 
@@ -23,7 +23,7 @@ How agents work in this repository. Read every file below, in this order, at the
 | 110 | [logging.md](logging.md) | What is logged, at which level, in what shape, and what never appears in a log |
 | 120 | [telemetry.md](telemetry.md) | Metrics, traces, and health signals every service emits, and how they are named |
 | 130 | [delegation.md](delegation.md) | When to hand work to a sub-agent, what to give it, and what a sub-agent may do |
-| 140 | [strategic-agents.md](strategic-agents.md) | What the planner, the orchestrator, the analyzer, and the curator do, never do, log, and ask, and that the assistant and the merger follow their role files |
+| 140 | [strategic-agents.md](strategic-agents.md) | What the planner, the orchestrator, the analyzer, and the curator do, never do, log, and ask, and that the assistant, the merger, and the delegate follow their role files |
 | 150 | [design-system.md](design-system.md) | Building UI from the design system's tokens and proposing a change to it on the story's branch |
 
 ## How these files work

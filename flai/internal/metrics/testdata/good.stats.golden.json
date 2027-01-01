@@ -2475,6 +2475,26 @@
       "log": []
     },
     {
+      "kind": "delegate",
+      "cost": 0,
+      "seconds": 0,
+      "activities": 0,
+      "last_run": "",
+      "items": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "issues": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "project": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "log": []
+    },
+    {
       "kind": "merger",
       "cost": 0,
       "seconds": 0,
@@ -6940,6 +6960,26 @@
       "log": []
     },
     {
+      "kind": "delegate",
+      "cost": 0,
+      "seconds": 0,
+      "activities": 0,
+      "last_run": "",
+      "items": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "issues": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "project": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "log": []
+    },
+    {
       "kind": "merger",
       "cost": 0,
       "seconds": 0,
@@ -10319,6 +10359,26 @@
     },
     {
       "kind": "curator",
+      "cost": 0,
+      "seconds": 0,
+      "activities": 0,
+      "last_run": "",
+      "items": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "issues": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "project": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "log": []
+    },
+    {
+      "kind": "delegate",
       "cost": 0,
       "seconds": 0,
       "activities": 0,
@@ -15613,6 +15673,26 @@
     },
     {
       "kind": "curator",
+      "cost": 0,
+      "seconds": 0,
+      "activities": 0,
+      "last_run": "",
+      "items": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "issues": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "project": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "log": []
+    },
+    {
+      "kind": "delegate",
       "cost": 0,
       "seconds": 0,
       "activities": 0,

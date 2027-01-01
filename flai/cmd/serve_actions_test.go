@@ -91,7 +91,7 @@ func TestHostActionPush(t *testing.T) {
 		t.Fatalf("disabled: %d %s", code, out)
 	}
 
-	if _, errOut, code := runIn(t, root, "serve", "enable", "pull"); code == 0 || !strings.Contains(errOut, "there are: agent, analyze, assistant, auto-approve, auto-publish, auto-upgrade, checks, components, curate, dashboard, forge, formula, host, kluster, manual-tests, merge-queue, orchestrate, plan, push, rebase-merge, settings, template-upgrade") {
+	if _, errOut, code := runIn(t, root, "serve", "enable", "pull"); code == 0 || !strings.Contains(errOut, "there are: agent, analyze, assistant, auto-approve, auto-publish, auto-upgrade, checks, components, curate, dashboard, delegate, forge, formula, host, kluster, manual-tests, merge-queue, orchestrate, plan, push, rebase-merge, settings, template-upgrade") {
 		t.Errorf("an action there is not: %d %s", code, errOut)
 	}
 	out, _, code = runIn(t, root, "serve", "enable", "push")
@@ -547,6 +547,42 @@ func TestServeTemplateUpgradeAction(t *testing.T) {
 	}
 	if enabled() {
 		t.Error("disabled, the host's configuration still has it on")
+	}
+}
+
+// ADR-0433 §1: delegate is off until the operator enables it, flai serve
+// actions names it and what it lets their machine do, and enable and disable
+// turn it on and off for the project alone.
+func TestServeDelegateAction(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	a := &app{configPath: configOf(t)}
+	enabled := func(root string) bool {
+		t.Helper()
+		cfg, _, err := a.loadConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg.ActionEnabled(hostapi.ActionDelegate, root)
+	}
+	out, _, _ := runIn(t, root, "serve", "actions")
+	for _, want := range []string{"delegate: off everywhere", "start the delegate, a paid agent", "roles.delegate.agent", "no answer on a thread among them", "Whoever can write on a thread can then start it"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("actions does not say %q: %s", want, out)
+		}
+	}
+	if enabled(root) {
+		t.Error("delegate is on by default")
+	}
+	if out, errOut, code := runIn(t, root, "serve", "enable", "delegate"); code != 0 || !strings.Contains(out, "delegate enabled for t") || !enabled(root) {
+		t.Fatalf("enable: %d %s %s", code, out, errOut)
+	}
+	if enabled(tempProject(t)) {
+		t.Error("enabled for one project, it is on for another")
+	}
+	if out, errOut, code := runIn(t, root, "serve", "disable", "delegate"); code != 0 || !strings.Contains(out, "delegate disabled for t") || enabled(root) {
+		t.Fatalf("disable: %d %s %s", code, out, errOut)
 	}
 }
 
@@ -2641,11 +2677,12 @@ func TestSettingsShowAndSaveADefinedRolesSettings(t *testing.T) {
 		return st.Editable, st.Roles, len(st.Settings)
 	}
 	editable, rs, n := read()
-	// the baseline merger's agent is roles.merger.agent (ADR-0398 §4), so it is listed before the reviewer
-	if editable || n != len(manifest.Settings()) || len(rs) != 2 || rs[0].Name != "merger" || rs[1].Name != "reviewer" || rs[1].Action != "review" {
-		t.Fatalf("strategic: editable %v, %d settings, roles %+v; want false, %d, the merger and the reviewer", editable, n, rs, len(manifest.Settings()))
+	// the baseline delegate's and merger's agents are roles.<name>.agent
+	// (ADR-0433 §1, ADR-0398 §4), so they are listed before the reviewer
+	if editable || n != len(manifest.Settings()) || len(rs) != 3 || rs[0].Name != "delegate" || rs[1].Name != "merger" || rs[2].Name != "reviewer" || rs[2].Action != "review" {
+		t.Fatalf("strategic: editable %v, %d settings, roles %+v; want false, %d, the delegate, the merger, and the reviewer", editable, n, rs, len(manifest.Settings()))
 	}
-	rs = rs[1:]
+	rs = rs[2:]
 	var keys []string
 	for _, s := range rs[0].Settings {
 		keys = append(keys, s.Key+":"+s.Kind)
@@ -3493,8 +3530,8 @@ func TestAgentStatusCarriesEveryRoleByName(t *testing.T) {
 	if err := json.Unmarshal(raw, &got); err != nil {
 		t.Fatal(err)
 	}
-	if names := slices.Sorted(maps.Keys(got.Roles)); !slices.Equal(names, []string{"analyzer", "assistant", "curator", "merger", "orchestrator", "planner", "reviewer"}) {
-		t.Fatalf("roles %v, want the six built-in ones and reviewer: %s", names, raw)
+	if names := slices.Sorted(maps.Keys(got.Roles)); !slices.Equal(names, []string{"analyzer", "assistant", "curator", "delegate", "merger", "orchestrator", "planner", "reviewer"}) {
+		t.Fatalf("roles %v, want the seven built-in ones and reviewer: %s", names, raw)
 	}
 	pids := func(runs []runOf) []int {
 		out := []int{}

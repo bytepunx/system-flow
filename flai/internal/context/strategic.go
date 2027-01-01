@@ -83,9 +83,10 @@ func projectRoles(repo *workitem.Repo, cmd string) ([]roles.Role, error) {
 
 // StrategicRoles is the verbs flai prime --role takes for a strategic agent
 // in the project: the built-in roles' in their order (plan, orchestrate,
-// analyze, curate), then, sorted, those of the role files that are not
-// built-in (ADR-0207). A role file that does not parse is refused, as
-// ForStrategic refuses it.
+// analyze, curate), then, sorted, those of the role files that are not among
+// them (ADR-0207), then the delegate's when no role file gives it, since the
+// baseline flai carries does (ADR-0433). A role file that does not parse is
+// refused, as ForStrategic refuses it.
 func StrategicRoles(repo *workitem.Repo) ([]string, error) {
 	files, err := projectRoles(repo, "flai prime --role")
 	if err != nil {
@@ -103,6 +104,9 @@ func strategicVerbs(files []roles.Role) []string {
 		}
 	}
 	slices.Sort(defined)
+	if !slices.Contains(defined, conventions.RoleDecide) {
+		defined = append(defined, conventions.RoleDecide)
+	}
 	return append(slices.Clone(conventions.StrategicRoles), defined...)
 }
 
@@ -110,12 +114,19 @@ func strategicVerbs(files []roles.Role) []string {
 // file whose role it is, the first by path when more than one claims it, as
 // flai check reports; else, for a built-in role, its topics and agent from
 // roleTopics and roleAgent, the planner primed for an epic or a story and
-// the others for the whole project. Any other verb is refused with the
-// project's strategic roles.
+// the others for the whole project, and for the delegate the baseline file
+// flai carries (ADR-0433). Any other verb is refused with the project's
+// strategic roles.
 func resolveRole(repo *workitem.Repo, cmd, verb string) (*strategicRole, error) {
 	files, err := projectRoles(repo, cmd)
 	if err != nil {
 		return nil, err
+	}
+	if verb == conventions.RoleDecide {
+		// last, so that the project's own file is found first
+		if base, ok := roles.BaselineFor(repo.Manifest.Layout["design"], verb); ok {
+			files = append(files, base)
+		}
 	}
 	for _, f := range files {
 		if f.Role == verb {

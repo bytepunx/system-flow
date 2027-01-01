@@ -545,7 +545,7 @@ func delegateFile(t *testing.T) string {
 	f = edit(t, f, "name: analyzer", "name: delegate")
 	f = edit(t, f, "role: analyze", "role: decide")
 	f = edit(t, f, "action: analyze", "action: delegate")
-	return edit(t, f, "trigger: [asked, {schedule: analysis.schedule}]", "trigger: [asked, {event: thread, when: awaits-delegate}, {schedule: roles.delegate.schedule}]")
+	return edit(t, f, "trigger: [asked, {schedule: analysis.schedule}]", "trigger: [{event: thread, when: awaits-delegate}, {schedule: roles.delegate.schedule}]")
 }
 
 // curatorFile is the curator's file as the baseline's triggers have it, on
@@ -583,6 +583,11 @@ func TestValidateReportsTriggersNoLauncherServes(t *testing.T) {
 		{"curator on a cancellation", "curator.md", edit(t, curatorFile(t), "{event: accepted}", "{event: cancelled}"), "the curator's launcher in flai serve does not serve {event: cancelled}, so nothing would start the role on it; it serves asked, {event: accepted}, and {schedule: <setting>}"},
 		{"curator on replan-agent", "curator.md", edit(t, curatorFile(t), "{event: accepted}", "{event: accepted, when: replan-agent}"), "does not serve {event: accepted, when: replan-agent}"},
 		{"delegate on the threads that await it", "delegate.md", delegateFile(t), ""},
+		{"delegate asked", "delegate.md", edit(t, delegateFile(t), "trigger: [", "trigger: [asked, "), "the delegate's launcher in flai serve does not serve asked, so nothing would start the role on it; it serves {event: thread, when: awaits-delegate} and {schedule: <setting>}, and not asked"},
+		{"delegate on every thread", "delegate.md", edit(t, delegateFile(t), "{event: thread, when: awaits-delegate}", "{event: thread}"), "does not serve {event: thread}"},
+		{"delegate on the orchestrator's condition", "delegate.md", edit(t, delegateFile(t), "when: awaits-delegate", "when: awaits-orchestrator"), "does not serve {event: thread, when: awaits-orchestrator}"},
+		{"delegate on another event", "delegate.md", edit(t, delegateFile(t), "{event: thread, when: awaits-delegate}", "{event: thread-opened}"), "does not serve {event: thread-opened}"},
+		{"delegate on each ready story", "delegate.md", edit(t, delegateFile(t), "{schedule: roles.delegate.schedule}", "{schedule: roles.delegate.schedule, when: each-ready-story}"), "does not serve {schedule: roles.delegate.schedule, when: each-ready-story}"},
 		{"orchestrator on what it reads", "orchestrator.md", orchestratorFile, ""},
 		{"defined role on each ready story", "reviewer.md", asDefined(t, plannerFile), ""},
 		{"defined role taking items on a schedule", "reviewer.md", asDefined(t, edit(t, plannerFile, "{schedule: planning.schedule, when: each-ready-story}", "{schedule: roles.reviewer.schedule}")),
@@ -676,6 +681,37 @@ func TestValidateReportsDuplicateNamesAndVerbs(t *testing.T) {
 	got := Validate(rs, "design", vocab)
 	if len(got) != 1 || got[0].Code != CodeFile || got[0].Line != 6 || !strings.Contains(got[0].Message, "role plan is also design/workflows/roles/planner.md's") {
 		t.Errorf("Validate = %v, want the second file's duplicate role", got)
+	}
+}
+
+// ADR-0433 §1: the delegate's host action and its verb are its own. A role
+// file of another name that claims either is reported once, whether the
+// project has a delegate.md or runs the baseline.
+func TestValidateKeepsTheDelegatesActionAndVerb(t *testing.T) {
+	reviewer := asDefined(t, plannerFile)
+	action := edit(t, reviewer, "action: review", "action: delegate")
+	verb := edit(t, reviewer, "role: review", "role: decide")
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"the action, with no delegate.md", map[string]string{"reviewer.md": action}, "action delegate is the delegate's; give the role an action of its own"},
+		{"the action, beside delegate.md", map[string]string{"delegate.md": delegateFile(t), "reviewer.md": action}, "action delegate is the delegate's; give the role an action of its own"},
+		{"the verb, with no delegate.md", map[string]string{"reviewer.md": verb}, "role decide is the delegate's; give the role a verb of its own"},
+		{"the verb, beside delegate.md", map[string]string{"delegate.md": delegateFile(t), "reviewer.md": verb}, "role decide is also design/workflows/roles/delegate.md's"},
+		{"the verb, in a file before delegate.md", map[string]string{"delegate.md": delegateFile(t), "auditor.md": edit(t, verb, "name: reviewer", "name: auditor")}, "role decide is the delegate's; give the role a verb of its own"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rs, problems := load(t, tc.files)
+			if len(problems) != 0 {
+				t.Fatalf("load problems: %v", problems)
+			}
+			got := Validate(rs, "design", vocab)
+			if len(got) != 1 || got[0].Code != CodeFile || strings.HasSuffix(got[0].Path, "delegate.md") || !strings.Contains(got[0].Message, tc.want) {
+				t.Errorf("Validate = %v, want one roles.file on the other file containing %q", got, tc.want)
+			}
+		})
 	}
 }
 

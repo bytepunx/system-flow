@@ -120,6 +120,49 @@ func TestRoleList(t *testing.T) {
 	}
 }
 
+// ADR-0433 §1: flai role list prints the delegate of a project that has the
+// template's file, and flai role definition delegate prints its definition,
+// from the file or the baseline, with no tool that edits a file, starts an
+// agent, or writes on a thread or a work item.
+func TestRoleListAndDefinitionOfTheDelegate(t *testing.T) {
+	t.Parallel()
+	shipped, err := os.ReadFile("../../template/root/design/workflows/roles/delegate.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := rolesProject(t, map[string]string{"delegate.md": string(shipped)})
+	out, errOut, code := runIn(t, root, "role", "list")
+	if code != 0 {
+		t.Fatalf("role list: %d %s %s", code, out, errOut)
+	}
+	for _, want := range []string{
+		"delegate  decide  design/workflows/roles/delegate.md\n",
+		"  action:      delegate\n",
+		"  trigger:     event thread (when awaits-delegate), schedule roles.delegate.schedule\n",
+		"  tools:       activity_log, issue_new, issue_bump, issue_story\n",
+		"  commands:    flai issue new, flai issue bump, flai issue story\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("role list lacks %q:\n%s", want, out)
+		}
+	}
+	for _, root := range []string{root, rolesProject(t, nil)} {
+		js, errOut, code := runIn(t, root, "role", "definition", "delegate", "--json")
+		var got struct {
+			Name  string
+			Tools []string
+		}
+		if err := json.Unmarshal([]byte(js), &got); code != 0 || err != nil || got.Name != "delegate" || len(got.Tools) == 0 {
+			t.Fatalf("role definition delegate: %d %v %s %s", code, err, js, errOut)
+		}
+		for _, never := range append(slices.Clone(roles.EditTools), "Agent", "mcp__flai__thread_open", "mcp__flai__thread_reply", "mcp__flai__thread_resolve", "mcp__flai__item_new", "mcp__flai__item_edit", "mcp__flai__item_move") {
+			if slices.Contains(got.Tools, never) {
+				t.Errorf("the delegate's definition lists %s: %v", never, got.Tools)
+			}
+		}
+	}
+}
+
 // S-0414: flai role show prints a role, its definition, and its body; --json
 // gives the role; an unknown name is an error naming the roles there are.
 func TestRoleShow(t *testing.T) {
@@ -567,7 +610,7 @@ func TestRoleDefinitionPrintsTheGeneratedDefinition(t *testing.T) {
 	if err := json.Unmarshal([]byte(js), &got); err != nil || got.Name != "reviewer" || got.Model != "inherit" || len(got.Tools) != 3 || !strings.HasPrefix(got.Prompt, "You are the reviewer.") {
 		t.Errorf("role definition --json: %v %s", err, js)
 	}
-	if _, errOut, code := runIn(t, root, "role", "definition", "auditor"); code == 0 || !strings.Contains(errOut, "no role auditor; the roles are planner, orchestrator, analyzer, curator, assistant, merger, reviewer") {
+	if _, errOut, code := runIn(t, root, "role", "definition", "auditor"); code == 0 || !strings.Contains(errOut, "no role auditor; the roles are planner, orchestrator, analyzer, curator, assistant, merger, delegate, reviewer") {
 		t.Errorf("an unknown role: %d %s", code, errOut)
 	}
 	if _, errOut, code := runIn(t, root, "role", "definition"); code == 0 || !strings.Contains(errOut, "give one role's name, or --write") {
@@ -589,7 +632,7 @@ func TestRoleDefinitionWriteWritesIntoTheCache(t *testing.T) {
 	}
 	t.Parallel()
 	root := rolesProject(t, map[string]string{"reviewer.md": reviewerRole})
-	builtins := []string{"planner", "orchestrator", "analyzer", "curator", "assistant", "merger"}
+	builtins := []string{"planner", "orchestrator", "analyzer", "curator", "assistant", "merger", "delegate"}
 	link := func(name string) string { return "../../.flai-cache/agents/" + name + ".md" }
 	lnLine := func(name string) string { return "  ln -sf " + link(name) + " .claude/agents/" + name + ".md\n" }
 	out, errOut, code := runIn(t, root, "role", "definition", "--write")

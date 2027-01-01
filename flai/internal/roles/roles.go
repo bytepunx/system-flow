@@ -88,10 +88,10 @@ var (
 	// BuiltinActions are the built-in roles' host actions, each only its
 	// role's, by role name: the four of ADR-0207, then the assistant's
 	// (ADR-0373), then the merger's two, the template upgrade's (ADR-0398 §4)
-	// and a story's rebase merge's (ADR-0400 §7). The merger's file names
-	// the first as its action; flai serve journals its run on a story's
-	// rebase merge under the second.
-	BuiltinActions = map[string]string{"plan": "planner", "orchestrate": Orchestrator, "analyze": "analyzer", "curate": "curator", "assistant": "assistant", "template-upgrade": Merger, "rebase-merge": Merger}
+	// and a story's rebase merge's (ADR-0400 §7), then the delegate's
+	// (ADR-0433). The merger's file names the first of its two as its action;
+	// flai serve journals its run on a story's rebase merge under the second.
+	BuiltinActions = map[string]string{"plan": "planner", "orchestrate": Orchestrator, "analyze": "analyzer", "curate": "curator", "assistant": "assistant", "template-upgrade": Merger, "rebase-merge": Merger, "delegate": Delegate}
 	// ReservedActions are host actions that are no role's.
 	ReservedActions = []string{"push", "forge", "auto-publish", "auto-approve", "auto-upgrade", "agent", "dashboard", "checks", "host", "settings", "components", "merge-queue", "formula"}
 	// ReservedNames are the sub-agents' definitions, which no role takes.
@@ -567,9 +567,15 @@ func Validate(roles []Role, design string, v Vocabulary) []Problem {
 		} else {
 			names[r.Name] = r.Path
 		}
-		if prev, ok := verbs[r.Role]; ok && r.Role != "" {
+		prev, taken := verbs[r.Role]
+		switch {
+		case taken && r.Role != "":
 			c.add(r, CodeFile, r.line("role"), "role %s is also %s's; give each role its own verb", r.Role, prev)
-		} else {
+		case r.Role == conventions.RoleDecide && r.Name != Delegate:
+			// a run of the delegate is held to the file whose verb is decide,
+			// also in a project that lacks delegate.md
+			c.add(r, CodeFile, r.line("role"), "role %s is the %s's; give the role a verb of its own", r.Role, Delegate)
+		default:
 			verbs[r.Role] = r.Path
 		}
 	}
@@ -819,6 +825,10 @@ func (c *checker) triggers(r Role) {
 // role that takes an item, once for every ready story (ADR-0250 §5).
 const CondEachReadyStory = "each-ready-story"
 
+// condAwaitsDelegate is the condition of the one event the delegate's
+// launcher serves (ADR-0433 §2).
+const condAwaitsDelegate = "awaits-delegate"
+
 // launcher is what a built-in role's own launcher in flai serve serves of
 // its file's trigger entries (ADR-0250 §4): serves says whether it serves
 // an entry, and says lists those it serves, for flai check to name.
@@ -833,7 +843,8 @@ type launcher struct {
 // operator's messages start and which serves asked alone (ADR-0373), and the
 // merger, which an upgrade session starts and which serves asked alone
 // (ADR-0398 §4).
-// asked, every role's on-demand start, each serves.
+// asked, every role's on-demand start, each serves but the delegate's, whose
+// runs nobody asks for (ADR-0433 §2).
 var launchers = map[string]launcher{
 	"planner": {
 		serves: func(t Trigger) bool {
@@ -868,6 +879,14 @@ var launchers = map[string]launcher{
 	Merger: {
 		serves: func(t Trigger) bool { return t.Kind == TriggerAsked },
 		says:   "asked alone",
+	},
+	// The delegate runs for the threads awaits-delegate holds for, and on a
+	// schedule for those it missed (ADR-0433 §2).
+	Delegate: {
+		serves: func(t Trigger) bool {
+			return (t.Kind == TriggerEvent && t.Event == "thread" && t.When == condAwaitsDelegate) || (t.Kind == TriggerSchedule && t.When == "")
+		},
+		says: "{event: thread, when: " + condAwaitsDelegate + "} and {schedule: <setting>}, and not asked",
 	},
 }
 

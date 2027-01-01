@@ -94,7 +94,7 @@ func roleFindings(repo *workitem.Repo) []Finding {
 // baseline and only the operator's flai upgrade clears it; one with the
 // template's files is not.
 func TestMissingBuiltinRoleFilesWarn(t *testing.T) {
-	builtin := []string{"planner", "orchestrator", "analyzer", "curator", "assistant", "merger"}
+	builtin := []string{"planner", "orchestrator", "analyzer", "curator", "assistant", "merger", "delegate"}
 	bare := planningProject(t, "")
 	got := findings(t, bare, roles.CodeBaseline)
 	if len(got) != len(builtin) {
@@ -116,7 +116,26 @@ func TestMissingBuiltinRoleFilesWarn(t *testing.T) {
 	full := planningProject(t, "")
 	writeTemplateRoles(t, full.Root)
 	if got := findings(t, full, roles.CodeBaseline); len(got) != 0 {
-		t.Errorf("a project with the five role files: %+v", got)
+		t.Errorf("a project with the template's role files: %+v", got)
+	}
+}
+
+// ADR-0433 §1: a delegate.md that does not parse is one roles.file error on
+// it, and not roles.baseline, since the file is there; the rest of the
+// project's findings stay as they were with the template's.
+func TestADelegateFileThatDoesNotParseIsReported(t *testing.T) {
+	repo := planningProject(t, "")
+	writeTemplateRoles(t, repo.Root)
+	if got := findings(t, repo, roles.CodeFile); len(got) != 0 {
+		t.Fatalf("the template's role files: %+v", got)
+	}
+	writeFile(t, filepath.Join(repo.Root, "design", "workflows", "roles", "delegate.md"), "---\nname: delegate\nrole: [\n---\n")
+	got := findings(t, repo, roles.CodeFile)
+	if len(got) != 1 || got[0].Path != "design/workflows/roles/delegate.md" || got[0].Level != Error || !strings.Contains(got[0].Message, "does not parse") {
+		t.Errorf("roles.file: %+v, want one on delegate.md", got)
+	}
+	if got := findings(t, repo, roles.CodeBaseline); len(got) != 0 {
+		t.Errorf("roles.baseline for a file that is there: %+v", got)
 	}
 }
 
@@ -129,7 +148,7 @@ func writeTemplateRoles(t *testing.T, root string) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"planner", "orchestrator", "analyzer", "curator", "assistant", "merger"} {
+	for _, name := range []string{"planner", "orchestrator", "analyzer", "curator", "assistant", "merger", "delegate"} {
 		data, err := os.ReadFile(filepath.Join(shipped, name+".md"))
 		if err != nil {
 			t.Fatal(err)

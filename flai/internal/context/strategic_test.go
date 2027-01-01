@@ -12,6 +12,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/digest"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/topics"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -712,11 +713,12 @@ func TestBuiltInRoleFilesLeaveThePacksAsTheyWere(t *testing.T) {
 
 // ADR-0207: StrategicRoles is the built-in roles in their order, then the
 // verbs of the role files that are not built-in, sorted, leaving out a
-// verb the story's agent or a sub-agent has.
+// verb the story's agent or a sub-agent has, and last the delegate's, from
+// flai's baseline, when no role file gives it (ADR-0433).
 func TestStrategicRolesListsTheProjectsRoles(t *testing.T) {
 	repo, _, _ := strategicRepo(t)
 	got, err := StrategicRoles(repo)
-	if err != nil || !slices.Equal(got, conventions.StrategicRoles) {
+	if err != nil || !slices.Equal(got, []string{"plan", "orchestrate", "analyze", "curate", "decide"}) {
 		t.Fatalf("no role files: %v %v", got, err)
 	}
 	writeRepo(t, repo, "design/workflows/roles/zeta.md", roleFile("zeta", "zap", "none", "[analysis]"))
@@ -724,10 +726,53 @@ func TestStrategicRolesListsTheProjectsRoles(t *testing.T) {
 	writeRepo(t, repo, "design/workflows/roles/planner.md", roleFile("planner", "plan", "[epic, story]", "[planning]"))
 	writeRepo(t, repo, "design/workflows/roles/explorer.md", roleFile("explorer", "explore", "none", "[analysis]"))
 	got, err = StrategicRoles(repo)
-	if err != nil || !slices.Equal(got, []string{"plan", "orchestrate", "analyze", "curate", "review", "zap"}) {
+	if err != nil || !slices.Equal(got, []string{"plan", "orchestrate", "analyze", "curate", "review", "zap", "decide"}) {
 		t.Errorf("role files: %v %v", got, err)
 	}
 	if _, err := ForStrategic(repo, "explore", "", "", ""); err == nil || !strings.Contains(err.Error(), "no such role; a strategic agent's role is plan, orchestrate, analyze, curate, review, zap") {
 		t.Errorf("explore with a role file for it: %v", err)
+	}
+	writeRepo(t, repo, "design/workflows/roles/delegate.md", roleFile("delegate", "decide", "none", "[orchestration]"))
+	got, err = StrategicRoles(repo)
+	if err != nil || !slices.Equal(got, []string{"plan", "orchestrate", "analyze", "curate", "decide", "review", "zap"}) {
+		t.Errorf("with a delegate.md, its verb is listed once, in its place: %v %v", got, err)
+	}
+}
+
+// ADR-0433 §1: flai prime --role decide works in a project with no
+// delegate.md, from the baseline flai carries: the whole project, the
+// conventions whose roles are empty, and the baseline's topics. The project's
+// own file takes the baseline's place, and one that does not parse is refused
+// naming it.
+func TestForStrategicPrimesTheDelegateFromTheBaseline(t *testing.T) {
+	repo, _, story := strategicRepo(t)
+	base, ok := roles.BaselineFor("design", conventions.RoleDecide)
+	if !ok {
+		t.Fatal("flai carries no delegate")
+	}
+	p, err := ForStrategic(repo, "decide", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	conv, items := paths(p)
+	if strings.Join(conv, ",") != "design/conventions/safety.md" || items["design/system/orchestration.md"] != StepBriefed {
+		t.Errorf("conventions %v, items %v", conv, items)
+	}
+	if names := topics.Names(p.Topics); !slices.Equal(names, base.Topics) || p.Item != "" || p.Role != "decide" {
+		t.Errorf("pack: role %q item %q topics %v, want %v", p.Role, p.Item, names, base.Topics)
+	}
+	if out := p.Header(); !strings.Contains(out, "role: decide, the delegate, for the whole project:") {
+		t.Errorf("header:\n%s", out)
+	}
+	if _, err := ForStrategic(repo, "decide", "", story.ID, ""); err == nil || !strings.Contains(err.Error(), "the delegate primes for the whole project; give no --story or --epic") {
+		t.Errorf("the delegate for a story: %v", err)
+	}
+	writeRepo(t, repo, "design/workflows/roles/delegate.md", roleFile("delegate", "decide", "none", "[analysis]"))
+	if p, err = ForStrategic(repo, "decide", "", "", ""); err != nil || !slices.Equal(topics.Names(p.Topics), []string{"analysis"}) {
+		t.Errorf("the project's own delegate.md: %v, %v", p, err)
+	}
+	writeRepo(t, repo, "design/workflows/roles/delegate.md", "---\nname: delegate\nrole: [\n---\n")
+	if _, err := ForStrategic(repo, "decide", "", "", ""); err == nil || !strings.Contains(err.Error(), "role file design/workflows/roles/delegate.md:") {
+		t.Errorf("a delegate.md that does not parse: %v", err)
 	}
 }
