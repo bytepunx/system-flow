@@ -22,6 +22,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -1782,9 +1783,9 @@ func klusterFailureTitle(story string) string { return sendback.KlusterDeployTit
 // and the operator see the namespace's record (ADR-0402 § 3).
 func klusterFailureText(j klusterJob, ns string, f klusterFailure, to, unsent string) string {
 	exit, log := f.said()
-	return fmt.Sprintf("flai serve's %s of %s into the namespace `%s` at %s failed %s, with %s. Its log is %s.\n\n```text\n%s\n```\n\n%s "+
+	return fmt.Sprintf("flai serve's %s of %s into the namespace `%s` at %s failed %s, with %s. Its log is %s.\n\n%s\n\n%s "+
 		"Its agent sees the namespace's record with flai kluster deployments, and the operator on Ops › Deployments.",
-		j.kind, j.story, ns, j.head, f.where(), exit, log, f.err, heldText(j.story, to, unsent, "a deploy passes"))
+		j.kind, j.story, ns, j.head, f.where(), exit, log, mdlint.Fenced(f.err), heldText(j.story, to, unsent, "a deploy passes"))
 }
 
 func teardownFailureTitle(story string) string {
@@ -1798,9 +1799,9 @@ func teardownFailureTitle(story string) string {
 // (ADR-0402 § 3).
 func teardownFailureText(it *workitem.Item, ns, commit string, f klusterFailure) string {
 	exit, log := f.said()
-	return fmt.Sprintf("flai serve's teardown of %[1]s's namespace `%[2]s`, deployed at %[3]s, failed %[4]s, with %[5]s, once %[1]s was %[6]s. Its log is %[7]s.\n\n```text\n%[8]s\n```\n\n"+
+	return fmt.Sprintf("flai serve's teardown of %[1]s's namespace `%[2]s`, deployed at %[3]s, failed %[4]s, with %[5]s, once %[1]s was %[6]s. Its log is %[7]s.\n\n%[8]s\n\n"+
 		"flai serve moves nothing, keeps the namespace's record, and tries again only once %[1]s moves again. **Tear down %[1]s's namespace** tears it down now, and Ops › Deployments shows how it goes. This thread is resolved once a teardown passes.",
-		it.ID, ns, orUnresolved(commit), f.where(), exit, it.Status, log, f.err)
+		it.ID, ns, orUnresolved(commit), f.where(), exit, it.Status, log, mdlint.Fenced(f.err))
 }
 
 func promoteFailureTitle() string {
@@ -1813,9 +1814,9 @@ func promoteFailureTitle() string {
 // reads it, so it names no command (ADR-0402 § 3).
 func promoteFailureText(ns, commit string, f klusterFailure) string {
 	exit, log := f.said()
-	return fmt.Sprintf("flai serve's promotion of main into the default namespace `%s` at %s failed %s, with %s. Its log is %s.\n\n```text\n%s\n```\n\n"+
+	return fmt.Sprintf("flai serve's promotion of main into the default namespace `%s` at %s failed %s, with %s. Its log is %s.\n\n%s\n\n"+
 		"The default namespace keeps what the failed promotion left, and flai serve moves nothing. The next acceptance promotes again; **Promote main** promotes main's head now, and Ops › Deployments shows how it goes. This thread is resolved once a promotion passes.",
-		ns, orUnresolved(commit), f.where(), exit, log, f.err)
+		ns, orUnresolved(commit), f.where(), exit, log, mdlint.Fenced(f.err))
 }
 
 // orUnresolved is commit, or says it was not resolved.

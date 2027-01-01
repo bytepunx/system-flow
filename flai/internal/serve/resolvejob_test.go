@@ -694,7 +694,7 @@ func TestARebaseAndResolveWhoseCloseOutStopsSendsTheStoryBackNamingTheStep(t *te
 		t.Fatalf("the send back's thread: %+v", ths)
 	}
 	text := ths[0].Entries()[0].Text
-	for _, s := range []string{"stopped at go-test", "flai/x_test.go:1 TestCase00: want 1, got 2", "flai/x_test.go:10 TestCase09", "- and 5 more", closeout.LogPath(lab.repo.CacheDir(), lab.story)} {
+	for _, s := range []string{"stopped at go-test", "flai/x_test.go:1 TestCase00: want 1, got 2", "flai/x_test.go:10 TestCase09", "\n\nAnd 5 more.\n\n", closeout.LogPath(lab.repo.CacheDir(), lab.story)} {
 		if !strings.Contains(text, s) {
 			t.Errorf("the thread's text lacks %q:\n%s", s, text)
 		}

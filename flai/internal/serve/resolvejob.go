@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -1025,8 +1026,9 @@ func (r *branchRebase) mergerText(branch, base, log, back, who, until string) st
 // stepText is what the send back's thread tells the story's agent when job's
 // rebase of branch onto base could not be made, or its close-out after it
 // stopped or failed: the step, its findings, at most resolveFindings with
-// more counted, where the job's output is, and how the agent fixes it,
-// closes out, and comes back to review.
+// more counted, in one block the project's markdown lint passes whatever a
+// tool printed (mdlint.Fenced, I-0614), where the job's output is, and how
+// the agent fixes it, closes out, and comes back to review.
 func (r *resolveJob) stepText(job *closeout.Job, branch, base, log, back string, findings []verify.Finding, more int) string {
 	var b strings.Builder
 	story := r.story
@@ -1037,13 +1039,14 @@ func (r *resolveJob) stepText(job *closeout.Job, branch, base, log, back string,
 	}
 	if len(findings) > 0 {
 		b.WriteString("Its findings, from the story's last verify report:\n\n")
+		var said strings.Builder
 		for _, f := range findings {
-			fmt.Fprintf(&b, "- %s\n", strings.ReplaceAll(strings.TrimRight(f.Text(), "\n"), "\n", "\n  "))
+			said.WriteString(f.Text())
 		}
+		b.WriteString(mdlint.Fenced(said.String()) + "\n\n")
 		if more > 0 {
-			fmt.Fprintf(&b, "- and %d more\n", more)
+			fmt.Fprintf(&b, "And %d more.\n\n", more)
 		}
-		b.WriteString("\n")
 	}
 	fmt.Fprintf(&b, "Its whole output is in `%s`.\n\n", log)
 	fmt.Fprintf(&b, "flai moved %s back to %s. "+

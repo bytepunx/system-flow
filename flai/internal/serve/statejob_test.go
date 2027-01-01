@@ -377,7 +377,7 @@ func stateSuiteFails(t *testing.T, suite, tier, finding string) {
 	job, _ := lab.stateJob()
 	wantSteps := []string{"rebase:passed", "suite " + suite + ":failed", "suite smoke:skipped", "kluster deploy:skipped"}
 	if job.StoppedAt != "suite "+suite || job.Outcome != closeout.OutcomeSentBack || !slices.Equal(outcomes(job), wantSteps) ||
-		!strings.Contains(job.StateSteps[1].Reason, "exited 1: verify: "+lab.story+" stopped at "+tier+" (exit 1)") {
+		!strings.Contains(job.StateSteps[1].Reason, "exited 1: `verify: "+lab.story+" stopped at "+tier+" (exit 1)`") {
 		t.Errorf("the state job: %+v, steps %v; want %v", job, outcomes(job), wantSteps)
 	}
 	if got := argvs(fake.ran()); len(got) != 2 {

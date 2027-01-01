@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -817,9 +818,9 @@ func failureTitle(story string) string { return sendback.PushFailureTitle(story)
 // push now with Push to the forge, which the entry carries, and sends the
 // operator to the story's review page, where its pull request shows.
 func failureText(st ForgeState) string {
-	return fmt.Sprintf("flai serve could not push %s to origin or open or update its pull request:\n\n```text\n%s\n```\n\n"+
+	return fmt.Sprintf("flai serve could not push %s to origin or open or update its pull request:\n\n%s\n\n"+
 		"It tries again every minute, and resolves this thread once the push and the pull request succeed, or once %[3]s is no longer in review; the move of %[3]s back to review resolves it too. Once the cause is cleared, push it now with **Push to the forge**. %[3]s's review page shows its pull request as flai serve last read it.",
-		storygit.Branch(st.Story), st.Reason, st.Story)
+		storygit.Branch(st.Story), mdlint.Fenced(st.Reason), st.Story)
 }
 
 // pushedNote says what a push that succeeded did, or, for a pull request

@@ -17,6 +17,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/conflictmark"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -333,22 +334,14 @@ func printable(s string) string {
 	return s
 }
 
-// quotedOutput is a program's output as a block of a thread's text: indented,
-// so that nothing in it is read as the thread's own markdown, and cut to its
-// first ten lines.
+// quotedOutput is a program's output as a block of a thread's text, one the
+// project's markdown lint passes whatever the program printed
+// (mdlint.Fenced), cut to its first ten lines and ended with a line end.
 func quotedOutput(s string) string {
 	const most = 10
 	lines := strings.Split(strings.TrimSpace(s), "\n")
-	cut := len(lines) > most
-	if cut {
-		lines = lines[:most]
+	if len(lines) > most {
+		lines = append(lines[:most:most], "...")
 	}
-	var b strings.Builder
-	for _, l := range lines {
-		b.WriteString("    " + strings.TrimRight(l, "\r") + "\n")
-	}
-	if cut {
-		b.WriteString("    ...\n")
-	}
-	return b.String()
+	return mdlint.Fenced(strings.Join(lines, "\n")) + "\n"
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -788,9 +789,21 @@ func (j *stateJob) runSuite(ctx context.Context, out io.Writer, suite string) (b
 		return false, fmt.Sprintf("%s could not run: %v", words, err)
 	case code != 0:
 		j.said = outputTail(said.String(), j.story, stateOutputLines)
-		return false, fmt.Sprintf("%s exited %d: %s", words, code, lastLine(said.String()))
+		return false, fmt.Sprintf("%s exited %d%s", words, code, lastSaid(said.String()))
 	}
 	return true, words + " passed"
+}
+
+// lastSaid is the last line of said, what a program printed, as a job's reason
+// gives it: after a colon, in a code span on one line, so that the story's
+// note and the thread that repeat the reason pass the project's markdown lint
+// whatever the program printed; "" when it printed nothing.
+func lastSaid(said string) string {
+	line := strings.Join(strings.Fields(lastLine(said)), " ")
+	if line == "" {
+		return ""
+	}
+	return ": " + codeSpan(printable(line))
 }
 
 // outputTail is the last n lines of what a flai verify of story printed,
@@ -1019,7 +1032,7 @@ func (j *stateJob) threadText(job *closeout.Job, s closeout.StateStep, log, back
 		}
 		b.WriteString("\n")
 	case j.said != "":
-		b.WriteString("The last lines it printed:\n\n```text\n" + j.said + "\n```\n\n")
+		b.WriteString("The last lines it printed:\n\n" + mdlint.Fenced(j.said) + "\n\n")
 	}
 	fmt.Fprintf(&b, "Its whole output is in `%s`.\n\n", log)
 	fmt.Fprintf(&b, "flai moved %s back to %s. "+
