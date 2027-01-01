@@ -1,6 +1,6 @@
 ---
 title: Communication
-updated: 2026-10-02
+updated: 2027-01-01
 audience: agent
 order: 20
 status: active
@@ -41,6 +41,17 @@ How to report to the operator, when to ask, when to proceed, and how to raise a 
 
 - Shorter. Leave things out rather than compressing them in.
 - Use headers to clarify different sections of status, feedback, risks, outcomes, questions, etc.
+
+## Decision summaries <!-- topics: orchestration -->
+
+A decision made for the operator is read as one line of a list, by someone who has not seen the thread ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). Sum it up by four rules:
+
+- The verdict comes first, in a field of its own. It is the one line the operator reads of most decisions.
+- The verdict is one line of at most 25 words, and the reason has at most 120. A longer one is skipped, and then nobody notices a wrong decision.
+- No ID stands in the verdict, and none elsewhere without words beside it that say what it is. An ID alone tells the reader nothing until they have looked it up.
+- Leave out how the decision was reached: what was read, in what order, and what was weighed. The operator judges the decision, not the work behind it.
+
+`flai thread decide` refuses a decision with no verdict, with a verdict or a reason over its limit, or with an ID in the verdict. Shorten it and call again. `flai check` reports each break it finds on a thread, an ID that stands alone included, as `threads.decision-summary`. Nothing checks the last rule, so it rests on you.
 
 <!-- system-flow:end-of-baseline -->
 

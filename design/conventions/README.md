@@ -11,7 +11,7 @@ How agents work in this repository. Read every file below, in this order, at the
 | Order | File | Governs |
 |-------|------|---------|
 | 10 | [session-start.md](session-start.md) | What to read before working, how to recover after a crash, how to end a session |
-| 20 | [communication.md](communication.md) | How to report, when to ask, when to proceed, how to raise a concern |
+| 20 | [communication.md](communication.md) | How to report, when to ask, when to proceed, how to raise a concern, how a decision is summed up for the operator |
 | 30 | [work-management.md](work-management.md) | Pull, WIP, sizing, narratives, definitions of ready and done, blocking |
 | 40 | [decisions.md](decisions.md) | What counts as a decision and where it is recorded |
 | 50 | [documentation.md](documentation.md) | Where documents live, front matter, style, keeping docs true |
