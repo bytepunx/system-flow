@@ -1689,7 +1689,7 @@ It has agent settings of its own, so it can run on another model than the other 
 | The guard refuses | When |
 |-------------------|------|
 | `flai manifest set` | It sets or unsets a class, or has a word the shell makes, the subcommand included, so that the guard cannot read the key |
-| `flai hostapi settings.manifest` | Always. It is the dashboard's way to the same command |
+| `flai hostapi settings.manifest` | Always. It is the dashboard's way to the same command. So is any `flai hostapi` whose method the shell makes, or that `xargs` gives words |
 | An edit, a patch, or a whole write of `system-flow.yaml`, in the main checkout or a story's worktree | A class would read otherwise after it. When the file does not read as YAML before or after, the edit is refused if it changes the `roles` block. Or the text it replaces does not stand in the file: OpenCode then changes text that is like it, and the guard cannot tell which |
 
 The guard does not see what a program writes. A shell command that rewrites `system-flow.yaml` itself, such as `sed -i` or a script, passes this rule. A story's agent can still change a class on its branch that way, and the change is then in the story's diff for whoever accepts it.

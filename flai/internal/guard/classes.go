@@ -161,7 +161,7 @@ func (g Guard) classCommand(line string) (call, why string) {
 				why = expandsInput(text, s)
 			}
 			if why == "" {
-				why = l.around(text, s.args)
+				why = l.around(text, s.args, false)
 			}
 			if why == "" {
 				continue
@@ -263,26 +263,26 @@ func (l *classLine) quoted(w string) bool {
 // shell makes, or that a substitution cut off from its flai; xargs gives flai
 // words the line does not show; or the shell expands the script it gives
 // another. "" when it may not. The scripts a shell or eval is given on the
-// line are read too.
-func (l *classLine) around(text string, args []string) string {
-	known, fed := false, false
+// line are read too, with feeds for one that xargs gives words, since -I puts
+// its input in place of any part of them.
+func (l *classLine) around(text string, args []string, feeds bool) string {
+	known, fed, keys := false, false, classKeys(args)
+	feeder := func(words []string) bool {
+		return feeds || slices.ContainsFunc(words, func(w string) bool { return slices.Contains(appending, path.Base(w)) })
+	}
 	for i, w := range args {
 		if base := path.Base(w); base != "flai" && base != "flai.sh" {
 			continue
 		}
-		cmd, _, rest := l.g.flaiWords(args[i+1:])
+		cmd, _, _ := l.g.flaiWords(args[i+1:])
 		known = known || slices.Contains(l.g.Commands, cmd)
-		method := hostAPIMethod(rest)
-		open := cmd == "" || cmd == "manifest" || cmd == "hostapi" && method == ""
-		if r := replaced(args[:i]); r != "" {
-			open = open || strings.Contains(cmd, r) || cmd == "hostapi" && strings.Contains(method, r)
-		}
-		fed = fed || open && slices.ContainsFunc(args[:i], func(w string) bool { return slices.Contains(appending, path.Base(w)) })
+		open := cmd == "" || cmd == "manifest" || cmd == "hostapi" || len(keys) > 0
+		fed = fed || open && feeder(args[:i])
 	}
 	p := programAt(args)
-	switch keys := classKeys(args); {
+	switch {
 	case fed:
-		return "another program gives flai words the line does not show, so the guard cannot tell whether one is a key of " + classesKey + "; write the words out"
+		return "another program gives flai words the line does not show, so the guard cannot tell whether they change one of " + classesKey + "; write the words out"
 	case !known && len(keys) > 0 && p < len(args) && !slices.Contains(textPrograms, path.Base(args[p])):
 		return changesKeys(keys)
 	}
@@ -301,29 +301,9 @@ func (l *classLine) around(text string, args []string) string {
 			return why
 		}
 		for _, inner := range arguments(script) {
-			if why := l.around(script, inner); why != "" {
+			if why := l.around(script, inner, feeder(args[:i])); why != "" {
 				return why
 			}
-		}
-	}
-	return ""
-}
-
-// replaced is the text that the xargs or parallel among the words before flai
-// puts its input in place of, wherever it stands in a word: what -I, -i, or
-// --replace gives, {} when it gives none, and "" without such a flag.
-func replaced(feeder []string) string {
-	for i, w := range feeder {
-		flag, text, joined := strings.Cut(w, "=")
-		switch {
-		case flag == "--replace" && joined:
-			return text
-		case w == "-I" && i+1 < len(feeder):
-			return feeder[i+1]
-		case w == "-i" || w == "--replace":
-			return "{}"
-		case strings.HasPrefix(w, "-I") || strings.HasPrefix(w, "-i"):
-			return w[2:]
 		}
 	}
 	return ""

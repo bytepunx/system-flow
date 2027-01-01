@@ -215,8 +215,9 @@ threads the delegate decides in the operator's place (S-1135, ADR-0433). Three
 ways are refused. flai manifest set is, with a key there, to set it or with
 --unset, and with a word the shell makes, by a variable, a substitution, a
 brace, or a glob in the subcommand, a key, or a value that is not in one pair
-of quotes, or by xargs, since the guard cannot read which key it is. flai hostapi settings.manifest is,
-whatever it carries, and so is a method the shell makes. And an edit, a patch,
+of quotes, or by xargs, since the guard cannot read which key it is. flai
+hostapi settings.manifest is, whatever it carries, and so are a method the shell
+makes and any flai hostapi that xargs gives words. And an edit, a patch,
 or a whole write of system-flow.yaml, in the main checkout or a story's
 worktree, by Edit, MultiEdit, or Write, or OpenCode's edit, multiedit, write,
 patch, or apply_patch, is when a class would read otherwise after it, as when it
