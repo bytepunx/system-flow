@@ -7,7 +7,7 @@ status: done
 parent: S-1130
 owner: alex
 created: 2026-12-31T23:49:20Z
-updated: 2027-01-01T00:19:03Z
+updated: 2027-01-01T00:30:50Z
 transitions:
   - to: ready
     at: 2027-01-01T00:17:32Z
@@ -20,7 +20,7 @@ transitions:
     by: agent-S-1130
 stream: S-1130
 tags: [flai, docs]
-touches: [design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md]
+touches: [design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md, flai/internal/sendback/sendback.go]
 after: [T-4862]
 usage:
   source: log

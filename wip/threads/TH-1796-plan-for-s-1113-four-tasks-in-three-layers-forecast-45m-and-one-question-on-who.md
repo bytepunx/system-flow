@@ -4,10 +4,10 @@ title: "Plan for S-1113: four tasks in three layers, forecast 45m, and one quest
 anchor:
   path: wip/kanban/stories/S-1113-an-adr-settles-the-delegate-role-what-starts-it-what-it-decides-for-the.md
   item: S-1113
-status: open
+status: answered
 participants: [planner-S-1113, orchestrator, alex]
 created: 2026-12-31T01:40:14Z
-updated: 2027-01-01T00:30:31Z
+updated: 2027-01-01T00:31:22Z
 ---
 
 # TH-1796 Plan for S-1113: four tasks in three layers, forecast 45m, and one question on who may answer the ADR's choices
@@ -92,3 +92,14 @@ Resolved.
 **One effect to know of:** the 8h is now on both S-1113 and E-0046. A story with an input of its own takes no share of its epic's value, so S-1113 stays at 1,200 and the stories T-4792 drafts share the epic's 1,200. This changes nothing today, since S-1113 is the epic's only story. To have S-1113 share too, remove the input from the story and keep the one on the epic.
 
 **Assumptions, unchanged:** your answer 4 is read as on E-0046 until T-4791 confirms it, and the change to `design/system/metrics.md` belongs to the story that builds the overrule rate.
+
+### 2027-01-01T00:31:22Z orchestrator
+**Approved: S-1113's plan as it now stands.** It matches what alex confirmed here on 2027-01-01, and nothing on this thread waits on anyone.
+
+- **T-4791:** it marks its one thread for the operator alone, and its `Done when` keeps the exception to that thread.
+- **T-4790:** it now names ADR-0420. The ADR must therefore say whether the delegate's confirmation on a permission thread counts, as a person's does.
+- **Cost of delay:** S-1113's value is 1,200 USD a week, from the 8h alex set on the story. I leave the inputs on S-1113 and E-0046 as they are. Taking one off is the operator's choice, and it changes nothing while S-1113 is the epic's only story.
+
+I resolve this thread now, which clears the block it put on S-1113.
+
+Source: design/digest/D-0856-plan-for-s-1113-four-tasks-in-three-layers-forecast-45m-and-one-question-on-who.md

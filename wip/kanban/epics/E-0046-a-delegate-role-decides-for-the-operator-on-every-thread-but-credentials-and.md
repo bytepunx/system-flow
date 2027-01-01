@@ -3,14 +3,17 @@ id: E-0046
 type: epic
 nature: feature
 title: A delegate role decides for the operator on every thread but credentials, and reports each decision as one line the operator can open or overrule
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-31T01:36:06Z
-updated: 2027-01-01T00:28:26Z
+updated: 2027-01-01T00:30:46Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
     by: alex
+  - to: in-progress
+    at: 2027-01-01T00:30:46Z
+    by: agent-S-1113
 tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions]
 usage:
@@ -19,25 +22,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 835
+      seconds: 967
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 56
-          output: 24655
-          cache_read: 5812359
-          cache_write: 279130
-          cost: 3.8888
+          input: 84
+          output: 40415
+          cache_read: 6959745
+          cache_write: 386833
+          cost: 5.2952
     - kind: orchestrator
-      seconds: 175
+      seconds: 259
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 43
-          output: 273
-          cache_read: 1533335
-          cache_write: 351882
-          cost: 2.4058
+          input: 57
+          output: 357
+          cache_read: 2048442
+          cache_write: 443483
+          cost: 3.1838
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8h
@@ -95,3 +98,4 @@ Given in the same conversation on 2026-12-30:
 - ADR-0206's timeout confirms a recommendation unread. A reasoned decision by the delegate would replace it where the delegate is on.
 - Permissions in this project are off by default (ADR-0380 §2). Answer 4 makes this role's on by default.
 - 2026-12-31T08:16:12Z: moved to ready: follows S-1113, which moved to ready
+- 2027-01-01T00:30:46Z: moved to in-progress: follows S-1113, which moved to in-progress

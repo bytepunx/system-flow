@@ -3,12 +3,18 @@ id: T-4790
 type: task
 nature: research
 title: Write the ADR, proposed, that settles the delegate role, with each choice the operator must make and its recommendation
-status: backlog
+status: in-progress
 parent: S-1113
 owner: alex
 created: 2026-12-31T01:39:26Z
-updated: 2027-01-01T00:29:36Z
-transitions: []
+updated: 2027-01-01T00:31:43Z
+transitions:
+  - to: ready
+    at: 2027-01-01T00:31:43Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T00:31:43Z
+    by: system-flow
 stream: S-1113
 tags: [cli, dashboard, template]
 touches: [design/adrs/README.md]

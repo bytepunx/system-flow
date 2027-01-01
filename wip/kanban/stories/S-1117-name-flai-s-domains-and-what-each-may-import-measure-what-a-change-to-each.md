@@ -3,11 +3,11 @@ id: S-1117
 type: story
 nature: research
 title: Name flai's domains and what each may import, measure what a change to each package costs in tests, and propose the seams for serve, cmd, and hostapi
-status: review
+status: validate
 parent: E-0048
 owner: alex
 created: 2026-12-31T12:58:26Z
-updated: 2027-01-01T00:08:13Z
+updated: 2027-01-01T00:31:01Z
 transitions:
   - to: ready
     at: 2026-12-31T13:21:50Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2027-01-01T00:08:13Z
     by: agent-S-1117
+  - to: validate
+    at: 2027-01-01T00:31:01Z
+    by: flai
 tags: [cli]
 topics: [testing, architecture, devex]
 touches: [scripts/test-cost.sh, scripts/test-cost-test.sh, scripts/README.md, scripts/smoke.sh, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, design/adrs/README.md, design/system/README.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md, design/adrs/0431-flai-s-code-is-divided-into-domains-inside-one-go-module-and-one-binary-imports.md]
@@ -192,3 +195,4 @@ Planned on 2026-12-31 by planner-E-0048, and revisited twice the same day by pla
 - Forecast 1h30m, against the 44m `flai forecast` gives from the touches and the criteria. It tests the whole module at least twice, at 13 minutes a run on one core, and settles the seams and an ADR.
 - Delivery 2027-01-02T07:15:00Z is the playout's 06:29, moved by that difference. It counts the 22 stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer.
 - Cost of delay: no value yet. `flai cod` refuses while E-0048 has no input. TH-1802 recommends `time_lost_per_cycle: 8h` on the epic.
+- 2027-01-01T00:31:01Z: moved to validate: approved by alex at 2027-01-01T00:25:09Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

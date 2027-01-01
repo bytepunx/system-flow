@@ -3,15 +3,21 @@ id: S-1113
 type: story
 nature: research
 title: "An ADR settles the delegate role: what starts it, what it decides for the operator, its settings, its standing preferences, and its decision ledger"
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2026-12-31T01:36:22Z
-updated: 2027-01-01T00:30:42Z
+updated: 2027-01-01T00:30:50Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
     by: alex
+  - to: in-progress
+    at: 2027-01-01T00:30:46Z
+    by: agent-S-1113
+blocked:
+  - from: 2027-01-01T00:30:50Z
+    reason: awaiting the operator on TH-1796
 tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions, digest]
 touches: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md]
@@ -29,25 +35,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 835
+      seconds: 967
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 56
-          output: 24655
-          cache_read: 5812359
-          cache_write: 279130
-          cost: 3.8888
+          input: 84
+          output: 40415
+          cache_read: 6959745
+          cache_write: 386833
+          cost: 5.2952
     - kind: orchestrator
-      seconds: 134
+      seconds: 200
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 34
-          output: 225
-          cache_read: 1128054
-          cache_write: 298573
-          cost: 1.8185
+          input: 43
+          output: 275
+          cache_read: 1492441
+          cache_write: 353735
+          cost: 2.3565
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8h
