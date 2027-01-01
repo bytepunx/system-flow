@@ -16,7 +16,7 @@ flai is one Go module of 90 packages. This document groups them into domains. It
 - Each package is in one domain. A package is a folder, so an external test package such as `check_test` is in the domain of its folder.
 - A package may import any package of its own domain, and those of the domains its domain names under `may_import`.
 - The domains stand in order. A domain names only domains listed before it, so imports between domains form no cycle.
-- `entry-points` is closed to every other domain. No package outside it imports the commands, the MCP server, or a `main`.
+- `entry-points` is closed to every other domain. No package outside it imports the commands, the MCP server, or a `main`, but for the one exception listed today, a test of `serve` that runs the MCP server.
 - An import the rule does not allow is a fault, unless `exceptions` lists it with its reason. Each exception is one package importing one other. It goes when nothing uses it any more.
 - A new package goes into the lowest domain that may import what it needs.
 

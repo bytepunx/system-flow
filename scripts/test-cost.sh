@@ -46,16 +46,19 @@ absolute() {
   esac
 }
 # moment prints the time the date or time $2 names, for option $1. git log reads
-# a bare date as that day at the present time of day, and a word it does not know
-# as now.
+# a bare date as that day at the present time of day, a word it does not know as
+# now, and a day or an hour that does not exist as another one.
 moment() {
-  d='[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]'
-  # shellcheck disable=SC2254 # $d is a pattern
-  case "$2" in
-    $d) printf '%sT00:00:00Z\n' "$2" ;;
-    ${d}T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z) printf '%s\n' "$2" ;;
-    *) refuse "$1 $2 is not a date such as 2026-12-04 or a time such as 2026-12-04T15:00:00Z" ;;
-  esac
+  printf '%s\n' "$2" | awk '
+    { at = $0; if (at ~ /^[0-9-]+$/) at = at "T00:00:00Z" }
+    at !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/ { exit 1 }
+    {
+      y = substr(at, 1, 4) + 0; m = substr(at, 6, 2) + 0; d = substr(at, 9, 2) + 0
+      days = m == 2 ? ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0 ? 29 : 28) : (m == 4 || m == 6 || m == 9 || m == 11 ? 30 : 31)
+      if (m < 1 || m > 12 || d < 1 || d > days) exit 1
+      if (substr(at, 12, 2) > 23 || substr(at, 15, 2) > 59 || substr(at, 18, 2) > 59) exit 1
+      print at
+    }' || refuse "$1 $2 is not a date such as 2026-12-04 or a time such as 2026-12-04T15:00:00Z"
 }
 from="" save="" since="" until=""
 while [ "$#" -gt 0 ]; do

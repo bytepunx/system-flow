@@ -172,6 +172,12 @@ exits "--until without --stories is refused" 2
 run --from "$times" --stories lately
 exits "a --stories that is no date is refused" 2
 holds "the word that is no date is named" "$err" "test-cost.sh: --stories lately is not a date such as*"
+for when in 2026-13-01 2026-02-29 2026-01-00 2026-01-10T24:00:00Z 2026-01-10T01:60:00Z 2026-01-10T01:00; do
+  run --from "$times" --stories "$when"
+  exits "$when, which does not exist or is cut short, is refused" 2
+done
+run --from "$times" --stories 2024-02-29
+exits "the 29th of February of a leap year is a date" 0
 run --from "$times" --stories 2026-01-01 --until later
 exits "an --until that is no date is refused" 2
 run --from "$times" --save "$tmp/both.tsv"
