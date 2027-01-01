@@ -2147,12 +2147,21 @@ func TestAnAgentWaitsForTheOperatorOnALeaveOrAnAct(t *testing.T) {
 // the resolve of another's thread on its story whose act waited, and told that
 // the delegate decided it.
 func TestAResolvedActStartsTheAgentForTheDecision(t *testing.T) {
+	for _, session := range []string{"", "earlier"} {
+		t.Run("with the session "+strconv.Quote(session), func(t *testing.T) { resolvedActStarts(t, session) })
+	}
+}
+
+// resolvedActStarts is that test for a story whose last run has session, or
+// none when it is empty.
+func resolvedActStarts(t *testing.T, session string) {
+	t.Helper()
 	lab := newAgentLab(t)
 	ctx := context.Background()
 	lab.claudeStub()
 	lab.cfg.AutoRestarts = 0
 	lab.hold()
-	id := lab.replyStartEnded("Decided by another's question", AgentRun{Outcome: OutcomeWorked}, "earlier")
+	id := lab.replyStartEnded("Decided by another's question", AgentRun{Outcome: OutcomeWorked}, session)
 	th := lab.replyStartOpens(id, "orchestrator", time.Now().Add(-10*time.Minute))
 	decidesWithAnAct(t, lab.repo, th.ID, time.Now().Add(-5*time.Minute))
 	lab.l.look(ctx, false)
@@ -2164,8 +2173,11 @@ func TestAResolvedActStartsTheAgentForTheDecision(t *testing.T) {
 	}
 	lab.l.look(ctx, false)
 	waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
-	if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "The delegate decided thread "+th.ID) || !strings.Contains(got, th.ID+" is resolved, so write nothing on it") || !strings.Contains(got, "Then go on working "+id+" to review as before.") {
-		t.Errorf("the agent was not told of the decision:\n%s", got)
+	got := lab.replyStartGiven(id, th.ID)
+	for _, want := range []string{"he delegate decided thread " + th.ID, "without having read the decision.", "it is resolved, which says that the act the decision left the operator is done", th.ID + " is resolved, so write nothing on it", "Then go on working " + id + " to review as before."} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+		}
 	}
 	lab.release(id)
 	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
