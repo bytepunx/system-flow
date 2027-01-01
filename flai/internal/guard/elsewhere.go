@@ -173,11 +173,18 @@ func changes(words []string) []string {
 	return out
 }
 
+// bareFlags are the one-letter flags of env and sudo that take no value, which
+// a word may join before the one that names the folder, as in env -iC.
+const bareFlags = "0AbBEeHiKklnPSsVv"
+
 // flagFolders are the values words give flag, as its next word, after an =,
-// or, for a one-letter flag, joined to it.
+// or, for a one-letter flag, joined to it, after other flags or not.
 func flagFolders(words []string, flag string) []string {
 	var out []string
 	for i, w := range words {
+		if len(flag) == 2 && strings.HasPrefix(w, "-") {
+			w = "-" + strings.TrimLeft(w[1:], bareFlags)
+		}
 		v, ok := strings.CutPrefix(w, flag)
 		switch {
 		case !ok:

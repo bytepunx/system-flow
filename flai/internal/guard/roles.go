@@ -203,7 +203,7 @@ func (g Guard) asRole(c Call) Verdict {
 	formula, wrote := false, false
 	switch c.Kind {
 	case FlaiTool:
-		if slices.Contains(MCPReads, c.Tool) {
+		if slices.Contains(MCPReads, c.Tool) && (c.Role != RoleDecide || c.Tool != testTool) {
 			return Verdict{}
 		}
 		call, what = toolCall(c), toolDoes(c)
@@ -508,18 +508,25 @@ func (h held) offMainIssue(rest []string) string {
 // delegateForm is why the delegate and its sub-agents may not run a flai
 // command in a form that writes, although the guard takes the command for a
 // read.
-const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, and flai verify only with --last"
+const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify only with --last, and flai test only with --manual"
+
+// testTool is flai's MCP tool that runs the project's tests, a read for every
+// session but the delegate's and its sub-agents' (writesAsRead).
+const testTool = "test"
 
 // writesAsRead says whether the flai command cmd with the words after flai,
 // rest, writes although reads takes it for a read: flai check --fix rewrites
 // the generated files, its --record-issues files issues, and flai verify but
-// with --last runs the suites and records the verdict.
+// with --last and flai test but with --manual run what the project's suites
+// run, and keep a record of it.
 func writesAsRead(cmd string, rest []string) bool {
 	switch cmd {
 	case "check":
 		return named(rest, "--fix") || named(rest, "--record-issues")
 	case "verify":
 		return !given(rest, "--last")
+	case "test":
+		return !given(rest, "--manual")
 	}
 	return false
 }

@@ -294,7 +294,7 @@ func TestClaudeCodePassesOverLinesThatHoldNoEvent(t *testing.T) {
 // time given.
 func limitEnd(resets time.Time) Event {
 	cost := 0.0
-	return Event{Kind: End, Session: ccLimitSession, CostUSD: &cost, Tokens: &Tokens{}, Result: ccLimitText,
+	return Event{Kind: End, Session: ccLimitSession, CostUSD: &cost, Tokens: &Tokens{}, IsError: true, Result: ccLimitText,
 		Limit: &Limit{Error: "usage_limit_reached", Status: 429, Resets: resets}}
 }
 
@@ -369,8 +369,8 @@ func TestClaudeCodeReadsNoLimitOnAnotherError(t *testing.T) {
 		`{"type":"result","subtype":"success","is_error":true,"api_error_status":529,"api_error":"overloaded_error","session_id":"s"}`,
 		`{"type":"result","subtype":"error_max_turns","is_error":true,"session_id":"s"}`,
 	} {
-		if got := readLines(t, ClaudeCode(), ccAllowedEvent, l); len(got) != 1 || got[0].Limit != nil {
-			t.Errorf("%s: events = %+v, want one End on no limit", l, got)
+		if got := readLines(t, ClaudeCode(), ccAllowedEvent, l); len(got) != 1 || got[0].Limit != nil || !got[0].IsError {
+			t.Errorf("%s: events = %+v, want one End in error, on no limit", l, got)
 		}
 	}
 }

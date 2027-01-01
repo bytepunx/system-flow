@@ -130,7 +130,8 @@ func (q *delegateQueue) gather(ths []operatorThread, round string, now time.Time
 
 // delegateFailed says whether run, which has ended, did not take its threads:
 // it failed, or nobody saw its exit, as when the host went down with it, and
-// its log does not hold the closing line of a run that came to its end.
+// its log does not hold the closing line of a run that came to its end
+// without an error.
 func delegateFailed(run *AgentRun, warn func(msg string, args ...any)) bool {
 	if run.Outcome == OutcomeFailed || run.Exit != nil {
 		return run.Outcome == OutcomeFailed
@@ -140,7 +141,11 @@ func delegateFailed(run *AgentRun, warn func(msg string, args ...any)) bool {
 		warn("delegate run's log not read for its closing line", "log", run.Log, "err", err)
 		return true
 	}
-	return len(rec.Runs) == 0 || rec.Runs[len(rec.Runs)-1].Result == ""
+	if len(rec.Runs) == 0 {
+		return true
+	}
+	last := rec.Runs[len(rec.Runs)-1]
+	return last.Failed || last.Result == ""
 }
 
 // settle lets go of the run of session, now that it has ended: its threads

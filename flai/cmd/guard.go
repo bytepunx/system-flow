@@ -361,11 +361,12 @@ file, whatever the project's settings. A refusal of its role file's tells it to
 leave the thread to the operator and say so with activity_log. Its issue calls
 work in the main checkout alone: story and commit, and --story, --commit,
 --autocommit, and --upstream, are refused, and so is the command on a line that
-may run it in another folder than the project's root. flai check --fix and
---record-issues, and flai verify without --last, which write, are refused too.
-The file is the main checkout's, whichever worktree the session stands in. The
-delegate's sub-agents only read: they write no file but under the temporary
-folder, and no ADR.
+may run it in another folder than the project's root. What the guard takes for a
+read and writes is refused too: flai check --fix and --record-issues, flai verify
+without --last, and the MCP tool test and flai test without --manual. The file is
+the main checkout's, whichever worktree the session stands in. The delegate's
+sub-agents only read: they write no file but under the temporary folder, and no
+ADR.
 
 In an assistant turn, one flai starts with FLAI_ROLE=assist, the session's
 own calls are held to assistant.md (ADR-0373, S-0970): besides what a

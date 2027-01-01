@@ -112,7 +112,7 @@ type Event struct {
 	// Command is a ToolCall's shell command; Path is the file it writes.
 	Command string
 	Path    string
-	// IsError says a ToolResult's call failed.
+	// IsError says a ToolResult's call failed, or that the run an End ends did.
 	IsError bool
 	// Result is the text of a ToolResult, for the tools whose result usage
 	// reads (wait_for_events), or the final text of the run on an End.

@@ -323,7 +323,7 @@ func resultText(content json.RawMessage) string {
 // model in order of name.
 func end(l ccLine, base Event) Event {
 	e := base
-	e.Kind, e.Result, e.CostUSD, e.Tokens = End, l.Result, l.CostUSD, l.Usage.tokens()
+	e.Kind, e.Result, e.IsError, e.CostUSD, e.Tokens = End, l.Result, l.IsError, l.CostUSD, l.Usage.tokens()
 	for name, m := range l.ModelUsage {
 		e.Models = append(e.Models, Model{Model: name, Input: m.Input, Output: m.Output, CacheRead: m.CacheRead, CacheWrite: m.CacheWrite, Cost: m.Cost})
 	}

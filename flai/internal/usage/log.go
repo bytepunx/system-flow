@@ -95,6 +95,8 @@ type Run struct {
 	// Result is the final text of the run's newest End; empty when it has
 	// none or that End carries no text.
 	Result string `json:"result,omitempty"`
+	// Failed says the run's newest End reports an error.
+	Failed bool `json:"-"`
 	// Limit is the usage limit the run's newest End ended on, with the reset
 	// time the harness gave before it; nil when it has no End or that End
 	// ended on none.
@@ -243,7 +245,7 @@ func (rec *Record) read(r Reader, path string, lines func(read func(line []byte)
 			case ToolResult:
 				rec.addWake(e)
 			case End:
-				run.Result, run.Limit, ended = e.Result, e.Limit, true
+				run.Result, run.Failed, run.Limit, ended = e.Result, e.IsError, e.Limit, true
 				rec.addResult(e, model)
 			}
 		}

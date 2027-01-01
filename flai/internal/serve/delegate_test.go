@@ -786,7 +786,9 @@ func TestADelegateRunIsSettledAfterARestart(t *testing.T) {
 
 	session, log := lab.last().Session, filepath.Join(t.TempDir(), "run.log")
 	cut := streamCall("s", "s-m1", lab.clock.now(), 999) + "\n"
+	const gone = "no log"
 	closed := cut + streamFinal("Read one thread.", 2000, 0.5) + "\n"
+	erred := cut + strings.Replace(streamFinal("API Error: 500", 2000, 0.5), `"result",`, `"result","is_error":true,`, 1) + "\n"
 	for name, c := range map[string]struct {
 		session, outcome string
 		exit             *int
@@ -797,11 +799,18 @@ func TestADelegateRunIsSettledAfterARestart(t *testing.T) {
 		"failed unseen":                   {session, OutcomeFailed, nil, closed, delegateGiven},
 		"unseen, its log closed":          {session, OutcomeWorked, nil, closed, delegateDone},
 		"unseen, its log cut off":         {session, OutcomeWorked, nil, cut, delegateGiven},
+		"unseen, its log closed in error": {session, OutcomeWorked, nil, erred, delegateGiven},
+		"unseen, its log gone":            {session, OutcomeWorked, nil, gone, delegateGiven},
 		"unseen, with nothing in its log": {session, OutcomeWorked, nil, "", delegateGiven},
 		"never recorded":                  {"another", OutcomeWorked, new(0), "", delegateGiven},
 	} {
 		if err := os.WriteFile(log, []byte(c.log), 0o644); err != nil {
 			t.Fatal(err)
+		}
+		if c.log == gone {
+			if err := os.Remove(log); err != nil {
+				t.Fatal(err)
+			}
 		}
 		if _, err := lab.l.updateDelegate(false, func(q *delegateQueue) { q.Session = c.session; q.turn(lab.queue()[id], delegateTaken) }); err != nil {
 			t.Fatal(err)

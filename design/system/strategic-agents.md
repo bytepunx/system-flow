@@ -1622,13 +1622,13 @@ With `FLAI_ROLE=decide`, `flai guard` holds the session's own calls to the role 
 | Kind | Passes | Refused |
 |------|--------|---------|
 | File tools | none | every file |
-| flai MCP tools | the reads every agent has, `activity_log`, `issue_new`, `issue_bump`, and `issue_story`, the last three without `story` and `commit` | every other tool, `thread_open`, `thread_reply`, and `item_edit` among them |
+| flai MCP tools | the reads every agent has but `test`, `activity_log`, `issue_new`, `issue_bump`, and `issue_story`, the last three without `story` and `commit` | every other tool, `thread_open`, `thread_reply`, and `item_edit` among them |
 | flai commands | flai's reads, and `flai issue new`, `bump`, and `story`, without `--story`, `--commit`, `--autocommit`, and `--upstream`, on a line that runs in the main checkout's root | every other command that writes, on a thread, an item, a criterion, an acceptance, a release, or a setting |
 | git | the reads | every write |
 
 - **Its issues stay in the main checkout.** With a story, an issue call would commit on that story's branch and widen its touches, which are its agent's (`mainIssues`).
 - **Its issue commands run in the root.** flai writes in the project of the folder it runs in. So the guard refuses an issue command on a line that may run it in another folder, such as a story's worktree or another project, and says to begin the line with `cd <root> &&` (`offMainIssue`). When it cannot read the project, it refuses them all, and names the MCP tools.
-- **A read that writes is refused.** `flai check` with `--fix` or `--record-issues`, and `flai verify` without `--last`, are refused to it and to its sub-agents (`writesAsRead`).
+- **A read that writes is refused.** The guard takes some calls for reads that run or write something. It refuses these to the delegate and its sub-agents: `flai check` with `--fix` or `--record-issues`, `flai verify` without `--last`, `flai test` without `--manual`, and the MCP tool `test` (`writesAsRead`).
 - **No permission widens it.** Its role file names none, so no setting of the project opens a call to it.
 - **A refusal leaves the thread to the operator.** It says: `Leave the thread to the operator, say so with activity_log, and do not work around it`, citing the role file and ADR-0433 (`leaveThread`). The other roles are told to ask with `thread_open`, which the delegate may not call.
 - **Its sub-agents only read.** They write no file but under the temporary folder, and no ADR, whatever their definition (`delegatesRead`).
@@ -1645,7 +1645,7 @@ No failure loses a thread, and `flai serve` writes on none of them.
 | The run exits with an error, or ends on the usage limit | A failed run, a journal entry, and its activity when it spent anything | Given back |
 | The host's [budget state](flai-cli.md#the-hosts-budget-state) holds the start | `delegate start held` in the log, once for each hold, and no run | They stay queued, and start a run at the first look after the hold |
 | The start waits for its project's MCP server | A run that waits | They are read again when the start is made, and nothing starts when none is left |
-| `flai serve` stops while a run goes | The run is settled when `flai serve` runs again | Done when it ended well. Given back when it failed, when no run was recorded, or when nobody saw its exit and its log has no closing line (`delegateFailed`) |
+| `flai serve` stops while a run goes | The run is settled when `flai serve` runs again | Done when it ended well. Given back when it failed, when no run was recorded, or when nobody saw its exit and its log has no closing line, or one that reports an error (`delegateFailed`) |
 | `delegate-threads.json` does not read | A warning in the log | The file is replaced, and one run takes the threads that wait |
 | `delegate-threads.json` cannot be written | A warning in the log, and no run | They are queued once it can be written |
 
@@ -1655,7 +1655,7 @@ The next run takes the threads given back with its own, and the schedule queues 
 
 The delegate is there to decide the threads, so that the work does not stop for an answer. ADR-0433 settles how, and no code does it yet.
 
-It confirms or overrules a recommendation, answers a thread that has none, waives a criterion, and answers a permission prompt for a protected path. It agrees to the acceptance of a story that changes such a path, and the orchestrator then accepts the story.
+It is to confirm or overrule a recommendation, answer a thread that has none, waive a criterion, and answer a permission prompt for a protected path. It is to agree to the acceptance of a story that changes such a path, and the orchestrator then accepts the story.
 
 - **Two parties stay on each decision.** One asks or recommends, and the delegate decides. It never recommends, and never decides on an entry of its own.
 - **The decision is its own.** Each is made with `flai thread decide` and recorded as the delegate's, never under the operator's name, with the source it rests on.
@@ -1676,7 +1676,7 @@ It has agent settings of its own, so it can run on another model than the other 
 
 **The classes of decision.** ADR-0433 gives it one permission for each class of decision, which no code reads yet: `design`, `scope`, `waivers`, `protected_paths`, `figures`, `spend`, `host`, `outside`, and `routine`.
 
-Every class is on by default, for this role alone, and no decision waits in a hold. The operator turns a class off on the role's settings page, and its threads then stay with them. Only the operator changes a class.
+Every class is to be on by default, for this role alone, and no decision is to wait in a hold. The operator is to turn a class off on the role's settings page, which has no control for it yet, and its threads are then to stay with them. Only the operator is to change a class.
 
 While the host action is on, `flai serve` is to confirm no recommendation by timeout, whatever `orchestration.permissions.confirm_after` says. No code holds it back yet.
 
@@ -1690,20 +1690,20 @@ ADR-0433 keeps these decisions with the operator. No code tells them apart yet.
 
 ### The standing preferences
 
-The operator's preferences are to be one document, `design/system/operator-preferences.md`, which ADR-0433 decides and no code reads yet. It is the one the delegate reads whole on every run and cites. It holds rules, drawn from what the operator answered. [The digest](agent-context.md#the-digest) holds the answers themselves.
+The operator's preferences are to be one document, `design/system/operator-preferences.md`, which ADR-0433 decides and no code reads yet. The delegate is to read it whole on every run and cite it. It is to hold rules, drawn from what the operator answered. [The digest](agent-context.md#the-digest) holds the answers themselves.
 
-An entry is `stated`, in the operator's words, or `inferred` by the delegate from an overrule that came with none. Both apply at once, a stated one wins, and the operator can strike any. On a design choice no preference covers, the delegate decides and says that none did.
+An entry is to be `stated`, in the operator's words, or `inferred` by the delegate from an overrule that came with none. Both are to apply at once, a stated one is to win, and the operator is to be able to strike any. On a design choice no preference covers, the delegate is to decide and say that none did.
 
 ### The ledger and the overrule
 
-The ledger is what the operator is to read in place of threads. ADR-0433 decides it, and no code builds it yet. It has three lists: what needs them, what was decided for them, and what is done. Each decision is one line that opens to a card with the question, the options, the reason, the source, and the overrule. flai works it out from the threads and the preferences, and stores nothing beside them.
+The ledger is what the operator is to read in place of threads. ADR-0433 decides it, and no code builds it yet. It is to have three lists: what needs them, what was decided for them, and what is done. Each decision is to be one line that opens to a card with the question, the options, the reason, the source, and the overrule. flai is to work it out from the threads and the preferences, and store nothing beside them.
 
-An overrule is the operator's answer in place of the delegate's. While the item is open, it reopens the thread and starts the item's agent again, and it sends a story in review back. On a story that is done, it drafts a remediation story.
+The overrule is decided there too, and no code does it yet. It is to be the operator's answer in place of the delegate's. While the item is open, it is to reopen the thread and start the item's agent again, and to send a story in review back. On a story that is done, it is to draft a remediation story.
 
 ### The summary rules
 
-ADR-0433 sets the rules for the text of a decision, and no code checks them yet. A decision's verdict comes first, in one line of at most 25 words with no ID in it. The reason has at most 120 words, and an ID there stands beside words that say what it is. Nothing tells how the delegate got there. flai refuses a decision that breaks what can be counted, and `flai check` reports one.
+ADR-0433 sets the rules for the text of a decision, and no code checks them yet. A decision's verdict is to come first, in one line of at most 25 words with no ID in it. The reason is to have at most 120 words, and an ID there is to stand beside words that say what it is. Nothing is to tell how the delegate got there. flai is to refuse a decision that breaks what can be counted, and `flai check` is to report one.
 
 ### The overrule rate
 
-ADR-0433 decides the rate, and no code computes it yet. For each class, it is the decisions the operator overruled divided by the decisions the delegate made, by the date of the decision. It shows the operator which classes to leave on. Its definition belongs in [metrics.md](metrics.md).
+ADR-0433 decides the rate, and no code computes it yet. For each class, it is the decisions the operator overruled divided by the decisions the delegate made, by the date of the decision. It is to show the operator which classes to leave on. Its definition belongs in [metrics.md](metrics.md).

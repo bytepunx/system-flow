@@ -329,7 +329,7 @@ func (g Guard) asSubAgent(c Call) Verdict {
 		}
 	case FlaiTool:
 		switch {
-		case c.Tool == ADRNew && delegates:
+		case (c.Tool == ADRNew || c.Tool == testTool) && delegates:
 			return deny(fmt.Sprintf("a sub-agent (%s) cannot call %s: %s. Put what you found in your final message.", who, c.Tool, delegatesRead))
 		case c.Tool == ADRNew && c.Args.Commit:
 			return deny(fmt.Sprintf("a sub-agent (%s) cannot call %s with commit true: %s; call it without commit %s. Put what you need done in your final message; the story's agent does it.", who, c.Tool, commitsADR, leavesADRToIt))
