@@ -522,8 +522,9 @@ func asker(r *workitem.Repo, th *Thread) func(author string) bool {
 }
 
 // clean is opt with each field trimmed, and each option passed over on one
-// line, or why the entry cannot record it. The shape of a secret is looked
-// for first, since any later refusal may quote what it refuses.
+// line, or why the entry cannot record it, a summary rule it breaks included
+// (ADR-0433 § 11). The shape of a secret is looked for first, since any later
+// refusal may quote what it refuses.
 func clean(opt DecideOptions) (DecideOptions, error) {
 	opt.Answer, opt.Act, opt.Verdict, opt.Reason = strings.TrimSpace(opt.Answer), strings.TrimSpace(opt.Act), strings.TrimSpace(opt.Verdict), strings.TrimSpace(opt.Reason)
 	fields := []field{{"verdict", opt.Verdict}, {"answer", opt.Answer}, {"act", opt.Act}, {"reason", opt.Reason}, {"class", strings.Join(opt.Classes, "\n")}, {"source", opt.Source.Path + "\n" + opt.Source.Heading}}
@@ -545,10 +546,11 @@ func clean(opt DecideOptions) (DecideOptions, error) {
 		return opt, errors.New("it both confirms the recommendation and gives an answer: do one of the two")
 	case !opt.Confirm && opt.Answer == "":
 		return opt, errors.New("it has no choice: confirm the recommendation, or give an answer")
-	case opt.Verdict == "":
-		return opt, errors.New("it has no verdict: say in one line what was decided")
-	case strings.ContainsAny(opt.Verdict, "\r\n"):
-		return opt, errors.New("its verdict has more than one line: say in one line what was decided, and the rest in the reason")
+	}
+	if err := refuseSummary(summary{verdict: opt.Verdict, choice: opt.Answer, act: opt.Act, reason: opt.Reason, passedOver: opt.PassedOver}); err != nil {
+		return opt, err
+	}
+	switch {
 	case opt.Reason == "":
 		return opt, errors.New("it has no reason: say why this and not another option")
 	case namedRecommendation.MatchString(opt.Answer):
