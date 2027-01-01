@@ -76,6 +76,8 @@ func TestAsTheDesigner(t *testing.T) {
 		testDocSaveBodyModeProtectsFrontMatter,
 		testDocSaveRefusesWhatCannotBeEdited,
 		testDocSaveConflict,
+		testDocSaveWithoutHashCreates,
+		testDocSaveWithoutHashRefuses,
 		testDocSaveRefusedByTheCheckRestoresTheFile,
 		testDocSaveWithAStoryCommitsOnItsBranch,
 		testDocSaveWithAStoryRefusesWipAndAStoryWithoutAWorktree,
@@ -258,6 +260,69 @@ func testDocSaveConflict(t *testing.T) {
 	// saving over it is the explicit second save with the current hash
 	if _, errOut, code := runStdin(t, root, strings.Replace(content, "text\n", "my text\n", 1), "doc", "save", "design/system/plan.md", "--hash", c.Hash); code != 0 {
 		t.Errorf("save over: %s", errOut)
+	}
+}
+
+// I-0624, ADR-0434: flai doc save without --hash creates a document that is
+// absent, with its folders, commits that one path, and says so; where the
+// project sets dashboard.autocommit: false, it leaves it uncommitted.
+func testDocSaveWithoutHashCreates(t *testing.T) {
+	root := docProject(t)
+	path := "design/system/drafts/new.md"
+	content := strings.Replace(designDoc, "status: active\n", "status: active\ntopics: [all]\n", 1)
+	out, errOut, code := runStdin(t, root, content, "doc", "save", path)
+	if code != 0 {
+		t.Fatalf("create: %d %s", code, errOut)
+	}
+	sha := gitIn(t, root, "rev-parse", "--short", "HEAD")
+	if want := "saved " + path + ", committed " + sha + "\n"; out != want {
+		t.Errorf("output %q, want %q", out, want)
+	}
+	if got, err := os.ReadFile(filepath.Join(root, path)); err != nil || string(got) != content {
+		t.Errorf("the created content: %q %v", got, err)
+	}
+	if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != path {
+		t.Errorf("the commit must hold the created path only, got %q", files)
+	}
+
+	m := filepath.Join(root, "system-flow.yaml")
+	data, _ := os.ReadFile(m)
+	_ = os.WriteFile(m, append(data, []byte("dashboard:\n  autocommit: false\n")...), 0o644)
+	out, errOut, code = runStdin(t, root, designDoc, "doc", "save", "docs/new.md")
+	if code != 0 || out != "saved docs/new.md, not committed\n" {
+		t.Errorf("autocommit false: %d %q %s", code, out, errOut)
+	}
+	if got := gitIn(t, root, "rev-parse", "--short", "HEAD"); got != sha {
+		t.Errorf("nothing should have been committed: %s", got)
+	}
+}
+
+// ADR-0434: without --hash, a document that exists is a conflict, exit 3, and
+// a new one that the check or the folder refuses is exit 4, and a path out of
+// reach exit 1; none leaves a file or a folder behind.
+func testDocSaveWithoutHashRefuses(t *testing.T) {
+	root := docProject(t)
+	for _, c := range []struct {
+		path, content, want string
+		code                int
+	}{
+		{"design/system/plan.md", designDoc + "mine\n", "conflict: design/system/plan.md", exitDocConflict},
+		{"design/system/drafts/new.md", "# No front matter\n", "refused: flai check has", exitDocRefused},
+		{"design/adrs/0001-new.md", designDoc, "flai adr new", exitDocRefused},
+		{"wip/kanban/stories/S-0009-new.md", designDoc, "flai story new", exitDocRefused},
+		{"src/new.md", designDoc, "is outside the design, docs, and wip folders", 1},
+	} {
+		if _, errOut, code := runStdin(t, root, c.content, "doc", "save", c.path); code != c.code || !strings.Contains(errOut, c.want) {
+			t.Errorf("%s: want exit %d with %q, got %d %s", c.path, c.code, c.want, code, errOut)
+		}
+	}
+	if st := gitIn(t, root, "status", "--porcelain"); st != "" {
+		t.Errorf("nothing should be left behind: %q", st)
+	}
+	for _, dir := range []string{"design/system/drafts", "design/adrs", "src"} {
+		if _, err := os.Stat(filepath.Join(root, dir)); !os.IsNotExist(err) {
+			t.Errorf("the folder %s should not be left behind: %v", dir, err)
+		}
 	}
 }
 

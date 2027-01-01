@@ -40,8 +40,9 @@ type FileResult struct {
 	Stylesheet string `json:"stylesheet,omitempty"`
 }
 
-// runCheck is the check FileSave runs before and after it writes: a
-// variable so that a test can give the finding no valid token file gives.
+// runCheck is the check Save and FileSave run before and after they write: a
+// variable so that a test can give the finding no valid token file gives, or
+// act as another writer between the two.
 var runCheck = check.Run
 
 // FileReach maps a repository path to a file FileShow and FileSave reach

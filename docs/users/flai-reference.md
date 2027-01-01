@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 ---
 
@@ -1955,10 +1955,12 @@ Flags:
 Save a document from standard input: conflict check, flai check, commit.
 
 ```text
-flai doc save <path> --hash <sha256> [flags]
+flai doc save <path> [--hash <sha256>] [flags]
 ```
 
 Reads the new content on standard input. --hash is the hash flai doc show gave for the content the editor loaded; when the file no longer has it the save fails as a conflict (exit 3) with the current content, its hash, and a diff. Content flai will not save (front matter it owns was changed, or the check has an error with it) is refused (exit 4) and the file is left as it was. A saved file is committed on its own unless --no-commit is given or the project sets dashboard.autocommit: false. Nothing is pushed.
+
+Without --hash, the save creates a document that is absent, with its folders, and removes them again when the check refuses it; without --hash on a document that exists, the save fails as a conflict (ADR-0434). It creates under the design and docs folders only, and refuses (exit 4), naming the command to use, a path whose files other commands make: one under the wip folder, or under the design folder's adrs, issues, or digest.
 
 With --story, saves the file in that story's worktree: the hash and the check are the branch's, and the commit is on story/S-nnnn, with the story named in its subject; the main checkout is left as it was (S-0378). A story without a worktree, a worktree not on its branch, and a path under the wip folder, which lives on the main checkout, are refused.
 
@@ -1966,6 +1968,7 @@ Examples:
 
 ```bash
 flai doc save docs/users/index.md --hash "$h" --message "clarify install" < new.md
+flai doc save design/system/new.md --message "describe the new part" < new.md
 flai doc save design/system/overview.md --story S-0042 --hash "$h" < new.md
 ```
 
@@ -1973,7 +1976,7 @@ Flags:
 
 | Flag | Meaning |
 |------|---------|
-| `--hash` string | hash of the content the editor loaded (from flai doc show) |
+| `--hash` string | hash of the content the editor loaded (from flai doc show); without it, create a document that is absent |
 | `--message` string | commit subject after the type prefix (default: edit &lt;path&gt;) |
 | `--no-commit` | save without committing |
 | `--story` string | save the file in this story's worktree and commit it on its branch (S-nnnn) |

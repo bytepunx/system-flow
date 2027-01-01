@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -76,7 +77,7 @@ func (e *RefusedError) Error() string { return "refused: " + e.Reason }
 
 // SaveOptions parameterise a save.
 type SaveOptions struct {
-	Hash     string   // hash of the content the editor loaded
+	Hash     string   // hash of the content the editor loaded; empty to create a file that is absent
 	Message  string   // commit subject after the type prefix; default "edit <path>"
 	Trailers []string // lines appended to the commit message
 	NoCommit bool
@@ -102,7 +103,8 @@ func Resolve(repo *workitem.Repo, rel string) (abs, clean string, err error) {
 
 // resolveIn is Resolve looking for the file under roots, in order; where
 // ends the message for a file none of them has. A file whose links lead out
-// of the root it was found in is refused.
+// of the root it was found in is refused. A file none of them has is an
+// *absentError.
 func resolveIn(repo *workitem.Repo, rel, where string, roots ...string) (abs, clean string, err error) {
 	clean = filepath.ToSlash(filepath.Clean(strings.TrimPrefix(rel, "./")))
 	if clean == "." || strings.HasPrefix(clean, "../") || filepath.IsAbs(clean) || !strings.HasSuffix(clean, ".md") {
@@ -132,7 +134,7 @@ func resolveIn(repo *workitem.Repo, rel, where string, roots ...string) (abs, cl
 			return p, clean, nil
 		}
 	}
-	return "", "", fmt.Errorf("%s does not exist%s", clean, where)
+	return "", "", &absentError{clean: clean, where: where}
 }
 
 // ModeOf says how much of a file an editor may change, and why not all of it.
@@ -238,10 +240,18 @@ var itemID = regexp.MustCompile(`^([EST]-\d+)`)
 
 // Save writes content to the document when the rules of ADR-0023 allow it;
 // with opt.Story, in that story's worktree, checked there and committed on
-// its branch. Without a story it refuses the workflow file. The error is a
-// *ConflictError or a *RefusedError when that is why.
+// its branch. Without a story it refuses the workflow file. An empty
+// opt.Hash creates a document that is absent, with its folders, which a
+// refusal removes again, and is a *ConflictError on one that exists
+// (ADR-0434). The error is a *ConflictError or a *RefusedError when that is
+// why.
 func Save(repo *workitem.Repo, r execx.Runner, rel, content string, opt SaveOptions) (*Result, error) {
 	at, err := locate(repo, rel, opt.Story)
+	var gone *absentError
+	create := opt.Hash == "" && errors.As(err, &gone)
+	if create {
+		at, err = placeNew(at, gone.clean)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -261,55 +271,44 @@ func Save(repo *workitem.Repo, r execx.Runner, rel, content string, opt SaveOpti
 	if !strings.HasSuffix(content, "\n") {
 		content += "\n"
 	}
-	oldData, err := os.ReadFile(abs)
-	if err != nil {
-		return nil, err
-	}
-	old := string(oldData)
-	mode, reason := ModeOf(repo, abs)
-	if mode == None && acceptedADR(repo, abs) && onlyTopics(old, content) {
-		mode = Full // the one change an accepted ADR takes from a save
-	}
-	if mode == None {
-		return nil, &RefusedError{Path: clean, Reason: clean + " cannot be edited here: " + reason}
-	}
-	if Hash(old) != opt.Hash {
-		return nil, &ConflictError{Path: clean, Current: old, Hash: Hash(old), Diff: diff(r, abs, clean, content)}
-	}
-	oldFM, _, oldErr := workitem.SplitFrontMatter(old)
-	newFM, _, newErr := workitem.SplitFrontMatter(content)
-	if mode == Body && (oldFM != newFM || (oldErr == nil) != (newErr == nil)) {
-		return nil, &RefusedError{Path: clean, Reason: "the front matter of " + clean + " was changed: " + reason}
-	}
-	if mode == Full && oldErr == nil && newErr == nil {
-		// Bump the date unless the designer set one themselves.
-		today := opt.Now.UTC().Format("2006-01-02")
-		if o, n := updatedLine.FindStringSubmatch(oldFM), updatedLine.FindStringSubmatch(newFM); o != nil && n != nil && o[1] == n[1] && n[1] != today {
-			bumped := updatedLine.ReplaceAllString(newFM, "updated: "+today)
-			content = "---\n" + bumped + strings.TrimPrefix(content, "---\n"+newFM)
+	var old string
+	if !create {
+		if old, content, err = revise(repo, r, abs, clean, content, opt); err != nil {
+			return nil, err
+		}
+		if content == old {
+			return &Result{Path: clean, Hash: Hash(old), Unchanged: true, Warnings: []check.Finding{}}, nil
 		}
 	}
-	if content == old {
-		return &Result{Path: clean, Hash: Hash(old), Unchanged: true, Warnings: []check.Finding{}}, nil
-	}
 
-	before, err := check.Run(repo, opt.Now)
+	before, err := runCheck(repo, opt.Now)
 	if err != nil {
 		return nil, err
 	}
-	if err := writeAtomic(abs, content); err != nil {
+	var restore func() error
+	if create {
+		restore, err = createFile(abs, clean, content)
+		if errors.Is(err, fs.ErrExist) {
+			// Another writer created it after it was found absent.
+			return nil, conflict(r, abs, clean, content)
+		}
+	} else {
+		err = writeAtomic(abs, content)
+		restore = func() error { return writeAtomic(abs, old) }
+	}
+	if err != nil {
 		return nil, err
 	}
-	after, err := check.Run(repo, opt.Now)
+	after, err := runCheck(repo, opt.Now)
 	if err != nil {
-		_ = writeAtomic(abs, old)
+		_ = restore()
 		return nil, err
 	}
 	res := &Result{Path: clean, Hash: Hash(content)}
 	warnings, blocking := judge(repo, before, after, abs)
 	res.Warnings = warnings
 	if len(blocking) > 0 {
-		if err := writeAtomic(abs, old); err != nil {
+		if err := restore(); err != nil {
 			return nil, fmt.Errorf("the check refused %s and restoring it failed: %w", clean, err)
 		}
 		return nil, &RefusedError{Path: clean, Reason: fmt.Sprintf("flai check has %d finding(s) with this content; nothing was saved", len(blocking)), Findings: blocking}
@@ -334,6 +333,42 @@ func Save(repo *workitem.Repo, r execx.Runner, rel, content string, opt SaveOpti
 		res.Committed, res.Commit = true, sha
 	}
 	return res, nil
+}
+
+// revise reads the document at abs, clean in the repository, and returns it
+// with the content a save over it writes: content, with today's date when
+// the designer set none. What the document's mode does not allow is a
+// *RefusedError, and a stale opt.Hash, as an empty one is, a *ConflictError.
+func revise(repo *workitem.Repo, r execx.Runner, abs, clean, content string, opt SaveOptions) (old, revised string, err error) {
+	oldData, err := os.ReadFile(abs)
+	if err != nil {
+		return "", "", err
+	}
+	old = string(oldData)
+	mode, reason := ModeOf(repo, abs)
+	if mode == None && acceptedADR(repo, abs) && onlyTopics(old, content) {
+		mode = Full // the one change an accepted ADR takes from a save
+	}
+	if mode == None {
+		return "", "", &RefusedError{Path: clean, Reason: clean + " cannot be edited here: " + reason}
+	}
+	if Hash(old) != opt.Hash {
+		return "", "", &ConflictError{Path: clean, Current: old, Hash: Hash(old), Diff: diff(r, abs, clean, content)}
+	}
+	oldFM, _, oldErr := workitem.SplitFrontMatter(old)
+	newFM, _, newErr := workitem.SplitFrontMatter(content)
+	if mode == Body && (oldFM != newFM || (oldErr == nil) != (newErr == nil)) {
+		return "", "", &RefusedError{Path: clean, Reason: "the front matter of " + clean + " was changed: " + reason}
+	}
+	if mode == Full && oldErr == nil && newErr == nil {
+		// Bump the date unless the designer set one themselves.
+		today := opt.Now.UTC().Format("2006-01-02")
+		if o, n := updatedLine.FindStringSubmatch(oldFM), updatedLine.FindStringSubmatch(newFM); o != nil && n != nil && o[1] == n[1] && n[1] != today {
+			bumped := updatedLine.ReplaceAllString(newFM, "updated: "+today)
+			content = "---\n" + bumped + strings.TrimPrefix(content, "---\n"+newFM)
+		}
+	}
+	return old, content, nil
 }
 
 // judge sorts the check's findings after a save of the files at abs against
@@ -380,7 +415,8 @@ type place struct {
 
 // locate resolves rel for an edit: in the tree flai runs in, or with a
 // story, in that story's worktree only, under a repository rooted there so
-// that the mode, the check, and the commit are the branch's.
+// that the mode, the check, and the commit are the branch's. With an
+// *absentError, the place still says which repository and story.
 func locate(repo *workitem.Repo, rel, story string) (place, error) {
 	if story == "" {
 		abs, clean, err := Resolve(repo, rel)
@@ -395,10 +431,7 @@ func locate(repo *workitem.Repo, rel, story string) (place, error) {
 		return place{}, fmt.Errorf("%s is under %s/, which lives on the main checkout, not on %s (ADR-0019); edit it without a story", c, wip, storygit.Branch(id))
 	}
 	abs, clean, err := resolveIn(in, rel, fmt.Sprintf(" in %s's worktree; name a file on %s", id, storygit.Branch(id)), in.Root)
-	if err != nil {
-		return place{}, err
-	}
-	return place{repo: in, abs: abs, clean: clean, story: id}, nil
+	return place{repo: in, abs: abs, clean: clean, story: id}, err
 }
 
 // storyRepo is story's canonical ID and the repository rooted at its
