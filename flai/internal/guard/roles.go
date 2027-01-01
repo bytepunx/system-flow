@@ -142,6 +142,9 @@ type held struct {
 	problem string
 	// line is the command line a Shell call runs, "" for any other
 	line string
+	// texts are the line and each script it gives a shell, as the rules meet
+	// them, for the delegate's line and nil for any other
+	texts *[]string
 	// away is where the assistant's or the delegate's line runs flai, nil for
 	// any other role
 	away *elsewhere
@@ -212,7 +215,7 @@ func (g Guard) asRole(c Call) Verdict {
 	case Shell:
 		h.line = c.Command
 		if h.file.Role == RoleAssist || h.file.Role == RoleDecide {
-			h.away = &elsewhere{g: g}
+			h.away, h.texts = &elsewhere{g: g}, &[]string{c.Command}
 			h.away.enter(c.Command)
 		}
 		r := h.rules()
@@ -227,6 +230,12 @@ func (g Guard) asRole(c Call) Verdict {
 				call = strings.Join(words, " ")
 				what = fmt.Sprintf("run %q", call)
 				break
+			}
+		}
+		if why == "" && h.file.Role == RoleDecide {
+			if _, why = madeIn(*h.texts); why != "" {
+				call = c.Command
+				what = fmt.Sprintf("run %q", call)
 			}
 		}
 		if why == "" {
@@ -519,7 +528,7 @@ const delegateConfig = "the line has flai run on another configuration, or as so
 // setsFlai matches a line that sets or clears one of flai's variables, that
 // names HOME other than to read it, or that has env clear it: flai finds its
 // configuration below HOME, and in the working folder without one.
-var setsFlai = regexp.MustCompile(`\bFLAI_\w+\+?=|\b(unset|env)\b[^;&|\n]*\bFLAI_|(^|[^$\w{])HOME\b|\benv\b[^;&|\n]*\s(-\w*i\w*|-|--ign\S*)\s`)
+var setsFlai = regexp.MustCompile(`\bFLAI_\w+\+?=|\s-\w*u(HOME|FLAI_)|\b(unset|env)\b[^;&|\n]*\bFLAI_|(^|[^$\w{])HOME\b|\benv\b[^;&|\n]*\s(-\w*i\w*|-|--ign\S*)\s`)
 
 // hidesFlag says whether one of flags in the words after flai, rest, may be
 // the value of the flag before it, or an argument after --, as the --evaluate
@@ -552,11 +561,6 @@ const testTool = "test"
 func (g Guard) writesAsRead(texts []string, cmd string, rest []string) string {
 	if named(rest, "--config") || slices.ContainsFunc(texts, setsFlai.MatchString) {
 		return delegateConfig
-	}
-	for _, text := range texts {
-		if why := shellWords(text); why != "" {
-			return why
-		}
 	}
 	only := func(flag string) bool {
 		return given(rest, flag) && !slices.ContainsFunc(rest, func(w string) bool {
@@ -626,10 +630,9 @@ func (h held) rules() rules {
 	var script func() (string, string)
 	var npm func(string, []string, int) (string, string)
 	var enters func(string)
-	texts := []string{h.line}
 	if h.away != nil {
 		enters = func(text string) {
-			texts = append(texts, text)
+			*h.texts = append(*h.texts, text)
 			h.away.enter(text)
 		}
 	}
@@ -643,7 +646,7 @@ func (h held) rules() rules {
 		enters: enters,
 		flai: func(cmd, sub string, rest []string) (string, string) {
 			if h.file.Role == RoleDecide {
-				if why := h.g.writesAsRead(texts, cmd, rest); why != "" {
+				if why := h.g.writesAsRead(*h.texts, cmd, rest); why != "" {
 					return why, ""
 				}
 			}
@@ -689,7 +692,7 @@ func (h held) rules() rules {
 			return h.gitWrite(es, cmd, words, at)
 		},
 		role:     true,
-		gitWords: h.file.Role == RoleAssist,
+		gitWords: h.file.Role == RoleAssist || h.file.Role == RoleDecide,
 	}
 }
 

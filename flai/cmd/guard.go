@@ -367,11 +367,13 @@ verify without --last, the MCP tool test and flai test without --manual, a
 command that reads only with one of its flags, such as flai release --evaluate,
 where another flag may take it for its value, or after -- or with a word the
 shell expands, and every flai command with --config or on a line that sets or
-clears HOME or a FLAI_ variable. So is a flai command whose words the shell
-makes as it runs, by a substitution, an expansion, or xargs; a title or a note
-in one pair of quotes passes. The file is the main checkout's, whichever
-worktree the session stands in. The delegate's sub-agents only read: they write
-no file but under the temporary folder, and no ADR.
+clears HOME or a FLAI_ variable. So are a line that substitutes a command's
+output, a program whose name the shell makes as it runs, and a flai command with
+a word the shell makes or with words from xargs; a title or a note in one pair
+of quotes passes, one that holds a backtick in single quotes. The file is the
+main checkout's, whichever worktree the session stands in. The delegate's
+sub-agents only read: they write no file but under the temporary folder, and no
+ADR.
 
 In an assistant turn, one flai starts with FLAI_ROLE=assist, the session's
 own calls are held to assistant.md (ADR-0373, S-0970): besides what a

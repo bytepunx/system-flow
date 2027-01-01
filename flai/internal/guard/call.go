@@ -342,8 +342,10 @@ func (g Guard) asSubAgent(c Call) Verdict {
 		// flai kluster exec and log reach here only for the sub-agent's own
 		// story's namespace (klusterWrite)
 		r := reachOpen(subAgent(readOnly))
+		texts := []string{c.Command}
 		if delegates {
-			all, texts := r.flai, []string{c.Command}
+			all := r.flai
+			r.gitWords = true
 			r.enters = func(text string) { texts = append(texts, text) }
 			r.flai = func(cmd, sub string, rest []string) (string, string) {
 				if cmd == "adr" && !reads(cmd, sub, rest) {
@@ -378,6 +380,9 @@ func (g Guard) asSubAgent(c Call) Verdict {
 			if writes != "" {
 				return deny(fmt.Sprintf("a sub-agent (%s) cannot run %q: it reads, and it writes no file but under the temporary folder (ADR-0141); %s. Put the correction in your final message; the story's agent makes it.", who, run, writes))
 			}
+		}
+		if text, why := madeIn(texts); delegates && why != "" {
+			return deny(fmt.Sprintf("a sub-agent (%s) cannot run %q: %s. Put what you need done in your final message; the story's agent does it.", who, text, why))
 		}
 	}
 	return Verdict{}
