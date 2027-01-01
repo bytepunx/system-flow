@@ -109,7 +109,10 @@ func TestAWriteThroughALinkIsRefused(t *testing.T) {
 		{"cp -s OUT/a TMP/l", "OUT/a"},
 		{"cp --link OUT/a TMP/l", "OUT/a"},
 		{"ln a TMP/l", "a"},
-		{"ln -s ../../../../../../../../../etc/x TMP/l", "TMP/../../../../../../../../../etc/x"},
+		// /usr is a folder on Linux and on macOS, where /etc is a link and the
+		// refusal would add where it leads.
+		{"ln -s ../../../../../../../../../usr/x TMP/l", "TMP/../../../../../../../../../usr/x"},
+		{"ln -s folder/x TMP/l", "TMP/folder/x, which leads to OUT/x"},
 		{`ln -s "$x" TMP/l`, "$x"},
 	} {
 		c.line, c.names = fill(c.line), fill(c.names)
