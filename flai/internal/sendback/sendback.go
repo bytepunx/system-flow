@@ -14,6 +14,7 @@
 package sendback
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -25,6 +26,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -49,8 +51,35 @@ func Target(w workflow.Workflow, it *workitem.Item) string {
 // (ADR-0248). title begins with storygit.SentBackPrefix. On a story finished
 // meanwhile it is on system-flow.yaml (ADR-0365). acts are the operator's
 // steps the entry carries beside text, such as actions.RebaseAndResolve
-// (ADR-0402 § 2).
+// (ADR-0402 § 2). A text the project's markdown lint refuses is written once
+// more quoted whole (quotedWhole), under the same title and with the same
+// actions, so that what a tool printed never costs the story its thread
+// (I-0614); any other error, and a second refusal, is answered.
 func Thread(repo *workitem.Repo, story, title, text string, now time.Time, acts ...actions.Action) (*threads.Thread, error) {
+	th, err := writeThread(repo, story, title, text, now, acts)
+	var refused *mdlint.Error
+	if errors.As(err, &refused) {
+		return writeThread(repo, story, title, quotedWhole(text, refused), now, acts)
+	}
+	return th, err
+}
+
+// quotedWhole is text, which refused says the project's markdown lint does
+// not take, in one block no rule of it reads (mdlint.Fenced), under a line
+// that says so and names the rules.
+func quotedWhole(text string, refused *mdlint.Error) string {
+	var rules []string
+	for _, f := range refused.Findings {
+		if !slices.Contains(rules, f.Rule) {
+			rules = append(rules, f.Rule)
+		}
+	}
+	return fmt.Sprintf("The project's markdown lint refused these words as flai wrote them (%s), so flai quotes them whole:\n\n%s", strings.Join(rules, ", "), mdlint.Fenced(text))
+}
+
+// writeThread writes text on story's open send back thread, or opens one
+// titled title, as Thread says.
+func writeThread(repo *workitem.Repo, story, title, text string, now time.Time, acts []actions.Action) (*threads.Thread, error) {
 	all, err := threads.For(repo, story)
 	if err != nil {
 		return nil, err

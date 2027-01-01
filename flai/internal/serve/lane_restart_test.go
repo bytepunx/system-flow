@@ -381,7 +381,7 @@ func TestALaneSuiteThatFailsAfterMainMovedSendsBackWithCauseSuite(t *testing.T) 
 		t.Errorf("the story was sent back %d times, want once", n)
 	}
 	job, _ := lab.stateJob()
-	if smoke, _ := stepOf(job, "suite smoke"); !strings.HasSuffix(smoke.Reason, " exited 1: failed tier smoke") {
+	if smoke, _ := stepOf(job, "suite smoke"); !strings.HasSuffix(smoke.Reason, " exited 1: `failed tier smoke`") {
 		t.Errorf("the smoke suite's reason %q; want it to name the tier that failed", smoke.Reason)
 	}
 	lab.checkSentBack(next, metrics.CauseSuite, "suite:smoke")

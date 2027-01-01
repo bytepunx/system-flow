@@ -203,7 +203,7 @@ func TestAStateJobWhoseFlaiCommandFailsSendsTheStoryBack(t *testing.T) {
 	}{
 		{"it exits non-zero", func(lab *flaiLab) {
 			lab.program(filepath.Join(lab.worktree, treeFlai), "tree", "echo \""+treeFinding+"\"\nexit 3\n", 0o755)
-		}, []string{"tree behavior"}, " exited 3: " + treeFinding},
+		}, []string{"tree behavior"}, " exited 3: `" + treeFinding + "`"},
 		{"it is missing", func(*flaiLab) {}, nil, " could not run: "},
 		{"it is not executable", func(lab *flaiLab) {
 			lab.program(filepath.Join(lab.worktree, treeFlai), "tree", "", 0o644)
@@ -252,7 +252,7 @@ func TestAStateJobRunsFlaiServesOwnFlaiWithoutACommand(t *testing.T) {
 			}
 			job, log := lab.enter()
 			reason, text := lab.sentBack(job)
-			if want := "flai verify " + lab.story + " --all --suite behavior exited 1: " + hostFinding; reason != want || !strings.Contains(text, want) {
+			if want := "flai verify " + lab.story + " --all --suite behavior exited 1: `" + hostFinding + "`"; reason != want || !strings.Contains(text, want) {
 				t.Errorf("the reason %q and the thread's text do not both say %q:\n%s", reason, want, text)
 			}
 			if got, want := lab.ranVerify(), []string{"host behavior"}; !slices.Equal(got, want) {

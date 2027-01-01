@@ -3,6 +3,7 @@ package sendback
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -134,6 +136,98 @@ func TestThreadCarriesTheSendBacksActionsOnTheEntryItWrites(t *testing.T) {
 	if es[0].Text != "first" || es[1].Text != "second" || len(es[2].Actions) != 0 {
 		t.Errorf("the entries' words or the plain send back's actions: %+v", es)
 	}
+}
+
+// writeLint gives repo's project the markdown lint rules, a configuration
+// that refuses a thread that breaks it.
+func writeLint(t *testing.T, repo *workitem.Repo, rules string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(repo.Root, ".markdownlint.yaml"), []byte(rules), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// sendBackLint is this repository's own lint for what a thread's words break.
+const sendBackLint = "default: true\nMD013: false\nMD022:\n  lines_below: 0\nMD024:\n  siblings_only: true\nMD025:\n  front_matter_title: \"\"\nMD032: false\nMD041: false\n"
+
+// I-0614: a send back whose words the project's markdown lint refuses is
+// written all the same, on a new thread and as a reply on the open one, its
+// words whole in one block under a line that says so and names the rules,
+// with the operator's actions; words the lint passes are written as they are.
+func TestThreadQuotesWordsTheLintRefusesWhole(t *testing.T) {
+	t.Parallel()
+	repo, st := newProject(t)
+	writeLint(t, repo, sendBackLint)
+	title := storygit.SentBackPrefix + "story/" + st.ID + " rebased onto main but its close-out stopped"
+	act := actions.RebaseAndResolve(st.ID)
+	at := time.Now()
+	texts := []string{
+		"- ui/list.tsx:12: an error\n      \n      more\n\n**Rebase and resolve**",
+		"plain words, `quoted`",
+		"a line\twith a tab\n\n````\nfour backticks\n````",
+	}
+	for i, text := range texts {
+		if _, err := Thread(repo, st.ID, title, text, at.Add(time.Duration(i)*time.Minute), act); err != nil {
+			t.Fatalf("send back %d: %v", i, err)
+		}
+	}
+	all, err := threads.For(repo, st.ID)
+	if err != nil || len(all) != 1 || all[0].Title != title || !all[0].Open() {
+		t.Fatalf("the threads: %+v, %v; want one open, titled %q", all, err, title)
+	}
+	es := all[0].Entries()
+	refused := func(rules, text string) string {
+		return "The project's markdown lint refused these words as flai wrote them (" + rules + "), so flai quotes them whole:\n\n" + mdlint.Fenced(text)
+	}
+	want := []string{refused("MD009, MD036", texts[0]), texts[1], refused("MD010, MD040", texts[2])}
+	if len(es) != len(want) {
+		t.Fatalf("entries: %+v", es)
+	}
+	for i, e := range es {
+		if e.Text != want[i] {
+			t.Errorf("entry %d:\n%s\nwant:\n%s", i, e.Text, want[i])
+		}
+		if e.Author != storygit.SentBackAuthor || len(e.Actions) != 1 || e.Actions[0].Label != act.Label {
+			t.Errorf("entry %d is by %s with the actions %+v", i, e.Author, e.Actions)
+		}
+	}
+	if !strings.Contains(es[2].Text, "\n`````text\n") {
+		t.Errorf("the fence is no longer than the words' own:\n%s", es[2].Text)
+	}
+}
+
+// A send back whose words the lint refuses quoted too, as one whose title it
+// refuses, is answered as the lint's error and writes nothing; one that fails
+// otherwise is answered as it failed and not written a second time.
+func TestThreadAnswersWhatQuotingDoesNotSettle(t *testing.T) {
+	t.Parallel()
+	t.Run("a second refusal", func(t *testing.T) {
+		t.Parallel()
+		repo, st := newProject(t)
+		// no line past 80 characters (MD013), which the quoting's own first is
+		writeLint(t, repo, "default: true\nMD041: false\nMD025: false\n")
+		_, err := Thread(repo, st.ID, storygit.SentBackPrefix+"stopped", "trailing \nspace", time.Now())
+		var refused *mdlint.Error
+		if !errors.As(err, &refused) {
+			t.Fatalf("the error is %v, want the lint's", err)
+		}
+		if all, err := threads.For(repo, st.ID); err != nil || len(all) != 0 {
+			t.Errorf("threads written: %+v, %v", all, err)
+		}
+	})
+	t.Run("another failure", func(t *testing.T) {
+		t.Parallel()
+		repo, _ := newProject(t)
+		writeLint(t, repo, sendBackLint)
+		_, err := Thread(repo, "S-9999", storygit.SentBackPrefix+"stopped", "trailing \nspace", time.Now())
+		var refused *mdlint.Error
+		if err == nil || errors.As(err, &refused) || strings.Contains(err.Error(), "markdown lint") {
+			t.Errorf("the error is %v, want the missing story's", err)
+		}
+		if all, err := threads.List(repo); err != nil || len(all) != 0 {
+			t.Errorf("threads written: %+v, %v", all, err)
+		}
+	})
 }
 
 // ADR-0402 § 3: the words a send back gives its agent name the operator's
