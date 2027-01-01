@@ -1549,11 +1549,11 @@ The delegate is the seventh built-in role. It decides, for the operator, the thr
 
 The role is named `delegate`, with the verb `decide` and a role file of its own. Its host action, `delegate`, is off until the operator turns it on.
 
-Two things start it: a thread that awaits the operator, and a schedule that picks up what was missed. Where the orchestrator [answers threads](#answering-threads-s-0220), it goes first. The delegate takes a thread once a recommendation is on it, or after 30 minutes without one. It takes a permission prompt, a request for a waiver, and a thread the orchestrator opened at once.
+Two things start it: a thread that awaits the operator, and a schedule that picks up what was missed. Where the orchestrator [answers threads](#answering-threads-s-0220), it goes first. The delegate takes a thread once a recommendation is on it, or after 30 minutes without one. It takes a permission prompt, a request for a waiver, and a thread the orchestrator opened at once. It leaves a thread whose class is off.
 
 ### What the delegate decides
 
-It confirms or overrules a recommendation, answers a thread that has none, waives a criterion, and answers a permission prompt for a protected path. It agrees to the acceptance of a story that changes such a path, and the orchestrator then accepts the story.
+It confirms or overrules a recommendation, answers a thread that has none, waives a criterion, and answers a permission prompt for a protected path. It agrees to the acceptance of a story that changes such a path or the workflow file, and the orchestrator then accepts the story.
 
 - **Two parties stay on each decision.** One asks or recommends, and the delegate decides. It never recommends, and never decides on an entry of its own.
 - **The decision is its own.** Each is made with `flai thread decide` and recorded as the delegate's, never under the operator's name, with the source it rests on.
@@ -1579,13 +1579,13 @@ While the host action is on, `flai serve` confirms no recommendation by timeout,
 
 The operator's preferences are one document, `design/system/operator-preferences.md`, which the delegate reads whole on every run and cites. It holds rules, drawn from what the operator answered. [The digest](agent-context.md#the-digest) holds the answers themselves.
 
-An entry is `stated`, in the operator's words, or `inferred` by the delegate from an overrule. Both apply at once, a stated one wins, and the operator can strike any. On a design choice no preference covers, the delegate decides and says that none did.
+An entry is `stated`, in the operator's words, or `inferred` by the delegate from an overrule that came with none. Both apply at once, a stated one wins, and the operator can strike any. On a design choice no preference covers, the delegate decides and says that none did.
 
 ### The ledger and the overrule
 
-The ledger is what the operator reads in place of threads. It has three lists: what needs them, what was decided for them, and what is done. Each decision is one line that opens to a card with the question, the options, the reason, the source, and the overrule. flai works it out from the threads and stores nothing beside them.
+The ledger is what the operator reads in place of threads. It has three lists: what needs them, what was decided for them, and what is done. Each decision is one line that opens to a card with the question, the options, the reason, the source, and the overrule. flai works it out from the threads and the preferences, and stores nothing beside them.
 
-An overrule is the operator's answer in place of the delegate's. While the item is open, it reopens the thread and starts the item's agent again, and it sends a story in review back. On a finished item, it drafts a remediation story.
+An overrule is the operator's answer in place of the delegate's. While the item is open, it reopens the thread and starts the item's agent again, and it sends a story in review back. On a story that is done, it drafts a remediation story.
 
 ### The summary rules
 
