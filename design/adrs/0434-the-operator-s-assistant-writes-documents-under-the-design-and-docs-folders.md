@@ -18,7 +18,7 @@ The operator asked the assistant to work on a design document and it could not (
 
 The dashboard's editor has solved this already. [ADR-0023](0023-dashboard-edits-are-saved-through-flai.md) has it save through `flai doc save`, which checks the result, puts the old content back when the check finds something new, refuses a file that changed since it was read, and commits the one path. It replaces a document that exists and makes no new one, while `flai file save` has made an absent file on an empty hash since [ADR-0164](0164-a-component-s-examples-are-named-sets-of-props-in-one-json-file-per-component.md).
 
-What the assistant may edit was asked on the thread [TH-1825](../../wip/threads/TH-1825-plan-for-s-1131-six-tasks-in-five-layers-forecast-2h16m-and-two-questions-what.md). The orchestrator recommended the planner's answer, and the operator finalized the story as it stood, which the planner had said takes it.
+What the assistant may edit was asked on the thread [TH-1825](../../wip/threads/TH-1825-plan-for-s-1131-six-tasks-in-five-layers-forecast-2h16m-and-two-questions-what.md). The operator confirmed the orchestrator's recommendation there, which is this decision's scope.
 
 ## Decision
 
