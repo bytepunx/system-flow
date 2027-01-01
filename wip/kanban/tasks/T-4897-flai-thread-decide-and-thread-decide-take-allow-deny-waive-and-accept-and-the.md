@@ -3,11 +3,11 @@ id: T-4897
 type: task
 nature: feature
 title: flai thread decide and thread_decide take allow, deny, waive, and accept, and the orchestrator opens the thread that asks for an acceptance
-status: in-progress
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:10:32Z
-updated: 2027-01-01T15:49:06Z
+updated: 2027-01-01T16:51:30Z
 transitions:
   - to: ready
     at: 2027-01-01T15:49:05Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2027-01-01T15:49:06Z
     by: agent-S-1137
+  - to: done
+    at: 2027-01-01T16:51:29Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli]
-touches: [flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/cmd/thread.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4893, T-4896]
+usage:
+  source: log
+  seconds: 3743
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 1849
+      output: 151968
+      cache_read: 10602778
+      cache_write: 1761756
+      cost: 15.0852
 ---
 # T-4897 flai thread decide and thread_decide take allow, deny, waive, and accept, and the orchestrator opens the thread that asks for an acceptance
 

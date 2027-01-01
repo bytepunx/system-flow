@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 938
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 44
-      output: 230
-      cache_read: 3332861
-      cache_write: 261401
-      cost: 2.961
+      input: 578
+      output: 47528
+      cache_read: 3316018
+      cache_write: 550989
+      cost: 4.7179
 ---
 # T-4894 A decision can allow or deny a permission prompt and waive the criteria a thread asks about, and neither sends a story in review back
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1274
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 27
-      output: 120
-      cache_read: 1421112
-      cache_write: 355508
-      cost: 1.4636
+      input: 286
+      output: 23493
+      cache_read: 1639090
+      cache_write: 272351
+      cost: 2.332
 ---
 # T-4895 The agent that waits on a permission prompt gets the delegate's allow or deny, for that one path and call
 

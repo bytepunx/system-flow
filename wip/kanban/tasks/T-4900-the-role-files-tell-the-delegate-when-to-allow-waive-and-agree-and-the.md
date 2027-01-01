@@ -3,16 +3,37 @@ id: T-4900
 type: task
 nature: feature
 title: The role files tell the delegate when to allow, waive, and agree, and the orchestrator to ask it before it accepts such a story
-status: backlog
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:11:14Z
-updated: 2027-01-01T09:12:42Z
-transitions: []
+updated: 2027-01-01T17:54:39Z
+transitions:
+  - to: ready
+    at: 2027-01-01T17:42:48Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T17:42:49Z
+    by: agent-S-1137
+  - to: done
+    at: 2027-01-01T17:54:39Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli, template]
-touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline_test.go, flai/internal/serve/orchestrate_test.go]
+touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline_test.go, flai/internal/serve/orchestrate_test.go, flai/cmd/accept_agreement_test.go, flai/cmd/accept_delegate_settings_test.go, flai/internal/mcpserver/queue_test.go, flai/internal/mcpserver/verify_test.go]
 after: [T-4895, T-4898]
+usage:
+  source: log
+  seconds: 710
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 24
+      output: 23020
+      cache_read: 4216792
+      cache_write: 152341
+      cost: 2.281
 ---
 # T-4900 The role files tell the delegate when to allow, waive, and agree, and the orchestrator to ask it before it accepts such a story
 

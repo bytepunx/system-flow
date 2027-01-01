@@ -3,16 +3,37 @@ id: T-4941
 type: task
 nature: feature
 title: flai thread decide and thread_decide state the summary rules in their help, and refuse a decision that breaks one before anything is written
-status: backlog
+status: done
 parent: S-1142
 owner: alex
 created: 2027-01-01T02:48:20Z
-updated: 2027-01-01T02:48:37Z
-transitions: []
+updated: 2027-01-01T18:58:19Z
+transitions:
+  - to: ready
+    at: 2027-01-01T18:48:57Z
+    by: agent-S-1142
+  - to: in-progress
+    at: 2027-01-01T18:48:57Z
+    by: agent-S-1142
+  - to: done
+    at: 2027-01-01T18:58:19Z
+    by: agent-S-1142
 stream: S-1142
 tags: [cli]
 touches: [flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, docs/users/flai-reference.md]
 after: [T-4939]
+usage:
+  source: log
+  seconds: 562
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 167
+      output: 6655
+      cache_read: 816350
+      cache_write: 58719
+      cost: 0.7668
 ---
 # T-4941 flai thread decide and thread_decide state the summary rules in their help, and refuse a decision that breaks one before anything is written
 

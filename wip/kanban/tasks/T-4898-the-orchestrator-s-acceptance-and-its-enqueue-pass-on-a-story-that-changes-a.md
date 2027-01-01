@@ -3,16 +3,37 @@ id: T-4898
 type: task
 nature: feature
 title: The orchestrator's acceptance, and its enqueue, pass on a story that changes a protected path while the delegate's agreement stands, and the preview says who agreed
-status: backlog
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:10:47Z
-updated: 2027-01-01T09:12:30Z
-transitions: []
+updated: 2027-01-01T17:42:23Z
+transitions:
+  - to: ready
+    at: 2027-01-01T17:31:58Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T17:31:58Z
+    by: agent-S-1137
+  - to: done
+    at: 2027-01-01T17:42:23Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli]
-touches: [flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_refusal.go, flai/cmd/accept_protected_test.go, flai/cmd/accept_delegate_settings_test.go, flai/cmd/accept_queue_test.go, flai/cmd/accept_lane_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_delegate_settings_test.go, flai/cmd/queue.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, docs/users/flai-reference.md, flai/cmd/accept_agreement_test.go, flai/internal/agreement/agreement.go, flai/internal/decide/request.go, flai/internal/preview/operator_only.go, flai/internal/preview/operator_only_test.go, flai/internal/threads/decide_forms.go]
 after: [T-4897, T-4949]
+usage:
+  source: log
+  seconds: 625
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 21
+      output: 20138
+      cache_read: 3688935
+      cache_write: 133271
+      cost: 1.9954
 ---
 # T-4898 The orchestrator's acceptance, and its enqueue, pass on a story that changes a protected path while the delegate's agreement stands, and the preview says who agreed
 

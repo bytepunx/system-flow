@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 721.5141
-accrued_seconds: 128228
-tasks_completed: 512
-last_run: 2027-01-01T16:20:35Z
+accrued_cost: 723.2647
+accrued_seconds: 128641
+tasks_completed: 513
+last_run: 2027-01-01T16:44:37Z
 ---
 
 # Curator activity
@@ -4106,3 +4106,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0400, D-0842, D-0864
 - Seconds: 325
 - Cost: 1.5505 USD, estimated
+
+### 2027-01-01T16:44:37Z
+
+- Summary: Curation is finished: took in S-1139, the only story with candidates since the last run; wrote no new entry; merged its decision on which folder removals `flai guard` lets through, and why, into D-0862; left out its other six decisions, which are its task plan, one-off notes, or already recorded in `design/system/operator-preferences.md` and the open issue I-0636; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and read passages for about twenty of the closest; `flai digest compact` compacted nothing and changed no citers.
+- Trigger: accepted S-1139
+- Items: D-0862
+- Seconds: 413
+- Cost: 1.7506 USD, estimated

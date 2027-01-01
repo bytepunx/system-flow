@@ -3,14 +3,20 @@ id: S-1144
 type: story
 nature: remediation
 title: The operator-text guards do not run when only a page, a refusal's source, or the shell list changes
-status: ready
+status: in-progress
 owner: alex
 created: 2027-01-01T15:21:21Z
-updated: 2027-01-01T16:37:37Z
+updated: 2027-01-01T17:20:36Z
 transitions:
   - to: ready
     at: 2027-01-01T15:27:47Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-01T16:51:48Z
+    by: agent-S-1144
+blocked:
+  - from: 2027-01-01T17:20:36Z
+    reason: awaiting the operator on TH-1852
 tags: [flai, flaiover, tests]
 topics: [testing, docs, flaiover]
 touches: [system-flow.yaml, flai/internal/verify/select_test.go, flai/internal/verify/newcommits_test.go, flai/cmd/suites_e2e_test.go, design/system/devex.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flaiover-dashboard.md, design/conventions/tooling.md, design/workflows/board.md, docs/operators/index.md, design/issues/I-0555-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md, design/issues/summary.md]
@@ -23,9 +29,25 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 945
+  priced_by: harness
+  turns:
+    - day: 2027-01-01
+      work: 8
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 4
+      cost: 0.4344
+      last: 2027-01-01T16:52:55Z
+  models:
+    - model: claude-opus-5-6
+      input: 28
+      output: 9373
+      cache_read: 1314198
+      cache_write: 372708
+      cost: 3.1664
   strategic:
     - kind: planner
       seconds: 264

@@ -3,16 +3,37 @@ id: T-4944
 type: task
 nature: feature
 title: The design, the guide, and the changelog say how a decision is summed up, what flai refuses, and what flai check reports
-status: backlog
+status: done
 parent: S-1142
 owner: alex
 created: 2027-01-01T02:48:59Z
-updated: 2027-01-01T02:48:59Z
-transitions: []
+updated: 2027-01-01T19:03:16Z
+transitions:
+  - to: ready
+    at: 2027-01-01T19:02:32Z
+    by: agent-S-1142
+  - to: in-progress
+    at: 2027-01-01T19:02:32Z
+    by: agent-S-1142
+  - to: done
+    at: 2027-01-01T19:03:16Z
+    by: agent-S-1142
 stream: S-1142
 tags: [cli, template]
 touches: [design/system/strategic-agents.md, design/system/conventions.md, design/system/flai-cli.md, docs/users/flai.md, template/CHANGELOG.md]
 after: [T-4942, T-4943]
+usage:
+  source: log
+  seconds: 44
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 114
+      output: 4526
+      cache_read: 555191
+      cache_write: 39934
+      cost: 0.5215
 ---
 # T-4944 The design, the guide, and the changelog say how a decision is summed up, what flai refuses, and what flai check reports
 

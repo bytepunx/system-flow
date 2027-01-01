@@ -3,16 +3,37 @@ id: T-4942
 type: task
 nature: feature
 title: flai check reports threads.decision-summary on a decision that breaks a summary rule, and stops no close-out for it
-status: backlog
+status: done
 parent: S-1142
 owner: alex
 created: 2027-01-01T02:48:27Z
-updated: 2027-01-01T02:48:42Z
-transitions: []
+updated: 2027-01-01T18:58:15Z
+transitions:
+  - to: ready
+    at: 2027-01-01T18:48:58Z
+    by: agent-S-1142
+  - to: in-progress
+    at: 2027-01-01T18:48:58Z
+    by: agent-S-1142
+  - to: done
+    at: 2027-01-01T18:58:14Z
+    by: agent-S-1142
 stream: S-1142
 tags: [cli]
-touches: [flai/internal/check/check_records.go, flai/internal/check/decision_summary_test.go, flai/internal/check/scope.go, flai/internal/check/scope_test.go]
+touches: [flai/internal/check/check_records.go, flai/internal/check/decision_summary_test.go, flai/internal/check/scope.go, flai/cmd/check.go, flai/cmd/check_test.go, flai/internal/threads/summary.go, flai/internal/threads/summary_test.go, flai/internal/threads/threads.go]
 after: [T-4939]
+usage:
+  source: log
+  seconds: 556
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 121
+      output: 4818
+      cache_read: 591017
+      cache_write: 42511
+      cost: 0.5551
 ---
 # T-4942 flai check reports threads.decision-summary on a decision that breaks a summary rule, and stops no close-out for it
 

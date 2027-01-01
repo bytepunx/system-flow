@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 197
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 5
-      output: 11
-      cache_read: 230276
-      cache_write: 13978
-      cost: 0.2012
+      input: 39
+      output: 3230
+      cache_read: 225346
+      cache_write: 37443
+      cost: 0.3206
+    - model: claude-sonnet-5-6
+      input: 68
+      output: 43574
+      cache_read: 3975438
+      cache_write: 443931
+      cost: 1.9432
 ---
 # T-4893 A waiver can name the thread it was given on, in the story's front matter and wherever flai shows it
 

@@ -3,15 +3,36 @@ id: T-4940
 type: task
 nature: feature
 title: The communication convention has the section Decision summaries, with the four rules and the reason for each
-status: backlog
+status: done
 parent: S-1142
 owner: alex
 created: 2027-01-01T02:48:11Z
-updated: 2027-01-01T02:48:11Z
-transitions: []
+updated: 2027-01-01T18:48:52Z
+transitions:
+  - to: ready
+    at: 2027-01-01T18:44:33Z
+    by: agent-S-1142
+  - to: in-progress
+    at: 2027-01-01T18:44:34Z
+    by: agent-S-1142
+  - to: done
+    at: 2027-01-01T18:48:52Z
+    by: agent-S-1142
 stream: S-1142
 tags: [template]
 touches: [design/conventions/communication.md, template/root/design/conventions/communication.md, design/conventions/README.md, template/root/design/conventions/README.md]
+usage:
+  source: log
+  seconds: 258
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 92
+      output: 3657
+      cache_read: 448665
+      cache_write: 32272
+      cost: 0.4214
 ---
 # T-4940 The communication convention has the section Decision summaries, with the four rules and the reason for each
 

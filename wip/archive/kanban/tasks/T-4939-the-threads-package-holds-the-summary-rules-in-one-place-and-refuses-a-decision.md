@@ -3,15 +3,42 @@ id: T-4939
 type: task
 nature: feature
 title: The threads package holds the summary rules in one place, and refuses a decision whose verdict or reason breaks one
-status: backlog
+status: done
 parent: S-1142
 owner: alex
 created: 2027-01-01T02:48:06Z
-updated: 2027-01-01T02:48:06Z
-transitions: []
+updated: 2027-01-01T18:48:49Z
+transitions:
+  - to: ready
+    at: 2027-01-01T18:44:33Z
+    by: agent-S-1142
+  - to: in-progress
+    at: 2027-01-01T18:44:33Z
+    by: agent-S-1142
+  - to: done
+    at: 2027-01-01T18:48:49Z
+    by: agent-S-1142
 stream: S-1142
 tags: [cli]
-touches: [flai/internal/threads/summary.go, flai/internal/threads/summary_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go]
+touches: [flai/internal/threads/summary.go, flai/internal/threads/summary_test.go, flai/internal/threads/decide.go]
+usage:
+  source: log
+  seconds: 256
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 92
+      output: 3657
+      cache_read: 448665
+      cache_write: 32272
+      cost: 0.4214
+    - model: claude-sonnet-5-6
+      input: 30
+      output: 17600
+      cache_read: 663507
+      cache_write: 156966
+      cost: 0.6348
 ---
 # T-4939 The threads package holds the summary rules in one place, and refuses a decision whose verdict or reason breaks one
 

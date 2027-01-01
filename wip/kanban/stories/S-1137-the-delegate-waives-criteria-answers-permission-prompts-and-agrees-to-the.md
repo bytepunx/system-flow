@@ -3,11 +3,11 @@ id: S-1137
 type: story
 nature: feature
 title: The delegate waives criteria, answers permission prompts, and agrees to the acceptance of a story that changes a protected path
-status: in-progress
+status: review
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:55Z
-updated: 2027-01-01T15:48:55Z
+updated: 2027-01-01T18:42:16Z
 transitions:
   - to: ready
     at: 2027-01-01T02:59:36Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2027-01-01T15:08:50Z
     by: agent-S-1137
+  - to: review
+    at: 2027-01-01T18:42:16Z
+    by: agent-S-1137
 tags: [cli, dashboard, template]
 topics: [permissions, acceptance, threads, orchestration, mcp, roles]
-touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/cmd/thread_decide.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/accept_refusal.go, flai/internal/ask/ask.go, flai/internal/protected/protected.go, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flaiover/src/lib/review.ts, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flaiover.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, design/system/work-hierarchy.md, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/protected/protected_test.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback_test.go, flai/internal/threads/acceptask.go, flai/internal/threads/acceptask_test.go, flai/internal/threads/threads.go, flai/internal/agreement/agreement.go, flai/internal/agreement/agreement_test.go, flai/cmd/thread_decide_test.go, flai/cmd/criteria_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/preview/accept_test.go, flai/cmd/accept_protected_test.go, flai/cmd/accept_queue_test.go, flai/cmd/accept_lane_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/CriterionWaiver.svelte, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts, design/components/flaiover/src/lib/components/CriterionWaiver.examples.json, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/roles/baseline_test.go, flai/internal/serve/orchestrate_test.go, design/system/workflow.md, design/system/agent-adapters.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, flai/internal/manifest/delegate_settings.go, flai/internal/manifest/delegate_settings_test.go, flai/internal/storygit/delegate_settings.go, flai/internal/storygit/delegate_settings_test.go, flai/cmd/accept_delegate_settings_test.go, design/system/project-manifest.md, flai/internal/threads/decide_forms.go, flai/internal/threads/decide_forms_test.go, flai/internal/threads/decide_prompt_test.go, flai/internal/agreement/changes.go, flai/internal/ask/delegate_test.go]
+touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/cmd/thread_decide.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/internal/ask/ask.go, flai/internal/protected/protected.go, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flaiover/src/lib/review.ts, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flaiover.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, design/system/work-hierarchy.md, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/protected/protected_test.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback_test.go, flai/internal/threads/acceptask.go, flai/internal/threads/acceptask_test.go, flai/internal/threads/threads.go, flai/internal/agreement/agreement.go, flai/internal/agreement/agreement_test.go, flai/cmd/thread_decide_test.go, flai/cmd/criteria_test.go, flai/cmd/thread.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/preview/accept_test.go, flai/cmd/queue.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/CriterionWaiver.svelte, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts, design/components/flaiover/src/lib/components/CriterionWaiver.examples.json, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/roles/baseline_test.go, flai/internal/serve/orchestrate_test.go, design/system/workflow.md, design/system/agent-adapters.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, flai/internal/manifest/delegate_settings.go, flai/internal/manifest/delegate_settings_test.go, flai/internal/storygit/delegate_settings.go, flai/internal/storygit/delegate_settings_test.go, flai/cmd/accept_delegate_settings_test.go, design/system/project-manifest.md, flai/internal/threads/decide_forms.go, flai/internal/threads/decide_forms_test.go, flai/internal/threads/decide_prompt_test.go, flai/internal/agreement/changes.go, flai/internal/ask/delegate_test.go, flai/cmd/accept_agreement_test.go, flai/internal/decide/request.go, flai/internal/preview/operator_only.go, flai/internal/preview/operator_only_test.go, flai/internal/mcpserver/verify_test.go, design/system/agent-context.md, docs/operators/runbooks/change-the-board.md, flai/internal/mcpserver/accept.go, design/issues/I-0637-the-orchestrator-may-accept-a-story-that-changes-only-the-delegate-s-role-file.md, design/issues/summary.md, flai/cmd/hostapi.go, flai/cmd/thread_acceptance.go, flai/cmd/thread_acceptance_test.go, flai/cmd/thread_decide_forms_test.go, flai/internal/agreement/ask.go, flai/internal/agreement/ask_test.go, flai/internal/decide/decide.go, flai/internal/decide/decide_test.go, flai/internal/guard/delegate_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_test.go, flai/internal/hostapi/acceptance_ask_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_actions.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/thread_request.go, flai/internal/threads/leave.go, flai/internal/threads/leave_test.go, design/issues/I-0638-in-a-project-that-is-a-folder-of-its-repository-the-acceptance-and-the-merge.md, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/branch.go, flai/cmd/guard_decides_test.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mergequeue/eligible.go, flai/internal/storygit/workflow_file.go, flai/internal/storygit/workflow_file_test.go]
 after: [S-1136]
 agent:
   harness: claude-code
@@ -29,25 +32,36 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 2390
-  estimated: true
-  priced_by: estimate
+  seconds: 12088
+  priced_by: harness
   turns:
     - day: 2027-01-01
-      work: 24
+      test_runs: 23
+      work: 103
   subagents:
     - type: general-purpose
+      runs: 7
+      calls: 112
+      cost: 22.4392
+      last: 2027-01-01T17:43:17Z
+    - type: verifier
       runs: 4
-      calls: 56
-      cost: 7.0474
-      last: 2027-01-01T15:27:54Z
+      calls: 45
+      cost: 2.9182
+      last: 2027-01-01T18:33:01Z
   models:
     - model: claude-opus-5-6
-      input: 170
-      output: 756
-      cache_read: 11228859
-      cache_write: 1531222
-      cost: 10.5119
+      input: 4224
+      output: 540780
+      cache_read: 61750080
+      cache_write: 5215545
+      cost: 53.6434
+    - model: claude-sonnet-5-6
+      input: 102
+      output: 65436
+      cache_read: 5969955
+      cache_write: 666655
+      cost: 2.9182
   strategic:
     - kind: planner
       seconds: 664
@@ -60,21 +74,21 @@ usage:
           cache_write: 521575
           cost: 7.2397
     - kind: orchestrator
-      seconds: 334
+      seconds: 605
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 77
-          output: 548
-          cache_read: 3108754
-          cache_write: 702033
-          cost: 4.8745
+          input: 93
+          output: 645
+          cache_read: 3876231
+          cache_write: 822648
+          cost: 6.0122
         - model: claude-sonnet-5-6
-          input: 2
-          output: 17
-          cache_read: 12849
-          cache_write: 12819
-          cost: 0.0136
+          input: 50
+          output: 227
+          cache_read: 4726055
+          cache_write: 320137
+          cost: 2.5758
 cost_of_delay:
   value: 223.71
   by: planner-S-1137
@@ -88,6 +102,67 @@ forecast:
 finalized:
   by: alex
   at: 2027-01-01T02:59:33Z
+evidence:
+  - criterion: "On a thread that asks for a waiver, the delegate waives the criteria it names, and each waiver records `by: delegate`, the reason, and the thread"
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/decide/decide.go, flai/internal/threads/decide_forms.go, flai/internal/workitem/waivers.go, flai/internal/itemedit/criteria.go, flai/cmd/thread_decide.go, flai/internal/mcpserver/thread_decide.go]
+    test: TestTheDelegateWaivesWhatAThreadAsksAbout, TestAWaiverIsWrittenOnTheStoryAndTheThread, and TestACriterionThatCannotBeWaivedIsRefused
+    by: agent-S-1137
+    at: 2027-01-01T18:41:53Z
+  - criterion: On a permission prompt, the delegate's allow or deny reaches the waiting agent for that one path and call, and no longer needs a person's entry
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/ask/ask.go, flai/internal/threads/decide_forms.go, flai/internal/mcpserver/permission.go]
+    test: TestPermissionPromptTakesTheDelegatesDecision and TestTheDelegateAllowsOrDeniesAPermissionPrompt
+    by: agent-S-1137
+    at: 2027-01-01T18:41:54Z
+  - criterion: "With `accept_reviews` on, the orchestrator asks on a thread about a story that changes a protected path, and accepts the story, or puts it in the merge queue, once the delegate agreed"
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/decide/request.go, flai/internal/agreement/agreement.go, flai/internal/preview/operator_only.go, flai/internal/preview/accept.go, flai/cmd/accept.go, flai/internal/mcpserver/queue.go, flai/internal/roles/baseline/orchestrator.md]
+    test: TestTheOrchestratorAcceptsWhatTheDelegateAgreedTo, TestTheQueueLandsWhatTheDelegateAgreedTo, TestTheLaneLandsWhatTheDelegateAgreedTo, and TestTheOrchestratorIsRefusedWithNoAgreementThatStands
+    by: agent-S-1137
+    at: 2027-01-01T18:41:55Z
+  - criterion: "The agreement holds for the content of those files as the delegate read them: a rebase that leaves them alone keeps it, and a later change to one needs a new decision"
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/agreement/agreement.go, flai/internal/agreement/changes.go, flai/internal/preview/operator_only.go, flai/cmd/branch.go, flai/cmd/accept_remote.go]
+    test: TestWhatChangedSinceTheAgreement, TestTheRebaseOfAnAcceptanceIsJudgedBeforeItLands, and testTheForgeMergesWhatTheDelegateAgreedTo
+    by: agent-S-1137
+    at: 2027-01-01T18:41:57Z
+  - criterion: "With the class `protected_paths` off, or the host action off, only the operator answers such a prompt or accepts such a story, as before; where auto-approve is on, a write still asks nobody"
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/agreement/agreement.go, flai/internal/decide/request.go, flai/internal/preview/operator_only.go, flai/internal/threads/decide.go]
+    test: TestTheWordsWithTheDelegateOffAreAsBefore, TestADelegateTurnedOffDecidesNothing, and the class and host action cases of TestTheOrchestratorIsRefusedWithNoAgreementThatStands
+    by: agent-S-1137
+    at: 2027-01-01T18:41:58Z
+  - criterion: "The delegate cannot agree to a change of a protected file that defines the delegate itself; that stays with the operator"
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/protected/protected.go, flai/internal/threads/decide_forms.go, flai/internal/agreement/agreement.go]
+    test: TestAPromptForWhatDefinesTheDelegateIsLeftToTheOperator, TestTheAgreementIsRefused, and the case of what defines the delegate in TestTheOrchestratorIsRefusedWithNoAgreementThatStands
+    by: agent-S-1137
+    at: 2027-01-01T18:41:59Z
+  - criterion: "flai gives the class `protected_paths` itself to the orchestrator's request to accept such a story"
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/threads/acceptask.go, flai/internal/threads/decide.go]
+    test: TestTheOrchestratorAsksAndTheDelegateAgrees
+    by: agent-S-1137
+    at: 2027-01-01T18:42:01Z
+  - criterion: "A story that changes the board's workflow file is still accepted by the operator alone (ADR-0301 §7)"
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/preview/operator_only.go, flai/internal/preview/accept.go, flai/internal/storygit/workflow_file.go, flai/internal/mergequeue/eligible.go, flai/internal/agreement/changes.go]
+    test: TestTheWorkflowFileHoldsAProjectInAFolder, TestWorkflowFileIn, and the workflow file case of TestTheOrchestratorIsRefusedWithNoAgreementThatStands
+    by: agent-S-1137
+    at: 2027-01-01T18:42:02Z
+  - criterion: The review page says who agreed and links the thread
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/CriterionWaiver.svelte, flai/internal/hostapi/reads.go]
+    test: vitest of review.test.ts, Review.svelte.test.ts, and CriterionWaiver.svelte.test.ts, and TestAcceptPreviewNamesTheAgreementAndTheDelegatesSettings
+    by: agent-S-1137
+    at: 2027-01-01T18:42:03Z
+  - criterion: "A story whose branch changes anything under `roles.delegate` in `system-flow.yaml` is accepted by the operator alone."
+    commit: 107a27d34489854cf0d6ff116664865b4e8ab0cd
+    files: [flai/internal/manifest/delegate_settings.go, flai/internal/storygit/delegate_settings.go, flai/internal/preview/operator_only.go]
+    test: TestOnlyTheOperatorAcceptsAStoryThatChangesTheDelegatesSettings, TestALandingThatChangesTheDelegatesSettingsNeedsTheOperator, and TestSettingsThatCannotBeReadHoldTheStory
+    by: agent-S-1137
+    at: 2027-01-01T18:42:04Z
 ---
 # S-1137 The delegate waives criteria, answers permission prompts, and agrees to the acceptance of a story that changes a protected path
 
@@ -99,16 +174,16 @@ They are a waiver, the `allow` for a path Claude Code protects, and the acceptan
 
 ## Acceptance criteria
 
-- [ ] On a thread that asks for a waiver, the delegate waives the criteria it names, and each waiver records `by: delegate`, the reason, and the thread
-- [ ] On a permission prompt, the delegate's allow or deny reaches the waiting agent for that one path and call, and no longer needs a person's entry
-- [ ] With `accept_reviews` on, the orchestrator asks on a thread about a story that changes a protected path, and accepts the story, or puts it in the merge queue, once the delegate agreed
-- [ ] The agreement holds for the content of those files as the delegate read them: a rebase that leaves them alone keeps it, and a later change to one needs a new decision
-- [ ] With the class `protected_paths` off, or the host action off, only the operator answers such a prompt or accepts such a story, as before; where auto-approve is on, a write still asks nobody
-- [ ] The delegate cannot agree to a change of a protected file that defines the delegate itself; that stays with the operator
-- [ ] flai gives the class `protected_paths` itself to the orchestrator's request to accept such a story
-- [ ] A story that changes the board's workflow file is still accepted by the operator alone (ADR-0301 §7)
-- [ ] The review page says who agreed and links the thread
-- [ ] A story whose branch changes anything under `roles.delegate` in `system-flow.yaml` is accepted by the operator alone.
+- [x] On a thread that asks for a waiver, the delegate waives the criteria it names, and each waiver records `by: delegate`, the reason, and the thread
+- [x] On a permission prompt, the delegate's allow or deny reaches the waiting agent for that one path and call, and no longer needs a person's entry
+- [x] With `accept_reviews` on, the orchestrator asks on a thread about a story that changes a protected path, and accepts the story, or puts it in the merge queue, once the delegate agreed
+- [x] The agreement holds for the content of those files as the delegate read them: a rebase that leaves them alone keeps it, and a later change to one needs a new decision
+- [x] With the class `protected_paths` off, or the host action off, only the operator answers such a prompt or accepts such a story, as before; where auto-approve is on, a write still asks nobody
+- [x] The delegate cannot agree to a change of a protected file that defines the delegate itself; that stays with the operator
+- [x] flai gives the class `protected_paths` itself to the orchestrator's request to accept such a story
+- [x] A story that changes the board's workflow file is still accepted by the operator alone (ADR-0301 §7)
+- [x] The review page says who agreed and links the thread
+- [x] A story whose branch changes anything under `roles.delegate` in `system-flow.yaml` is accepted by the operator alone.
 
 ## Tasks
 - T-4893 A waiver can name the thread it was given on, in the story's front matter and wherever flai shows it

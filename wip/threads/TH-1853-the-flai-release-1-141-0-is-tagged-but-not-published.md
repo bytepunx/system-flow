@@ -1,0 +1,23 @@
+---
+id: TH-1853
+title: The flai release 1.141.0 is tagged but not published
+anchor:
+  path: system-flow.yaml
+status: open
+participants: [flai serve]
+created: 2027-01-01T17:41:34Z
+updated: 2027-01-01T17:41:34Z
+---
+
+# TH-1853 The flai release 1.141.0 is tagged but not published
+
+On system-flow.yaml.
+
+## Entries
+
+### 2027-01-01T17:41:34Z flai serve
+flai serve found the tag `flai/v1.141.0` in this project's history with no release of it published at 2027-01-01T16:38:58Z, 1h2m ago, and still finds none. The host runs flai 1.140.0, and stays on it until this release or a later one is published.
+
+The run of `release-flai.yml` that publishes it ended with `failure`. [Open the run](https://github.com/bytepunx/system-flow/actions/runs/53167241062) to see why. It can be repeated there; where the cause is in the code, a later release has to carry the fix.
+
+flai serve adds an entry here for each other release that waits an hour, and resolves this thread once a release at or above them all is published or runs on the host.

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 915
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 30
-      output: 147
-      cache_read: 1281742
-      cache_write: 138373
-      cost: 1.17
+      input: 228
+      output: 18779
+      cache_read: 1310189
+      cache_write: 217701
+      cost: 1.8641
 ---
 # T-4949 flai says which settings under roles.delegate a story's branch changes
 

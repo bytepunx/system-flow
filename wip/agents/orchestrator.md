@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3090.9770
-accrued_seconds: 1699764
-tasks_completed: 7489
-last_run: 2027-01-01T16:31:05Z
+accrued_cost: 3096.5289
+accrued_seconds: 1700260
+tasks_completed: 7495
+last_run: 2027-01-01T19:21:19Z
 ---
 
 # Orchestrator activity
@@ -52476,6 +52476,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 36
 - Cost: 0.3582 USD, estimated
+
+### 2027-01-01T16:38:40Z
+
+- Summary: Published the release due after S-1139: policy threshold, met at count 1 of 1 (value 136.42 of 1000 USD/week). flai 1.140.0 to 1.141.0 (tag flai/v1.141.0) and template 1.1.110 to 1.1.111 (v1.1.111, bb23a46), pushed; bundles S-1139
+- Items: S-1139
+- Seconds: 25
+- Cost: 0.3174 USD, estimated
+
+### 2027-01-01T16:39:13Z
+
+- Summary: S-1139, the operator's standing preferences document, is released and pushed. The threshold policy was met with 1 unreleased story against a threshold of 1. Its value, 136.42 USD per week, is under the 1000 threshold, but the count alone is enough.
+- Items: none
+- Seconds: 33
+- Cost: 0.1677 USD, estimated
+
+### 2027-01-01T18:47:25Z
+
+- Summary: Left S-1137 in review under accept_reviews and did not enqueue it. flai verify passed at its branch's head, 107a27d, and a fresh verifier found all ten criteria met. The accept dry run gives one blocker, outside_touches: flai/internal/mergequeue/eligible_test.go is under none of its touches, which I may not change. Opened TH-1854, recommending that the story's agent adds the path. Policy wsjf: value 223.71 USD a week, forecast 3h26m. S-1140 waits for S-1137.
+- Items: S-1137
+- Seconds: 271
+- Cost: 3.6999 USD, estimated
+
+### 2027-01-01T18:47:57Z
+
+- Summary: S-1137 is not in the merge queue yet. It stays in review because one file it changes, `flai/internal/mergequeue/eligible_test.go`, is missing from its touches. I can't accept a story in that state, and I'm not allowed to change its touches.
+- Items: none
+- Seconds: 32
+- Cost: 0.1847 USD, estimated
+
+### 2027-01-01T19:20:47Z
+
+- Summary: Enqueued S-1142, first and only story in the queue, verified at 3a9420c6dabe05ba2a0325e37e2f2d1ac115f49a: its close-out passed at the branch's head, a verifier matched all four criteria to changed files with failure-path tests, and the acceptance preview had no blocker. The validating lane lands it. Policy figure: value 60.45 USD a week, forecast 1h (wsjf).
+- Items: S-1142
+- Seconds: 103
+- Cost: 0.7764 USD, estimated
+
+### 2027-01-01T19:21:19Z
+
+- Summary: S-1142 is verified and in the merge queue, the only story there. It has not landed yet: the validating lane still has to run its integration and smoke tests over main, and lands it if they pass.
+- Items: none
+- Seconds: 32
+- Cost: 0.4058 USD, estimated
 
 ## Refusals
 

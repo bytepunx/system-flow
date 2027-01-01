@@ -3,12 +3,15 @@ id: T-4951
 type: task
 nature: remediation
 title: The design, the tooling convention, and the operators guide name the two guard tiers, and I-0555 is closed with what fixed it
-status: backlog
+status: ready
 parent: S-1144
 owner: alex
 created: 2027-01-01T15:24:58Z
-updated: 2027-01-01T15:24:58Z
-transitions: []
+updated: 2027-01-01T16:52:33Z
+transitions:
+  - to: ready
+    at: 2027-01-01T16:52:33Z
+    by: agent-S-1144
 stream: S-1144
 tags: [docs]
 touches: [design/system/devex.md, design/system/project-manifest.md, design/system/workflow.md, design/system/flaiover-dashboard.md, design/conventions/tooling.md, design/workflows/board.md, docs/operators/index.md, design/issues/I-0555-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md, design/issues/summary.md]

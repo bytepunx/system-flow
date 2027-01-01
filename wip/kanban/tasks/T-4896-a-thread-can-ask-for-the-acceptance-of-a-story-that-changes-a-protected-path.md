@@ -24,16 +24,22 @@ touches: [flai/internal/agreement/agreement.go, flai/internal/agreement/agreemen
 after: [T-4893, T-4894, T-4949]
 usage:
   source: log
-  seconds: 1275
+  seconds: 1292
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 37
-      output: 140
-      cache_read: 3243126
-      cache_write: 272611
-      cost: 2.8962
+      input: 566
+      output: 46490
+      cache_read: 3243567
+      cache_write: 538951
+      cost: 4.6148
+    - model: claude-sonnet-5-6
+      input: 19
+      output: 12102
+      cache_read: 1104108
+      cache_write: 123294
+      cost: 0.5397
 ---
 # T-4896 A thread can ask for the acceptance of a story that changes a protected path, and a decision can agree to it for those files as they were read
 

@@ -3,16 +3,37 @@ id: T-4901
 type: task
 nature: feature
 title: The design, the guides, and the conventions say that the delegate may waive, answer a permission prompt, and agree to an acceptance, and how to keep each for the operator
-status: backlog
+status: done
 parent: S-1137
 owner: alex
 created: 2027-01-01T02:11:28Z
-updated: 2027-01-01T09:12:52Z
-transitions: []
+updated: 2027-01-01T18:00:18Z
+transitions:
+  - to: ready
+    at: 2027-01-01T17:54:59Z
+    by: agent-S-1137
+  - to: in-progress
+    at: 2027-01-01T17:54:59Z
+    by: agent-S-1137
+  - to: done
+    at: 2027-01-01T18:00:17Z
+    by: agent-S-1137
 stream: S-1137
 tags: [cli, template]
-touches: [design/system/strategic-agents.md, design/system/flai-cli.md, design/system/workflow.md, design/system/agent-adapters.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md]
+touches: [design/system/strategic-agents.md, design/system/flai-cli.md, design/system/workflow.md, design/system/agent-adapters.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, design/system/agent-context.md, design/system/work-hierarchy.md, docs/operators/runbooks/change-the-board.md, docs/users/flai-reference.md, flai/cmd/accept.go, flai/cmd/criteria.go, flai/cmd/queue.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, flai/internal/preview/orchestrator.go]
 after: [T-4895, T-4899, T-4900]
+usage:
+  source: log
+  seconds: 318
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 35
+      output: 33145
+      cache_read: 6071573
+      cache_write: 219348
+      cost: 3.2843
 ---
 # T-4901 The design, the guides, and the conventions say that the delegate may waive, answer a permission prompt, and agree to an acceptance, and how to keep each for the operator
 

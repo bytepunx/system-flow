@@ -3,16 +3,37 @@ id: T-4943
 type: task
 nature: feature
 title: The delegate's role file shows one good summary and one bad one, and says to leave out how it got there
-status: backlog
+status: done
 parent: S-1142
 owner: alex
 created: 2027-01-01T02:48:49Z
-updated: 2027-01-01T02:48:49Z
-transitions: []
+updated: 2027-01-01T19:02:30Z
+transitions:
+  - to: ready
+    at: 2027-01-01T18:58:46Z
+    by: agent-S-1142
+  - to: in-progress
+    at: 2027-01-01T18:58:46Z
+    by: agent-S-1142
+  - to: done
+    at: 2027-01-01T19:02:30Z
+    by: agent-S-1142
 stream: S-1142
 tags: [cli, template]
-touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline_test.go]
+touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline_test.go, flai/cmd/thread_decide_test.go]
 after: [T-4940, T-4941]
+usage:
+  source: log
+  seconds: 224
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 104
+      output: 4135
+      cache_read: 507292
+      cache_write: 36489
+      cost: 0.4765
 ---
 # T-4943 The delegate's role file shows one good summary and one bad one, and says to leave out how it got there
 
