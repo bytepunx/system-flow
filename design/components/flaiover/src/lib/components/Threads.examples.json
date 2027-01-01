@@ -718,6 +718,273 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Threads that need a credential",
+      "props": {
+        "on": "S-0444",
+        "writable": true,
+        "story": "S-0444"
+      },
+      "answers": [
+        {
+          "path": "/api/threads?on=S-0444",
+          "method": "GET",
+          "body": [
+            {
+              "id": "TH-0520",
+              "title": "How does the release workflow push the image?",
+              "anchor": {
+                "path": "wip/kanban/stories/S-0444-flaiover-s-components-load-its-stylesheet.md",
+                "item": "S-0444"
+              },
+              "status": "open",
+              "participants": [
+                "agent-S-0444",
+                "delegate"
+              ],
+              "created": "2026-10-16T11:00:00Z",
+              "updated": "2026-10-16T11:08:00Z",
+              "path": "wip/threads/TH-0520-how-does-the-release-workflow-push-the-image.md",
+              "entries": [
+                {
+                  "at": "2026-10-16T11:00:00Z",
+                  "author": "agent-S-0444",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "The release workflow cannot push the image: ghcr.io refuses it. How is it to sign in?"
+                },
+                {
+                  "at": "2026-10-16T11:08:00Z",
+                  "author": "delegate",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "Left to the operator: this thread needs a credential, which the delegate neither gives nor decides on.\n\nNeeds a credential: A token that may push packages to ghcr.io for the bytepunx organisation, kept as a secret of the release workflow.",
+                  "leave": {
+                    "kind": "credential",
+                    "credential": "A token that may push packages to ghcr.io for the bytepunx organisation, kept as a secret of the release workflow."
+                  }
+                }
+              ],
+              "story": "S-0444",
+              "pending_recommendation": null,
+              "needs_credential": true,
+              "left": {
+                "at": "2026-10-16T11:08:00Z",
+                "author": "delegate",
+                "recommendation": false,
+                "operator": false,
+                "text": "Left to the operator: this thread needs a credential, which the delegate neither gives nor decides on.\n\nNeeds a credential: A token that may push packages to ghcr.io for the bytepunx organisation, kept as a secret of the release workflow.",
+                "leave": {
+                  "kind": "credential",
+                  "credential": "A token that may push packages to ghcr.io for the bytepunx organisation, kept as a secret of the release workflow."
+                }
+              }
+            },
+            {
+              "id": "TH-0521",
+              "title": "The visual tests need a login to the preview host",
+              "anchor": {
+                "path": "wip/kanban/stories/S-0444-flaiover-s-components-load-its-stylesheet.md",
+                "item": "S-0444"
+              },
+              "status": "open",
+              "participants": [
+                "agent-S-0444"
+              ],
+              "created": "2026-10-16T11:20:00Z",
+              "updated": "2026-10-16T11:20:00Z",
+              "path": "wip/threads/TH-0521-the-visual-tests-need-a-login-to-the-preview-host.md",
+              "entries": [
+                {
+                  "at": "2026-10-16T11:20:00Z",
+                  "author": "agent-S-0444",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "The visual tests need a login of their own to the preview host. Can you create one, and store it where the tests read their settings?\n\nNeeds a credential: the operator answers this thread, and the credential itself is never written on it."
+                }
+              ],
+              "story": "S-0444",
+              "pending_recommendation": null,
+              "needs_credential": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A thread the delegate left, with a recommendation pending",
+      "props": {
+        "on": "S-0444",
+        "writable": true,
+        "story": "S-0444"
+      },
+      "answers": [
+        {
+          "path": "/api/threads?on=S-0444",
+          "method": "GET",
+          "body": [
+            {
+              "id": "TH-0522",
+              "title": "May the examples be compared on a hosted service?",
+              "anchor": {
+                "path": "wip/kanban/stories/S-0444-flaiover-s-components-load-its-stylesheet.md",
+                "item": "S-0444"
+              },
+              "status": "open",
+              "participants": [
+                "agent-S-0444",
+                "orchestrator",
+                "delegate"
+              ],
+              "created": "2026-10-16T11:30:00Z",
+              "updated": "2026-10-16T11:40:00Z",
+              "path": "wip/threads/TH-0522-may-the-examples-be-compared-on-a-hosted-service.md",
+              "entries": [
+                {
+                  "at": "2026-10-16T11:30:00Z",
+                  "author": "agent-S-0444",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "May the examples' screenshots be compared on a hosted service, or only on this host?"
+                },
+                {
+                  "at": "2026-10-16T11:32:00Z",
+                  "author": "orchestrator",
+                  "recommendation": true,
+                  "operator": false,
+                  "text": "Yes, use the hosted service's smallest plan.\n\nSource: design/system/component-library.md § Examples (S-0443)",
+                  "source": {
+                    "path": "design/system/component-library.md",
+                    "heading": "Examples (S-0443)"
+                  }
+                },
+                {
+                  "at": "2026-10-16T11:40:00Z",
+                  "author": "delegate",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "Left to the operator: this thread is of a class of decision that is off, so the operator keeps it.\n\nClass: spend\n\nReason: The hosted service is billed each month, so this is a question of spend.",
+                  "leave": {
+                    "kind": "class",
+                    "classes": [
+                      "spend"
+                    ],
+                    "reason": "The hosted service is billed each month, so this is a question of spend."
+                  }
+                }
+              ],
+              "story": "S-0444",
+              "pending_recommendation": {
+                "at": "2026-10-16T11:32:00Z",
+                "author": "orchestrator",
+                "recommendation": true,
+                "operator": false,
+                "text": "Yes, use the hosted service's smallest plan.\n\nSource: design/system/component-library.md § Examples (S-0443)",
+                "source": {
+                  "path": "design/system/component-library.md",
+                  "heading": "Examples (S-0443)"
+                }
+              },
+              "left": {
+                "at": "2026-10-16T11:40:00Z",
+                "author": "delegate",
+                "recommendation": false,
+                "operator": false,
+                "text": "Left to the operator: this thread is of a class of decision that is off, so the operator keeps it.\n\nClass: spend\n\nReason: The hosted service is billed each month, so this is a question of spend.",
+                "leave": {
+                  "kind": "class",
+                  "classes": [
+                    "spend"
+                  ],
+                  "reason": "The hosted service is billed each month, so this is a question of spend."
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A decision whose act is the operator's",
+      "props": {
+        "on": "S-0444",
+        "writable": true,
+        "story": "S-0444"
+      },
+      "answers": [
+        {
+          "path": "/api/threads?on=S-0444",
+          "method": "GET",
+          "body": [
+            {
+              "id": "TH-0523",
+              "title": "Is flaiover 1.9.0 published before the next story?",
+              "anchor": {
+                "path": "wip/kanban/stories/S-0444-flaiover-s-components-load-its-stylesheet.md",
+                "item": "S-0444"
+              },
+              "status": "open",
+              "participants": [
+                "agent-S-0444",
+                "delegate"
+              ],
+              "created": "2026-10-16T12:00:00Z",
+              "updated": "2026-10-16T12:10:00Z",
+              "path": "wip/threads/TH-0523-is-flaiover-1-9-0-published-before-the-next-story.md",
+              "entries": [
+                {
+                  "at": "2026-10-16T12:00:00Z",
+                  "author": "agent-S-0444",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "Is flaiover 1.9.0 published before the next story starts? No agent can turn on the host action it needs."
+                },
+                {
+                  "at": "2026-10-16T12:10:00Z",
+                  "author": "delegate",
+                  "recommendation": false,
+                  "operator": false,
+                  "text": "Verdict: Publish flaiover 1.9.0 now.\n\nClass: host\n\nChoice: Publish it before the next story starts.\n\nAct: Turn on the publish host action on the Host page.\nThen press Publish beside flaiover 1.9.0 on the Overview.\n\nPassed over:\n\n- Wait for the next story\n\nReason: Two projects wait for the stylesheet it carries.\n\nNo source: this decision rests on none.",
+                  "decision": {
+                    "verdict": "Publish flaiover 1.9.0 now.",
+                    "classes": [
+                      "host"
+                    ],
+                    "choice": "Publish it before the next story starts.",
+                    "act": "Turn on the publish host action on the Host page.\nThen press Publish beside flaiover 1.9.0 on the Overview.",
+                    "passed_over": [
+                      "Wait for the next story"
+                    ],
+                    "reason": "Two projects wait for the stylesheet it carries."
+                  }
+                }
+              ],
+              "story": "S-0444",
+              "pending_recommendation": null,
+              "waiting_act": {
+                "at": "2026-10-16T12:10:00Z",
+                "author": "delegate",
+                "recommendation": false,
+                "operator": false,
+                "text": "Verdict: Publish flaiover 1.9.0 now.\n\nClass: host\n\nChoice: Publish it before the next story starts.\n\nAct: Turn on the publish host action on the Host page.\nThen press Publish beside flaiover 1.9.0 on the Overview.\n\nPassed over:\n\n- Wait for the next story\n\nReason: Two projects wait for the stylesheet it carries.\n\nNo source: this decision rests on none.",
+                "decision": {
+                  "verdict": "Publish flaiover 1.9.0 now.",
+                  "classes": [
+                    "host"
+                  ],
+                  "choice": "Publish it before the next story starts.",
+                  "act": "Turn on the publish host action on the Host page.\nThen press Publish beside flaiover 1.9.0 on the Overview.",
+                  "passed_over": [
+                    "Wait for the next story"
+                  ],
+                  "reason": "Two projects wait for the stylesheet it carries."
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

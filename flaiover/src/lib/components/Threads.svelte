@@ -28,7 +28,9 @@
 		recommendation?: boolean;
 		source?: Source | null;
 		/** Set when the entry is an answer the delegate gave in the operator's place (ADR-0433); its text says the same in words. */
-		decision?: object | null;
+		decision?: { act?: string } | null;
+		/** Set when the entry is the delegate leaving the thread to the operator; its text says why (ADR-0433). */
+		leave?: { credential?: string } | null;
 		/** The steps the entry offers as buttons, as threads.list serves them (ADR-0402); decoded before drawing. */
 		actions?: unknown;
 	};
@@ -44,6 +46,10 @@
 		pending_recommendation?: Entry | null;
 		/** The criteria it asks the operator to waive, and what became of each (ADR-0408). */
 		waiver_ask?: Ask;
+		/** Its opener, or the delegate, marked it as needing a credential (ADR-0433). */
+		needs_credential?: boolean;
+		/** The delegate's decision whose act waits for the operator, until they write or it is resolved (ADR-0433). */
+		waiting_act?: Entry | null;
 	};
 
 	let {
@@ -105,12 +111,23 @@
 	 * Whether the story's agent is at work on the operator's reply, or the delegate's decision in
 	 * their place (ADR-0433), that ends this thread (S-0154):
 	 * it runs, or it ended asking this thread and flai is starting it again now that it is answered.
+	 * A decision whose act waits for the operator answers nobody yet.
 	 */
 	function working(t: Thread): boolean {
 		const last = t.entries.at(-1);
-		if (!agent || t.status === 'resolved' || !(last?.operator || last?.decision)) return false;
+		if (!agent || t.status === 'resolved' || t.waiting_act) return false;
+		if (!(last?.operator || last?.decision)) return false;
 		return agent.state === 'working' || (agent.state === 'waiting' && agent.thread === t.id);
 	}
+
+	/** Whether the thread needs a credential and still awaits the operator's answer. */
+	const awaitsCredential = (t: Thread) =>
+		!!t.needs_credential &&
+		t.status !== 'resolved' &&
+		(t.status !== 'answered' || !!t.pending_recommendation);
+	/** What credential is needed, in the delegate's words; none when the opener marked the thread, whose first entry says it. */
+	const credentialOf = (t: Thread) =>
+		t.entries.findLast((e) => e.leave?.credential)?.leave?.credential;
 
 	$effect(() => {
 		if (compose && writable) {
@@ -407,6 +424,35 @@
 					>{@render editButton(edit(t.anchor.path))}
 				{/if}
 			</header>
+			<!-- What the thread wants of the operator that no agent can do, in words flai serves as
+			     data and drawn as text (ADR-0433). -->
+			{#if awaitsCredential(t)}
+				{@const needed = credentialOf(t)}
+				<div
+					class="mt-2 rounded border border-warn bg-warn-soft p-2 text-xs text-warn"
+					data-needs-credential={t.id}
+				>
+					{#if needed}
+						<p>This thread needs a credential from you:</p>
+						<p class="my-1 font-medium wrap-anywhere whitespace-pre-line">{needed}</p>
+					{:else}
+						<p>This thread needs a credential from you. Its first entry says what is needed.</p>
+					{/if}
+					<p>Never write the credential itself on the thread.</p>
+				</div>
+			{/if}
+			{#if t.waiting_act?.decision?.act && t.status !== 'resolved'}
+				<div
+					class="mt-2 rounded border border-warn bg-warn-soft p-2 text-xs text-warn"
+					data-waiting-act={t.id}
+				>
+					<p>The delegate decided this thread, and this act is yours to do:</p>
+					<p class="my-1 font-medium wrap-anywhere whitespace-pre-line">
+						{t.waiting_act.decision.act}
+					</p>
+					<p>Once it is done, say so: reply, or resolve the thread.</p>
+				</div>
+			{/if}
 			<!-- A long thread shows its last entries, the earlier ones behind a toggle (S-0153). -->
 			{#if t.entries.length > LATEST}
 				<button
@@ -439,6 +485,10 @@
 							{#if e.decision}<span
 									class="ml-1 rounded border border-info px-1.5 py-0.5 text-[10px] text-info uppercase"
 									data-decision>decision</span
+								>{/if}
+							{#if e.leave}<span
+									class="ml-1 rounded border border-info px-1.5 py-0.5 text-[10px] text-info uppercase"
+									data-leave>left to you</span
 								>{/if}
 						</div>
 						<!-- Entries are markdown, as they are in the thread's file (S-0126). Authors write

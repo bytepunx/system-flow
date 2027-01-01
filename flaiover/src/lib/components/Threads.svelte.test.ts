@@ -875,6 +875,253 @@ describe('Threads', () => {
 		});
 	});
 
+	// ADR-0433 §§ 6, 7: what only the operator can do is said above the entries.
+	describe('what a thread leaves to the operator (S-1138)', () => {
+		const what = 'a registry token that may push <b>flai-agent</b> images';
+		const act = 'Turn on the `publish` host action.\nThen publish flai 2.4.0.';
+		const asked = {
+			at: '2026-09-26T07:00:00Z',
+			author: 'agent-S-0001',
+			text: 'How do I push the image?',
+			operator: false
+		};
+		const recommended = {
+			at: '2026-09-26T07:02:00Z',
+			author: 'orchestrator',
+			text: 'Use the token the release job has.',
+			recommendation: true
+		};
+		const leaves = {
+			credential: { kind: 'credential', credential: what },
+			delegate: { kind: 'delegate', reason: 'It asks to change the role file.' },
+			class: { kind: 'class', classes: ['spend'], reason: 'It doubles the cost.' }
+		};
+		const left = (kind: keyof typeof leaves) => ({
+			at: '2026-09-26T07:08:00Z',
+			author: 'delegate',
+			text: 'Left to the operator: as said.',
+			operator: false,
+			leave: leaves[kind]
+		});
+		const decided = {
+			at: '2026-09-26T07:05:00Z',
+			author: 'delegate',
+			text: `Verdict: Publish it.\n\nAct: ${act}`,
+			operator: false,
+			decision: { verdict: 'Publish it.', act }
+		};
+		const wrote = { at: '2026-09-26T07:20:00Z', author: 'alex', text: 'Done.', operator: true };
+		const on = (entries: object[], fields: object = {}) => ({ ...thread(''), entries, ...fields });
+		const needing = (fields: object = {}) =>
+			on([asked, left('credential')], {
+				needs_credential: true,
+				left: left('credential'),
+				...fields
+			});
+		const waiting = (fields: object = {}) =>
+			on([asked, decided], { waiting_act: decided, ...fields });
+
+		let list: unknown[];
+		async function draw(t: object, props: object = {}, post: object = { ok: true }) {
+			list = [t];
+			api.mockImplementation(async (_url: string, init?: { method?: string }) =>
+				init?.method === 'POST'
+					? { json: async () => ({ id: 'TH-0001' }), ...post }
+					: { ok: true, json: async () => list }
+			);
+			c = mount(Threads, { target: document.body, props: { on: 'S-0001', ...props } as never });
+			await settle();
+		}
+		const rereads = async (t: object) => {
+			list = [t];
+			changed('wip/threads/TH-0001-x.md');
+			await settle();
+		};
+		const line = (name: 'needs-credential' | 'waiting-act') =>
+			document.querySelector<HTMLElement>(`[data-${name}]`);
+		const words = (e: HTMLElement | null) =>
+			[...(e?.querySelectorAll('p') ?? [])].map((p) => p.textContent!.trim());
+		const confirmButton = () => document.querySelector('button[data-confirm]');
+		const entries = () => [...document.querySelectorAll<HTMLElement>('article > ol > li')];
+
+		it.each(['credential', 'delegate', 'class'] as const)(
+			"marks a leave of the kind %s on the agents' side, and no other entry",
+			async (kind) => {
+				const plain = { ...left(kind), at: '2026-09-26T07:10:00Z', leave: undefined };
+				await draw(on([asked, recommended, decided, left(kind), plain, wrote]));
+				document.querySelector<HTMLButtonElement>('[data-earlier]')!.click();
+				flushSync();
+
+				expect(entries().map((e) => e.querySelector('[data-leave]')?.textContent)).toEqual([
+					undefined,
+					undefined,
+					undefined,
+					'left to you',
+					undefined,
+					undefined
+				]);
+				expect(entries()[3].dataset.from).toBe('agent');
+				expect(entries()[3].querySelector('[data-decision]')).toBeNull();
+			}
+		);
+
+		it('says above the entries what credential is needed, as text', async () => {
+			await draw(needing());
+
+			expect(words(line('needs-credential'))).toEqual([
+				'This thread needs a credential from you:',
+				what,
+				'Never write the credential itself on the thread.'
+			]);
+			expect(line('needs-credential')!.querySelector('b')).toBeNull();
+			const follows = line('needs-credential')!.compareDocumentPosition(
+				document.querySelector('article > ol')!
+			);
+			expect(follows & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect(line('waiting-act')).toBeNull();
+		});
+
+		it('points at the first entry when the opener marked the thread', async () => {
+			await draw(on([asked], { needs_credential: true }));
+
+			expect(words(line('needs-credential'))).toEqual([
+				'This thread needs a credential from you. Its first entry says what is needed.',
+				'Never write the credential itself on the thread.'
+			]);
+		});
+
+		it('still names the credential when the delegate left the thread for its class after', async () => {
+			const later = { ...left('class'), at: '2026-09-26T07:09:00Z' };
+			await draw(on([asked, left('credential'), later], { needs_credential: true, left: later }));
+
+			expect(words(line('needs-credential'))[1]).toBe(what);
+		});
+
+		it('draws no line on a thread left for its class or about the delegate', async () => {
+			for (const kind of ['class', 'delegate'] as const) {
+				await draw(on([asked, left(kind)], { left: left(kind) }));
+				expect(document.querySelector('[data-leave]')).not.toBeNull();
+				expect(line('needs-credential')).toBeNull();
+				expect(line('waiting-act')).toBeNull();
+				unmount(c!);
+				c = undefined;
+			}
+		});
+
+		it('drops the line for a credential once the thread is answered or resolved', async () => {
+			await draw(needing());
+			expect(line('needs-credential')).not.toBeNull();
+			await rereads(needing({ status: 'answered' }));
+			expect(line('needs-credential')).toBeNull();
+			await rereads(needing({ status: 'answered', pending_recommendation: recommended }));
+			expect(line('needs-credential')).not.toBeNull();
+			await rereads(needing({ status: 'resolved', pending_recommendation: recommended }));
+			expect(line('needs-credential')).toBeNull();
+		});
+
+		it('says which act is theirs, line by line, and how to say it is done', async () => {
+			await draw(waiting());
+
+			expect(words(line('waiting-act'))).toEqual([
+				'The delegate decided this thread, and this act is yours to do:',
+				act,
+				'Once it is done, say so: reply, or resolve the thread.'
+			]);
+			expect(line('waiting-act')!.querySelectorAll('p')[1].className).toContain(
+				'whitespace-pre-line'
+			);
+			expect(line('needs-credential')).toBeNull();
+		});
+
+		it('drops the line for an act once it is done or the thread is resolved', async () => {
+			await draw(waiting());
+			expect(line('waiting-act')).not.toBeNull();
+			await rereads(waiting({ status: 'resolved' }));
+			expect(line('waiting-act')).toBeNull();
+			await rereads(waiting());
+			expect(line('waiting-act')).not.toBeNull();
+			await rereads(on([asked, decided, wrote], { status: 'answered' }));
+			expect(line('waiting-act')).toBeNull();
+			expect(document.querySelector('[data-decision]')).not.toBeNull();
+		});
+
+		it('draws no line for a decision that names no act', async () => {
+			const none = { ...decided, decision: { verdict: 'Publish it.', no_act: true } };
+			await draw(on([asked, none], { status: 'answered' }));
+
+			expect(document.querySelector('[data-decision]')).not.toBeNull();
+			expect(line('waiting-act')).toBeNull();
+		});
+
+		it('keeps Confirm on a left thread whose recommendation is pending', async () => {
+			await draw(
+				on([asked, recommended, left('class')], {
+					left: left('class'),
+					pending_recommendation: recommended
+				})
+			);
+
+			expect(document.querySelector('[data-leave]')).not.toBeNull();
+			expect(confirmButton()).not.toBeNull();
+		});
+
+		it('offers no Confirm on a decision whose act waits', async () => {
+			await draw(waiting({ entries: [asked, recommended, decided], pending_recommendation: null }));
+
+			expect(line('waiting-act')).not.toBeNull();
+			expect(confirmButton()).toBeNull();
+		});
+
+		it('does not say the agent works on a decision whose act waits', async () => {
+			const agent = { state: 'working', run: { agent: 'agent-S-0001' } };
+			const working = () => document.querySelector('[data-testid="agent-working"]');
+			await draw(waiting(), { agent });
+			expect(working()).toBeNull();
+			await rereads(on([asked, decided, wrote], { status: 'answered' }));
+			expect(working()!.textContent).toContain('agent-S-0001 is working on your reply');
+		});
+
+		it.each([
+			['needs-credential', needing],
+			['waiting-act', waiting]
+		] as const)('keeps the line %s when flai refuses the reply, with why', async (name, make) => {
+			const error = 'the reply looks like it holds a token';
+			await draw(
+				make(),
+				{},
+				{ ok: false, statusText: 'Bad Request', json: async () => ({ error }) }
+			);
+			const before = words(line(name));
+			const field = document.querySelector<HTMLInputElement>('article form input')!;
+			field.value = 'Done.';
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+			field.form!.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+			await settle();
+
+			expect(api).toHaveBeenCalledWith(
+				'/api/threads/TH-0001/reply',
+				expect.objectContaining({ method: 'POST' })
+			);
+			expect(document.querySelector('section')!.textContent).toContain(`refused: ${error}`);
+			expect(words(line(name))).toEqual(before);
+			expect(before).toHaveLength(3);
+			expect(field.value).toBe('Done.');
+		});
+
+		it('draws the threads of a flai that serves none of the fields as before', async () => {
+			const leave = { ...left('credential'), leave: undefined };
+			await draw(on([asked, recommended, leave], { pending_recommendation: recommended }));
+
+			expect(document.querySelector('[data-leave]')).toBeNull();
+			expect(line('needs-credential')).toBeNull();
+			expect(line('waiting-act')).toBeNull();
+			expect(confirmButton()).not.toBeNull();
+			expect(entries().at(-1)!.querySelector('.prose')!.textContent).toContain(
+				'Left to the operator: as said.'
+			);
+		});
+	});
+
 	describe("an entry's actions (S-1032)", () => {
 		// flai's Rebase and resolve as threads.list serves it: no host action gates accept.resolve.
 		const rebase = {
