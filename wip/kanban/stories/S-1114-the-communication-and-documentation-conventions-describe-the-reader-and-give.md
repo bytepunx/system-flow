@@ -7,7 +7,7 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:29Z
-updated: 2027-01-01T15:48:32Z
+updated: 2027-01-01T16:15:03Z
 transitions: []
 tags: [template]
 topics: [communication, documentation]
@@ -48,10 +48,10 @@ usage:
 draft: true
 forecast:
   duration: 37m
-  delivery: 2027-01-02T15:26:00Z
-  basis: "Its own forecast of 37m; 20th in the pull order with an in-progress limit of 2, behind S-1137, S-1138, S-1144, S-1140, S-1141, S-1142, S-1143, S-1111, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  delivery: 2027-01-02T15:15:00Z
+  basis: "Its own forecast of 37m; 20th in the pull order with an in-progress limit of 2, behind S-1137, S-1144, S-1140, S-1141, S-1142, S-1143, S-1111, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
-  at: 2027-01-01T15:48:32Z
+  at: 2027-01-01T16:15:03Z
 ---
 # S-1114 The communication and documentation conventions describe the reader and give each writing rule its reason
 

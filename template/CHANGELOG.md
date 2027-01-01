@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.110 - 2027-01-01
+
+- S-1138 A question that needs a credential goes to the operator, an act only they can carry out waits for them, and no timeout confirms while the delegate is on (patch).
 - S-1138 A question that needs a credential goes to the operator, an act only they can carry out waits for them, and no timeout confirms while the delegate is on (patch).
 - S-1138 `design/conventions/work-management.md` and `design/conventions/strategic-agents.md`: an agent whose question needs a credential opens the thread with `needs_credential: true`, or `flai thread new --needs-credential`, and only the operator answers it. The convention says when a question needs one, with ADR-0433's definition, and that no credential is ever written on a thread. While the `delegate` host action is on, a thread marked for the operator alone keeps the act with them and not the decision, and `flai serve` confirms nothing by timeout. They need the flai release that carries S-1138: an older one refuses the flag and the argument.
 - S-1138 `design/workflows/roles/delegate.md`, `design/workflows/roles/orchestrator.md`, and the roles `README.md`: the delegate leaves a thread to the operator with `thread_decide`, because it needs a credential, is about the delegate itself, or is of a class that is off, and no run is started for it again while that stands. A decision names what only the operator can carry out with `act`, and the thread then awaits them to do it. The orchestrator answers no thread that needs a credential. They need the flai release that carries S-1138.
