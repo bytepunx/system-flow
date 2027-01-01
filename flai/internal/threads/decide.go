@@ -321,12 +321,14 @@ func decidable(r *workitem.Repo, th *Thread) error {
 // opened that none of these owns has no one agent asking, so any may.
 func asker(r *workitem.Repo, th *Thread) func(author string) bool {
 	story, opener, o := StoryOf(r, th), th.Opener(), OwnerOf(r, th)
-	if o.Kind == OwnerNone && story != "" {
-		o = Owner{Kind: OwnerStory, Name: "agent-" + story, Story: story}
-	}
 	if o.Kind == OwnerNone {
-		anyone := OperatorName(r, story, opener)
-		return func(author string) bool { return anyone || author == opener }
+		switch {
+		case OperatorName(r, story, opener):
+			return func(string) bool { return true }
+		case story == "":
+			return func(author string) bool { return author == opener }
+		}
+		o = Owner{Kind: OwnerStory, Name: "agent-" + story, Story: story}
 	}
 	own := ownerNames(r, o)
 	return func(author string) bool { return author == opener || own(author) }

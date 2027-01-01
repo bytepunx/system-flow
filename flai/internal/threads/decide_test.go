@@ -405,13 +405,27 @@ func TestTheOperatorsAnswerIsNotDecidedOver(t *testing.T) {
 	p.reply(epics.ID, "planner-"+p.sams.ID, "And then?")
 	p.decide(epics.ID, anAnswer())
 
-	// any agent asks on one the operator opened that no agent owns
-	open, err := New(p.r, NewOptions{Title: "Look at this", On: "design", Author: "alex", Text: "Look at this.", Now: p.next()})
+	// any agent asks on one the operator opened that no agent owns, on no story
+	// or on one that has not started
+	for _, on := range []string{"design", p.story.ID} {
+		open, err := New(p.r, NewOptions{Title: "Look at this", On: on, Author: "alex", Text: "Look at this.", Now: p.next()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.reply(open.ID, "orchestrator", "Which part?")
+		p.decide(open.ID, anAnswer())
+	}
+
+	// but on a started story only its own agent does
+	setStatus(t, p.sams, "in-progress")
+	started, err := New(p.r, NewOptions{Title: "Look at this", On: p.sams.ID, Author: "sam", Text: "Look at this.", Now: p.next()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	p.reply(open.ID, "orchestrator", "Which part?")
-	p.decide(open.ID, anAnswer())
+	p.reply(started.ID, "orchestrator", "Which part?")
+	p.refused("asked back by another agent", started.ID, anAnswer(), "the operator wrote on "+started.ID)
+	p.reply(started.ID, "agent-"+p.sams.ID, "Which part?")
+	p.decide(started.ID, anAnswer())
 
 	// one the operator opened awaits an agent, not them
 	theirs, err := New(p.r, NewOptions{Title: "Do it", On: p.story.ID, Author: "alex", Text: "Do it.", Now: p.next()})
