@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 ---
 
@@ -215,7 +215,7 @@ flai serve disable forge       # nothing is pushed or opened again
 
 With it off, or with the mode `local`, nothing is pushed and nothing is opened. **Push to the forge** is refused while the action is off. `flai forge push S-nnnn` in a shell still pushes a story on your word under pull-request acceptance.
 
-**Agents never get the token.** Every agent `flai serve` starts runs without the token's variable in its environment: story agents, their sub-agents, the planner, the orchestrator, the analyzer, and the curator. It removes each forge's default variable, such as `GITHUB_TOKEN`, and any you named with `flai serve forge`, whatever the project's mode. `flai guard` refuses `flai forge push` to every agent. It refuses `flai serve forge` with `--token-env` or `--reset`, and `flai serve enable` and `disable`, too, so no agent changes which variable holds the token or turns the action on ([ADR-0220](../../design/adrs/0220-flai-guard-refuses-every-sub-agent-and-every-session-flai-serve-started-the.md)). An agent moves its story to review and leaves the push to `flai serve`.
+**Agents never get the token.** Every agent `flai serve` starts runs without the token's variable in its environment: story agents, their sub-agents, the planner, the orchestrator, the analyzer, the curator, the merger, the delegate, and each role you define. It removes each forge's default variable, such as `GITHUB_TOKEN`, and any you named with `flai serve forge`, whatever the project's mode. `flai guard` refuses `flai forge push` to every agent. It refuses `flai serve forge` with `--token-env` or `--reset`, and `flai serve enable` and `disable`, too, so no agent changes which variable holds the token or turns the action on ([ADR-0220](../../design/adrs/0220-flai-guard-refuses-every-sub-agent-and-every-session-flai-serve-started-the.md)). An agent moves its story to review and leaves the push to `flai serve`.
 
 **What it keeps.** `.flai-cache/forge/S-nnnn.json` in the project's main checkout records what flai last did for each story: the outcome and its reason, the local and remote heads, the head it last pushed, which the next lease names, and the pull request's number and URL. It never holds the token. `flai forge status` reads it. `.flai-cache/forge/status/S-nnnn.json` beside it keeps the pull request as `flai serve` last read it: its checks, its reviews, each change with its time, and each send back with its thread. `flai show`, the agents' `item_get`, and the dashboard read it, never the forge. Its pushes, its requests, each send back, and the first time it sees each failure are in the journal under the action `forge`, method `serve.forge`.
 
@@ -374,7 +374,7 @@ flai serve disable agent
   | `claude-code` | Passes each folder as `--add-dir`, after flai's permission handler and before your arguments; a sub-agent the session starts inherits them |
   | `container` | Mounts each folder read-write at its own path, and the inner `claude` gets each as `--add-dir` (**In a container**, below) |
   | `opencode`, `command` | Take the setting, but do not act on it: their agents reach no more than before |
-  | Who gets them | Every agent of the project on that harness: a story's agent, the planner, the orchestrator, the analyzer, the curator, each role the project defines, and their sub-agents |
+  | Who gets them | Every agent of the project on that harness: a story's agent, the planner, the orchestrator, the analyzer, the curator, the merger, the delegate, each role the project defines, and their sub-agents |
   | Start prompt | A story's prompt names the granted folders, or says none are granted, and tells the agent to do work on any other outside path itself, with Bash, keeping its files under the worktree's git-ignored `bin/<story>/` |
 
   A granted folder is open to every one of those agents for reading and writing, so grant only what their work needs. `flai serve agent harness`, `flai serve agent show --json`, and `flai serve settings` show the folders. `flai guard` treats `--outside` as a write of the host configuration, so no agent can set it.
@@ -470,7 +470,7 @@ What a story on `opencode` has and lacks today:
 | `flai guard` on each call | Yes, through the template's plugin. A story whose agent has roles is refused only in a project without it | `flai upgrade` brings the plugin |
 | Ask before a protected write | No. A start is refused while `auto-approve` is off ([ADR-0131](../../design/adrs/0131-a-harness-without-a-guard-hook-runs-a-story-s-agent-but-none-of-its-roles.md)) | `flai serve enable auto-approve`, or `--deny-protected` |
 | Role models | No | S-0409 |
-| The planner, the orchestrator, the analyzer, the curator, a role you define | Refused: run them on `claude-code` | |
+| The planner, the orchestrator, the analyzer, the curator, the merger, the delegate, a role you define | Refused: run them on `claude-code` | |
 | Tokens and cost | Not measured | S-0410 |
 | A harness's provider | Yes: OpenCode's provider `flai-<harness>`; the agent must name a model ([ADR-0369](../../design/adrs/0369-a-harness-carries-its-own-provider-and-the-host-s-providers-map-the-manifest-s.md)) | |
 | In a container | Refused: the container runs no `opencode` inside | |
@@ -495,14 +495,14 @@ While `flai serve` cannot start one of the project's agents as it is set, it kee
 | Line | What to do |
 |------|------------|
 | A strategic agent, such as the planner, with an option its harness refuses: `claude-code takes no config for role explore; it takes a model` | Remove the option on the dashboard's Agents page, `/settings/agents`. Most often it is in the project's default agent, which every strategic agent falls back to |
-| The orchestrator, whose harness is disabled or not listed | Turn the harness on or add it on the Harnesses page, `/settings/harnesses`, or name another for it |
+| The orchestrator or the delegate, whose harness is disabled or not listed | Turn the harness on or add it on the Harnesses page, `/settings/harnesses`, or name another for it |
 | A strategic agent whose image could not be made | Clear the cause the line gives, then press the button on the entry |
 | A story, with the option, or the sub-agent, its harness refuses | Open the story, press **edit…**, and remove the option or the sub-agent. A story keeps the agent it was made with, so a change of the default agent does not reach it |
 
 - **One thread, however many failures.** Each agent is one line, over every item it was tried on. An entry is added only when the list changes.
 - **It closes itself.** An agent refused for an option leaves the list as soon as its harness takes its settings. Any other leaves once it has started again. A story leaves once its option is gone. When nothing is left, `flai serve` resolves the thread.
 - **If you resolve it first,** another is opened only when something new cannot start.
-- **What is not on it.** A start held for the budget, an image being made, or the MCP server, and an agent you turned off. Nor is any other strategic agent than the orchestrator whose harness is disabled or not listed: no run of it is recorded, and the reason is in the answer to whoever asked for it, or in `flai serve`'s log.
+- **What is not on it.** A start held for the budget, an image being made, or the MCP server, and an agent you turned off. Nor is any other strategic agent than the orchestrator and the delegate whose harness is disabled or not listed: no run of it is recorded, and the reason is in the answer to whoever asked for it, or in `flai serve`'s log.
 
 Saving such an option is refused in the first place, on the dashboard and by every flai command, where this host knows the harness ([Who works a story](../users/flai.md#who-works-a-story-its-agent)). The thread is for one written by hand, saved on another host or by an older flai, or refused for another reason. `flai serve` keeps what it said in `refused-threads.json` in `~/.flai/serve/`.
 
@@ -513,7 +513,7 @@ When an agent's run ends on its provider's usage limit, a 429 or Claude Code's `
 - **What it holds by.** The login the run went through, since S-0720: the provider of the agent's harness when it carries one, kept as `provider <harness name>`; else its harness and the program it runs, such as `claude-code meclod`, with the login folder you set for the `container` harness, such as `container docker login /home/alex/.claude-rmh`. The program's arguments are not part of it. So a limit on one Claude login holds no start on another: give each login its own program, or its own login folder. Agents on another provider or login go on.
 - **A hold from before S-0720.** One set by an older flai is kept under the harness alone, such as `claude-code`. It holds every start on that harness, whatever its program and login, until it clears.
 - **How long.** Until the reset time the API reported, or, when it reported none, for 5 minutes, doubling up to an hour each time the limit outlasts it.
-- **What waits.** Stories stay where they are, and no automatic restart is spent. The planner's queue, the analysis and curate schedules, the curator's acceptances and its retry, and the orchestrator wait for the hold to end. Nothing is lost.
+- **What waits.** Stories stay where they are, and no automatic restart is spent. The planner's queue, the analysis and curate schedules, the curator's acceptances and its retry, the orchestrator, and the delegate's threads wait for the hold to end. Nothing is lost.
 - **What you are refused.** A start you ask for: `flai serve agent start` or `restart`, `flai plan`, `flai analyze`, `flai curate`, `flai serve orchestrate start`, `flai role run`, and their buttons and MCP tools. Each records nothing and says:
 
   ```text
@@ -947,6 +947,46 @@ The same hand-over happens with the action on, when the merger cannot be started
 
 **Where to look.** A run is kept in `serve/agents.json` under `roles`, as `merger`, with `merge` naming the story; its output is in `serve/agents/<key>-merger-<time>.log`, and what it did in `wip/agents/merger.md`. The journal has each start, failure to start, and end under `rebase-merge`. The merge's state is under `.flai-cache/merge/S-nnnn/`, never committed, and a finished one under `.flai-cache/merge/finished/`. If the cache is lost, the rebase still waits in the worktree: `git rebase --abort` there and a fresh sync recover.
 
+### The delegate host action: the delegate (S-1134)
+
+`flai serve` can start the delegate for the project, on your machine, as you, for the threads that await you ([ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). It reads each thread and what the thread is about, and logs what it found. It can file an issue, count one more occurrence of an open one, or make a draft story of one. It decides nothing and writes on no thread, so each thread still waits for your answer. It is a host action, off until you enable it:
+
+```bash
+flai serve enable delegate        # for the project in the working directory; --all-projects for every project
+flai manifest set roles.delegate.agent='{"model":"claude-sonnet-5-6"}'   # a model of its own, if you want one
+flai serve journal                # every delegate started, or that could not be, and how each run ended
+flai serve disable delegate       # no more runs
+```
+
+The dashboard does the same: **Turn on delegate** on its page, and the model on that page's Settings tab ([the delegate's page](../users/flaiover.md#delegate)).
+
+**From off to the first run.** Turn the action on. `flai serve` queues each open thread that awaits you, those already waiting included, once the delegate may take it:
+
+- **At once,** when the orchestrator may not answer threads, or when the thread has another agent's recommendation, is a permission prompt, asks for a waiver, or was opened by the orchestrator.
+- **After `roles.delegate.after`,** 30 minutes from the thread's newest entry unless you set it, for any other thread, so that the orchestrator can recommend an answer first.
+
+It then waits `orchestration.coalesce`, 30 seconds unless you set it, for more threads, and starts one run for all of them. While the run goes, the delegate's page shows it. When it ends, `wip/agents/delegate.md` has an entry with the run's closing line, naming the threads it read, its trigger, its time, and its cost. With no thread awaiting you, nothing starts.
+
+**Understand what enabling it means.** Each run spends what one agent session costs, on the delegate's agent (`roles.delegate.agent` in `system-flow.yaml` over `agent`) and the harnesses and command you set with `flai serve agent`. Whoever can write on a thread that awaits you can start one: a thread is taken once for its newest entry, and again after a new one. One delegate runs per project at a time, and it does not count against the in-progress limit. `roles.delegate.schedule`, every hour unless you set it, starts a run only when a thread was missed or its last run failed. You cannot start the delegate by hand.
+
+- **Turning it off.** `flai serve disable delegate` starts no more runs and does not stop one under way. When you turn it on again, every thread that still awaits you is taken again, those a run read before included. `flai manifest set roles.delegate.agent.enabled=false` turns it off for everyone who serves the project, while the action stays on.
+- **Where it runs.** In the project's main checkout on the host, not in a container. Neither the `container` nor the `opencode` harness runs it.
+- **What holds it.** `flai guard` refuses it every file edit, every write on a thread or a work item, and git's writes. That holds only while `.claude/settings.json` runs the guard for its session, as the template's does, and `flai` on `PATH` has the delegate's rules. The guard does not judge every program a shell can run ([The delegate's guard](../../design/system/strategic-agents.md#the-delegates-guard)).
+
+**Where to look.** What it did and what each run cost are in `wip/agents/delegate.md`, and on the Activity tab of its page. `flai stats` has its totals in the line of its role. The run is kept in `serve/agents.json` under `roles`, as `delegate`, and its output is in `serve/agents/<key>-delegate-<time>.log`. `flai hostapi agent.status` shows it under `roles`. The journal has each start, failure to start, and end under `delegate`.
+
+**When a start or a run fails.** No thread is lost, and none is written on. The next run, or the schedule, takes the threads again.
+
+| What happened | What you see | What to do |
+|---------------|--------------|------------|
+| It could not be started: its harness is disabled, not listed, or does not run it, or its program is missing | A failed run on its page, a journal entry, and a line on [the thread on agents that cannot be started](#the-thread-on-agents-that-cannot-be-started-s-1091) | Clear the cause the line gives. It is tried again when the schedule comes round, or on a new entry on a thread |
+| A run exited with an error | The run as `failed` on its page, a journal entry, and, when it spent anything, its entry in `wip/agents/delegate.md` | Read the run's output. Its threads are taken again when the schedule comes round |
+| A run ended on the usage limit or on a failed login | The run as `failed`, and the banner of [a provider out of budget](#when-a-provider-is-out-of-budget-s-0534) | For a failed login, renew it. The threads wait, and the schedule or the next run takes them once the hold clears |
+| Its provider was already out of budget | No run. `delegate start held` in `flai serve`'s log | Nothing. It starts when the hold ends |
+| Its agent is turned off with `roles.delegate.agent.enabled` | No run. `delegate not started` in `flai serve`'s log | Turn it on, on the Agents page or with `flai manifest set` |
+
+`flai serve` keeps which threads wait, which a run has, and which are done in `~/.flai/serve/delegate-threads.json`, so a restart loses none. Without the file, one run takes every thread that awaits you.
+
 ### The buttons on flai serve's threads and refusals (S-1034)
 
 The threads `flai serve` writes about the merge queue, the validating lane, the curator, the forge, and a story's rebase, and its refusals to start a strategic agent, give each step that is yours as a button. The dashboard draws the button beside the words ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). The words say what happened and name the button. They do not give you a command to type. Where a story's agent acts on the thread, its commands stay in the words beside the buttons. Each button needs the host action its method names.
@@ -958,8 +998,8 @@ The threads `flai serve` writes about the merge queue, the validating lane, the 
 | A merge queue batch fails with a story | **Close out again** and **Enqueue S-nnnn**, for when you rather than the story's agent take it through | The review page's close-out, then the board's merge queue panel |
 | The lane's rebase of a story stopped on conflicts | **Rebase and resolve** | The review page's rebase and resolve |
 | The curator reached its limit | **Curate now** | The curator's page |
-| A strategic agent, a role you define, the orchestrator, the merger, or the forge is refused because its host action is off | **Turn on** for that host action, which needs `settings` on | The Features page |
-| A built-in role started as a role you define | Its own start: **Plan**, **Analyze now**, **Curate now**, **Start the orchestrator**, or **Start the template upgrade** | That agent's page |
+| A strategic agent, a role you define, the orchestrator, the merger, the delegate, or the forge is refused because its host action is off | **Turn on** for that host action, which needs `settings` on | The Features page |
+| A built-in role started as a role you define | Its own start: **Plan**, **Analyze now**, **Curate now**, **Start the orchestrator**, or **Start the template upgrade**. For the delegate, which nobody starts by hand, **Turn on** for its host action | That agent's page |
 | The assistant is refused because the project's MCP server is not running | **Start the MCP server** | The Host page |
 | `flai serve` fails to push a story's branch or to open or update its pull request | **Push to the forge**, once the cause is cleared | The story's review page |
 | A story's pull request is found merged on the forge while its push failure thread is open | **Accept**, which asks first, on the entry that resolves the thread | The review page |
@@ -978,7 +1018,7 @@ The words keep `flai stream open` and `flai story start` for the story's agent. 
 
 ### Strategic agents in a container (S-0509)
 
-The planner, the orchestrator, the analyzer, the curator, and a role your project defines (S-0705) run in a container from the agent images when their agent's harness is `container`: `planning.agent`, `orchestration.agent`, `analysis.agent`, `digest.agent`, or `roles.<name>.agent` in `system-flow.yaml` ([The strategic agents in a container](../users/flai.md#the-strategic-agents-in-a-container)). They use the image, network, and login you set with `flai serve agent harness container`, as a story's agent does. The decision is [ADR-0247](../../design/adrs/0247-a-strategic-agent-s-container-mounts-the-main-checkout-read-write-at-its-host.md).
+The planner, the orchestrator, the analyzer, the curator, and a role your project defines (S-0705) run in a container from the agent images when their agent's harness is `container`: `planning.agent`, `orchestration.agent`, `analysis.agent`, `digest.agent`, or `roles.<name>.agent` in `system-flow.yaml` ([The strategic agents in a container](../users/flai.md#the-strategic-agents-in-a-container)). They use the image, network, and login you set with `flai serve agent harness container`, as a story's agent does. The assistant, the merger, and the delegate do not run in a container. The decision is [ADR-0247](../../design/adrs/0247-a-strategic-agent-s-container-mounts-the-main-checkout-read-write-at-its-host.md).
 
 **Understand what it mounts.** A story's container sees its worktree. A strategic agent's sees the whole main checkout:
 
@@ -1001,7 +1041,7 @@ Never your home, `~/.ssh`, `~/.flai`, or the Docker socket. So the container nar
 
 ### Defining a role (S-0414)
 
-The planner, the orchestrator, the analyzer, the curator, the assistant, and the merger are each written down as a role file, `design/workflows/roles/<name>.md`, which the template ships ([ADR-0207](../../design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). A role you define is a file of your own there, in a story you accept. Its front matter names the role, the host action that gates it, what starts it, the items a run takes, its topics, the calls `flai guard` allows it, the calls only your settings allow, each under the setting that allows it, and the fields flai generates its harness definition from; its body is the definition's prompt. ADR-0207 lists every field, condition, and gated call, and the folder's `README.md` lists the roles.
+The planner, the orchestrator, the analyzer, the curator, the assistant, the merger, and the delegate are each written down as a role file, `design/workflows/roles/<name>.md`, which the template ships ([ADR-0207](../../design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). A role you define is a file of your own there, in a story you accept. Its front matter names the role, the host action that gates it, what starts it, the items a run takes, its topics, the calls `flai guard` allows it, the calls only your settings allow, each under the setting that allows it, and the fields flai generates its harness definition from; its body is the definition's prompt. ADR-0207 lists every field, condition, and gated call, and the folder's `README.md` lists the roles.
 
 ```bash
 flai role list            # every role, its action, triggers, calls, and permissions
@@ -1015,7 +1055,7 @@ flai check                # roles.file, roles.grant, and roles.definition on a f
 
 `flai guard` reads each role's rules from its file (S-0416), and `flai serve` starts a role you define when you ask for it (S-0417, below). Since S-0553 it generates each one's whole harness definition from its role file at every start: the description, the tools, the model, and as the prompt the body, with your additions below the marker; without the file it runs flai's baseline. So you change a built-in role's prompt or definition in its role file alone, never in `.claude/agents/` ([ADR-0236](../../design/adrs/0236-a-built-in-role-s-claude-code-definition-is-generated-into-flai-cache-agents-by.md)). Since S-0418 it also starts one on the events and schedules its file's `trigger` names ([Giving a role you define a trigger](#giving-a-role-you-define-a-trigger-s-0418)).
 
-**What a built-in role is told, and when it starts (S-0554).** Each run of a role is also told what this run is for: its start prompt. Since S-0554 that is the role file's `start` field, a template flai fills in with the run's item, its reasons, the analyzer's focus, and the like ([ADR-0250](../../design/adrs/0250-a-role-file-s-start-prompt-is-a-text-template-in-its-front-matter-s-start-field.md); the roles folder's `README.md` lists the fields). `flai serve` also starts the planner, the analyzer, and the curator only on the entries their files' `trigger` names, as it starts the orchestrator. The baseline files name what started each before: the planner on a stale story's edit, on an acceptance, a cancellation, or a reorder while `planning.replan` is `agent`, and on `planning.schedule`; the analyzer on `analysis.schedule`; the curator on an acceptance and on `digest.schedule`. Through a story you accept:
+**What a built-in role is told, and when it starts (S-0554).** Each run of a role is also told what this run is for: its start prompt. Since S-0554 that is the role file's `start` field, a template flai fills in with the run's item, its reasons, the analyzer's focus, and the like ([ADR-0250](../../design/adrs/0250-a-role-file-s-start-prompt-is-a-text-template-in-its-front-matter-s-start-field.md); the roles folder's `README.md` lists the fields). `flai serve` also starts the planner, the analyzer, the curator, and the delegate only on the entries their files' `trigger` names, as it starts the orchestrator. The baseline files name what started each before: the planner on a stale story's edit, on an acceptance, a cancellation, or a reorder while `planning.replan` is `agent`, and on `planning.schedule`; the analyzer on `analysis.schedule`; the curator on an acceptance and on `digest.schedule`. The delegate's name a thread that awaits you, and `roles.delegate.schedule`. Through a story you accept:
 
 - **To tell a built-in role more on every run**, add a `### Start prompt` section under `## Project additions` in its file, below the marker. flai appends it to the start prompt, and `flai upgrade` keeps it.
 - **To stop a built-in role starting on something**, take that entry out of its file's `trigger`. Without `{schedule: planning.schedule, when: each-ready-story}`, for one, the planner plans nothing when `planning.schedule` comes round. The forecasts are still replayed under `planning.replan`.
@@ -1023,7 +1063,7 @@ flai check                # roles.file, roles.grant, and roles.definition on a f
 
 `flai check` reports a start prompt that does not parse, or names a field flai does not fill in, and a trigger entry the role's launcher in `flai serve` does not serve.
 
-**A session you start by hand.** `flai serve` passes a role's definition to the session it starts, but a Claude Code session you start yourself, with `claude --agent planner` or from your IDE, reads `.claude/agents/<name>.md`. The template ships none for the six built-in roles. Once per project, run `flai role definition --write`, which writes each built-in role's definition to `.flai-cache/agents/<name>.md`, git-ignored, and prints a command like this for each one whose `.claude/agents/<name>.md` is not yet a link to it:
+**A session you start by hand.** `flai serve` passes a role's definition to the session it starts, but a Claude Code session you start yourself, with `claude --agent planner` or from your IDE, reads `.claude/agents/<name>.md`. The template ships none for the seven built-in roles. Once per project, run `flai role definition --write`, which writes each built-in role's definition to `.flai-cache/agents/<name>.md`, git-ignored, and prints a command like this for each one whose `.claude/agents/<name>.md` is not yet a link to it:
 
 ```bash
 ln -sf ../../.flai-cache/agents/planner.md .claude/agents/planner.md

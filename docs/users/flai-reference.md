@@ -266,7 +266,7 @@ Flags:
 
 Log a strategic agent's activity in its activity document under wip/agents.
 
-A strategic agent, the planner, the orchestrator, the analyzer, the curator, or a role the project defines under its design folder's workflows/roles (ADR-0207), keeps an activity document, wip/agents/&lt;kind&gt;.md in the main checkout, with one entry per activity it finishes and their totals in its front matter (S-0206, ADR-0079). flai serve logs a run's activity by itself when the run ends.
+A strategic agent, the planner, the orchestrator, the analyzer, the curator, the delegate, or a role the project defines under its design folder's workflows/roles (ADR-0207), keeps an activity document, wip/agents/&lt;kind&gt;.md in the main checkout, with one entry per activity it finishes and their totals in its front matter (S-0206, ADR-0079). flai serve logs a run's activity by itself when the run ends.
 
 Subcommands:
 
@@ -280,7 +280,7 @@ Log an activity of a strategic agent, measured from its run's log and charged as
 flai activity log <kind> <summary> [flags]
 ```
 
-Logs an activity of the strategic agent kind, the planner, the orchestrator, the analyzer, the curator, or a role the project defines (its name), in its activity document, wip/agents/&lt;kind&gt;.md in the main checkout, as the MCP tool activity\_log does (S-0417): flai measures its wall-clock seconds and cost from the kind's run log, from the later of the run's start and the last entry to now, appends the entry with the summary and each --item, and adds it to the document's totals. The cost is charged under usage.strategic, under the kind's name, by the rule its role file names in charge (ADR-0249), as activity\_log charges it: item, to the item its run was started for; named, evenly to the epics, stories, and tasks named; issues, evenly to the issues named; none, to nothing. What no item or issue takes is left in the kind's project strategic total. An activity outside a run flai serve logged is logged with no seconds and no cost. A kind that is none of these is refused, naming those there are. Nothing is committed.
+Logs an activity of the strategic agent kind, the planner, the orchestrator, the analyzer, the curator, the delegate, or a role the project defines (its name), in its activity document, wip/agents/&lt;kind&gt;.md in the main checkout, as the MCP tool activity\_log does (S-0417): flai measures its wall-clock seconds and cost from the kind's run log, from the later of the run's start and the last entry to now, appends the entry with the summary and each --item, and adds it to the document's totals. The cost is charged under usage.strategic, under the kind's name, by the rule its role file names in charge (ADR-0249), as activity\_log charges it: item, to the item its run was started for; named, evenly to the epics, stories, and tasks named; issues, evenly to the issues named; none, to nothing. What no item or issue takes is left in the kind's project strategic total. An activity outside a run flai serve logged is logged with no seconds and no cost. A kind that is none of these is refused, naming those there are. Nothing is committed.
 
 Examples:
 

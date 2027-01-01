@@ -1,6 +1,6 @@
 ---
 title: Flow metrics
-updated: 2026-12-18
+updated: 2027-01-01
 status: active
 topics: [cli, dashboard, analysis]
 ---
@@ -112,14 +112,14 @@ A sum uses the read source of each part only once a part names one, so a set of 
 
 ### Strategic usage
 
-Strategic usage is per role ([ADR-0249](../adrs/0249-strategic-usage-is-per-role-a-role-s-activity-is-charged-by-its-role-file-s.md)). A kind is a role the project defines under `design/workflows/roles`, or one of the four built-in agents, and a role's activity is charged, when it is logged, by the rule its role file names in `charge`, under the role's name:
+Strategic usage is per role ([ADR-0249](../adrs/0249-strategic-usage-is-per-role-a-role-s-activity-is-charged-by-its-role-file-s.md)). A kind is a role the project defines under `design/workflows/roles`, or a built-in agent, and a role's activity is charged, when it is logged, by the rule its role file names in `charge`, under the role's name:
 
 - `item`: to the item its run was started for, as `flai serve` recorded the run, and to the items above it, as a planner activity is charged to the item it planned ([ADR-0083](../adrs/0083-a-planner-activity-s-usage-is-charged-to-the-item-it-planned-and-the-items.md)). A role run for a formula's instance is charged to the instance.
 - `named`: split evenly between the work items its entry names, each share to its item and the items above it, as an orchestrator activity is ([ADR-0095](../adrs/0095-an-orchestrator-activity-s-usage-is-charged-evenly-to-the-work-items-it-named.md)).
 - `issues`: split evenly between the issues it names, as an analyzer activity is (below).
 - `none`: to nothing, as a curator activity is.
 
-The baseline role files give the planner `item`, the orchestrator `named`, the analyzer `issues`, and the curator `none`; a built-in agent with no role file keeps that rule. An entry's tokens and cost are those of its `models`, as an agent model's are.
+The baseline role files give the planner `item`, the orchestrator `named`, the analyzer `issues`, the curator `none`, and the delegate `named`; a built-in agent with no role file keeps that rule. An entry's tokens and cost are those of its `models`, as an agent model's are.
 
 | Value | Definition |
 |-------|------------|

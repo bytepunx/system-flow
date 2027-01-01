@@ -1,6 +1,6 @@
 ---
 title: Agents in the workflow, for testing and close-out
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 topics: [agents, workflow, cli]
 ---
@@ -99,13 +99,13 @@ The workflow file names test suites and the cluster's two steps, and nothing els
 
 ### Strategic roles and their triggers
 
-A strategic role is a markdown file under `design/workflows/roles/` ([ADR-0207](../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). The baseline ships six: planner, orchestrator, analyzer, curator, assistant, and merger. A project may define more.
+A strategic role is a markdown file under `design/workflows/roles/` ([ADR-0207](../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). The baseline ships seven: planner, orchestrator, analyzer, curator, assistant, merger, and delegate. A project may define more.
 
 - **What a file holds.** The `roles.Role` struct in `flai/internal/roles/roles.go`: `name`, `role`, `definition` (its harness definition's `description`, `tools`, `model`), `action`, `trigger`, `item` (`epic`, `story`, or none), `topics`, `works_story`, `charge`, `tools`, `commands`, `files`, `permissions`, `indicator`, and `start`, a `text/template` prompt ([ADR-0250](../adrs/0250-a-role-file-s-start-prompt-is-a-text-template-in-its-front-matter-s-start-field.md)).
-- **When it starts.** A trigger names an event or a schedule. The event `moved` with the condition `{to: <state>}` starts a role when an item enters any state of the workflow ([ADR-0304](../adrs/0304-a-role-file-names-the-state-a-move-goes-to-with-one-condition-to-written-when.md)). The orchestrator's file starts it on `{event: moved, when: {to: review}}`. The event `verified` under `passed-in-review` starts it on a passed close-out of a story in review ([ADR-0329](../adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md)). A run is also started by hand, or by a formula's role step, with `role_run` (`RunRole` in `flai/internal/serve/role.go`).
+- **When it starts.** A trigger names an event or a schedule. The event `moved` with the condition `{to: <state>}` starts a role when an item enters any state of the workflow ([ADR-0304](../adrs/0304-a-role-file-names-the-state-a-move-goes-to-with-one-condition-to-written-when.md)). The orchestrator's file starts it on `{event: moved, when: {to: review}}`. The event `thread` under `awaits-delegate` starts the delegate on a thread that awaits the operator ([strategic-agents.md](strategic-agents.md#how-the-delegate-starts)). The event `verified` under `passed-in-review` starts it on a passed close-out of a story in review ([ADR-0329](../adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md)). A run is also started by hand, or by a formula's role step, with `role_run` (`RunRole` in `flai/internal/serve/role.go`).
 - **What it may do.** A role reads what every agent reads and writes only what its file lists. `files` lets it edit under folders. `works_story: true` lets it make a story's agent's calls: `story_start`, `task_done`, `criteria_tick`, `stream_state`, the message tools, and the moves to in-progress and review. Every built-in role sets `works_story: false`. A role runs in the main checkout, or in a container that mounts it ([ADR-0247](../adrs/0247-a-strategic-agent-s-container-mounts-the-main-checkout-read-write-at-its-host.md)), not in a story's worktree.
 - **Its harness and model.** `Manifest.RoleAgent` in `flai/internal/manifest/manifest_roles.go` takes them from the manifest: `planning.agent`, `orchestration.agent`, `analysis.agent`, `digest.agent`, or `roles.<name>.agent`, each over the project's `agent:`. The file's `definition.model` feeds only the generated definition.
-- **Its names.** A role file may not be named `explorer` or `verifier`, nor take the verbs `story`, `explore`, or `verify`. The host actions in `roles.ReservedActions` are no role's. The built-in roles' actions, `plan`, `orchestrate`, `analyze`, `curate`, `assistant`, and the merger's `template-upgrade` and `rebase-merge`, are each only their own role's.
+- **Its names.** A role file may not be named `explorer` or `verifier`, nor take the verbs `story`, `explore`, or `verify`. The host actions in `roles.ReservedActions` are no role's. The built-in roles' actions, `plan`, `orchestrate`, `analyze`, `curate`, `assistant`, `delegate`, and the merger's `template-upgrade` and `rebase-merge`, are each only their own role's. The verb `decide` and the condition `awaits-delegate` are the delegate's alone.
 
 ### Agents' settings
 

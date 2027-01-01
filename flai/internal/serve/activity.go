@@ -58,6 +58,7 @@ var builtinCharges = map[string]string{
 	workitem.ActivityOrchestrator: chargeNamed,
 	workitem.ActivityAnalyzer:     chargeIssues,
 	workitem.ActivityCurator:      chargeNone,
+	roles.Delegate:                chargeNamed,
 }
 
 // ActivityLogs are the logs flai serve keeps of the runs of the built-in

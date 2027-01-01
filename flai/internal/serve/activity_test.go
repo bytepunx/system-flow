@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -989,6 +990,20 @@ func TestADefinedRoleChargedByIssuesIsChargedToTheIssuesItNamed(t *testing.T) {
 	}
 	if u := lab.usageOf(story); u != nil {
 		t.Errorf("%s's usage = %+v, want none", story, u)
+	}
+}
+
+// ADR-0249 §2, ADR-0433: a built-in role with no file in the project is
+// charged by the rule its baseline file names, the delegate's among them.
+func TestABuiltinRoleWithNoFileIsChargedByItsBaselinesRule(t *testing.T) {
+	for _, f := range roles.Baseline("design") {
+		rule, ok := builtinCharges[f.Name]
+		if !ok {
+			rule = chargeNone
+		}
+		if rule != f.Charge {
+			t.Errorf("the %s with no role file is charged %s, and its baseline file says %s", f.Name, rule, f.Charge)
+		}
 	}
 }
 

@@ -97,7 +97,7 @@ What the planner, the orchestrator, the analyzer, and the curator do, what they 
 
 ## Logging your activity
 
-- Each kind has one activity document per project: `wip/agents/planner.md`, `wip/agents/orchestrator.md`, `wip/agents/analyzer.md`, `wip/agents/curator.md`, and the merger's, `wip/agents/merger.md`. The assistant logs no activity.
+- Each kind has one activity document per project: `wip/agents/planner.md`, `wip/agents/orchestrator.md`, `wip/agents/analyzer.md`, `wip/agents/curator.md`, the merger's, `wip/agents/merger.md`, and the delegate's, `wip/agents/delegate.md`. The assistant logs no activity.
 - `flai serve` writes an entry when an activity ends: the timestamp, a one-line summary, the items touched, the duration, and the cost.
 - A run that spans activities, as the orchestrator's does, reports each one when it ends through the MCP tool `activity_log`, with its kind, its summary, and the items it touched; flai measures the duration and the cost from the run's log. When a run ends, the time since its last reported activity is logged with the run's final reply as its summary.
 - Give a summary a reader can act on: what changed, on which items, and why.

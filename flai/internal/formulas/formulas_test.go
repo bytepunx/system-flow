@@ -394,13 +394,13 @@ func TestNoRolesRefusesEveryRole(t *testing.T) {
 	}
 }
 
-// S-0424: a role step that names the planner, the orchestrator, or the
-// curator is reported, though the project has the role's file, since a role
+// S-0424: a role step that names the planner, the orchestrator, the curator,
+// or the delegate is reported, though the project has the role's file, since a role
 // step cannot start it; one that names the analyzer is not, as it is started
 // for a role step through its own start.
 func TestARoleStepNamingABuiltinRoleOtherThanTheAnalyzerIsReported(t *testing.T) {
-	all := Names{Roles: []string{"planner", "orchestrator", "analyzer", "curator"}}
-	for _, role := range []string{"planner", "orchestrator", "curator"} {
+	all := Names{Roles: []string{"planner", "orchestrator", "analyzer", "curator", "delegate"}}
+	for _, role := range []string{"planner", "orchestrator", "curator", "delegate"} {
 		f := parse(t, "design/workflows/formulas/x.md", "---\ntitle: X\nupdated: 2026-11-01\nstatus: active\nname: x\ndescription: d\nsteps: [{id: a, title: A, run: {role: "+role+", prompt: p}}]\n---\n")
 		want := "step a's role " + role + " is a built-in role a role step cannot start; only the analyzer is started for a role step, through flai analyze's start"
 		if got := Validate([]Formula{f}, all); len(got) != 1 || got[0].Code != CodeFile || got[0].Line != 7 || got[0].Message != want {

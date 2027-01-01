@@ -25,6 +25,7 @@ import (
 	"github.com/goccy/go-yaml/parser"
 
 	"github.com/bytepunx/system-flow/flai/internal/cron"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -1016,7 +1017,7 @@ func (c *checker) run(f Formula, s Step, name string) {
 // keeps its own start, which no formula instance's agent may ask for. The
 // analyzer, the fourth, is started for a role step through its own start
 // (S-0424).
-var unstartedBuiltins = []string{workitem.ActivityPlanner, workitem.ActivityOrchestrator, workitem.ActivityCurator}
+var unstartedBuiltins = []string{workitem.ActivityPlanner, workitem.ActivityOrchestrator, workitem.ActivityCurator, manifest.DelegateRole}
 
 // roleList is the role names for a message, or a note that there are none.
 func roleList(names []string) string {

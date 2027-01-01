@@ -1,6 +1,6 @@
 ---
 title: "Runbook: back up"
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 ---
 
@@ -25,6 +25,7 @@ What there is to keep, and how. A project's work is in git; flai keeps a little 
 | `~/.flai/serve/projects.json`, `removed.json`, `dashboards.json` | Which projects `flai serve` serves, which it does not serve from below a folder because you removed them, and where their dashboards are, by absolute path | On the same machine only |
 | `~/.flai/serve/claude-checks.json` | Each Claude Code version checked against `permission_prompt`, and its outcome (S-0286) | Optional; without it each version is checked again |
 | `~/.flai/serve/orchestrate-reasons.json`, `role-reasons.json` | The reasons queued for the orchestrator and for each role a project defines, waiting for their next run (ADR-0209, S-0418) | Optional; without them the reasons queued are lost, and the next events queue again |
+| `~/.flai/serve/delegate-threads.json` | The threads that await the operator, as the delegate has them: queued, in its run, done, or given back (ADR-0433) | Optional; without it, one run of the delegate takes every thread that awaits the operator, those an earlier run read included |
 | `~/.flai/serve/budget.json` | Each provider, or harness program and login (S-0720), `flai serve` holds every agent start on after a run ended on its usage limit, until when, and the probe running (S-0534, [what it holds](../index.md#when-a-provider-is-out-of-budget-s-0534)) | Optional; without it starts go again, and the next run on the limit sets it again |
 | `~/.flai/serve/release-waits.json` | The flai releases tagged in each project's history that `flai serve` found not published, and since when (S-1098, [the thread on one](../index.md#keeping-the-hosts-flai-current)) | Optional; without it each wait counts its hour again, and a release a thread already names is not told of twice |
 | `~/.flai/serve/state.json`, `requests.json`, `requests.json.lock`, `serve.log`, `~/.flai/host/` | What runs now, recent requests and the lock file for them, logs, and the host's token, remade at every start | No |

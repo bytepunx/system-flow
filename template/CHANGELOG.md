@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- S-1134 `design/workflows/roles/delegate.md`, new, and the roles `README.md`: the delegate is the seventh built-in role. It reads the threads that await the operator and logs what it found in `wip/agents/delegate.md`. It can file an issue, or make a draft story of one, and it decides nothing (ADR-0433). It runs behind the host action `delegate`, off by default: turn it on with `flai serve enable delegate`, or on the delegate's page of the dashboard. Its settings are `roles.delegate.agent`, for a model of its own, `roles.delegate.after`, how long a thread waits for the orchestrator first, 30 minutes when unset, and `roles.delegate.schedule`, every hour when unset. It needs the flai release that carries S-1134: an older one reports the file as `roles.file`.
+- S-1134 `design/conventions/strategic-agents.md` and the conventions `README.md`: the delegate is named beside the assistant and the merger, with its host action, as a built-in role that follows its own role file. `wip/agents/README.md` lists its activity document.
+
 ## 1.1.106 - 2027-01-01
 
 - S-1131 The assistant doesn't have the ability to work on any file under design (patch).

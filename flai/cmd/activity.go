@@ -20,7 +20,7 @@ func newActivityCmd(a *app) *cobra.Command {
 		Use:   "activity",
 		Short: "Log a strategic agent's activity in its activity document under wip/agents",
 		Long: `A strategic agent, the planner, the orchestrator, the analyzer, the curator,
-or a role the project defines under its design folder's workflows/roles
+the delegate, or a role the project defines under its design folder's workflows/roles
 (ADR-0207), keeps an activity document, wip/agents/<kind>.md in the main
 checkout, with one entry per activity it finishes and their totals in its
 front matter (S-0206, ADR-0079). flai serve logs a run's activity by itself
@@ -36,8 +36,8 @@ func newActivityLogCmd(a *app) *cobra.Command {
 		Use:   "log <kind> <summary>",
 		Short: "Log an activity of a strategic agent, measured from its run's log and charged as the MCP tool activity_log charges it",
 		Long: `Logs an activity of the strategic agent kind, the planner, the orchestrator,
-the analyzer, the curator, or a role the project defines (its name), in its
-activity document, wip/agents/<kind>.md in the main checkout, as the MCP
+the analyzer, the curator, the delegate, or a role the project defines (its
+name), in its activity document, wip/agents/<kind>.md in the main checkout, as the MCP
 tool activity_log does (S-0417): flai measures its wall-clock seconds and
 cost from the kind's run log, from the later of the run's start and the
 last entry to now, appends the entry with the summary and each --item, and

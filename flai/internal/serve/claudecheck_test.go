@@ -360,6 +360,20 @@ func TestAFailedClaudeCodeCheckOpensOneThreadQuotingItsError(t *testing.T) {
 	}
 }
 
+// ADR-0433: a project whose delegate host action alone is on has the claude
+// the delegate would run checked, as for any other strategic agent.
+func TestALookChecksTheClaudeTheDelegateWouldRun(t *testing.T) {
+	lab := newClaudeLab(t, false)
+	claude := lab.serve("harbour", harness.ClaudeCode)
+	cfg := lab.configOf(claude.Root)
+	cfg.Enabled, cfg.Delegate = false, true
+	lab.checker.consider(context.Background(), claude.Root, cfg)
+	lab.checker.wait()
+	if got := strings.Join(lab.calls(), " "); got != "version p" {
+		t.Fatalf("the stand-in ran as %q, want one check; flai serve logged:\n%s", got, lab.logs.String())
+	}
+}
+
 // S-0286: a look that may start a claude-code agent checks the claude it
 // would run in the background, once for the same program; one with the
 // agent actions off, or for a project on another harness, checks nothing.

@@ -22,6 +22,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -265,7 +266,7 @@ func (c *claudeChecker) limited(version, provider, image string, lim *usage.Limi
 // harness that carries a provider gets its own check of the same claude.
 // It never waits for the check, and starts none while one runs.
 func (c *claudeChecker) consider(ctx context.Context, root string, cfg AgentConfig) {
-	if !cfg.Enabled && !cfg.Plan && !cfg.Orchestrate && !cfg.Analyze && !cfg.Curate {
+	if !cfg.Enabled && !cfg.Plan && !cfg.Orchestrate && !cfg.Analyze && !cfg.Curate && !cfg.Delegate {
 		return
 	}
 	host := harness.ClaudeCodeHost(cfg.host(harness.ClaudeCode))
@@ -856,7 +857,7 @@ func claudeCodeProject(root string, cfg AgentConfig) (provider string, uses bool
 	if err != nil {
 		return "", false
 	}
-	for _, a := range []*manifest.Agent{m.Agent, m.PlanningAgent(), m.AnalysisAgent(), m.OrchestrationAgent(), m.DigestAgent()} {
+	for _, a := range []*manifest.Agent{m.Agent, m.PlanningAgent(), m.AnalysisAgent(), m.OrchestrationAgent(), m.DigestAgent(), m.RoleAgent(roles.Delegate)} {
 		if a == nil || a.Harness == "" || a.Harness == harness.ClaudeCode {
 			uses = true
 		}

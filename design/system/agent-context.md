@@ -1,6 +1,6 @@
 ---
 title: Priming an agent with the documentation its story needs
-updated: 2026-12-30
+updated: 2027-01-01
 status: active
 topics: [cli, conventions]
 ---
@@ -378,7 +378,7 @@ A role a project defines in a role file under `design/workflows/roles/` ([ADR-02
 - Its conventions: those whose `roles` are empty or list its verb.
 - Its agent's name, in the header: "the" and the file's `name`, as "the reviewer".
 
-A role file for `plan`, `orchestrate`, `analyze`, or `curate` gives that built-in role its topics and item kinds; with no file for it, as in a project made before role files, the built-in role keeps the ones flai holds, so its pack is byte for byte what it was. Only the orchestrator's pack takes the digest step. A role no file defines is refused, naming the strategic roles the project has: the four built-in ones, then the defined ones, sorted. A role file that does not parse refuses every role but `explore` and `verify`, naming the file, its line, and its finding, rather than leave its role out of the pack it would define.
+A role file for `plan`, `orchestrate`, `analyze`, or `curate` gives that built-in role its topics and item kinds; with no file for it, as in a project made before role files, the built-in role keeps the ones flai holds, so its pack is byte for byte what it was. Only the orchestrator's pack takes the digest step. A role no file defines is refused, naming the strategic roles the project has: the four built-in ones, then the defined ones, sorted, then the delegate's `decide` when no role file gives it, which flai primes from its baseline ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). A role file that does not parse refuses every role but `explore` and `verify`, naming the file, its line, and its finding, rather than leave its role out of the pack it would define.
 
 #### Primed for the orchestrator's reasons
 
