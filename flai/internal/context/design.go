@@ -56,8 +56,9 @@ type Doc struct {
 }
 
 // LoadDocs reads design/system, design/tech, and design/adrs under design,
-// leaving out each folder's README and the ADR template. root names paths.
-func LoadDocs(root, design string) ([]*Doc, error) {
+// leaving out each folder's README, the ADR template, and the files skip
+// names. root names paths, and skip is relative to it.
+func LoadDocs(root, design string, skip ...string) ([]*Doc, error) {
 	var docs []*Doc
 	for _, f := range folders {
 		dir := filepath.Join(design, f.dir)
@@ -73,11 +74,14 @@ func LoadDocs(root, design string) ([]*Doc, error) {
 			if e.IsDir() || !strings.HasSuffix(name, ".md") || name == "README.md" || (f.kind == KindADR && strings.HasPrefix(name, "0000-")) {
 				continue
 			}
-			raw, err := os.ReadFile(filepath.Join(dir, name))
+			rel, err := filepath.Rel(root, filepath.Join(dir, name))
 			if err != nil {
 				return nil, err
 			}
-			rel, err := filepath.Rel(root, filepath.Join(dir, name))
+			if slices.Contains(skip, filepath.ToSlash(rel)) {
+				continue
+			}
+			raw, err := os.ReadFile(filepath.Join(dir, name))
 			if err != nil {
 				return nil, err
 			}

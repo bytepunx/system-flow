@@ -9,6 +9,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/digest"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
+	"github.com/bytepunx/system-flow/flai/internal/preferences"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/topics"
@@ -166,7 +167,8 @@ func resolveRole(repo *workitem.Repo, cmd, verb string) (*strategicRole, error) 
 // project and takes no item. The orchestrator's pack adds the answers and
 // recommendations of the digest that rank highest against the threads
 // awaiting the operator, after the briefs (ADR-0194); no other role's takes
-// a digest step.
+// a digest step. The delegate's holds the operator's standing preferences
+// that apply, whole and before the briefs, whatever the budget (ADR-0433 §9).
 // budget is a size as ParseSize reads it; empty means the project's
 // prime.budget, else DefaultBudget.
 func ForStrategic(repo *workitem.Repo, role, epic, story, budget string) (*Pack, error) {
@@ -183,7 +185,11 @@ func ForStrategic(repo *workitem.Repo, role, epic, story, budget string) (*Pack,
 	if err != nil {
 		return nil, err
 	}
-	pr, err := loadProject(repo, cmd)
+	var skip []string
+	if role == conventions.RoleDecide {
+		skip = []string{preferences.Path(repo.Manifest)} // loadPreferences reads it
+	}
+	pr, err := loadProject(repo, cmd, skip...)
 	if err != nil {
 		return nil, err
 	}
@@ -212,7 +218,11 @@ func ForStrategic(repo *workitem.Repo, role, epic, story, budget string) (*Pack,
 	if role == conventions.RoleOrchestrate {
 		answers = orchestratorDigest(repo)
 	}
-	pack.addDesign(Design(pr.docs, topics.Names(packTopics), sources, BriefOver(size), nil), query, answers)
+	var prefs *Doc
+	if role == conventions.RoleDecide {
+		prefs, pack.Preferences = loadPreferences(repo)
+	}
+	pack.addDesign(design(pr.docs, topics.Names(packTopics), sources, BriefOver(size), nil, prefs, PreferencesReason), query, answers)
 	return pack, nil
 }
 
@@ -424,7 +434,7 @@ func (p *Pack) strategicLines() string {
 		if p.Role == conventions.RoleOrchestrate {
 			answers = " the answers and recommendations of the digest that rank highest against the threads awaiting the operator,"
 		}
-		return fmt.Sprintf("role: %s, %s, for the whole project: the conventions the role reads, the open issues, briefs of the design its topics select,%s and a catalog of the rest; doc_search and doc_get find what you need.\n", p.Role, p.agent, answers)
+		return fmt.Sprintf("role: %s, %s, for the whole project: the conventions the role reads, the open issues, briefs of the design its topics select,%s and a catalog of the rest; doc_search and doc_get find what you need.\n%s", p.Role, p.agent, answers, p.Preferences)
 	}
 	return fmt.Sprintf("item: %s %s\nrole: %s, %s, for %s: the conventions the role reads, the open issues, what the item names, briefs of the design its topics select, the sections that rank highest against it, and a catalog of the rest; doc_search and doc_get find what you need.\n", p.Item, p.Title, p.Role, p.agent, p.Item)
 }

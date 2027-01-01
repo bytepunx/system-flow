@@ -84,6 +84,10 @@ type Pack struct {
 	Omitted     []string            `json:"left_out"` // one line per outermost section left out
 	Items       []Item              `json:"items"`    // the design, tech, ADRs, and digest entries chosen, in the order chosen
 	Catalog     Catalog             `json:"catalog"`
+	// Preferences is the header's line on the operator's standing preferences
+	// in the delegate's pack (ADR-0433 §9); empty on any other, and in a
+	// project without the record.
+	Preferences string `json:"preferences,omitempty"`
 	// Reasons are the reasons the orchestrator's pack is primed for, in the
 	// form ForReasons reads them, such as thread:TH-0001 (ADR-0217); empty on
 	// any other pack.
@@ -229,8 +233,18 @@ func (p *Pack) size() {
 // the ADRs one step from them all, to brief. The ranked step runs in
 // AddDesign, against the budget.
 func Design(docs []*Doc, storyTopics []string, sources []Source, briefOver int, ds *DesignSystem) *Selection {
+	return design(docs, storyTopics, sources, briefOver, ds, nil, "")
+}
+
+// design is Design with first, when it is not nil, loaded whole before all
+// else for reason, whatever its size.
+func design(docs []*Doc, storyTopics []string, sources []Source, briefOver int, ds *DesignSystem, first *Doc, reason string) *Selection {
 	s := NewSelection(docs)
 	s.BriefOver = briefOver
+	if first != nil {
+		s.add(first)
+		s.choose(first, first.all(), StepNamed, reason)
+	}
 	s.Linked(sources)
 	s.DesignSystem(ds, storyTopics)
 	s.ByTopics(storyTopics)
@@ -723,6 +737,8 @@ func (p *Pack) Header() string {
 		b.WriteString("over budget: the conventions alone exceed it, so nothing is ranked; everything named and every brief is kept, the digest entries load within their share, and narrowing the conventions' topics makes room (ADR-0049, ADR-0241)\n")
 	case p.Exceeded == ExceededNamed && p.Item != "":
 		fmt.Fprintf(&b, "over budget: the conventions and what %s names exceed it, so nothing is ranked; the digest entries still load within their share (ADR-0049, ADR-0194)\n", p.Item)
+	case p.Exceeded == ExceededNamed && p.Preferences != "":
+		b.WriteString("over budget: the conventions and the operator's standing preferences exceed it, so nothing is ranked; every preference and every brief is kept (ADR-0433)\n")
 	case p.Exceeded == ExceededNamed:
 		b.WriteString("over budget: the conventions and what the story, its epic, and its tasks name exceed it, so nothing is ranked and the digest entries load within their share alone; a story that names more than the budget holds is a story to split (ADR-0049)\n")
 	case p.Exceeded == ExceededBriefs:

@@ -137,7 +137,7 @@ func (p *project) readBy(role string, readme bool, packTopics []string) *convent
 
 // loadProject reads the conventions, the design documents, and the design
 // system; cmd is the command the errors name.
-func loadProject(repo *workitem.Repo, cmd string) (*project, error) {
+func loadProject(repo *workitem.Repo, cmd string, skip ...string) (*project, error) {
 	set, _, err := conventions.Load(repo)
 	if err != nil {
 		return nil, err
@@ -145,7 +145,7 @@ func loadProject(repo *workitem.Repo, cmd string) (*project, error) {
 	if set.Missing {
 		return nil, fmt.Errorf("no conventions folder at %s; render it from the template or run flai upgrade", rel(repo.Root, set.Dir))
 	}
-	docs, err := LoadDocs(repo.Root, repo.Manifest.Dir(repo.Root, "design"))
+	docs, err := LoadDocs(repo.Root, repo.Manifest.Dir(repo.Root, "design"), skip...)
 	if err != nil {
 		return nil, fmt.Errorf("%s: reading the design documents: %w", cmd, err)
 	}
