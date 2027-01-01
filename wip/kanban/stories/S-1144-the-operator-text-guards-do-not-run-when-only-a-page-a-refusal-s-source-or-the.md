@@ -6,7 +6,7 @@ title: The operator-text guards do not run when only a page, a refusal's source,
 status: ready
 owner: alex
 created: 2027-01-01T15:21:21Z
-updated: 2027-01-01T15:27:54Z
+updated: 2027-01-01T16:37:37Z
 transitions:
   - to: ready
     at: 2027-01-01T15:27:47Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2027-01-01T15:26:11Z
 forecast:
   duration: 30m
-  delivery: 2027-01-01T16:58:00Z
-  basis: "Its own forecast of 30m; 1st in the pull order with an in-progress limit of 2, behind S-1137, S-1138 and S-1139."
+  delivery: 2027-01-01T17:20:00Z
+  basis: "Its own forecast of 30m; 1st in the pull order with an in-progress limit of 2, behind S-1137."
   by: flai
-  at: 2027-01-01T15:27:54Z
+  at: 2027-01-01T16:37:37Z
 finalized:
   by: orchestrator
   at: 2027-01-01T15:27:08Z
