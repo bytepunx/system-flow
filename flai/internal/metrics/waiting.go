@@ -1,6 +1,7 @@
 package metrics
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"sort"
@@ -35,8 +36,9 @@ type LongWait struct {
 	Ended   string  `json:"ended,omitempty"`
 	Seconds float64 `json:"seconds"`
 	// Awaited is absent while the wait is open, for a thread resolved with
-	// no entry that ended its wait, for a checks wait whose checks had
-	// finished when its head was first read, and for a wait a push ended.
+	// no entry that ended its wait and no act that waited for the operator,
+	// for a checks wait whose checks had finished when its head was first
+	// read, and for a wait a push ended.
 	Awaited string `json:"awaited,omitempty"`
 }
 
@@ -123,8 +125,9 @@ const (
 
 // wait is a thread's wait, or a review, checks, or reviewers wait without a
 // thread, and who ended it: for a thread, the kind of ender and the author of
-// the entry that ended it, empty without one; for review, the by of the
-// transition out of it; for checks, the check that finished last; for
+// the entry that ended it, empty without one, or the operator when a resolve
+// by someone else ended the wait for their act (ADR-0435); for review, the by
+// of the transition out of it; for checks, the check that finished last; for
 // reviewers, the reviewer whose review ended it. It is open while nothing
 // ended it.
 type wait struct {
@@ -136,20 +139,21 @@ type wait struct {
 }
 
 // threadWaits is the waits of the threads anchored to each item, or to one of
-// its tasks, by the item's canonical ID.
-func threadWaits(all []*workitem.Item, ths []*threads.Thread, now time.Time) map[string][]wait {
+// its tasks, by the item's canonical ID, with owner the manifest's owner.
+func threadWaits(all []*workitem.Item, ths []*threads.Thread, owner string, now time.Time) map[string][]wait {
 	parent := map[string]string{}
 	for _, it := range all {
 		if it.Type == workitem.Task && it.Parent != "" {
 			parent[workitem.CanonicalID(it.ID)] = workitem.CanonicalID(it.Parent)
 		}
 	}
+	op := operators(all, parent, owner)
 	out := map[string][]wait{}
 	for _, th := range ths {
 		if th.Anchor.Item == "" {
 			continue
 		}
-		w, ok := threadWait(th, now)
+		w, ok := threadWait(th, op(th), now)
 		if !ok {
 			continue
 		}
@@ -162,14 +166,52 @@ func threadWaits(all []*workitem.Item, ths []*threads.Thread, now time.Time) map
 	return out
 }
 
+// operator is the operator's names for one thread: the manifest's owner and
+// the owner of the story the thread is about, either empty when not named.
+type operator struct{ owner, storyOwner string }
+
+// is reports whether name is one of the operator's, as threads.OperatorName
+// tells it: "designer" is theirs when neither owner is named.
+func (o operator) is(name string) bool {
+	if name == "" {
+		return false
+	}
+	return name == o.owner || name == o.storyOwner || o == operator{} && name == "designer"
+}
+
+// name is the operator's name on the thread when no entry of theirs gives it:
+// the manifest's owner, else the story's, else "designer".
+func (o operator) name() string {
+	return cmp.Or(o.owner, o.storyOwner, "designer")
+}
+
+// operators answers each thread's operator from the items, with parent, each
+// task's story by canonical ID, and owner, the manifest's owner. The story is
+// the one threads.StoryOf gives a thread on an item.
+func operators(all []*workitem.Item, parent map[string]string, owner string) func(*threads.Thread) operator {
+	owners := map[string]string{}
+	for _, it := range all {
+		if it.Type == workitem.Story {
+			owners[workitem.CanonicalID(it.ID)] = it.Owner
+		}
+	}
+	return func(th *threads.Thread) operator {
+		id := workitem.CanonicalID(cmp.Or(th.Story, th.Anchor.Item))
+		return operator{owner: owner, storyOwner: owners[cmp.Or(parent[id], id)]}
+	}
+}
+
 // threadWait is the time from the thread's first entry, or its creation
 // without entries, to the first later entry by another author that is not a
-// recommendation; without one, to updated once resolved and to now while
-// open. It is ended by the orchestrator when that entry is the
-// orchestrator's, by a timeout when it is flai serve's confirmation in the
-// operator's absence, and by a confirmation when it confirms a recommendation
-// otherwise. It is false when the thread's start cannot be read.
-func threadWait(th *threads.Thread, now time.Time) (wait, bool) {
+// recommendation, a leave of the delegate's, or a decision whose act only the
+// operator can carry out; without one, to updated once resolved and to now
+// while open. After such a decision only the operator's entry or a resolve ends
+// it, and the operator is the one awaited (ADR-0435). It is ended by the
+// orchestrator when that entry is the orchestrator's, by a timeout when it is
+// flai serve's confirmation in the operator's absence, and by a confirmation
+// when it confirms a recommendation otherwise. It is false when the thread's
+// start cannot be read.
+func threadWait(th *threads.Thread, op operator, now time.Time) (wait, bool) {
 	entries := th.Entries()
 	at, opener := th.Created, ""
 	if len(entries) > 0 {
@@ -184,12 +226,25 @@ func threadWait(th *threads.Thread, now time.Time) (wait, bool) {
 		w.to, _ = time.Parse(workitem.TimeFormat, th.Updated)
 		w.open = false
 	}
+	acting := false // the act of a decision waits for the operator
 	for _, e := range entries[min(1, len(entries)):] {
-		if e.Author == opener || e.Recommendation {
+		switch {
+		case e.Decision != nil:
+			if acting = e.Decision.Act != ""; acting {
+				continue
+			}
+		case acting:
+			if !op.is(e.Author) && !threads.Resolves(e) {
+				continue
+			}
+		case e.Author == opener || e.Recommendation || e.Leave != nil:
 			continue
 		}
 		w.to, _ = time.Parse(workitem.TimeFormat, e.At)
 		w.awaited, w.open = e.Author, false
+		if acting && !op.is(e.Author) {
+			w.awaited = op.name()
+		}
 		switch {
 		case workitem.IsOrchestrator(e.Author):
 			w.by = byOrchestrator
@@ -198,7 +253,10 @@ func threadWait(th *threads.Thread, now time.Time) (wait, bool) {
 		case e.Confirms():
 			w.by = byConfirmation
 		}
-		break
+		return w, true
+	}
+	if acting && !w.open {
+		w.awaited = op.name()
 	}
 	return w, true
 }

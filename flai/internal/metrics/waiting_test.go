@@ -1,8 +1,11 @@
 package metrics
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
@@ -369,6 +372,313 @@ func TestWaitsAConfirmationByTimeoutEndedAreCountedApart(t *testing.T) {
 		{Item: "S-0021", Kind: "thread", Thread: "TH-0002", Started: "2026-08-25T08:00:00Z", Ended: "2026-08-25T13:00:00Z", Seconds: 18000, Awaited: "flai serve"},
 		{Item: "S-0021", Kind: "thread", Thread: "TH-0001", Started: "2026-08-25T04:00:00Z", Ended: "2026-08-25T07:00:00Z", Seconds: 10800, Awaited: "alex"},
 	})
+}
+
+// delegatedProject is a project on disk, whose class host the delegate does
+// not decide, with one story in progress from midnight on 25 August 2026, so
+// that the entries of its threads are written as flai writes them.
+type delegatedProject struct {
+	t     *testing.T
+	r     *workitem.Repo
+	story *workitem.Item
+	agent string
+}
+
+func newDelegated(t *testing.T) *delegatedProject {
+	t.Helper()
+	root := t.TempDir()
+	manifest := "version: 1\nname: t\nkey: t\nowner: alex\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n" +
+		"roles:\n  delegate:\n    permissions:\n      host: false\n"
+	if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{"design", "docs", "wip/kanban/epics", "wip/kanban/stories", "wip/kanban/tasks", "wip/agents", "wip/archive"} {
+		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	story, err := r.Create(workitem.NewOptions{Type: workitem.Story, Title: "S", Owner: "alex", Now: hour(0)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	story.Status = workitem.InProgress
+	story.Transitions = []workitem.Transition{{To: workitem.InProgress, At: hour(0).Format(workitem.TimeFormat)}}
+	return &delegatedProject{t: t, r: r, story: story, agent: "agent-" + story.ID}
+}
+
+// hour is the moment n hours into 25 August 2026.
+func hour(n int) time.Time { return time.Date(2026, 8, 25, n, 0, 0, 0, time.UTC) }
+
+// step writes one entry on a thread, or resolves it, at the time given.
+type step func(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error)
+
+func says(author, text string) step {
+	return func(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error) {
+		return threads.Reply(r, id, author, text, at)
+	}
+}
+
+func recommends(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error) {
+	return threads.ReplyWith(r, id, "orchestrator", "This way.", at, threads.Marks{Recommendation: true})
+}
+
+func confirms(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error) {
+	return threads.Confirm(r, id, "alex", at)
+}
+
+func confirmsByTimeout(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error) {
+	return threads.ConfirmByTimeout(r, id, time.Hour, at)
+}
+
+func resolves(author string) step {
+	return func(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error) {
+		return threads.Resolve(r, id, author, "", at)
+	}
+}
+
+func leaves(opt threads.LeaveOptions) step {
+	return func(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error) {
+		return threads.LeaveToOperator(r, id, opt, at)
+	}
+}
+
+// decideWith is a decision of the delegate's that leaves the operator act to
+// carry out, nothing when it is empty, and confirms the recommendation pending
+// when confirm is true.
+func decideWith(act string, confirm bool) step {
+	return func(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error) {
+		opt := threads.DecideOptions{Confirm: confirm, Act: act, Verdict: "That way.", Classes: []string{"routine"}, Reason: "It is easier to undo."}
+		if !confirm {
+			opt.Answer = "That way."
+		}
+		return threads.Decide(r, id, opt, at)
+	}
+}
+
+// wait is the one wait, and the week's totals, of a thread the story's agent
+// opens at 01:00 and each step writes on an hour after the one before.
+func (p *delegatedProject) wait(steps ...step) (LongWait, ThreadWaitTotal) {
+	p.t.Helper()
+	th, err := threads.New(p.r, threads.NewOptions{Title: "Which way", On: p.story.ID, Author: p.agent, Text: "This or that?", Now: hour(1)})
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	for i, s := range steps {
+		if _, err := s(p.r, th.ID, hour(2+i)); err != nil {
+			p.t.Fatalf("step %d: %v", i, err)
+		}
+	}
+	if th, err = threads.Get(p.r, th.ID); err != nil {
+		p.t.Fatal(err)
+	}
+	return p.waitOn(th, "alex")
+}
+
+// waitOn is the one wait on the thread, and the totals of the week the story
+// is done in, with owner the manifest's owner.
+func (p *delegatedProject) waitOn(th *threads.Thread, owner string) (LongWait, ThreadWaitTotal) {
+	p.t.Helper()
+	open := Compute([]*workitem.Item{p.story}, Options{Now: now, Since: tenDays, Owner: owner, Threads: []*threads.Thread{th}})
+	if len(open.Waiting.Longest) != 1 || open.Items[0].WaitThreads == nil || *open.Items[0].WaitThreads != open.Waiting.Longest[0].Seconds {
+		p.t.Fatalf("waits = %+v, the item's seconds %v, want one wait of those seconds", open.Waiting.Longest, deref(open.Items[0].WaitThreads))
+	}
+	done := *p.story
+	done.Status = workitem.Done
+	done.Transitions = append(append([]workitem.Transition{}, done.Transitions...), workitem.Transition{To: workitem.Done, At: hour(23).Format(workitem.TimeFormat)})
+	weeks := Compute([]*workitem.Item{&done}, Options{Now: now, Since: tenDays, Owner: owner, Threads: []*threads.Thread{th}}).Waiting.Weeks
+	lw := open.Waiting.Longest[0]
+	lw.Thread = ""
+	return lw, weeks[1].Threads
+}
+
+// until is a wait from 01:00 to the hour given that awaited who; openWait is
+// one still open at now.
+func (p *delegatedProject) until(h int, who string) LongWait {
+	return LongWait{Item: p.story.ID, Kind: waitOnThread, Started: hour(1).Format(workitem.TimeFormat), Ended: hour(h).Format(workitem.TimeFormat),
+		Seconds: hour(h).Sub(hour(1)).Seconds(), Awaited: who}
+}
+
+func (p *delegatedProject) openWait() LongWait {
+	return LongWait{Item: p.story.ID, Kind: waitOnThread, Started: hour(1).Format(workitem.TimeFormat), Seconds: now.Sub(hour(1)).Seconds()}
+}
+
+// ADR-0435: the delegate's leave ends no wait, for each of its three reasons:
+// the wait runs to the operator's answer, or to the orchestrator's, which is
+// then counted as its own; and without one, to now while the thread is open
+// and to its resolve once resolved.
+func TestALeaveEndsNoWait(t *testing.T) {
+	p := newDelegated(t)
+	for name, opt := range map[string]threads.LeaveOptions{
+		"a credential":       {Credential: "A token that pushes images."},
+		"about the delegate": {Reason: "It asks to widen my own role file."},
+		"its class":          {Classes: []string{"host"}, Reason: "It installs a package."},
+	} {
+		left := leaves(opt)
+		for _, c := range []struct {
+			what  string
+			steps []step
+			want  LongWait
+		}{
+			{"never answered, open", []step{left}, p.openWait()},
+			{"never answered, resolved by its opener", []step{left, resolves(p.agent)}, p.until(3, "")},
+			{"answered by the operator", []step{left, says(p.agent, "Any news?"), says("alex", "This way.")}, p.until(4, "alex")},
+			{"recommended, and confirmed by the operator", []step{recommends, left, confirms}, p.until(4, "alex")},
+		} {
+			if got, total := p.wait(c.steps...); got != c.want || total.Orchestrator != (WaitCount{}) {
+				t.Errorf("%s, %s: wait = %+v, orchestrator's %+v, want %+v", name, c.what, got, total.Orchestrator, c.want)
+			}
+		}
+		got, total := p.wait(left, says("orchestrator", "The ADR says this way."))
+		if want := p.until(3, "orchestrator"); got != want || total.Orchestrator != (WaitCount{Count: 1, Total: 7200}) {
+			t.Errorf("%s, answered by the orchestrator: wait = %+v, orchestrator's %+v, want %+v", name, got, total.Orchestrator, want)
+		}
+	}
+}
+
+// ADR-0435: a decision whose act only the operator can carry out ends no wait,
+// and nor does what an agent or flai writes after it: the operator's next
+// entry does, or a resolve by anyone, and the operator is the one awaited.
+func TestADecisionWithAnActWaitsForTheOperator(t *testing.T) {
+	p := newDelegated(t)
+	acts := decideWith("Buy the second host.", false)
+	between := []step{acts, says("flai", "A notice."), says(p.agent, "How long will it take?"), says("agent-S-9999", "I need it too."),
+		says("orchestrator", "It is under way."), says(threads.Delegate, "That one."), recommends}
+	after := func(s ...step) []step { return append(append([]step{}, between...), s...) }
+	for _, c := range []struct {
+		what  string
+		steps []step
+		want  LongWait
+	}{
+		{"decided", []step{acts}, p.openWait()},
+		{"a recommendation confirmed with an act", []step{recommends, decideWith("Buy it.", true)}, p.openWait()},
+		{"others wrote after it", between, p.openWait()},
+		{"the operator wrote next", []step{acts, says("alex", "Bought.")}, p.until(3, "alex")},
+		{"the operator wrote after others", after(says("alex", "Bought.")), p.until(9, "alex")},
+		{"the operator resolved it", []step{acts, resolves("alex")}, p.until(3, "alex")},
+		{"its opener resolved it", []step{acts, resolves(p.agent)}, p.until(3, "alex")},
+		{"flai resolved it after others wrote", after(resolves("flai")), p.until(9, "alex")},
+	} {
+		if got, total := p.wait(c.steps...); got != c.want || total.Orchestrator != (WaitCount{}) || total.Confirmed != (WaitCount{}) {
+			t.Errorf("%s: wait = %+v, the week's %+v, want %+v", c.what, got, total, c.want)
+		}
+	}
+	// the entry that ended the wait still says who ended it
+	if got, total := p.wait(acts, resolves("orchestrator")); got != p.until(3, "alex") || total.Orchestrator != (WaitCount{Count: 1, Total: 7200}) {
+		t.Errorf("the orchestrator resolved it: wait = %+v, orchestrator's %+v", got, total.Orchestrator)
+	}
+}
+
+// ADR-0435: the manifest's owner is the operator on a story someone else owns,
+// beside the story's owner.
+func TestTheManifestsOwnerEndsTheWaitForAnActOnAnothersStory(t *testing.T) {
+	p := newDelegated(t)
+	p.story.Owner = "sam"
+	acts := decideWith("Buy the second host.", false)
+	for _, who := range []string{"alex", "sam"} {
+		if got, _ := p.wait(acts, says(who, "Bought.")); got != p.until(3, who) {
+			t.Errorf("%s wrote: wait = %+v, want %+v", who, got, p.until(3, who))
+		}
+	}
+	if got, _ := p.wait(acts, says("kim", "Bought.")); got != p.openWait() {
+		t.Errorf("neither owner wrote: wait = %+v, want %+v", got, p.openWait())
+	}
+}
+
+// ADR-0435: a wait that had ended before a decision with an act stays as it
+// was, and a resolve that joined the entry of the same second and author
+// before it still ends the wait for the act.
+func TestAnActChangesNoWaitThatHadEndedAndAJoinedResolveEndsOne(t *testing.T) {
+	p := newDelegated(t)
+	acts := decideWith("Buy the second host.", false)
+	if got, _ := p.wait(says("alex", "This way."), says(p.agent, "And then?"), acts); got != p.until(2, "alex") {
+		t.Errorf("answered before the act: wait = %+v", got)
+	}
+	joined := func(r *workitem.Repo, id string, at time.Time) (*threads.Thread, error) {
+		if _, err := threads.Reply(r, id, p.agent, "No longer needed.", at); err != nil {
+			return nil, err
+		}
+		return threads.Resolve(r, id, p.agent, "", at)
+	}
+	if got, _ := p.wait(acts, joined); got != p.until(3, "alex") {
+		t.Errorf("a resolve joined with an entry: wait = %+v", got)
+	}
+}
+
+// ADR-0435: every other entry gives the figures it gave before.
+func TestADecisionWithoutAnActAndConfirmationsEndAWaitAsBefore(t *testing.T) {
+	p := newDelegated(t)
+	none, two, three := WaitCount{}, WaitCount{Count: 1, Total: 3600}, WaitCount{Count: 1, Total: 7200}
+	for _, c := range []struct {
+		what                             string
+		steps                            []step
+		want                             LongWait
+		orchestrator, confirmed, timeout WaitCount
+	}{
+		{"decided with no act", []step{decideWith("", false)}, p.until(2, threads.Delegate), none, none, none},
+		{"a recommendation the delegate confirmed", []step{recommends, decideWith("", true)}, p.until(3, threads.Delegate), none, none, none},
+		{"only recommended", []step{recommends}, p.openWait(), none, none, none},
+		{"confirmed by the operator", []step{recommends, confirms}, p.until(3, "alex"), none, three, none},
+		{"confirmed by timeout", []step{recommends, confirmsByTimeout}, p.until(3, threads.TimeoutAuthor), none, none, three},
+		{"answered by the orchestrator", []step{says("orchestrator", "This way.")}, p.until(2, "orchestrator"), two, none, none},
+		{"an entry under the delegate's name that is neither", []step{says(threads.Delegate, "That way.")}, p.until(2, threads.Delegate), none, none, none},
+	} {
+		got, total := p.wait(c.steps...)
+		if got != c.want || total.Orchestrator != c.orchestrator || total.Confirmed != c.confirmed || total.Timeout != c.timeout {
+			t.Errorf("%s: wait = %+v, the week's %+v, want %+v", c.what, got, total, c.want)
+		}
+	}
+}
+
+// ADR-0435: the operator is whoever threads.OperatorName says it is, on a
+// thread of a story with an owner and without, on one of its tasks, and on a
+// thread that names the story itself, whether the manifest names an owner or
+// not.
+func TestTheOperatorOfAWaitIsTheOneThreadsNames(t *testing.T) {
+	p := newDelegated(t)
+	create := func(opt workitem.NewOptions) *workitem.Item {
+		opt.Title, opt.Now = "T", hour(0)
+		it, err := p.r.Create(opt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return it
+	}
+	sams := create(workitem.NewOptions{Type: workitem.Story, Owner: "sam"})
+	nobodys := create(workitem.NewOptions{Type: workitem.Story, Owner: "x"})
+	nobodys.Owner = ""
+	if err := p.r.Save(nobodys); err != nil {
+		t.Fatal(err)
+	}
+	task := create(workitem.NewOptions{Type: workitem.Task, Parent: sams.ID, Owner: "kim"})
+	all := []*workitem.Item{sams, nobodys, task}
+	parent := map[string]string{task.ID: sams.ID}
+	for _, owner := range []string{"alex", ""} {
+		p.r.Manifest.Owner = owner
+		op := operators(all, parent, owner)
+		for what, c := range map[string]struct {
+			th   *threads.Thread
+			name string
+		}{
+			"sam's story":             {&threads.Thread{Anchor: threads.Anchor{Item: sams.ID}}, cmp.Or(owner, "sam")},
+			"a task of it":            {&threads.Thread{Anchor: threads.Anchor{Item: task.ID}}, cmp.Or(owner, "sam")},
+			"a story without owner":   {&threads.Thread{Anchor: threads.Anchor{Item: nobodys.ID}}, cmp.Or(owner, "designer")},
+			"a thread that names one": {&threads.Thread{Anchor: threads.Anchor{Item: nobodys.ID}, Story: sams.ID}, cmp.Or(owner, "sam")},
+		} {
+			got, story := op(c.th), threads.StoryOf(p.r, c.th)
+			for _, name := range []string{"alex", "sam", "kim", "designer", "flai", "orchestrator", ""} {
+				if want := name != "" && threads.OperatorName(p.r, story, name); got.is(name) != want {
+					t.Errorf("owner %q, %s: %q is the operator = %v, want %v", owner, what, name, !want, want)
+				}
+			}
+			if got.name() != c.name {
+				t.Errorf("owner %q, %s: awaited %q, want %q", owner, what, got.name(), c.name)
+			}
+		}
+	}
 }
 
 // sameWaits reports where got differs from want, wait by wait.
