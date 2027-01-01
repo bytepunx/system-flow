@@ -2826,7 +2826,7 @@ func TestTheAssistantsPermissions(t *testing.T) {
 	}
 	// S-0974: each is a setting, off by default, with its meaning and risk, and
 	// may be allowed for one message
-	for _, name := range []string{PermitPublishRepos, PermitCommitRepos, PermitPublishPackages} {
+	for _, name := range []string{PermitPublishRepos, PermitCommitRepos, PermitPublishPackages, PermitEditDocuments} {
 		if !slices.Contains(AssistantOnly, name) {
 			t.Errorf("%s is not the assistant's alone: %v", name, AssistantOnly)
 		}
@@ -2847,8 +2847,12 @@ func TestTheAssistantsPermissions(t *testing.T) {
 	}{
 		{PermitCommitRepos, []string{"hooks as you", PermitPublishRepos}},
 		{PermitPublishPackages, []string{"cannot be used again and reaches everyone", "under your npm login", "prepublishOnly, run as you", PermitRunScripts}},
+		{PermitEditDocuments, []string{"on the main branch at once", "nobody has reviewed it", "conventions every agent works by", "cannot be edited afterwards"}},
 	} {
 		key := AssistantPermissionKey(c.name)
+		if _, err := EditSettings([]byte(top), []Assignment{{Key: key, Value: "sometimes"}}, nil); err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("%s set to no boolean: %v, want a refusal naming it", key, err)
+		}
 		data, err := EditSettings([]byte(top), []Assignment{{Key: key, Value: "true"}}, nil)
 		if err != nil {
 			t.Fatal(err)

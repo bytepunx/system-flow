@@ -216,6 +216,10 @@ var assistantPermissionText = map[string][2]string{
 		"Lets the assistant publish the npm package in a folder outside this project, as npm publish does, or the same through pnpm or yarn, without asking you each time. It never takes back or deprecates a published version, changes your npm account or login, or runs npm version.",
 		"A published version cannot be used again and reaches everyone who installs the package. It goes out under your npm login. The package's own scripts, such as prepublishOnly, run as you, on this machine, though run_scripts is off.",
 	},
+	PermitEditDocuments: {
+		"Lets the assistant write and create documents under the design and docs folders, and record, accept, and set the topics of decisions, as flai doc save, flai file save, and flai adr do, without asking you each time. It never writes a file under the design folder's workflows, which hold its own permissions and the board, nor the words of a decision already accepted.",
+		"flai checks each save and commits it on the main branch at once, where every agent reads it at its next sync and nobody has reviewed it. The conventions every agent works by are among them, and a decision it accepts cannot be edited afterwards.",
+	},
 	PermitPlanBacklogEpics: {
 		"Lets the assistant start the planner on an epic, as flai plan does, without asking you each time.",
 		"The planner runs, and spends, on an epic, and its drafts fill the backlog.",

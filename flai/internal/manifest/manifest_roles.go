@@ -74,6 +74,10 @@ type Permissions struct {
 	// PublishPackages lets the assistant publish the npm package in a folder
 	// outside this project, with npm, pnpm, or yarn (S-0976).
 	PublishPackages bool `yaml:"publish_packages,omitempty" json:"publish_packages,omitempty"`
+	// EditDocuments lets the assistant write documents under the design and
+	// docs folders, and record decisions, with flai doc save, flai file save,
+	// and flai adr, on the main checkout (S-1131).
+	EditDocuments bool `yaml:"edit_documents,omitempty" json:"edit_documents,omitempty"`
 
 	// unknown are the keys under orchestration.permissions that name no
 	// permission, for Errors.
@@ -106,11 +110,12 @@ const (
 	PermitPublishRepos      = "publish_repos"
 	PermitCommitRepos       = "commit_repos"
 	PermitPublishPackages   = "publish_packages"
+	PermitEditDocuments     = "edit_documents"
 )
 
 // AssistantOnly are the permissions only the assistant has: no key of
 // orchestration.permissions, nor of another role's, names one.
-var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitRunCommands, PermitImportProjects, PermitPublishRepos, PermitCommitRepos, PermitPublishPackages}
+var AssistantOnly = []string{PermitUseKluster, PermitManageDeployments, PermitRunScripts, PermitRunCommands, PermitImportProjects, PermitPublishRepos, PermitCommitRepos, PermitPublishPackages, PermitEditDocuments}
 
 // AssistantPermissions are the permissions of the operator's assistant, the
 // <p> of roles.assistant.permissions.<p>, in the order they are listed to
@@ -274,6 +279,8 @@ func (p Permissions) Allows(name string) bool {
 		return p.CommitRepos
 	case PermitPublishPackages:
 		return p.PublishPackages
+	case PermitEditDocuments:
+		return p.EditDocuments
 	}
 	return false
 }

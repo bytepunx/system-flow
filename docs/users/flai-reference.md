@@ -606,8 +606,8 @@ Sends &lt;message&gt;, its words joined with spaces, or standard input when it i
 later one; give it once for each, or several joined by commas:
   use_kluster, manage_deployments, run_scripts, run_commands,
   import_projects, publish_repos, commit_repos, publish_packages,
-  plan_backlog_epics, plan_backlog_stories, set_cost_of_delay,
-  finalize_drafts, promote_to_ready, order_ready
+  edit_documents, plan_backlog_epics, plan_backlog_stories,
+  set_cost_of_delay, finalize_drafts, promote_to_ready, order_ready
 The conversation records what you allowed with your message. A name that is
 none of these is refused, and nothing is sent.
 ```
@@ -3546,6 +3546,7 @@ roles.assistant.permissions.import_projects (boolean; default false)
 roles.assistant.permissions.publish_repos (boolean; default false)
 roles.assistant.permissions.commit_repos (boolean; default false)
 roles.assistant.permissions.publish_packages (boolean; default false)
+roles.assistant.permissions.edit_documents (boolean; default false)
 roles.assistant.permissions.plan_backlog_epics (boolean; default false)
 roles.assistant.permissions.plan_backlog_stories (boolean; default false)
 roles.assistant.permissions.set_cost_of_delay (boolean; default false)
