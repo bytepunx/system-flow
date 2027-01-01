@@ -547,6 +547,10 @@ type SyncResult struct {
 	// than main's file with the branch's own lines under its top
 	// "## Unreleased", written so and committed on the branch (ADR-0257).
 	Changelogs []string `json:"changelogs"`
+	// Imports is the files the clean rebase left with an import twice that
+	// main and the branch both added, whose copy of the branch's was taken
+	// out and that committed on the branch (ADR-0437).
+	Imports []string `json:"imports"`
 	// Folded is what the fold after the clean rebase folded and committed on
 	// the branch (ADR-0126).
 	Folded []Folded `json:"folded"`
@@ -611,7 +615,8 @@ func (s SyncResult) RebaseInProgress() bool {
 // again at the head but not committed, or a fold written but
 // not committed, or a lint fix written but not committed. After a clean
 // rebase it puts the branch's own changelog lines back under the main
-// branch's top "## Unreleased" (ADR-0257), folds what the branch added into
+// branch's top "## Unreleased" (ADR-0257), takes out the branch's copy of an
+// import both added (ADR-0437), folds what the branch added into
 // what the main branch has,
 // committing the fold on the branch, runs the project's fix commands over the
 // files the branch changes, committing what they rewrote (S-0367), runs
@@ -706,7 +711,8 @@ func jobKind(j closeout.Job) string {
 // again at the branch's head and commits those that differ from the head's
 // (ADR-0286). After a clean rebase it
 // puts the branch's own changelog lines back under the main branch's top
-// "## Unreleased", committing that on the branch (ADR-0257). It takes the
+// "## Unreleased", committing that on the branch (ADR-0257), and takes out the
+// branch's copy of an import both added, committing that too (ADR-0437). It takes the
 // main branch's head once, as a commit, and rebases onto, settles, and folds
 // against that commit, so a commit main gains while it runs is none of the
 // branch's (I-0338, I-0335). A rebase already waiting in the worktree it refuses, touching
@@ -727,7 +733,7 @@ func Rebase(o SyncOptions) (SyncResult, error) {
 	repo, id := o.Repo, o.Story.ID
 	path := repo.WorktreePath(id)
 	res := SyncResult{Story: id, Branch: Branch(id), Worktree: relPath(repo.MainRoot, path),
-		Uncommitted: []string{}, Conflicts: []string{}, Regenerated: []string{}, RegeneratedAtHead: []string{}, Merged: []string{}, Changelogs: []string{}, Folded: []Folded{}, Fixed: []string{}, Installs: []InstallRun{}, Branches: []BranchCheck{}, Outside: []string{}}
+		Uncommitted: []string{}, Conflicts: []string{}, Regenerated: []string{}, RegeneratedAtHead: []string{}, Merged: []string{}, Changelogs: []string{}, Imports: []string{}, Folded: []Folded{}, Fixed: []string{}, Installs: []InstallRun{}, Branches: []BranchCheck{}, Outside: []string{}}
 	if _, err := os.Stat(path); err != nil {
 		return res, fmt.Errorf("%s has no worktree at %s; open one with flai stream open %s", id, res.Worktree, id)
 	}
@@ -760,16 +766,16 @@ func Rebase(o SyncOptions) (SyncResult, error) {
 	if err != nil {
 		return res, fmt.Errorf("read the head of %s in %s to rebase %s onto: %w; check that %s names a commit there, then run %s again", base, res.Worktree, res.Branch, err, base, again(o))
 	}
-	// ADR-0257: where the branch left main, to find its own changelog lines
+	// ADR-0257, ADR-0437: where the branch left main, to find what it added
 	oldBase, err := o.Runner.Run(path, "git", "merge-base", onto, "HEAD")
 	if err != nil {
-		o.Log.Warn("the branch's base not read, so its changelog lines are not put back under Unreleased", "component", "git", "story", id, "err", err)
+		o.Log.Warn("the branch's base not read, so its changelog lines are not put back under Unreleased and no doubled import is taken out", "component", "git", "story", id, "err", err)
 		oldBase = ""
 	}
-	// ADR-0257: the branch before the rebase, to find its own changelog lines
+	// ADR-0257, ADR-0437: the branch before the rebase, to find what it added
 	oldHead, err := o.Runner.Run(path, "git", "rev-parse", "HEAD")
 	if err != nil {
-		o.Log.Warn("the branch's head not read, so its changelog lines are not put back under Unreleased", "component", "git", "story", id, "err", err)
+		o.Log.Warn("the branch's head not read, so its changelog lines are not put back under Unreleased and no doubled import is taken out", "component", "git", "story", id, "err", err)
 		oldHead = ""
 	}
 	if _, rerr := o.Runner.Run(path, "git", "rebase", onto); rerr != nil {
@@ -824,7 +830,7 @@ func resume(o SyncOptions, path string, res SyncResult) (SyncResult, error) {
 	// the rebase started
 	oldBase, err := o.Runner.Run(path, "git", "merge-base", w.onto, w.oldHead)
 	if err != nil {
-		o.Log.Warn("the branch's base not read, so its changelog lines are not put back under Unreleased", "component", "git", "story", o.Story.ID, "err", err)
+		o.Log.Warn("the branch's base not read, so its changelog lines are not put back under Unreleased and no doubled import is taken out", "component", "git", "story", o.Story.ID, "err", err)
 		oldBase = ""
 	}
 	res.Resumed = true
@@ -898,6 +904,10 @@ func afterClean(o SyncOptions, path, onto, oldBase, oldHead string, res SyncResu
 		return res, err
 	}
 	if err := settleChangelogs(o, path, onto, oldBase, oldHead, &res); err != nil {
+		return res, err
+	}
+	// before the lint fix, which puts right the blank lines left around one
+	if err := settleImports(o, path, onto, oldBase, oldHead, &res); err != nil {
 		return res, err
 	}
 	if err := fold(o, path, onto, &res); err != nil {

@@ -6,6 +6,7 @@ date: 2027-01-01
 supersedes: []
 superseded_by: []
 refines: [ADR-0257, ADR-0416]
+topics: [flai, cli, stream-sync, git]
 ---
 
 # ADR-0437 After a clean rebase flai takes out the branch's copy of an import that main and the branch both added with the same text, in one commit that needs no new review
