@@ -155,7 +155,19 @@ A story whose branch changes a path Claude Code protects (a .claude folder,
 .mcp.json, and the others of ADR-0106) is accepted by its operator only: the
 story's owner or the project's owner, or anyone but the orchestrator when
 neither is named. Anyone else is refused, before anything is merged, with the
-files named; --dry-run lists them.
+files named; --dry-run lists them. The orchestrator alone may accept one too,
+once the delegate agreed to the change on a thread the orchestrator opened
+with flai thread new --ask-acceptance, while the delegate host action and
+roles.delegate.permissions.protected_paths are on (ADR-0433). The agreement
+stands while each of those files has the content the delegate read, so a
+rebase that leaves them alone keeps it, and it is read again at each dry run,
+enqueue, and landing. --dry-run --json gives it as agreement, and the story's
+Notes name its thread.
+
+A story whose branch changes the workflow file, or anything under
+roles.delegate in system-flow.yaml, the delegate's settings, is accepted by
+its operator only, whatever the delegate agreed to (ADR-0301, ADR-0433);
+--dry-run names the keys, with --json as delegate_settings.
 
 Markdown flai accept commits passes the project's lint (S-0367): the fix
 command of each test tier that has one runs over what the main checkout has
@@ -176,7 +188,8 @@ orchestration.permissions.accept_reviews is on; under FLAI_ROLE=orchestrate no
 other acceptance is allowed. It is refused, before anything is merged, unless
 --verified names the story branch's head, every acceptance criterion is
 ticked or waived by the operator (ADR-0406), every file the branch changes is
-under the story's touches and on no path Claude Code protects, no thread on
+under the story's touches and on no path Claude Code protects, unless the
+delegate's agreement stands (above), no delegate's setting changes, no thread on
 the story or its tasks is open, and --evidence, a Verdict: line and one item
 "- <n>: <files>" per ticked criterion, names a changed file for each of them;
 a waived criterion needs no item. For a formula's instance, whose branch may
@@ -254,7 +267,9 @@ verify_behind_main, nor verify_suites. With --by orchestrator it needs no
 verified commit are written under ### Accepted by the orchestrator, with the
 evidence when given, else the evidence the orchestrator approved the story
 with. A story only the operator accepts, one whose branch changes the
-workflow file or a path Claude Code protects, lands only as the operator.
+workflow file, the delegate's settings, or, with no agreement of the
+delegate's that stands, a path Claude Code protects, lands only as the
+operator.
 The story leaves the merge queue's approvals recorded as landed. It is
 refused beside --batch, with --without-queue-tiers or --without-kluster, and
 under FLAI_ROLE=orchestrate. When its own rebase of the story's branch stops
@@ -643,7 +658,7 @@ func (a *app) approveAccepted(repo *workitem.Repo, it *workitem.Item, o acceptOp
 			if opts.Evidence != nil {
 				evidence = opts.Evidence.Text
 			}
-			ch, err = mcpserver.EnqueueByOrchestrator(a.runner, repo, it.ID, o.verified, evidence, a.now(), a.logger())
+			ch, err = mcpserver.EnqueueByOrchestrator(a.runner, repo, it.ID, o.verified, evidence, a.delegateOn(repo), a.now(), a.logger())
 		} else {
 			ch, err = mergequeue.Add(a.runner, repo, it.ID, orDefault(o.by, a.author()), a.now())
 		}
@@ -1511,7 +1526,7 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		// is not read for them
 		batches := o.batch == "" && o.lane == "" && a.queueBatches(mainRootOf(repo))
 		opts := preview.AcceptOptions{Batch: o.batch, Lane: o.lane, Approval: approves, QueueBatches: batches, WithoutQueueTiers: o.withoutQueueTiers,
-			KlusterOn: klusterOn, ChecksOn: checksOn, WithoutKluster: o.withoutKluster}
+			KlusterOn: klusterOn, ChecksOn: checksOn, WithoutKluster: o.withoutKluster, DelegateOn: a.delegateOn(repo)}
 		if batches {
 			// the queue never lands a change to the workflow file, so the
 			// operator lands it by hand (ADR-0301 §7)
@@ -1536,7 +1551,7 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 	}
 	// the orchestrator's approval, and its preview, are held by its
 	// acceptance's conditions (ADR-0394 §4)
-	opts := preview.AcceptOptions{Orchestrator: true, Verified: o.verified, Batch: o.batch, Lane: o.lane, KlusterOn: klusterOn, ChecksOn: checksOn, Approval: approves}
+	opts := preview.AcceptOptions{Orchestrator: true, Verified: o.verified, Batch: o.batch, Lane: o.lane, KlusterOn: klusterOn, ChecksOn: checksOn, Approval: approves, DelegateOn: a.delegateOn(repo)}
 	if approves && !o.dryRun && o.verified == "" {
 		return preview.AcceptOptions{}, none, fmt.Errorf("rule: the orchestrator approves %s for the validating lane %s only with the commit its verifier passed, the head of story/%s, and its evidence: give --verified <commit> and --evidence <file> (ADR-0093, ADR-0394 §4)", it.ID, lane.State, it.ID)
 	}
@@ -1653,8 +1668,9 @@ func (a *app) readEvidence(o acceptOptions) (string, error) {
 // queue's landing, the story's rebased head in the batch that verified it and
 // the batch (ADR-0176), or, as the validating lane's, the head its state job
 // verified and the job (ADR-0394), and the commit its verifier checked when
-// it enqueued the story, as enqueued records it (S-0403); when; and its
-// evidence as given or enqueued.
+// it enqueued the story, as enqueued records it (S-0403); the delegate's
+// agreement to the protected paths it changes and its thread (ADR-0433); when;
+// and its evidence as given or enqueued.
 func orchestratorNotes(res *preview.Acceptance, enqueued mergequeue.Enqueued, now time.Time) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "### Accepted by the orchestrator\n\n- Verified: %s\n", res.Verified)
@@ -1666,6 +1682,9 @@ func orchestratorNotes(res *preview.Acceptance, enqueued mergequeue.Enqueued, no
 	}
 	if enqueued.Verified != "" {
 		fmt.Fprintf(&b, "- Enqueued verified: %s\n", enqueued.Verified)
+	}
+	if g := res.Agreement; g != nil {
+		fmt.Fprintf(&b, "- Protected paths: %s agreed on %s at %s, as commit %s has them\n", g.By, g.Thread, g.At, g.Commit)
 	}
 	fmt.Fprintf(&b, "- At: %s\n", now.UTC().Format(time.RFC3339))
 	if res.Evidence != nil {
@@ -1818,10 +1837,13 @@ func (a *app) printAccept(acc *accepted) error {
 			fmt.Fprintf(a.out, "uncommitted outside wip, design, and the shared paths: %s; %s\n", strings.Join(res.Uncommitted, ", "), effect)
 		}
 		switch {
-		case res.OperatorOnly != "" && len(res.Protected) > 0:
+		case res.OperatorOnly != "" && len(res.Protected) > 0 && res.Agreement == nil:
 			fmt.Fprintf(a.out, "%s: %s\n", res.OperatorOnly, strings.Join(res.Protected, ", "))
 		case res.OperatorOnly != "":
 			fmt.Fprintln(a.out, res.OperatorOnly)
+		}
+		if g := res.Agreement; g != nil {
+			fmt.Fprintf(a.out, "%s agreed at %s on %s to the change of paths Claude Code protects, as commit %s has them: %s\n", g.By, g.At, g.Thread, short(g.Commit), strings.Join(res.Protected, ", "))
 		}
 		for _, w := range res.ApprovalWaits {
 			fmt.Fprintf(a.out, "the lane would pull it once this clears: %s\n", w)

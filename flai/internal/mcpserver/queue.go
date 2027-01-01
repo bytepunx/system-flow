@@ -16,7 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-const queueAddDescription = "The orchestrator's enqueue of a story in review in the merge queue, while orchestration.permissions.accept_reviews is on (S-0403, ADR-0093): in place of accepting a story it has verified, the orchestrator enqueues it, and the queue lands it as the orchestrator with this evidence. It records with the story who enqueued it (orchestrator) and when, verified, the commit the orchestrator's verifier checked, and evidence, the verifier's report as flai accept --by orchestrator takes it: one Verdict: line and one item \"- <n>: <files>\" per ticked acceptance criterion, naming the changed files that meet it, none needed for one the operator waived, with no heading. It is refused, and nothing changes, to anyone but the orchestrator; while accept_reviews is off; without verified or evidence; for evidence with a heading in it or that cannot be read so; for a story that flai queue add refuses (not in review, not eligible, naming every reason, or under acceptance.mode pull-request); and, as flai accept --by orchestrator refuses its acceptance, unless verified is the head of the story's branch, every criterion is ticked or waived by the operator (ADR-0406), every changed file is under the story's touches, no thread on the story or its tasks is open, the evidence names a changed file for every ticked criterion, and the branch changes no path Claude Code protects, naming each condition that fails by its code. A story enqueued already keeps its place and what it was enqueued with, and changed is false. Answers the change as flai queue add --json prints it: action, story, changed, by, at, and the queue's state after it. flai queue add <story> --by orchestrator --verified <commit> --evidence <file> on the command line enqueues the same way."
+const queueAddDescription = "The orchestrator's enqueue of a story in review in the merge queue, while orchestration.permissions.accept_reviews is on (S-0403, ADR-0093): in place of accepting a story it has verified, the orchestrator enqueues it, and the queue lands it as the orchestrator with this evidence. It records with the story who enqueued it (orchestrator) and when, verified, the commit the orchestrator's verifier checked, and evidence, the verifier's report as flai accept --by orchestrator takes it: one Verdict: line and one item \"- <n>: <files>\" per ticked acceptance criterion, naming the changed files that meet it, none needed for one the operator waived, with no heading. It is refused, and nothing changes, to anyone but the orchestrator; while accept_reviews is off; without verified or evidence; for evidence with a heading in it or that cannot be read so; for a story that flai queue add refuses (not in review, not eligible, naming every reason, or under acceptance.mode pull-request); and, as flai accept --by orchestrator refuses its acceptance, unless verified is the head of the story's branch, every criterion is ticked or waived by the operator (ADR-0406), every changed file is under the story's touches, no thread on the story or its tasks is open, the evidence names a changed file for every ticked criterion, the branch changes no path Claude Code protects unless the delegate's agreement to it stands, and neither the workflow file nor the delegate's settings under roles.delegate, which only the operator accepts (ADR-0433), naming each condition that fails by its code. A story enqueued already keeps its place and what it was enqueued with, and changed is false. Answers the change as flai queue add --json prints it: action, story, changed, by, at, and the queue's state after it. flai queue add <story> --by orchestrator --verified <commit> --evidence <file> on the command line enqueues the same way."
 
 // QueueAddIn names the story the orchestrator enqueues and what it vouches
 // for it with.
@@ -42,7 +42,7 @@ func (s *server) queueAdd(ctx context.Context, _ *mcp.CallToolRequest, in QueueA
 	if s.runner == nil {
 		return nil, mergequeue.Change{}, fmt.Errorf("this flai mcp reads no git history, so it cannot check %s's branch against the evidence; on the host run flai queue add %s --by %s --verified <commit> --evidence <file>", in.Story, in.Story, workitem.ActivityOrchestrator)
 	}
-	ch, err := EnqueueByOrchestrator(execx.Timed(ctx, s.runner), s.repo, in.Story, in.Verified, in.Evidence, s.now(), s.logger)
+	ch, err := EnqueueByOrchestrator(execx.Timed(ctx, s.runner), s.repo, in.Story, in.Verified, in.Evidence, s.delegateOn, s.now(), s.logger)
 	if err != nil {
 		return nil, mergequeue.Change{}, err
 	}
@@ -60,9 +60,10 @@ func (s *server) queueAdd(ctx context.Context, _ *mcp.CallToolRequest, in QueueA
 // cannot read; for a story mergequeue.AddWith refuses; and with a
 // *mergequeue.Refusal naming each condition by its code, for a story the
 // orchestrator's acceptance would be refused with that commit and evidence,
-// as flai accept --by orchestrator checks them. log takes the acceptance
+// as flai accept --by orchestrator checks them. delegateOn reads whether the
+// delegate host action is on, as preview.AcceptOptions has it. log takes the acceptance
 // preview's warnings; nil logs nothing.
-func EnqueueByOrchestrator(r execx.Runner, repo *workitem.Repo, story, verified, evidence string, at time.Time, log *slog.Logger) (mergequeue.Change, error) {
+func EnqueueByOrchestrator(r execx.Runner, repo *workitem.Repo, story, verified, evidence string, delegateOn func() (bool, error), at time.Time, log *slog.Logger) (mergequeue.Change, error) {
 	id := workitem.CanonicalID(story)
 	if err := repo.OrchestratorPermits(manifest.PermitAcceptReviews, "enqueues a story for the merge queue to land", id); err != nil {
 		return mergequeue.Change{}, fmt.Errorf("rule: %w", err)
@@ -87,7 +88,7 @@ func EnqueueByOrchestrator(r execx.Runner, repo *workitem.Repo, story, verified,
 		// in a project whose workflow has the validating lane, the enqueue
 		// is the approval of a story in the state before it, held by the
 		// orchestrator's acceptance's conditions (ADR-0394 §4)
-		res, err := preview.AcceptWith(r, repo, it, workitem.ActivityOrchestrator, at, log, preview.AcceptOptions{Orchestrator: true, Verified: verified, Evidence: ev, Approval: true})
+		res, err := preview.AcceptWith(r, repo, it, workitem.ActivityOrchestrator, at, log, preview.AcceptOptions{Orchestrator: true, Verified: verified, Evidence: ev, Approval: true, DelegateOn: delegateOn})
 		if err != nil {
 			return fmt.Errorf("check the orchestrator's evidence for %s before enqueuing it: %w", it.ID, err)
 		}

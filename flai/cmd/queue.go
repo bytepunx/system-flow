@@ -111,7 +111,12 @@ evidence that cannot be read, and unless --verified is the head of the
 story's branch, every criterion is ticked or waived by the operator, every
 changed file is under the story's touches, no thread on the story or its
 tasks is open, the evidence names a changed file for every ticked
-criterion, and the branch changes no path Claude Code protects.
+criterion, and the branch changes no path Claude Code protects, unless the
+delegate agreed to the change on a thread and that agreement stands for the
+head of the branch (ADR-0433). A branch that changes the workflow file, or the
+delegate's settings under roles.delegate in system-flow.yaml, is refused
+whatever the delegate agreed to: only the operator accepts it. The agreement
+and the settings are read again when the queue or the lane lands the story.
 
 --verified and --evidence are refused without --by orchestrator, and under
 FLAI_ROLE=orchestrate any --by but orchestrator is. The MCP tool queue_add
@@ -145,7 +150,7 @@ enqueues the same way.`,
 						return err
 					}
 				}
-				ch, err = mcpserver.EnqueueByOrchestrator(a.runner, repo, args[0], verified, text, a.now(), a.logger())
+				ch, err = mcpserver.EnqueueByOrchestrator(a.runner, repo, args[0], verified, text, a.delegateOn(repo), a.now(), a.logger())
 			} else {
 				ch, err = mergequeue.Add(a.runner, repo, args[0], a.movedBy(by), a.now())
 			}

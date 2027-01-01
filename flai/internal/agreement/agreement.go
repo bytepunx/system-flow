@@ -59,22 +59,33 @@ func Askable(r execx.Runner, repo *workitem.Repo, story, commit string) error {
 	return nil
 }
 
+// operatorsAloneError is a story that only the operator accepts, whatever the
+// delegate agrees to.
+type operatorsAloneError struct{ error }
+
+// OperatorsAlone reports whether err, of Askable, is that only the operator
+// accepts the story, and not that something could not be read.
+func OperatorsAlone(err error) bool {
+	var alone operatorsAloneError
+	return errors.As(err, &alone)
+}
+
 // operatorsAlone refuses changes of story that only the operator accepts,
 // whatever the delegate agrees to.
 func (c *changes) operatorsAlone(r execx.Runner, repo *workitem.Repo, story string) error {
 	const ends = "only the operator accepts such a story, whatever the delegate agrees to: ask them to accept %s"
 	if c.workflowFile != "" {
-		return fmt.Errorf("%s changes the board's workflow file, %s, at commit %s, and "+ends+" (ADR-0301 §7)", story, names(c.workflowFile), c.commit, story)
+		return operatorsAloneError{fmt.Errorf("%s changes the board's workflow file, %s, at commit %s, and "+ends+" (ADR-0301 §7)", story, names(c.workflowFile), c.commit, story)}
 	}
 	if len(c.defining) > 0 {
-		return fmt.Errorf("%s changes what defines the delegate, %s, at commit %s, and "+ends+" (ADR-0433 §7)", story, names(c.defining...), c.commit, story)
+		return operatorsAloneError{fmt.Errorf("%s changes what defines the delegate, %s, at commit %s, and "+ends+" (ADR-0433 §7)", story, names(c.defining...), c.commit, story)}
 	}
 	keys, err := storygit.DelegateSettingsChanged(r, repo, story, c.commit)
 	if err != nil {
 		return err
 	}
 	if len(keys) > 0 {
-		return fmt.Errorf("%s changes the delegate's settings in %s, %s, at commit %s, and "+ends+" (ADR-0433 §7)", story, manifest.File, strings.Join(keys, ", "), c.commit, story)
+		return operatorsAloneError{fmt.Errorf("%s changes the delegate's settings in %s, %s, at commit %s, and "+ends+" (ADR-0433 §7)", story, manifest.File, strings.Join(keys, ", "), c.commit, story)}
 	}
 	return nil
 }
@@ -257,6 +268,24 @@ func TurnedOff(repo *workitem.Repo, hostAction bool) ([]string, error) {
 	}
 	if !m.DelegateDecides(threads.AcceptanceClass) {
 		off = append(off, manifest.DelegateClassKey(threads.AcceptanceClass)+" in "+manifest.File)
+	}
+	return off, nil
+}
+
+// RequestOff names what keeps the orchestrator from asking for an acceptance:
+// what TurnedOff names, and accept_reviews, since it could not accept the
+// story once it was agreed to. None is named while all are on.
+func RequestOff(repo *workitem.Repo, hostAction bool) ([]string, error) {
+	off, err := TurnedOff(repo, hostAction)
+	if err != nil {
+		return nil, err
+	}
+	m, err := manifest.Load(filepath.Join(repo.MainRoot, manifest.File))
+	if err != nil {
+		return nil, fmt.Errorf("cannot tell whether the orchestrator accepts stories: %w", err)
+	}
+	if !m.Orchestration.Permissions.Allows(manifest.PermitAcceptReviews) {
+		off = append(off, "orchestration.permissions."+manifest.PermitAcceptReviews+" in "+manifest.File)
 	}
 	return off, nil
 }

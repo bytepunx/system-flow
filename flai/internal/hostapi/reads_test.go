@@ -12,11 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -571,6 +573,86 @@ func TestAcceptPreviewOfAStoryBeforeTheLaneIsItsApproval(t *testing.T) {
 	laneState(t, repo, `{"enqueued":[],"outcomes":[],"held":true,"held_by":"olive","held_at":"2026-09-20T10:00:00Z"}`)
 	if got := preview().Data; len(got.Blockers) != 1 || !strings.Contains(got.Blockers[0], "flai queue hold by olive") {
 		t.Errorf("the approval while the lane's pull is held: %+v", got)
+	}
+}
+
+// S-1137, ADR-0433 §7: accept.preview names who agreed to the protected paths
+// the story changes, on which thread, while the delegate host action is on,
+// and the delegate's settings it changes, which the operator alone accepts.
+func TestAcceptPreviewNamesTheAgreementAndTheDelegatesSettings(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration: runs real git")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	p, repo := reviewing(t)
+	r := execx.System{}
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := r.Run(p.Root, "git", args...)
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return out
+	}
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.email", "t@t"}, {"config", "user.name", "t"}, {"add", "-A"}, {"commit", "-q", "-m", "one"}, {"checkout", "-q", "-b", storygit.Branch("S-0001")}} {
+		git(args...)
+	}
+	m, err := os.ReadFile(filepath.Join(p.Root, "system-flow.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	change := func(rel, text string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(p.Root, rel), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		git("add", "--", rel)
+		git("commit", "-q", "-m", "change "+rel, "--", rel)
+	}
+	change(".mcp.json", "{}\n")
+	head := git("rev-parse", "HEAD")
+	git("checkout", "-q", "main")
+	get := func(action string) map[string]any {
+		t.Helper()
+		host := Host{Enabled: func(a, root string) bool { return a == action && root == p.Root }}
+		out, rerr := readMethods(time.Now, host)["accept.preview"](context.Background(), p, json.RawMessage(`{"id":"S-0001"}`))
+		if rerr != nil {
+			t.Fatalf("accept.preview: %+v", rerr)
+		}
+		data, err := json.Marshal(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got struct {
+			Data map[string]any `json:"data"`
+		}
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatal(err)
+		}
+		return got.Data
+	}
+	th, err := agreement.Ask(r, repo, threads.NewOptions{Title: "May it land?", On: "S-0001", Author: "orchestrator", Text: "It adds a server.", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := agreement.Agree(r, repo, th.ID, head, threads.DecideOptions{Verdict: "It may land.", Reason: "I read it."}, t0.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	got := get(ActionDelegate)
+	if g, _ := got["agreement"].(map[string]any); g["by"] != "delegate" || g["thread"] != th.ID || g["commit"] != head || got["operator_only"] != nil || got["delegate_settings"] != nil {
+		t.Errorf("with the delegate on: %v, %v, %v", got["agreement"], got["operator_only"], got["delegate_settings"])
+	}
+	if got := get(""); got["agreement"] != nil || got["operator_only"] == nil {
+		t.Errorf("with it off: %v, %v", got["agreement"], got["operator_only"])
+	}
+	git("checkout", "-q", storygit.Branch("S-0001"))
+	change("system-flow.yaml", string(m)+"roles:\n  delegate:\n    after: 1h\n")
+	git("checkout", "-q", "main")
+	got = get(ActionDelegate)
+	if !reflect.DeepEqual(got["delegate_settings"], []any{"roles.delegate.after"}) || got["agreement"] == nil || !strings.Contains(got["operator_only"].(string), "the delegate's settings roles.delegate.after") {
+		t.Errorf("with the settings changed: %v, %v", got["delegate_settings"], got["operator_only"])
 	}
 }
 

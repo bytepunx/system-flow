@@ -1666,18 +1666,19 @@ func TestALaneLandingOfAStoryOnlyTheOperatorAcceptsNeedsTheOperator(t *testing.T
 	at := time.Date(2026, 12, 18, 20, 0, 0, 0, time.UTC)
 	repo, s := forgeRepo(t, "local", at)
 	opts := AcceptOptions{Lane: "S-0001-20261218T210500Z"}
-	res := &Acceptance{ID: s.ID, Branch: "story/" + s.ID, WorkflowFile: "design/workflows/board.md"}
-	operatorOnly(repo, s, "alex", opts, res)
+	res := &Acceptance{ID: s.ID, Branch: "story/" + s.ID}
+	held := &operatorsOnly{workflowFile: "design/workflows/board.md"}
+	held.fill(repo, s, "alex", opts, res)
 	if len(res.Blockers) != 0 || res.OperatorOnly == "" {
 		t.Errorf("the operator's approval lands it: %q %q", res.Blockers, res.OperatorOnly)
 	}
 	res.Blockers = nil
-	operatorOnly(repo, s, "bot", opts, res)
+	held.fill(repo, s, "bot", opts, res)
 	if len(res.Blockers) != 1 || !strings.Contains(res.Blockers[0], "only the operator (alex) accepts "+s.ID+", not bot: its branch changes the workflow file") {
 		t.Errorf("an approver who is not the operator is refused: %q", res.Blockers)
 	}
 	opts.Orchestrator = true
-	blockers, _ := orchestratorBlockers(noGit{}, repo, s, opts, nil, "design/workflows/board.md", "", nil)
+	blockers, _ := orchestratorBlockers(noGit{}, repo, s, opts, held, "", nil)
 	if !slices.ContainsFunc(blockers, func(b Blocker) bool { return b.Code == BlockWorkflowFile }) {
 		t.Errorf("the orchestrator's approval does not land it: %+v", blockers)
 	}

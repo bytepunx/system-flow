@@ -5,9 +5,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/agreement"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -102,5 +107,95 @@ func TestQueueAddRefusesAsTheOrchestratorsAcceptanceWould(t *testing.T) {
 		if _, err := os.Stat(mergequeue.StatePath(x.repo.CacheDir())); err == nil {
 			t.Error("a refused queue_add wrote the state")
 		}
+	}
+}
+
+// S-1137 criteria 3 and 10: queue_add enqueues a story that changes a path
+// Claude Code protects once the delegate agreed, with its host action on, and
+// none that changes the delegate's settings.
+func TestQueueAddTakesTheDelegatesAgreement(t *testing.T) {
+	t.Parallel()
+	on := false
+	f, _, git := verifyFixtureWith(t, func(o *Options) {
+		o.Agent, o.Role = workitem.ActivityOrchestrator, guard.RoleOrchestrate
+		o.HostAction = func(action, _ string) (bool, error) { return on && action == hostapi.ActionDelegate, nil }
+	})
+	manifestFile := filepath.Join(f.repo.Root, "system-flow.yaml")
+	m, err := os.ReadFile(manifestFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m = append(m, "orchestration:\n  permissions:\n    accept_reviews: true\n"...)
+	if err := os.WriteFile(manifestFile, m, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(f.repo.Root, "commit", "-q", "-m", "chore: accept reviews", "--", "system-flow.yaml")
+	git(f.repo.WorktreePath(f.story.ID), "rebase", "-q", "main")
+	f.repo.Manifest.Orchestration.Permissions.AcceptReviews = true
+	wt := f.repo.WorktreePath(f.story.ID)
+	commit := func(rel, text string) string {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(wt, rel)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(wt, rel), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		git(wt, "add", "-A")
+		git(wt, "commit", "-q", "-m", "feat: x")
+		head := gitIn(t, f.repo.Root, "rev-parse", "story/"+f.story.ID)
+		if err := verify.SaveReport(f.repo, verify.Report{Story: f.story.ID, Commit: head, Passed: true}); err != nil {
+			t.Fatal(err)
+		}
+		return head
+	}
+	commit("flai/internal/mcpserver/x.go", "package mcpserver\n")
+	head := commit("flai/internal/mcpserver/.mcp.json", "{}\n")
+	for _, st := range []string{workitem.Ready, workitem.InProgress, workitem.Done} {
+		if _, err := f.repo.Transition(f.task, st, "alex", "", t0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	story, err := f.repo.Get(f.story.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.repo.Transition(story, workitem.Review, "alex", "", t0); err != nil {
+		t.Fatal(err)
+	}
+	add := func() string {
+		t.Helper()
+		_, failed := f.call(t, "queue_add", map[string]any{"story": f.story.ID, "verified": head, "evidence": "Verdict: pass\n- 1: `flai/internal/mcpserver/x.go`"})
+		return failed
+	}
+	if failed := add(); !strings.Contains(failed, "protected_paths: story/"+f.story.ID+" changes paths Claude Code protects, flai/internal/mcpserver/.mcp.json, so only the operator") {
+		t.Errorf("the host action off: %q", failed)
+	}
+	on = true
+	if failed := add(); !strings.Contains(failed, "nobody asked the delegate") {
+		t.Errorf("nobody asked: %q", failed)
+	}
+	th, err := agreement.Ask(execx.System{}, f.repo, threads.NewOptions{Title: "May it land?", On: f.story.ID, Author: "orchestrator", Text: "It adds a server.", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := agreement.Agree(execx.System{}, f.repo, th.ID, head, threads.DecideOptions{Verdict: "It may land.", Reason: "I read it."}, t0.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := threads.Resolve(f.repo, th.ID, "orchestrator", "The delegate agreed.", t0.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	agreed := head
+	head = commit("system-flow.yaml", string(m)+"roles:\n  delegate:\n    after: 1h\n")
+	if failed := add(); !strings.Contains(failed, "delegate_settings: ") || !strings.Contains(failed, "roles.delegate.after") || strings.Contains(failed, "protected_paths: ") {
+		t.Errorf("with the delegate's settings changed: %q", failed)
+	}
+	git(wt, "reset", "-q", "--hard", agreed)
+	head = agreed
+	if err := verify.SaveReport(f.repo, verify.Report{Story: f.story.ID, Commit: head, Passed: true}); err != nil {
+		t.Fatal(err)
+	}
+	if failed := add(); failed != "" {
+		t.Errorf("once the delegate agreed: %q", failed)
 	}
 }

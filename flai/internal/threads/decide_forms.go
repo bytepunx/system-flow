@@ -53,7 +53,9 @@ func CheckDecide(r *workitem.Repo, id string, opt DecideOptions) error {
 
 // hasForm reports whether the options give a form that takes effect by itself,
 // beside the words of an answer.
-func (o DecideOptions) hasForm() bool { return o.Permission != "" || len(o.Waive) > 0 || o.Accept != nil }
+func (o DecideOptions) hasForm() bool {
+	return o.Permission != "" || len(o.Waive) > 0 || o.Accept != nil
+}
 
 // formFits refuses a form of decision the thread does not take, and every
 // decision on a prompt to write what defines the delegate. It runs before the

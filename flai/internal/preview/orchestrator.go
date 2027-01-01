@@ -30,9 +30,10 @@ import (
 // or, for a formula's instance, whose steps may change nothing, the done task
 // of the criterion's step (S-0422), or the story's kluster record, when its
 // namespace's deploy and checks passed at the verified head (S-0662); and the
-// branch changes no path Claude Code protects (ADR-0106) and not the workflow
-// file (ADR-0301 §7), which the operator alone accepts. Each failing condition
-// is a blocker of the preview, beside those of any acceptance.
+// branch changes no path Claude Code protects (ADR-0106), unless the delegate
+// agreed to it (ADR-0433 §7), and neither the workflow file (ADR-0301 §7) nor
+// the delegate's settings, which the operator alone accepts. Each failing
+// condition is a blocker of the preview, beside those of any acceptance.
 
 // Codes of the blockers an acceptance by the orchestrator adds.
 const (
@@ -43,8 +44,9 @@ const (
 	BlockThreadOpen           = "thread_open"           // a thread on the story or a task is not resolved
 	BlockOwnThreadOpen        = "own_thread_open"       // a thread the orchestrator opened and alone wrote on is not resolved (ADR-0189)
 	BlockCriterionUnevidenced = "criterion_unevidenced" // the evidence names no changed file for a criterion not waived, no kluster record that passed at the verified head, or, for a formula's instance, no done task of its step
-	BlockProtectedPaths       = "protected_paths"       // the branch changes a path Claude Code protects, which the operator accepts (ADR-0106)
+	BlockProtectedPaths       = "protected_paths"       // the branch changes a path Claude Code protects, with no agreement of the delegate's that stands (ADR-0106, ADR-0433 §7)
 	BlockWorkflowFile         = "workflow_file"         // the branch changes the workflow file, which the operator accepts (ADR-0301 §7)
+	BlockDelegateSettings     = "delegate_settings"     // the branch changes the delegate's settings, which the operator accepts (ADR-0433 §7)
 )
 
 // Blocker is one failing condition of an acceptance by the orchestrator: a
@@ -109,6 +111,11 @@ type AcceptOptions struct {
 	// even while the queue batches (ADR-0301 §7). The caller sets it with
 	// ChangesWorkflowFile.
 	LandsByHand bool
+	// DelegateOn reads whether the delegate host action is on for the project,
+	// without which no agreement of the delegate's counts (ADR-0433 §7). It is
+	// read only for a story that changes a path Claude Code protects; nil, and
+	// one that cannot tell, count as off.
+	DelegateOn func() (bool, error)
 }
 
 // Enqueues reports whether the operator's acceptance with o is one the merge
@@ -238,16 +245,15 @@ func cleanPath(p string) string {
 }
 
 // orchestratorBlockers is what stops the orchestrator accepting it under
-// ADR-0093, beside what stops any acceptance, with prot the protected files
-// its branch changes and wf the workflow file when it changes it, "" when it
-// does not; verified is the commit given, resolved to its full
+// ADR-0093, beside what stops any acceptance, with held what its branch
+// changes that only the operator accepts; verified is the commit given, resolved to its full
 // name, or "" when it names none. As the merge queue's landing, opts.Batch,
 // the batch's verification stands in for the verifier's (ADR-0176): rebased
 // is the story's rebased head in the batch, which verified is, and landing
 // every reason the queue does not let the story land, each a blocker. As the
 // validating lane's landing, opts.Lane, its state job's verification stands
 // in for it so, rebased being the head the job verified (ADR-0394).
-func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item, opts AcceptOptions, prot []string, wf, rebased string, landing []string) (blockers []Blocker, verified string) {
+func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item, opts AcceptOptions, held *operatorsOnly, rebased string, landing []string) (blockers []Blocker, verified string) {
 	add := func(code, format string, args ...any) {
 		blockers = append(blockers, Blocker{Code: code, Message: fmt.Sprintf(format, args...)})
 	}
@@ -350,15 +356,8 @@ func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 		blockers = append(blockers, unevidenced(criteria, opts.Evidence, changed, kl)...)
 	}
 
-	// 6. the branch changes no path Claude Code protects
-	if len(prot) > 0 {
-		add(BlockProtectedPaths, "%s changes paths Claude Code protects, %s, so only the operator (%s) accepts %s, whatever the orchestrator judges (ADR-0106)", branch, strings.Join(prot, ", "), operatorsOf(repo, it), it.ID)
-	}
-	// 7. the branch does not change the workflow file
-	if wf != "" {
-		add(BlockWorkflowFile, "%s changes the workflow file %s, which is code the operator runs, so only the operator (%s) accepts %s, never the orchestrator or the merge queue, whatever the orchestrator judges (ADR-0301 §7)", branch, wf, operatorsOf(repo, it), it.ID)
-	}
-	return blockers, verified
+	// 6. the branch changes nothing that only the operator accepts
+	return append(blockers, held.orchestratorHeld(repo, it)...), verified
 }
 
 // OpenThread is a thread on a story or one of its tasks that is not

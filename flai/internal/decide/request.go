@@ -2,12 +2,10 @@ package decide
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
-	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -24,16 +22,9 @@ func RequestAcceptance(r execx.Runner, repo *workitem.Repo, hostAction func() (b
 	if err != nil {
 		return nil, fmt.Errorf("cannot tell whether the host action %s is on, so the delegate is not asked: %w", threads.Delegate, err)
 	}
-	off, err := agreement.TurnedOff(repo, on)
+	off, err := agreement.RequestOff(repo, on)
 	if err != nil {
-		return nil, err
-	}
-	m, err := manifest.Load(filepath.Join(repo.MainRoot, manifest.File))
-	if err != nil {
-		return nil, fmt.Errorf("cannot tell whether the orchestrator accepts stories, so the delegate is not asked: %w", err)
-	}
-	if !m.Orchestration.Permissions.Allows(manifest.PermitAcceptReviews) {
-		off = append(off, "orchestration.permissions."+manifest.PermitAcceptReviews+" in "+manifest.File)
+		return nil, fmt.Errorf("the delegate is not asked: %w", err)
 	}
 	if len(off) > 0 {
 		are := "is"

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
+	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/conflictmark"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -122,7 +123,9 @@ type Acceptance struct {
 	Evidence *Evidence `json:"evidence,omitempty"`
 	// Protected are the files the story's branch changes on a path Claude
 	// Code protects, and OperatorOnly says, when there are any, that only the
-	// operator accepts the story and who that is (ADR-0106).
+	// operator accepts the story and who that is (ADR-0106), or, while the
+	// delegate may be asked, that the orchestrator may once it agreed. An
+	// agreement that stands leaves OperatorOnly to what else is the operator's.
 	Protected    []string `json:"protected,omitempty"`
 	OperatorOnly string   `json:"operator_only,omitempty"`
 	// WorkflowFile is the project's workflow file, its path under the
@@ -130,6 +133,15 @@ type Acceptance struct {
 	// accepts the story then, never the orchestrator or the merge queue, and
 	// OperatorOnly says so too (ADR-0301 §7).
 	WorkflowFile string `json:"workflow_file,omitempty"`
+	// Agreement is the delegate's agreement to the change of Protected while
+	// it stands for the commit that is to land: who gave it, when, on which
+	// thread, the commit they read, and the files (ADR-0433 §7). Nil when none
+	// does.
+	Agreement *agreement.Standing `json:"agreement,omitempty"`
+	// DelegateSettings are the keys under roles.delegate in system-flow.yaml
+	// that the story changes: only the operator accepts it then, whatever the
+	// delegate agreed to, and OperatorOnly names them (ADR-0433 §7).
+	DelegateSettings []string `json:"delegate_settings,omitempty"`
 	// ResolvedThreads are the threads still open or answered on what the
 	// acceptance archives, which it resolves (I-0073), or under DryRun would.
 	ResolvedThreads []string `json:"resolved_threads,omitempty"`
@@ -328,8 +340,9 @@ const BlockDirtyMain = "dirty_main"
 // that cannot be accepted at all is an error, and everything that would
 // stop the acceptance midway is a blocker. by is who accepts: the probe's
 // transitions are made by them, and a story whose branch changes a path
-// Claude Code protects (ADR-0106) or the workflow file (ADR-0301 §7) is
-// refused unless they are its operator; log takes a warning about a worktree git cannot open.
+// Claude Code protects (ADR-0106), the workflow file (ADR-0301 §7), or the
+// delegate's settings (ADR-0433 §7) is refused unless they are its operator;
+// log takes a warning about a worktree git cannot open.
 func Accept(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, now time.Time, log *slog.Logger) (*Acceptance, error) {
 	return AcceptWith(r, repo, it, by, now, log, AcceptOptions{})
 }
@@ -381,6 +394,10 @@ func Accept(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, n
 // cluster's steps, and lands it; approvalGate adds what refuses the approval;
 // and it offers no rebase and resolve, which a story before the lane is
 // refused.
+//
+// With opts.DelegateOn, the orchestrator's acceptance of a story whose branch
+// changes a path Claude Code protects passes while the delegate's agreement
+// stands for the commit that is to land (ADR-0433 §7).
 func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, now time.Time, log *slog.Logger, opts AcceptOptions) (*Acceptance, error) {
 	// Without git (a project that is not a repository) acceptance is the
 	// transition and the archive; with git it also merges and commits.
@@ -499,6 +516,20 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 			}
 		}
 	}
+	// the queue's landing takes the batch's verification of the story's
+	// rebased head (ADR-0176), and the lane's landing its state job's
+	// (ADR-0394); for the orchestrator, in place of its own. It is read first,
+	// since what the commit it lands changes is judged below
+	var landing []string
+	switch {
+	case opts.Batch != "":
+		res.Batch = opts.Batch
+		landing = batchLanding(r, repo, it.ID, res)
+	case opts.Lane != "":
+		res.Lane = opts.Lane
+		landing = laneLanding(r, repo, it, res)
+	}
+	held := &operatorsOnly{}
 	if it.Type == workitem.Story && useGit && storygit.BranchExists(r, repo.MainRoot, storygit.Branch(it.ID)) {
 		res.Branch = storygit.Branch(it.ID)
 		// a conflict git-added unresolved is refused by the merge, so the
@@ -511,7 +542,8 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		// a change to a path Claude Code protects takes effect for every
 		// agent once merged, so only the operator accepts it (ADR-0106); so
 		// does a change to the workflow file, which is code the operator runs
-		// (ADR-0301 §7)
+		// (ADR-0301 §7), and to the delegate's settings. The delegate's
+		// agreement lifts the first for the orchestrator (ADR-0433 §7)
 		if diff, err := storygit.StoryDiff(r, repo, it.ID); err != nil {
 			res.Blockers = append(res.Blockers, fmt.Sprintf("cannot read what %s changes to check it for paths Claude Code protects: %v", res.Branch, err))
 		} else {
@@ -520,7 +552,8 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 			if wf := workflow.Rel(repo.Manifest.Layout["design"]); slices.Contains(changed, wf) {
 				res.WorkflowFile = wf
 			}
-			operatorOnly(repo, it, by, opts, res)
+			held = readOperatorsOnly(r, repo, it, opts, res, log)
+			held.fill(repo, it, by, opts, res)
 		}
 	}
 	// the forge's checks and reviews gate every acceptance, the
@@ -550,18 +583,6 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		// not vouch for the story, whoever accepts but the queue (ADR-0312 §3)
 		verifySuitesGate(repo, it, res, opts, last)
 	}
-	// the queue's landing takes the batch's verification of the story's
-	// rebased head (ADR-0176), and the lane's landing its state job's
-	// (ADR-0394); for the orchestrator, in place of its own
-	var landing []string
-	switch {
-	case opts.Batch != "":
-		res.Batch = opts.Batch
-		landing = batchLanding(r, repo, it.ID, res)
-	case opts.Lane != "":
-		res.Lane = opts.Lane
-		landing = laneLanding(r, repo, it, res)
-	}
 	if !opts.Orchestrator {
 		res.Blockers = append(res.Blockers, landing...)
 	}
@@ -571,7 +592,7 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		// its acceptance is finished as the operator's resume finishes one
 		// (ADR-0189)
 		if !res.Resumed || it.Type != workitem.Story {
-			res.OrchestratorBlockers, res.Verified = orchestratorBlockers(r, repo, it, opts, res.Protected, res.WorkflowFile, res.Verified, landing)
+			res.OrchestratorBlockers, res.Verified = orchestratorBlockers(r, repo, it, opts, held, res.Verified, landing)
 		}
 	}
 	// while the kluster host action is on, a change the cluster has not run
@@ -1687,76 +1708,6 @@ func ConflictMarkers(r execx.Runner, repo *workitem.Repo, id string) (string, er
 		where = fmt.Sprintf("on %s, whose worktree flai stream open %s opens", branch, id)
 	}
 	return fmt.Sprintf("%s carries merge conflict markers at %s; send %s back to in-progress so that its agent resolves each conflict %s, keeping what both sides meant, removes the markers, commits, and moves it to review again (ADR-0248)", branch, workitem.Shorten(found, 20), id, where), nil
-}
-
-// operators are who accept a story whose branch changes a path Claude Code
-// protects (ADR-0106) or the workflow file (ADR-0301 §7): its owner and the project's owner, those named, each
-// once, as ADR-0097 names who answers a permission thread. None means anyone
-// but the orchestrator.
-func operators(repo *workitem.Repo, it *workitem.Item) []string {
-	var who []string
-	for _, name := range []string{it.Owner, repo.Manifest.Owner} {
-		if name != "" && !slices.Contains(who, name) {
-			who = append(who, name)
-		}
-	}
-	return who
-}
-
-// isOperator says whether by is the operator of it: never the orchestrator.
-func isOperator(repo *workitem.Repo, it *workitem.Item, by string) bool {
-	who := operators(repo, it)
-	return !workitem.IsOrchestrator(by) && (len(who) == 0 || slices.Contains(who, by))
-}
-
-// operatorsOf names the operator of it for a sentence: the names, or who
-// may accept when it and the project name no owner.
-func operatorsOf(repo *workitem.Repo, it *workitem.Item) string {
-	if who := operators(repo, it); len(who) > 0 {
-		return strings.Join(who, " or ")
-	}
-	return fmt.Sprintf("anyone but the orchestrator, as neither %s nor the project names an owner", it.ID)
-}
-
-// operatorOnly sets res.OperatorOnly when the story's branch changes a path
-// Claude Code protects, res.Protected (ADR-0106), or the workflow file,
-// res.WorkflowFile (ADR-0301 §7), and adds to res.Blockers, for each, the
-// refusal of by when they are not its operator; the orchestrator's
-// acceptance has its own blockers for both instead.
-func operatorOnly(repo *workitem.Repo, it *workitem.Item, by string, opts AcceptOptions, res *Acceptance) {
-	if len(res.Protected) == 0 && res.WorkflowFile == "" {
-		return
-	}
-	who := operatorsOf(repo, it)
-	why := "its branch changes paths Claude Code protects"
-	switch {
-	case res.WorkflowFile != "" && len(res.Protected) > 0:
-		why = fmt.Sprintf("its branch changes the workflow file %s (ADR-0301 §7) and paths Claude Code protects", res.WorkflowFile)
-	case res.WorkflowFile != "":
-		why = fmt.Sprintf("its branch changes the workflow file %s (ADR-0301 §7)", res.WorkflowFile)
-	}
-	res.OperatorOnly = fmt.Sprintf("only the operator (%s) accepts %s: %s", who, it.ID, why)
-	if opts.Orchestrator || isOperator(repo, it, by) {
-		return
-	}
-	if len(res.Protected) > 0 {
-		res.Blockers = append(res.Blockers, fmt.Sprintf("only the operator (%s) accepts %s, not %s: its branch changes paths Claude Code protects, %s; the operator reads them in the diff and accepts it (ADR-0106)", who, it.ID, by, strings.Join(res.Protected, ", ")))
-	}
-	if res.WorkflowFile != "" {
-		res.Blockers = append(res.Blockers, fmt.Sprintf("only the operator (%s) accepts %s, not %s: its branch changes the workflow file %s, which is code the operator runs; the operator reads it in the diff and accepts it, never the orchestrator or the merge queue (ADR-0301 §7)", who, it.ID, by, res.WorkflowFile))
-	}
-}
-
-// ChangesWorkflowFile reports whether story id's branch changes the
-// project's workflow file, which only the operator accepts and the merge
-// queue never lands (ADR-0301 §7). A branch whose diff cannot be read
-// reports false: the acceptance's own read of it blocks then.
-func ChangesWorkflowFile(r execx.Runner, repo *workitem.Repo, id string) bool {
-	diff, err := storygit.StoryDiff(r, repo, id)
-	if err != nil {
-		return false
-	}
-	return slices.Contains(changedPaths(diff), workflow.Rel(repo.Manifest.Layout["design"]))
 }
 
 // changedPaths are the paths a branch's diff changes, a renamed file's old

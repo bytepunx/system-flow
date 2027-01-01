@@ -313,7 +313,10 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 		// instead; a queue state that cannot be read counts as held
 		// (ADR-0308). For a story waiting in the state before the validating
 		// lane it previews the operator's approval, naming the lane under
-		// approves, and holds on none of these (ADR-0399).
+		// approves, and holds on none of these (ADR-0399). agreement is the
+		// delegate's to the protected paths the story changes, while it
+		// stands, and delegate_settings the delegate's settings it changes,
+		// which the operator alone accepts (ADR-0433 §7).
 		"accept.preview": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			id, e := idOnly(raw)
 			if e != nil {
@@ -332,7 +335,8 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 					held = err != nil || st.Held
 				}
 				return preview.AcceptWith(r, repo, it, by, now(), log, preview.AcceptOptions{Approval: true, QueueBatches: batches, QueueHeld: held,
-					KlusterOn: host.enabled(ActionKluster, p.Root), ChecksOn: host.enabled(ActionChecks, p.Root)})
+					KlusterOn: host.enabled(ActionKluster, p.Root), ChecksOn: host.enabled(ActionChecks, p.Root),
+					DelegateOn: func() (bool, error) { return host.enabled(ActionDelegate, p.Root), nil }})
 			})
 		},
 
