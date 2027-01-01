@@ -3278,7 +3278,7 @@ func generatedDefinition(t *testing.T, root, name string) []byte {
 // no copy under .claude/agents (ADR-0236).
 func TestTheTemplatesDefinitionsRead(t *testing.T) {
 	template := filepath.Join("..", "..", "..", "template", "root")
-	for _, def := range []string{"explorer", "verifier", "planner", "orchestrator", "analyzer", "curator", "assistant", "merger"} {
+	for _, def := range []string{"explorer", "verifier", "planner", "orchestrator", "analyzer", "curator", "assistant", "merger", "delegate"} {
 		var data []byte
 		switch def {
 		case "explorer", "verifier":
@@ -3801,7 +3801,7 @@ func TestTheAssistantsTurnIsToldItsRoleAlone(t *testing.T) {
 		{`only the analyzer takes a focus; start this agent without "risk"`, func(r *Request) { r.Focus = "risk" }},
 		{`only the curator takes a since; start this agent without "2026-10-20"`, func(r *Request) { r.Since = "2026-10-20" }},
 		{"only a role a project defines, and the merger on a story's rebase merge, take inputs", func(r *Request) { r.Inputs = []Input{{Name: "x", Value: "y"}} }},
-		{"only the orchestrator, and a role the project defines, are started for reasons", func(r *Request) { r.Reasons = []string{"asked"} }},
+		{"only the orchestrator, the delegate, and a role the project defines are started for reasons", func(r *Request) { r.Reasons = []string{"asked"} }},
 	} {
 		x := assistReq("hi", nil)
 		c.mod(&x)
@@ -4717,6 +4717,43 @@ func TestClaudeCodeStartsTheMerger(t *testing.T) {
 	}
 }
 
+// ADR-0433: claude-code starts the delegate as its own definition, the
+// baseline's when the start gives no role file, in role decide, with its
+// reasons in its environment and, each a line, in its start prompt; with none
+// it is told none. A delegate given a story or an item is refused.
+func TestClaudeCodeStartsTheDelegateForItsReasons(t *testing.T) {
+	reasons := []string{"thread TH-0007 awaits the operator: Which way", "thread TH-0009 awaits the operator: And then"}
+	r := Request{Role: "decide", Root: t.TempDir(), Project: "flow", Agent: &manifest.Agent{Harness: ClaudeCode, Model: "claude-opus-5-5"}, Name: "delegate", Flai: "/usr/local/bin/flai", Reasons: reasons}
+	st, err := (claudeCode{}).Start(r, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := st.Argv[2]; !strings.Contains(p, "You are delegate, the delegate, started by flai serve") || !strings.Contains(p, "\n- "+reasons[0]+"\n- "+reasons[1]+"\n") {
+		t.Errorf("prompt: %s", p)
+	}
+	if got := after(st.Argv, "--agent"); got != "delegate" {
+		t.Errorf("--agent = %q (%q)", got, st.Argv)
+	}
+	var agents map[string]map[string]any
+	if err := json.Unmarshal([]byte(after(st.Argv, "--agents")), &agents); err != nil {
+		t.Fatalf("--agents: %v in %v", err, st.Argv)
+	}
+	if len(agents) != 1 || !reflect.DeepEqual(agents["delegate"], baselineAgent(t, "decide", "claude-opus-5-5")) {
+		t.Errorf("--agents %v", agents)
+	}
+	if want := []string{"FLAI_ROLE=decide", ReasonsEnv + "=" + strings.Join(reasons, "\n")}; !slices.Equal(st.Env, want) {
+		t.Errorf("env %q, want %q", st.Env, want)
+	}
+	if env, err := roleEnv(Request{Role: "decide"}); err != nil || !slices.Equal(env, []string{"FLAI_ROLE=decide"}) {
+		t.Errorf("with no reasons: %q, %v", env, err)
+	}
+	for _, bad := range []Request{{Role: "decide", Story: "S-0104"}, {Role: "decide", Item: "S-0104"}} {
+		if _, err := roleEnv(bad); err == nil || !strings.Contains(err.Error(), "the delegate was given") {
+			t.Errorf("roleEnv(%+v) = %v, want refused", bad, err)
+		}
+	}
+}
+
 // ADR-0400 §3: the merger started for a story's rebase merge is told the
 // story, its worktree, the round, and its conflicting paths as its inputs,
 // which its start prompt names with --story, and its environment names the
@@ -4804,7 +4841,7 @@ func TestADefinedRoleStartedForAReplyIsToldItsThread(t *testing.T) {
 	}
 	story := req(nil)
 	story.Reasons = reasons
-	if _, err := roleEnv(story); err == nil || !strings.Contains(err.Error(), "only the orchestrator, and a role the project defines, are started for reasons") {
+	if _, err := roleEnv(story); err == nil || !strings.Contains(err.Error(), "only the orchestrator, the delegate, and a role the project defines are started for reasons") {
 		t.Errorf("a story's agent given reasons: %v", err)
 	}
 }

@@ -823,6 +823,9 @@ func Run(ctx context.Context, o Options) error {
 			curation := newCurateScheduler(o, e, starter)
 			roleStarts := newRoleEvents(o, e, starter)
 			roleSchedules := newRoleScheduler(o, e, starter)
+			// The delegate is started for the threads that await the operator,
+			// and looks again when one comes due between looks (ADR-0433).
+			del := newDelegate(o, e, starter)
 			formulaSchedules := newFormulaScheduler(o, e, starter)
 			tierSchedules := newTierScheduler(o, e, starter)
 			// The thread reminder looks on the same changes and every minute,
@@ -841,6 +844,7 @@ func Run(ctx context.Context, o Options) error {
 			curation.look(cctx)
 			roleStarts.look(cctx)
 			roleSchedules.look(cctx)
+			del.look(cctx)
 			formulaSchedules.look(cctx)
 			tierSchedules.look(cctx)
 			confirming.look(cctx)
@@ -911,6 +915,8 @@ func Run(ctx context.Context, o Options) error {
 						// the orchestrator's queued reasons came due
 					case <-roleStarts.wake:
 						// a role's queued reasons came due
+					case <-del.wake:
+						// a thread the delegate takes came due
 					case <-time.After(time.Minute):
 						// an agent that outlived an earlier flai serve is not waited for
 						starter.look(cctx, false)
@@ -925,6 +931,7 @@ func Run(ctx context.Context, o Options) error {
 					curation.look(cctx)
 					roleStarts.look(cctx)
 					roleSchedules.look(cctx)
+					del.look(cctx)
 					formulaSchedules.look(cctx)
 					tierSchedules.look(cctx)
 					confirming.look(cctx)
@@ -953,6 +960,7 @@ func Run(ctx context.Context, o Options) error {
 							curation.look(cctx)
 							roleStarts.look(cctx)
 							roleSchedules.look(cctx)
+							del.look(cctx)
 							formulaSchedules.look(cctx)
 							tierSchedules.look(cctx)
 							confirming.look(cctx)

@@ -231,8 +231,9 @@ type strategicStart struct {
 
 // strategicStarts are the project's strategic agents: the planner, the
 // orchestrator, the analyzer, the curator, and, by name, each role with a run
-// under its own name, those the project defines and the merger. The operator's
-// assistant is none: whoever asks it is told of a turn that could not start.
+// under its own name, those the project defines, the merger, and the
+// delegate. The operator's assistant is none: whoever asks it is told of a
+// turn that could not start.
 func strategicStarts(repo *workitem.Repo, cfg AgentConfig, st AgentState) []strategicStart {
 	m := repo.Manifest
 	action := func(on bool) func(*AgentRun) bool { return func(*AgentRun) bool { return on } }
@@ -248,13 +249,16 @@ func strategicStarts(repo *workitem.Repo, cfg AgentConfig, st AgentState) []stra
 			f, err := definedRole(repo, name)
 			return err == nil && cfg.RoleActions[f.Action]
 		}, m.Roles[name].Agent, m.RoleAgent(name)}
-		if name == roles.Merger {
+		switch name {
+		case roles.Merger:
 			s.who, s.on = "the merger", func(run *AgentRun) bool {
 				if run.Action == hostapi.ActionRebaseMerge {
 					return cfg.RebaseMerge
 				}
 				return cfg.TemplateUpgrade
 			}
+		case roles.Delegate:
+			s.who, s.on = "the delegate", action(cfg.Delegate)
 		}
 		out = append(out, s)
 	}

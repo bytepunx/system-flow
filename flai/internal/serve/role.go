@@ -73,6 +73,10 @@ var builtinRoles = map[string]builtinRole{
 	roles.Merger: {how: "**Start the template upgrade**", acts: func(string) []actions.Action {
 		return []actions.Action{actions.StartTemplateUpgrade()}
 	}},
+	// flai serve alone starts it, for threads (ADR-0433)
+	roles.Delegate: {how: "the delegate host action on, and never by hand", acts: func(string) []actions.Action {
+		return []actions.Action{actions.TurnOn(hostapi.ActionDelegate)}
+	}},
 }
 
 // builtinRole is how the operator starts a built-in role: how, the step in
@@ -206,7 +210,7 @@ func startRoleFor(ctx context.Context, o Options, e Entry, l *launcher, name, it
 			return false, nil, refused("%s", err.Error())
 		}
 	}
-	started, held = l.roleRunFor(ctx, rs.cfg, rs.file, rs.item, rs.agent, nil, trigger, false, "", reasons)
+	started, held = l.roleRunFor(ctx, rs.cfg, rs.file, rs.item, rs.agent, nil, trigger, false, "", reasons, nil)
 	return started, held, nil
 }
 
@@ -351,14 +355,23 @@ func (l *launcher) role(ctx context.Context, cfg AgentConfig, f roles.Role, item
 // the merger's run settles, which its run records and its harness is given
 // (ADR-0400 §3), "" for every other run.
 func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string, builtin bool, merge string) (started bool, held *Budget) {
-	return l.roleRunFor(ctx, cfg, f, item, agent, inputs, trigger, builtin, merge, nil)
+	return l.roleRunFor(ctx, cfg, f, item, agent, inputs, trigger, builtin, merge, nil, nil)
 }
 
 // roleRunFor is roleRun for a run of a role the project defines that flai
 // serve started for reasons, their lines, which go to its request
 // (harness.Request.Reasons): the reply on a thread its run owns among them
-// (ADR-0407 §3). Every other run is given none.
-func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string, builtin bool, merge string, reasons []string) (started bool, held *Budget) {
+// (ADR-0407 §3). The delegate's start, del, gives its reasons and its trigger
+// itself, read as the start is made and again when one that was held is, and
+// is told what came of it before the run's end can be seen (ADR-0433 §3); one
+// with no reason left starts nothing. Every other run is given none, and del
+// nil.
+func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string, builtin bool, merge string, reasons []string, del *delegateStart) (started bool, held *Budget) {
+	if del != nil {
+		if reasons, trigger = del.reasons(); len(reasons) == 0 {
+			return false, nil
+		}
+	}
 	now := l.now().UTC()
 	run := &AgentRun{Item: item, Agent: harness.RoleAgent(f.Name, item), Role: f.Role, RoleName: f.Name, Action: f.Action,
 		Started: now.Format(time.RFC3339), Session: newSession(), Trigger: trigger, Merge: merge}
@@ -370,6 +383,9 @@ func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role
 		run.Error, run.Ended, run.Outcome, run.Why = err.Error(), run.Started, OutcomeFailed, "could not be started: "+err.Error()
 		l.keepFailure(run, err)
 		l.told(run)
+		if del != nil {
+			del.made(run)
+		}
 		entry.Outcome, entry.Detail = "failed", fmt.Sprintf("the role %s %s could not be started: %s", f.Name, onItem(item), run.Error)
 		if l.record != nil {
 			l.record(entry)
@@ -386,10 +402,9 @@ func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role
 		return fail(err)
 	}
 	req := harness.Request{Role: f.Role, Item: item, Inputs: inputs, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
-		Name: run.Agent, Flai: cfg.Flai, Session: run.Session, MergeStory: merge}
+		Name: run.Agent, Flai: cfg.Flai, Session: run.Session, MergeStory: merge, Reasons: reasons}
 	if !builtin {
 		req.RoleFile = &f // a built-in role's file is given by builtinFile
-		req.Reasons = reasons
 	}
 	spec, keys, err := l.startOf(on.cfg, run, adapter, name, req)
 	if w := startWait(nil); errors.As(err, &w) {
@@ -397,7 +412,10 @@ func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role
 		// started it, and made again once the wait is over (holdFor, S-0751,
 		// I-0476): no failure is recorded
 		l.holdFor(ctx, run, w, func(ctx context.Context) bool {
-			_, held := l.roleRunFor(ctx, cfg, f, item, agent, inputs, trigger, builtin, merge, reasons)
+			_, held := l.roleRunFor(ctx, cfg, f, item, agent, inputs, trigger, builtin, merge, reasons, del)
+			if del != nil && held == nil {
+				l.dropHeld(run) // with no reason left there was nothing to start
+			}
 			return held != nil
 		})
 		return true, nil
@@ -413,6 +431,9 @@ func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role
 		return fail(err)
 	}
 	l.told(run)
+	if del != nil {
+		del.made(run)
+	}
 	entry.Outcome, entry.Detail = "done", fmt.Sprintf("started %s to run the role %s %s as %s (pid %d), started by %s; log %s", run.startedSaid(), f.Name, onItem(item), run.Agent, run.PID, run.Trigger, run.Log)
 	if l.record != nil {
 		l.record(entry)
@@ -421,6 +442,26 @@ func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role
 	appendAgentEvent(l.entry.Root, run, inbox.AgentStarted, triggerWhy(run), l.warn)
 	l.await(cmd, out, run.PID, func(code int) { l.roleEnded(run, &code) })
 	return true, nil
+}
+
+// dropHeld takes run, a role's run recorded as waiting to start, out of the
+// record, since nothing is left to start it for: it never ran. One that was
+// replaced since is left.
+func (l *launcher) dropHeld(run *AgentRun) {
+	dropped := false
+	l.dir.updateAgent(l.entry.Root, func(s *AgentState) {
+		if cur := s.Roles[run.RoleName][run.Item]; cur.same(run) && cur.startHeld() {
+			delete(s.Roles[run.RoleName], run.Item)
+			dropped = true
+		}
+	})
+	if !dropped {
+		return
+	}
+	l.log("held role start dropped, since no reason for it is left", "role", run.RoleName, "item", run.Item)
+	if l.changed != nil {
+		l.changed(run)
+	}
 }
 
 // roleEnded records a defined role's run as ended, with its exit code when
@@ -433,7 +474,8 @@ func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role
 // run whose log ends on the harness's usage limit and that asked nothing is
 // failed on it, with why naming the limit, whether its exit was seen or not,
 // and marked so (limitEnded); every end feeds its provider's budget state
-// once (budgetEnd, S-0534), as a planner run's does.
+// once (budgetEnd, S-0534), as a planner run's does. The delegate's settles
+// the threads it was started for (delegateEnded).
 func (l *launcher) roleEnded(run *AgentRun, exit *int) {
 	ended := *run
 	ended.Ended, ended.Exit = l.now().UTC().Format(time.RFC3339), exit
@@ -448,6 +490,9 @@ func (l *launcher) roleEnded(run *AgentRun, exit *int) {
 		appendAgentEnd(l.entry.Root, &ended, l.warn)
 	}
 	l.budgetEnd(&ended, lim, first)
+	if run.RoleName == roles.Delegate {
+		l.delegateEnded(&ended)
+	}
 	args := []any{"role", run.RoleName, "item", run.Item, "pid", run.PID, "outcome", ended.Outcome}
 	if exit != nil {
 		args = append(args, "exit", *exit)

@@ -87,6 +87,10 @@ type AgentConfig struct {
 	// rebase merge, and the places that rebase a story record one while the
 	// merger can run (ADR-0400 §1, §7).
 	RebaseMerge bool
+	// Delegate is whether the delegate host action is enabled for the
+	// project: flai serve starts the delegate for the threads that await the
+	// operator (ADR-0433).
+	Delegate bool
 	// RoleActions are whether each host action that a role the project
 	// defines names in its file is enabled for the project, by action: the
 	// operator may have the role started while its action is (S-0417,

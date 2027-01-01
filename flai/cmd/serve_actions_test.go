@@ -578,6 +578,14 @@ func TestServeDelegateAction(t *testing.T) {
 	if out, errOut, code := runIn(t, root, "serve", "enable", "delegate"); code != 0 || !strings.Contains(out, "delegate enabled for t") || !enabled(root) {
 		t.Fatalf("enable: %d %s %s", code, out, errOut)
 	}
+	if !a.agentConfig(root).Delegate {
+		t.Error("enabled, flai serve is not told")
+	}
+	// the Agents page's view of the delegate's own agent names its action
+	writeFile(t, root, "system-flow.yaml", readFile(filepath.Join(root, "system-flow.yaml"))+"roles:\n  delegate:\n    agent:\n      model: opus\n")
+	if raw, err := json.Marshal(a.hostSettings(context.Background(), root)); err != nil || !strings.Contains(string(raw), `"action":"delegate","action_on":true`) {
+		t.Errorf("the settings do not give the delegate's agent its action, on: %s %v", raw, err)
+	}
 	if enabled(tempProject(t)) {
 		t.Error("enabled for one project, it is on for another")
 	}

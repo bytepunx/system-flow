@@ -16,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -293,18 +294,21 @@ var agentActions = map[string]string{
 	"analysis.agent":      hostapi.ActionAnalyze,
 	"digest.agent":        hostapi.ActionCurate,
 	"assistant.agent":     hostapi.ActionAssistant,
+
+	"roles." + roles.Delegate + ".agent": hostapi.ActionDelegate,
 }
 
 // gateAgents sets on each of the project at root's agents the host action
-// that gates its start, as agentActions has it or, for roles.<name>.agent,
-// as the role's file names it, and whether that action is on for the
+// that gates its start, as agentActions has it or, for any other
+// roles.<name>.agent, as the role's file names it, and whether that action is
+// on for the
 // project, so that the Agents page shows an agent on only when flai serve
 // starts it.
 func gateAgents(uses []config.AgentUse, cfg config.Config, root string) {
 	roleActions := hostapi.RoleActions(root)
 	for i, u := range uses {
-		action := agentActions[u.Key]
-		if name, ok := strings.CutPrefix(u.Key, "roles."); ok {
+		action, builtin := agentActions[u.Key]
+		if name, ok := strings.CutPrefix(u.Key, "roles."); ok && !builtin {
 			if name, ok = strings.CutSuffix(name, ".agent"); ok {
 				action = roleActions[name]
 			}
