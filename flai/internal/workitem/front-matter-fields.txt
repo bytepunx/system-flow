@@ -24,7 +24,7 @@ item.cost_of_delay: at by inputs value
 item.cost_of_delay.inputs: at by penalty_per_week revenue_per_week time_lost_per_cycle
 item.forecast: at basis by delivery duration
 item.finalized: at by
-item.waivers: at by criterion reason
+item.waivers: at by criterion reason thread
 item.evidence: at by commit criterion files task test
 item.usage: empty_wakes estimated models priced_by seconds source strategic subagents turns
 item.usage.models: cache_read cache_write cost input model output

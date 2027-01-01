@@ -20,7 +20,16 @@ type Waiver struct {
 	// By and At are who waived it and when.
 	By string `yaml:"by" json:"by"`
 	At string `yaml:"at" json:"at"`
+	// Thread is the thread it was decided on, for one the delegate gives
+	// (ADR-0433 §5), empty for the operator's own.
+	Thread string `yaml:"thread,omitempty" json:"thread,omitempty"`
 }
+
+// threadID is a thread's ID as its file has it.
+var threadID = regexp.MustCompile(`^TH-\d{4,}$`)
+
+// IsThreadID reports whether id is a thread's ID in its full form.
+func IsThreadID(id string) bool { return threadID.MatchString(id) }
 
 // Box is one checkbox of a body's acceptance criteria.
 type Box struct {
@@ -112,6 +121,7 @@ func waiversBlock(waivers []Waiver) string {
 		writeString(&b, "    reason", w.Reason)
 		writeString(&b, "    by", w.By)
 		writeTime(&b, "    at", w.At)
+		writeString(&b, "    thread", w.Thread)
 	}
 	return b.String()
 }
@@ -137,6 +147,9 @@ func waiverErrors(it *Item) []string {
 			errs = append(errs, key+".reason is more than one line: write it as one")
 		}
 		errs = append(errs, setByErrors(key, w.By, w.At)...)
+		if w.Thread != "" && !IsThreadID(w.Thread) {
+			errs = append(errs, fmt.Sprintf("%s.thread %q must be a thread's ID, such as TH-0001", key, w.Thread))
+		}
 	}
 	return errs
 }

@@ -9,14 +9,15 @@ import (
 const waivedCriterion = "the board: shows `it`, live"
 
 // S-0969: a story's waivers read and write back byte for byte, after formula,
-// the last key.
+// the last key; one the delegate gave names its thread (S-1137).
 func TestWaiversRoundTrip(t *testing.T) {
-	doc := plannedHead + "formula: release\nwaivers:\n  - criterion: \"the board: shows `it`, live\"\n    reason: only the cluster shows it\n    by: alex\n    at: 2026-12-15T20:00:00Z\n---\n\n# S-0001 S\n"
+	doc := plannedHead + "formula: release\nwaivers:\n  - criterion: \"the board: shows `it`, live\"\n    reason: only the cluster shows it\n    by: alex\n    at: 2026-12-15T20:00:00Z\n  - criterion: it works\n    reason: the host is away\n    by: delegate\n    at: 2027-01-01T20:00:00Z\n    thread: TH-1836\n---\n\n# S-0001 S\n"
 	it, err := ParseItem(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []Waiver{{Criterion: waivedCriterion, Reason: "only the cluster shows it", By: "alex", At: "2026-12-15T20:00:00Z"}}
+	want := []Waiver{{Criterion: waivedCriterion, Reason: "only the cluster shows it", By: "alex", At: "2026-12-15T20:00:00Z"},
+		{Criterion: "it works", Reason: "the host is away", By: "delegate", At: "2027-01-01T20:00:00Z", Thread: "TH-1836"}}
 	if !reflect.DeepEqual(it.Waivers, want) || len(it.Unknown) != 0 {
 		t.Errorf("waivers %+v, unknown %+v", it.Waivers, it.Unknown)
 	}
@@ -46,6 +47,7 @@ func TestValidateRefusesABadWaiver(t *testing.T) {
 		"a reason of lines":  {func(it *Item) { it.Waivers[0].Reason = "a\nb" }, "waivers[0].reason is more than one line"},
 		"nobody waived it":   {func(it *Item) { it.Waivers[0].By = "" }, "waivers[0].by is required"},
 		"no time":            {func(it *Item) { it.Waivers[0].At = "today" }, "waivers[0].at \"today\" is not a UTC timestamp"},
+		"no thread's ID":     {func(it *Item) { it.Waivers[0].Thread = "S-0001" }, "waivers[0].thread \"S-0001\" must be a thread's ID"},
 		"an epic carries it": {func(it *Item) { it.ID, it.Type, it.Parent = "E-0001", Epic, "" }, "waivers are for stories, and this is an epic"},
 	} {
 		t.Run(name, func(t *testing.T) {

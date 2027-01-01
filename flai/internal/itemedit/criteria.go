@@ -94,13 +94,15 @@ func Tick(body string, tick, untick []int) (string, error) {
 type WaiversEdit struct {
 	Waive  []int
 	Reason string // why, one line, for each in Waive
+	// Thread is the thread the waivers were decided on, empty for none.
+	Thread string
 	// Unwaive ends waivers; a criterion with none stays as it is.
 	Unwaive []int
 }
 
 // applyWaivers makes the edit on the item and reports whether it changed the
-// item's waivers. Waiving a waived criterion again replaces its reason, and
-// who gave it and when; a write drops the waivers whose words no criterion
+// item's waivers. Waiving a waived criterion again for another reason or on
+// another thread replaces its waiver; a write drops the waivers whose words no criterion
 // has any more.
 func applyWaivers(it *workitem.Item, e WaiversEdit, by, at string) (bool, error) {
 	if !workitem.Carries(it.Type, "waivers") {
@@ -120,6 +122,8 @@ func applyWaivers(it *workitem.Item, e WaiversEdit, by, at string) (bool, error)
 			return false, invalid("a waiver needs a reason: say why %s may go to review and be accepted with the criterion unticked", it.ID)
 		case strings.ContainsAny(reason, "\r\n"):
 			return false, invalid("a waiver's reason is one line")
+		case e.Thread != "" && !workitem.IsThreadID(e.Thread):
+			return false, invalid("a waiver names the thread it was decided on by its ID, such as TH-0001, and %q is none", e.Thread)
 		}
 	}
 	for _, n := range slices.Concat(e.Waive, e.Unwaive) {
@@ -146,11 +150,11 @@ func applyWaivers(it *workitem.Item, e WaiversEdit, by, at string) (bool, error)
 		if b.Ticked {
 			return false, invalid("acceptance criterion %d is ticked, so it needs no waiver", n)
 		}
-		if was := workitem.WaiverOf(next, b.Text); was != nil && was.Reason == reason {
+		if was := workitem.WaiverOf(next, b.Text); was != nil && was.Reason == reason && was.Thread == e.Thread {
 			continue
 		}
 		drop(b.Text)
-		next = append(next, workitem.Waiver{Criterion: b.Text, Reason: reason, By: by, At: at})
+		next = append(next, workitem.Waiver{Criterion: b.Text, Reason: reason, By: by, At: at, Thread: e.Thread})
 		changed = true
 	}
 	if !changed {
@@ -293,7 +297,12 @@ func article(typ string) string {
 	return "a"
 }
 
-// WaivedBy says who waived a criterion, when, and why, for a person.
+// WaivedBy says who waived a criterion, when, and why, for a person, and on
+// which thread when the waiver names one.
 func WaivedBy(w workitem.Waiver) string {
-	return fmt.Sprintf("waived by %s at %s: %s", w.By, w.At, w.Reason)
+	said := fmt.Sprintf("waived by %s at %s: %s", w.By, w.At, w.Reason)
+	if w.Thread != "" {
+		said += " (" + w.Thread + ")"
+	}
+	return said
 }

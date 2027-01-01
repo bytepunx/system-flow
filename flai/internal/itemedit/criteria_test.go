@@ -425,6 +425,48 @@ func TestApplyWaivesAndUnwaivesACriterion(t *testing.T) {
 	}
 }
 
+// S-1137: a waiver keeps the thread it was decided on; the same criterion
+// waived for another reason and on another thread has one waiver, with the new
+// ones, on another thread alone too, and ending it removes both.
+func TestApplyKeepsTheThreadOfAWaiver(t *testing.T) {
+	repo, a, _, _, _ := raceRepo(t)
+	now := time.Date(2027, 1, 1, 10, 0, 0, 0, time.UTC)
+	words := Criteria(mustGet(t, repo, a.ID).Body)[0].Text
+	for _, c := range []struct {
+		name string
+		edit WaiversEdit
+		want []workitem.Waiver
+	}{
+		{"on a thread", WaiversEdit{Waive: []int{1}, Reason: "one", Thread: "TH-0001"}, []workitem.Waiver{{Criterion: words, Reason: "one", Thread: "TH-0001"}}},
+		{"another reason and thread", WaiversEdit{Waive: []int{1}, Reason: "two", Thread: "TH-0002"}, []workitem.Waiver{{Criterion: words, Reason: "two", Thread: "TH-0002"}}},
+		{"another thread", WaiversEdit{Waive: []int{1}, Reason: "two", Thread: "TH-0003"}, []workitem.Waiver{{Criterion: words, Reason: "two", Thread: "TH-0003"}}},
+		{"no thread", WaiversEdit{Waive: []int{1}, Reason: "two"}, []workitem.Waiver{{Criterion: words, Reason: "two"}}},
+		{"ended", WaiversEdit{Unwaive: []int{1}}, nil},
+	} {
+		for i := range c.want {
+			c.want[i].By, c.want[i].At = "delegate", "2027-01-01T10:00:00Z"
+		}
+		if _, err := Apply(repo, nil, a.ID, Change{Waivers: &c.edit}, Options{By: "delegate", Now: now, NoCommit: true}); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := mustGet(t, repo, a.ID).Waivers; !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+// S-1137: a waiver is shown with its thread when it names one.
+func TestWaivedByNamesTheThread(t *testing.T) {
+	w := workitem.Waiver{Reason: "r", By: "delegate", At: "2027-01-01T10:00:00Z"}
+	if got := WaivedBy(w); got != "waived by delegate at 2027-01-01T10:00:00Z: r" {
+		t.Errorf("with no thread: %q", got)
+	}
+	w.Thread = "TH-0001"
+	if got := WaivedBy(w); got != "waived by delegate at 2027-01-01T10:00:00Z: r (TH-0001)" {
+		t.Errorf("with a thread: %q", got)
+	}
+}
+
 // S-0969: what cannot be waived is the caller's mistake, and writes nothing.
 func TestApplyRefusesAWaiverItCannotRecord(t *testing.T) {
 	story := func() *workitem.Item { return &workitem.Item{ID: "S-0001", Type: workitem.Story, Body: storyBody} }
@@ -437,6 +479,7 @@ func TestApplyRefusesAWaiverItCannotRecord(t *testing.T) {
 		"a ticked one":     {story(), WaiversEdit{Waive: []int{1, 2}, Reason: "r"}, "acceptance criterion 2 is ticked"},
 		"no reason":        {story(), WaiversEdit{Waive: []int{1}, Reason: "  "}, "a waiver needs a reason"},
 		"a reason of two":  {story(), WaiversEdit{Waive: []int{1}, Reason: "a\nb"}, "one line"},
+		"no thread's ID":   {story(), WaiversEdit{Waive: []int{1}, Reason: "r", Thread: "th-1"}, "names the thread it was decided on by its ID"},
 		"no number":        {story(), WaiversEdit{}, "name the acceptance criteria"},
 		"both":             {story(), WaiversEdit{Waive: []int{1}, Unwaive: []int{1}, Reason: "r"}, "both to waive and to unwaive"},
 		"a task":           {&workitem.Item{ID: "T-0001", Type: workitem.Task, Body: storyBody}, WaiversEdit{Waive: []int{1}, Reason: "r"}, "only a story's"},
