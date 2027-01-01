@@ -176,6 +176,7 @@ func TestGuardHoldsTheDelegateToItsFile(t *testing.T) {
 	reads := []call{
 		flai("thread_get", map[string]any{"id": "TH-1"}), flai("prime", map[string]any{"role": "decide"}), flai("doc_search", map[string]any{"query": "x"}),
 		bash("flai prime --role decide && flai thread show TH-1 && flai issue list --json"), bash("git log -1 && git status"),
+		bash("flai release --require-met --evaluate && flai verify S-1 --last --json && flai test --manual"),
 	}
 	files := []call{
 		flai("activity_log", map[string]any{"kind": "delegate", "summary": "Read TH-1."}),
@@ -188,6 +189,7 @@ func TestGuardHoldsTheDelegateToItsFile(t *testing.T) {
 		flai("criteria_tick", map[string]any{"id": "S-1"}), flai("accept", map[string]any{"id": "S-1"}), flai("release_publish", map[string]any{"reason": "x"}), flai("issue_close", map[string]any{"id": "I-1"}),
 		bash("flai thread reply TH-1 Yes"), bash("flai thread confirm TH-1"), bash("flai thread resolve TH-1"), bash("flai story new x --draft"), bash("flai edit S-1 --title x"), bash("flai move S-1 ready"),
 		bash("flai criteria tick S-1 1"), bash("flai accept S-1"), bash("flai release"), bash("flai push"), bash("flai manifest set roles.delegate.after=1m"), bash("git commit -m x"),
+		bash("flai release --pending --deliver --evaluate"), bash("flai verify S-1"), bash("flai test --all"), flai("test", map[string]any{"all": true}),
 		// refused to every session flai serve starts
 		bash("flai criteria waive S-1 1 --reason x"), bash("flai serve enable delegate"), bash("flai config set author x"),
 	}

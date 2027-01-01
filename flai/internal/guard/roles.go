@@ -509,15 +509,30 @@ func (h held) offMainIssue(rest []string) string {
 // delegateForm is why the delegate and its sub-agents may not run a flai
 // command in a form that writes, although the guard takes the command for a
 // read.
-const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify as flai verify S-nnnn --last, and flai test as flai test --manual, each with --json or no other flag"
+const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify as flai verify S-nnnn --last, and flai test as flai test --manual, each with --json or no other flag, and put the flag that has a command only read, such as --evaluate, right after the command"
 
 // delegateConfig is why they give flai no configuration or identity of their
 // own: flai makes the file --config or FLAI_CONFIG names when there is none,
 // and writes as the agent FLAI_AGENT names.
-const delegateConfig = "the line has flai run on another configuration, or as somebody else, than the session it was started in; leave out --config, and every FLAI_ variable it sets"
+const delegateConfig = "the line has flai run on another configuration, or as somebody else, than the session it was started in; leave out --config, and every FLAI_ variable and HOME it sets, and write one that a title or a note only names without its ="
 
-// setsFlai matches a line that sets one of flai's variables.
-var setsFlai = regexp.MustCompile(`\bFLAI_\w+\+?=`)
+// setsFlai matches a line that sets one of flai's variables, or HOME, below
+// which flai finds its configuration.
+var setsFlai = regexp.MustCompile(`\b(FLAI_\w+|HOME)\+?=`)
+
+// hidesFlag says whether one of flags in the words after flai, rest, may be
+// the value of the flag before it, or an argument after --, as the --evaluate
+// of flai release --pending --deliver --evaluate is, which flai then does not
+// read as the flag. noValue are the flags that take none.
+func hidesFlag(rest, flags, noValue []string) bool {
+	for i, w := range rest {
+		name, _, _ := strings.Cut(w, "=")
+		if w == "--" || i > 0 && slices.Contains(flags, name) && takesNext(rest[i-1], noValue) {
+			return true
+		}
+	}
+	return false
+}
 
 // testTool is flai's MCP tool that runs the project's tests, a read for every
 // session but the delegate's and its sub-agents' (writesAsRead).
@@ -528,9 +543,9 @@ const testTool = "test"
 // for a read though it writes, or "": flai check --fix rewrites the generated
 // files, its --record-issues files issues, and flai verify but with --last and
 // flai test but with --manual run what the project's suites run, and keep a
-// record of it. Beside those two flags only --json may stand, since another
-// may take the flag for its value.
-func writesAsRead(line, cmd string, rest []string) string {
+// record of it, whatever flag stands beside them but --json. A command that
+// reads only with one of its flags writes when another hides it (hidesFlag).
+func (g Guard) writesAsRead(line, cmd string, rest []string) string {
 	if named(rest, "--config") || setsFlai.MatchString(line) {
 		return delegateConfig
 	}
@@ -539,7 +554,8 @@ func writesAsRead(line, cmd string, rest []string) string {
 			return strings.HasPrefix(w, "-") && w != flag && w != "--json"
 		})
 	}
-	writes := false
+	with := flagReads[cmd].with
+	writes := len(with) > 0 && hidesFlag(rest, with, slices.Concat(g.noValue()[""], g.noValue()[cmd]))
 	switch cmd {
 	case "check":
 		writes = named(rest, "--fix") || named(rest, "--record-issues")
@@ -614,7 +630,7 @@ func (h held) rules() rules {
 		enters: enters,
 		flai: func(cmd, sub string, rest []string) (string, string) {
 			if h.file.Role == RoleDecide {
-				if why := writesAsRead(h.line, cmd, rest); why != "" {
+				if why := h.g.writesAsRead(h.line, cmd, rest); why != "" {
 					return why, ""
 				}
 			}
