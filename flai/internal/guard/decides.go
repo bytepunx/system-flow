@@ -140,7 +140,8 @@ func endsWait(cmd, sub string, rest []string, delegates bool) string {
 // recommendation or decide a thread though no flai command on it does: its
 // program, or flai's command, is a word the shell makes, and confirm or decide
 // stands after it; a substitution cut its words off from their flai; or xargs
-// gives flai thread the subcommand. "" when it may not.
+// gives flai thread the subcommand. "" when it may not, as when a program that
+// runs no flai, such as grep, is given the folder flai.
 func (g Guard) hidesAnswer(args []string) string {
 	p := programAt(args)
 	if p == len(args) {
@@ -155,7 +156,7 @@ func (g Guard) hidesAnswer(args []string) string {
 		return "its words follow a substitution that may name flai, " + unreadThreadWords
 	}
 	for i, w := range args {
-		if base := path.Base(w); base != "flai" && base != "flai.sh" {
+		if base := path.Base(w); base != "flai" && base != "flai.sh" || i > p && takesFolder(args[p:i]) {
 			continue
 		}
 		cmd, sub, _ := g.flaiWords(args[i+1:])
@@ -168,4 +169,15 @@ func (g Guard) hidesAnswer(args []string) string {
 		}
 	}
 	return ""
+}
+
+// takesFolder says whether words, a program and its arguments, take a word flai
+// after them for a folder's name: the program reads text or works on files,
+// and is not find told to run one.
+func takesFolder(words []string) bool {
+	program := path.Base(words[0])
+	if !slices.Contains(textPrograms, program) && !slices.Contains(folderPrograms, program) {
+		return false
+	}
+	return !slices.ContainsFunc(words, func(w string) bool { return slices.Contains([]string{"-exec", "-execdir", "-ok", "-okdir"}, w) })
 }

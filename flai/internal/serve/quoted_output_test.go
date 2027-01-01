@@ -331,4 +331,9 @@ func TestASendBackNamesTheStateItLeft(t *testing.T) {
 			t.Errorf("state %q: %q, want it %s", state, got, want)
 		}
 	}
+	for by, want := range map[string]string{"": "for a reply", "alex": "for alex's reply", threads.Delegate: "for the delegate's decision"} {
+		if got := sentBackSaid(&harness.SentBack{Replied: true, Reply: by, Thread: "TH-0001"}); got != want {
+			t.Errorf("a reply by %q: %q, want %q", by, got, want)
+		}
+	}
 }

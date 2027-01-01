@@ -27,7 +27,7 @@ The entry is written as "delegate (decision)", whoever FLAI_AGENT names, with th
 
 --class names every class the decision is of: ` + strings.Join(manifest.DelegateClassNames(), ", ") + `. On a waiver ask flai sets the class itself. A class that is off under roles.delegate.permissions in system-flow.yaml, read at each decision, refuses it.
 
-Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since an agent last asked on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist; and for a text with the shape of a secret.`,
+Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist; and for a text with the shape of a secret.`,
 		Example: `  flai thread decide TH-0012 --confirm --verdict "Build the CLI first." --class scope --reason "The dashboard reads what it writes." --source "design/system/overview.md#Delivery sequence"
   flai thread decide TH-0013 --answer "Retry once, then file an issue." --verdict "One retry." --class routine --passed-over "Retry until it passes" --reason "A second failure is no longer chance."`,
 		Args: cobra.ExactArgs(1),

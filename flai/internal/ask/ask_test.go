@@ -530,6 +530,20 @@ func TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed(t *testing.T) {
 	}
 }
 
+// ADR-0433: an entry by an author named delegate answers no permission prompt,
+// even when no owner is named and anyone's reply answers.
+func TestTheDelegateAnswersNoPermissionPromptWhenNoOwnerIsNamed(t *testing.T) {
+	f := setup(t, "", "")
+	got := f.hold(context.Background())
+	th := f.waitForThread(t)
+	f.reply(t, th.ID, threads.Delegate, "allow", 2*time.Minute)
+	held(t, got)
+	f.reply(t, th.ID, "sam", "allow", 3*time.Minute)
+	if d := decided(t, got); !d.allowed {
+		t.Errorf("a person's reply lets the write through: %+v", d)
+	}
+}
+
 // The thread Hold opens is one threads knows as a permission thread, says how
 // to recommend on it, and refuses a recommendation written as on TH-1687.
 func TestHoldOpensAThreadThatChecksRecommendations(t *testing.T) {

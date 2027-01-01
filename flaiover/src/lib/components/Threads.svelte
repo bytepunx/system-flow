@@ -102,11 +102,13 @@
 	let earlier = $state<Record<string, boolean>>({});
 
 	/**
-	 * Whether the story's agent is at work on the operator's reply that ends this thread (S-0154):
+	 * Whether the story's agent is at work on the operator's reply, or the delegate's decision in
+	 * their place (ADR-0433), that ends this thread (S-0154):
 	 * it runs, or it ended asking this thread and flai is starting it again now that it is answered.
 	 */
 	function working(t: Thread): boolean {
-		if (!agent || t.status === 'resolved' || !t.entries.at(-1)?.operator) return false;
+		const last = t.entries.at(-1);
+		if (!agent || t.status === 'resolved' || !(last?.operator || last?.decision)) return false;
 		return agent.state === 'working' || (agent.state === 'waiting' && agent.thread === t.id);
 	}
 
@@ -483,7 +485,9 @@
 							></span>
 						{/each}
 					</span>
-					{agent?.run.agent || 'the agent'} is working on your reply
+					{agent?.run.agent || 'the agent'} is working on {t.entries.at(-1)?.operator
+						? 'your reply'
+						: "the delegate's decision"}
 				</p>
 			{/if}
 			{#if t.pending_recommendation}

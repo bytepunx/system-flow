@@ -277,6 +277,7 @@ func TestThreadDecideRefusesWhatItCannotRecord(t *testing.T) {
 		{"a source that is not there", given(map[string]any{"source": "design/system/nope.md"}), "", "design/system/nope.md does not exist"},
 		{"a heading that is not there", given(map[string]any{"source": "design/system/plan.md#Nope"}), "", "is not in design/system/plan.md"},
 		{"a source with no file", given(map[string]any{"source": "#Shape"}), "", "names no file"},
+		{"a source with a secret and no file", given(map[string]any{"source": "#AKIA" + "IOSFODNN7EXAMPLE"}), "", "names no file"},
 		{"a secret", given(map[string]any{"reason": "The key is AKIA" + "IOSFODNN7EXAMPLE."}), "", threads.RuleSecret},
 		{"a class that is off", given(nil), decideManifest + "roles:\n  delegate:\n    permissions:\n      scope: false\n", "roles.delegate.permissions.scope is not on"},
 	} {

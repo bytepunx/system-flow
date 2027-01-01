@@ -35,7 +35,7 @@ func TestAThreadRecommendationIsPostedWithItsSourceAndConfirmed(t *testing.T) {
 	for source, want := range map[string]string{
 		"design/system/nope.md":       "design/system/nope.md does not exist",
 		"design/system/plan.md#Nope":  `Nope\" is not in design/system/plan.md`,
-		"#Shape":                      `#Shape\" names no file: give <path> or <path>#<heading>`,
+		"#Shape":                      `names no file before its #: give <path> or <path>#<heading>`,
 		"design/system/plan.md #Nope": `Nope\" is not in design/system/plan.md`,
 	} {
 		if _, errOut, code := runIn(t, root, "thread", "reply", "TH-0001", "--by", "orchestrator", "--recommend", "--source", source, "The CLI."); code == 0 || !strings.Contains(errOut, want) {

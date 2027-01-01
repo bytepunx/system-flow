@@ -381,8 +381,37 @@ func TestTheOperatorsAnswerIsNotDecidedOver(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.refused("confirmed", th.ID, anAnswer(), "the operator wrote on "+th.ID)
-	p.reply(th.ID, p.agent, "And then?")
+	for _, other := range []string{"orchestrator", "planner-" + p.sams.ID, "agent-" + p.sams.ID} {
+		p.reply(th.ID, other, "Noted.")
+		p.refused("answered, with a word of "+other+" since", th.ID, anAnswer(), "the operator wrote on "+th.ID)
+	}
+	p.reply(th.ID, p.agent+"-T-0001", "And then?")
 	p.decide(th.ID, anAnswer())
+
+	// the opener asks again on a thread the story's agent does not own, and
+	// where flai serve confirmed a recommendation only the one that asked does
+	epics, err := New(p.r, NewOptions{Title: "Which way", On: "design", Author: "planner-" + p.sams.ID, Text: "This or that?", Now: p.next()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.recommend(epics.ID)
+	p.at = p.at.Add(time.Hour)
+	if _, err := ConfirmByTimeout(p.r, epics.ID, time.Hour, p.at); err != nil {
+		t.Fatal(err)
+	}
+	p.refused("confirmed by timeout", epics.ID, anAnswer(), "flai serve confirmed a recommendation on "+epics.ID)
+	p.reply(epics.ID, "orchestrator", "Noted.")
+	p.refused("confirmed by timeout, with another's word since", epics.ID, anAnswer(), "flai serve confirmed a recommendation on "+epics.ID)
+	p.reply(epics.ID, "planner-"+p.sams.ID, "And then?")
+	p.decide(epics.ID, anAnswer())
+
+	// any agent asks on one the operator opened that no agent owns
+	open, err := New(p.r, NewOptions{Title: "Look at this", On: "design", Author: "alex", Text: "Look at this.", Now: p.next()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.reply(open.ID, "orchestrator", "Which part?")
+	p.decide(open.ID, anAnswer())
 
 	// one the operator opened awaits an agent, not them
 	theirs, err := New(p.r, NewOptions{Title: "Do it", On: p.story.ID, Author: "alex", Text: "Do it.", Now: p.next()})

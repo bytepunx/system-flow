@@ -123,7 +123,8 @@ type Source struct {
 // ParseSource reads a reply's source as flai thread reply --source and the
 // MCP tool thread_reply take it: a repository path or item ID, optionally
 // followed by # and a heading in it. An empty value cites nothing. It checks
-// the form only; ReplyWith checks that the path and heading exist.
+// the form only; ReplyWith checks that the path and heading exist. Its refusal
+// does not quote the value, which nothing has looked for a secret in yet.
 func ParseSource(v string) (Source, error) {
 	v = strings.TrimSpace(v)
 	if v == "" {
@@ -131,7 +132,7 @@ func ParseSource(v string) (Source, error) {
 	}
 	path, heading, _ := strings.Cut(v, "#")
 	if path = strings.TrimSpace(path); path == "" {
-		return Source{}, fmt.Errorf("source %q names no file: give <path> or <path>#<heading>, such as design/system/overview.md#Delivery sequence", v)
+		return Source{}, errors.New("the source names no file before its #: give <path> or <path>#<heading>, such as design/system/overview.md#Delivery sequence")
 	}
 	return Source{Path: path, Heading: strings.TrimSpace(heading)}, nil
 }

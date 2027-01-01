@@ -6546,7 +6546,7 @@ The entry is written as "delegate (decision)", whoever FLAI\_AGENT names, with t
 
 --class names every class the decision is of: design, scope, waivers, protected\_paths, figures, spend, host, outside, routine. On a waiver ask flai sets the class itself. A class that is off under roles.delegate.permissions in system-flow.yaml, read at each decision, refuses it.
 
-Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since an agent last asked on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist; and for a text with the shape of a secret.
+Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist; and for a text with the shape of a secret.
 
 Examples:
 

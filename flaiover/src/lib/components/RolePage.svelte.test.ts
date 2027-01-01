@@ -920,7 +920,7 @@ describe('/workflow/<name> (S-0420)', () => {
 			expect(text(one('delegate-header')!.querySelector('h1'))).toBe('Delegate');
 			expect(text(one('delegate-state'))).toBe('Idle');
 			expect(text(one('delegate-action-on'))).toBe(
-				'On: flai serve starts the delegate when a thread awaits you (at once or after its wait) and when its schedule comes round (for the threads it missed). It reads each thread, logs what it found, and decides nothing.'
+				'On: flai serve starts the delegate when a thread awaits you (at once or after its wait) and when its schedule comes round (for the threads it missed). It reads each thread and decides it for you, in the classes of decision left on.'
 			);
 			for (const control of ['run-now', 'item', 'stop', 'start'])
 				expect(one(`delegate-${control}`)).toBeNull();

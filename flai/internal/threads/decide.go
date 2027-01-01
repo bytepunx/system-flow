@@ -275,8 +275,10 @@ const leaveIt = "leave it to the operator"
 
 // decidable refuses a thread that is not the delegate's to decide as it
 // stands: a resolved one, its own, one where a recommendation of its own is
-// pending, one it decided with nothing written since, and one the operator
-// answered since an agent last asked on it.
+// pending, one it decided with nothing written since, and one answered since
+// an agent whose question it is (asker) last wrote on it, by the operator or
+// by flai serve's confirmation in their absence. What another agent adds after
+// the answer asks nothing again.
 func decidable(r *workitem.Repo, th *Thread) error {
 	if !th.Open() {
 		return fmt.Errorf("%s is resolved: there is nothing on it to decide", th.ID)
@@ -287,12 +289,14 @@ func decidable(r *workitem.Repo, th *Thread) error {
 	if p := th.PendingRecommendation(); p != nil && p.Author == Delegate {
 		return fmt.Errorf("the recommendation of %s on %s is the delegate's own, which it does not decide on: %s", p.At, th.ID, leaveIt)
 	}
-	story := StoryOf(r, th)
+	story, asks := StoryOf(r, th), asker(r, th)
 	es := th.Entries()
 	newest := true
 	for i := len(es) - 1; i >= 0; i-- {
 		e := es[i]
 		switch {
+		case e.ConfirmsByTimeout():
+			return fmt.Errorf("flai serve confirmed a recommendation on %s at %s in the operator's absence, and the agent that asked has not written on it since: that answer stands, so decide nothing on it", th.ID, e.At)
 		case FlaiAuthor(e.Author) || e.answersNothing(th.Opener()):
 			continue
 		case e.Decision != nil:
@@ -302,13 +306,30 @@ func decidable(r *workitem.Repo, th *Thread) error {
 		case e.Recommendation:
 			// no question and no answer
 		case OperatorName(r, story, e.Author):
-			return fmt.Errorf("the operator wrote on %s at %s, and no agent has asked on it since: their word stands, so decide nothing on it", th.ID, e.At)
-		default:
-			return nil // the agent that asked
+			return fmt.Errorf("the operator wrote on %s at %s, and the agent that asked has not written on it since: their word stands, so decide nothing on it", th.ID, e.At)
+		case asks(e.Author):
+			return nil
 		}
 		newest = false
 	}
 	return nil
+}
+
+// asker reports whether an author's entry on th asks its question, again when
+// it was answered: its opener's, its owner's (OwnerOf), and on a thread of a
+// story's that story's agent's and its sub-agents'. A thread the operator
+// opened that none of these owns has no one agent asking, so any may.
+func asker(r *workitem.Repo, th *Thread) func(author string) bool {
+	story, opener, o := StoryOf(r, th), th.Opener(), OwnerOf(r, th)
+	if o.Kind == OwnerNone && story != "" {
+		o = Owner{Kind: OwnerStory, Name: "agent-" + story, Story: story}
+	}
+	if o.Kind == OwnerNone {
+		anyone := OperatorName(r, story, opener)
+		return func(author string) bool { return anyone || author == opener }
+	}
+	own := ownerNames(r, o)
+	return func(author string) bool { return author == opener || own(author) }
 }
 
 // clean is opt with each field trimmed, and each option passed over on one

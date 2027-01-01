@@ -1956,8 +1956,8 @@ func TestAStorySentBackOnADecisionGetsItsAgentToldTheDelegate(t *testing.T) {
 			lab.setAgent(id, &manifest.Agent{Harness: harness.ClaudeCode})
 			th := lab.replyStartOpens(id, c.opener, at.Add(3*time.Minute))
 			if c.opener == "alex" {
-				// decided only once an agent has asked on it since
-				if _, err := threads.Reply(lab.repo, th.ID, workitem.ActivityOrchestrator, "Which do you mean?", at.Add(4*time.Minute)); err != nil {
+				// decided only once the story's agent has asked on it since
+				if _, err := threads.Reply(lab.repo, th.ID, "agent-"+id, "Which do you mean?", at.Add(4*time.Minute)); err != nil {
 					t.Fatal(err)
 				}
 			}

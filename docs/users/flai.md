@@ -1531,8 +1531,8 @@ Source: design/system/overview.md § Delivery sequence
 - **It answers the thread.** The thread is `answered`, and the agent that asked goes on with it, as on your own answer. On a story in review, the decision [sends the story back](#moving-work) as your reply does.
 - **It may cite nothing.** The last line then reads `No source: this decision rests on none.`
 - **It writes no digest entry.** The digest holds what you answered.
-- **To answer otherwise,** reply on the thread as usual. Your reply is then the answer, and the delegate decides nothing there until an agent asks again.
-- **It is refused** in a [class you turned off](#the-delegates-classes-of-decision), on a thread you answered since an agent last asked, on a permission prompt, with a source that does not exist, and with text that has the shape of a secret. `flai thread decide --help` has the whole list.
+- **To answer otherwise,** reply on the thread as usual. Your reply is then the answer, and the delegate decides nothing there until the agent that asked writes on it again.
+- **It is refused** in a [class you turned off](#the-delegates-classes-of-decision), on a thread you answered since the agent that asked last wrote on it, on a permission prompt, with a source that does not exist, and with text that has the shape of a secret. `flai thread decide --help` has the whole list.
 
 ### Messages between stories
 

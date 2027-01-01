@@ -25,6 +25,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -1329,6 +1330,9 @@ func sentBackSaid(b *harness.SentBack) string {
 	if b != nil && b.Replied {
 		if b.Reply == "" {
 			return "for a reply"
+		}
+		if b.Reply == threads.Delegate {
+			return "for the delegate's decision"
 		}
 		return "for " + b.Reply + "'s reply"
 	}

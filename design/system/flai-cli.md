@@ -1060,7 +1060,7 @@ A story's agent that cannot verify a criterion asks the operator to waive it on 
 
 - A thread that is resolved, that the delegate opened, or that holds a pending recommendation of its own.
 - A thread the delegate decided already with nothing written since, by anyone but flai.
-- A thread the operator answered, or confirmed a recommendation on, since an agent last wrote on it with no recommendation. The operator is the project's owner and the story's (`threads.OperatorName`).
+- A thread the operator answered, or confirmed a recommendation on, or that `flai serve` confirmed one on in their absence, since the agent that asked last wrote on it with no recommendation. That agent is the thread's opener or its owner (`OwnerOf`), and on a story's thread the story's agent and its sub-agents; what any other agent adds asks nothing again. On a thread the operator opened that no agent owns, any agent counts. The operator is the project's owner and the story's (`threads.OperatorName`).
 - Both choices or neither, a confirmation with none pending, no verdict, a verdict of more than one line, or no reason.
 - A source or a heading that does not exist.
 - A text with a secret's shape in any field, by the check the digest uses (`flai/internal/secretshape`). The refusal names the rule `threads.secret`, the field, and the kind, and nothing of the text. It is looked for before any check whose refusal quotes the text.

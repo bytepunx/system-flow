@@ -567,7 +567,7 @@ func TestServeDelegateAction(t *testing.T) {
 		return cfg.ActionEnabled(hostapi.ActionDelegate, root)
 	}
 	out, _, _ := runIn(t, root, "serve", "actions")
-	for _, want := range []string{"delegate: off everywhere", "start the delegate, a paid agent", "roles.delegate.agent", "no answer on a thread among them", "Whoever can write on a thread can then start it"} {
+	for _, want := range []string{"delegate: off everywhere", "start the delegate, a paid agent", "roles.delegate.agent", "answers it in your place with flai thread decide", "roles.delegate.permissions", "Whoever can write on a thread can then start it"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("actions does not say %q: %s", want, out)
 		}

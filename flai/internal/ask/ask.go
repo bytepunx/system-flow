@@ -315,6 +315,9 @@ func answerOn(th *threads.Thread, asked int, agent string, who []string) reading
 	entries := th.Entries()
 	for i := asked; i < len(entries); i++ {
 		e := entries[i]
+		if e.Author == threads.Delegate {
+			continue // it answers no permission prompt, even where nobody is named the owner (ADR-0433)
+		}
 		got.stranded = false
 		if e.Author == agent || e.Recommendation {
 			continue

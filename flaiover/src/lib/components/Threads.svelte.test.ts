@@ -796,7 +796,9 @@ describe('Threads', () => {
 		async function draw(...entries: object[]) {
 			const t = { ...thread(''), status: 'answered', entries, pending_recommendation: null };
 			api.mockResolvedValue({ ok: true, json: async () => [t] });
-			c = mount(Threads, { target: document.body, props: { on: 'S-0001' } });
+			const run = { agent: 'agent-S-0001' };
+			const agent = { state: 'working', run };
+			c = mount(Threads, { target: document.body, props: { on: 'S-0001', agent } as never });
 			await settle();
 			document.querySelector<HTMLButtonElement>('[data-earlier]')?.click();
 			flushSync();
@@ -822,6 +824,15 @@ describe('Threads', () => {
 			expect(drawn[3].querySelector('[data-recommendation]')).toBeNull();
 			expect(drawn[3].textContent).toContain('delegate');
 			expect(drawn[3].dataset.from).toBe('agent');
+		});
+
+		it('says the agent works on a decision, and not on a word of the delegate that is none', async () => {
+			const line = () => document.querySelector('[data-testid="agent-working"]');
+			await draw(recommended, sourced);
+			expect(line()!.textContent).toContain("agent-S-0001 is working on the delegate's decision");
+			unmount(c!);
+			await draw(recommended, { ...sourced, decision: undefined });
+			expect(line()).toBeNull();
 		});
 
 		it('offers no Confirm on a thread whose recommendation was decided', async () => {

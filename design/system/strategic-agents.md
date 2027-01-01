@@ -1667,7 +1667,7 @@ The delegate decides a thread in the operator's place, so that the work does not
 - **The decision is its own.** The entry is headed `delegate (decision)`, whoever the session's environment names, and the operator's name is on none of it. Its paragraphs give the verdict in one line, the classes, the choice, the recommendation it overrules, the options passed over, the reason, and the source. A decision that rests on no source says so. [A decision by the delegate](flai-cli.md#a-decision-by-the-delegate-s-1136) has the entry's form and each refusal.
 - **Each class has to be on.** The delegate names every class the decision is of, and flai reads [the switches](#the-delegates-settings) as it decides. flai sets the class itself where the thread's kind gives it: `waivers` on a thread that asks for a waiver, and `protected_paths` on a permission prompt. When one of them is off, flai refuses the decision and the thread stays with the operator.
 - **A decision is the answer.** The thread becomes `answered` and leaves the operator's list. `flai serve` starts the agent that asked, as it does on the operator's answer, and sends a story in review back to it. An entry by an author named `delegate` that flai did not write as a decision does neither.
-- **The operator's word stands.** flai refuses a decision on a thread the operator answered since an agent last asked on it. When the operator replies on a decided thread, their reply is the newest answer, and `flai serve` starts the agent on it.
+- **The operator's word stands.** flai refuses a decision on a thread the operator answered since the agent that asked last wrote on it, whatever another agent added. When the operator replies on a decided thread, their reply is the newest answer, and `flai serve` starts the agent on it.
 - **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator carries them out. An act only the operator can carry out is to wait for them as something to do.
 
 **What it leaves.** Its role file has it leave these to the operator, and log why:
@@ -1679,9 +1679,9 @@ The delegate decides a thread in the operator's place, so that the work does not
 
 On a thread that asks for a waiver flai refuses a confirmation while a criterion is neither ticked nor waived, since it would read as a waiver and waive nothing. The delegate may answer there with what the agent is to do instead.
 
-ADR-0433 settles three decisions more, and no code does them yet. The delegate is to waive a criterion, and answer a permission prompt for a protected path. It is to agree to the acceptance of a story that changes such a path, and the orchestrator is then to accept the story.
+Waiving a criterion, answering a permission prompt, and agreeing to the acceptance of a story that changes a protected path are the operator's.
 
-While the host action is on, `flai serve` is to confirm no recommendation by timeout, whatever `orchestration.permissions.confirm_after` says. No code holds it back yet.
+`flai serve` confirms a recommendation by timeout as `orchestration.permissions.confirm_after` says, whether or not the host action is on. flai refuses a decision over that confirmation.
 
 It already improves the system: when the same question keeps coming back, it files an issue, and it may make a draft story of it.
 

@@ -196,6 +196,8 @@ export function triggerLine(role: Pick<RoleState, 'name' | 'role' | 'trigger'>):
 	const when = role.trigger.map((t) => words[t] ?? `on ${t}`);
 	if (!when.length) return `flai serve starts the ${role.name} as its file says.`;
 	const said = when.length < 2 ? when[0] : `${when.slice(0, -1).join(', ')} and ${when.at(-1)}`;
-	const does = delegate ? ' It reads each thread, logs what it found, and decides nothing.' : '';
+	const does = delegate
+		? ' It reads each thread and decides it for you, in the classes of decision left on.'
+		: '';
 	return `flai serve starts the ${role.name} ${said}.${does}`;
 }

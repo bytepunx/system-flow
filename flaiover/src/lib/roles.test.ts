@@ -179,9 +179,9 @@ describe('roles (S-0420)', () => {
 			action: { name: 'delegate', enabled: true }
 		});
 
-		it('says which threads start it, when, and that it decides nothing', () => {
+		it('says which threads start it, when, and that it decides them for the operator', () => {
 			expect(triggerLine(delegate)).toBe(
-				'flai serve starts the delegate when a thread awaits you (at once or after its wait) and when its schedule comes round (for the threads it missed). It reads each thread, logs what it found, and decides nothing.'
+				'flai serve starts the delegate when a thread awaits you (at once or after its wait) and when its schedule comes round (for the threads it missed). It reads each thread and decides it for you, in the classes of decision left on.'
 			);
 		});
 

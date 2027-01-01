@@ -150,6 +150,8 @@ func TestAStorysAgentKeepsTheRestOfFlaiThread(t *testing.T) {
 		"flai thread list --json | jq -r '.[].id' | xargs -I{} flai thread show {}",
 		`git commit -m "fix: flai thread confirm says why"`, "grep -rn 'flai thread decide' docs", "flai $cmd --json",
 		"flai hostapi threads.list", "flai hostapi",
+		// the folder flai, given to a program that runs no flai
+		"grep -rn confirm flai docs/users/*.md", "git grep -n decide -- flai '*.go'", "find flai $dir -name confirm",
 	} {
 		if v := Decide(agent, Call{Story: "S-0001", Kind: Shell, Name: "Bash", Command: line}); v.Outcome != Allow {
 			t.Errorf("%s: %q", line, v.Reason)
