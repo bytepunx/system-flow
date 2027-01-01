@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:39Z
-updated: 2027-01-01T00:24:10Z
+updated: 2027-01-01T00:30:42Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -69,10 +69,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h10m
-  delivery: 2027-01-01T13:53:00Z
-  basis: "flai forecast's 54m for size 27, plus 16m for the hand-off's variants, which must render byte for byte; S-0269, which built task_done, took 1h09m. Delivery is flai's playout of 13:37Z plus those 16m, with no wait for the operator counted."
-  by: planner-S-1004
-  at: 2027-01-01T00:24:10Z
+  delivery: 2027-01-01T14:05:00Z
+  basis: "Its own forecast of 1h10m; 11th in the pull order with an in-progress limit of 2, behind S-1130, S-1113, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
+  by: flai
+  at: 2027-01-01T00:30:42Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:51Z

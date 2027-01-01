@@ -7,7 +7,7 @@ status: ready
 parent: E-0046
 owner: alex
 created: 2026-12-31T01:36:22Z
-updated: 2027-01-01T00:30:16Z
+updated: 2027-01-01T00:30:42Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
@@ -58,10 +58,10 @@ cost_of_delay:
   at: 2027-01-01T00:30:16Z
 forecast:
   duration: 45m
-  delivery: 2027-01-01T03:30:00Z
-  basis: "Raised from flai's 23m: S-1030, the nearest ADR story, took 30m of agent time, and this one also drafts about nine stories; 1st in the pull order, no wait for the operator counted."
-  by: planner-S-1113
-  at: 2027-01-01T00:30:16Z
+  delivery: 2027-01-01T03:34:00Z
+  basis: "Its own forecast of 45m; 1st in the pull order with an in-progress limit of 2, behind S-1130."
+  by: flai
+  at: 2027-01-01T00:30:42Z
 finalized:
   by: alex
   at: 2026-12-31T08:16:09Z
