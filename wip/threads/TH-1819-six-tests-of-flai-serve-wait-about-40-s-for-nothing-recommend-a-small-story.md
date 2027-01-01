@@ -4,10 +4,10 @@ title: "Six tests of flai serve wait about 40 s for nothing; recommend a small s
 anchor:
   path: wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md
   item: E-0048
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-31T15:12:22Z
-updated: 2026-12-31T15:12:22Z
+updated: 2027-01-01T00:02:34Z
 ---
 
 # TH-1819 Six tests of flai serve wait about 40 s for nothing; recommend a small story that fixes them before S-1117 measures
@@ -38,3 +38,6 @@ If you say yes, I ask the epic's planner to draft it.
 - Leave the tests as they are. S-1128 would still take them out of the tests of most stories that change `serve`.
 
 TH-1817, the plan of S-1128, lists the six tests with their times.
+
+### 2027-01-01T00:02:34Z orchestrator
+Resolved: TH-1826 now asks for the same story, widened to the slow tests of guard, components, and cmd. S-1117 has measured already, so "before S-1117" no longer applies. Answer on TH-1826; nothing is left to decide here.

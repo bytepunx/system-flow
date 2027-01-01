@@ -7,7 +7,7 @@ status: backlog
 parent: S-1004
 owner: alex
 created: 2026-12-17T21:13:46Z
-updated: 2026-12-29T23:09:13Z
+updated: 2027-01-01T00:23:37Z
 transitions: []
 stream: S-1004
 tags: [cli]
@@ -47,5 +47,11 @@ Make `taskdone.Run` read the loop from the project's story role, else the baseli
   - **Raise the task-done rules number.** `flai/internal/buildinfo/task-done-rules.txt` holds 2. ADR-0180 §1 raises it by one in the change that alters what task done does. Otherwise an older flai closes tasks by today's loop in a project that changed its own. No test holds the number itself.
   - **Fit the answer after the last step.** `inbox()` calls `r.res.Fit()`, which keeps the answer under 40,000 bytes (ADR-0179) only while inbox runs last. With inbox moved earlier, a later step's result adds to an answer already fitted. Call `Fit` once the loop ends, stopped or not, and test it with inbox before `check` and a long inbox.
   - **Keep the baseline's JSON as it is.** Give the list of steps left out `omitempty`, so that the baseline's answer has no new key. `ExitCode` and `Stopped` go by the step's name, so a new order changes neither.
-  - **Read the main branch's story role, not the worktree's.** `Options.Repo` may be opened from the story's worktree, where the agent can edit `story.md`. Use S-0998's loader and the copy S-0997's ADR names. TH-1534 recommends the main branch's, read with git.
+  - **Read the main branch's story role, not the worktree's.** `Options.Repo` may be opened from the story's worktree, where the agent can edit `story.md`. Use S-0998's loader and the copy S-0997's ADR names. The main branch's, read with git, is confirmed on TH-1534 and TH-1536 as what that ADR recommends.
   - **Test the MCP tool too.** Criterion 3 names it, so `task_test.go` takes a case with a `story.md` that leaves out `check`.
+- Planner-S-1004, 2027-01-01:
+  - **Where to read it.** `storygit.MainBranch` gives the branch. If S-0998 left no function that reads the file with git, write the read in `taskdone.go`, since T-4257 changes `story.go` at the same time.
+  - **Tell a missing file from a git error.** A main branch with no `story.md` runs the baseline's loop. When git itself fails, close nothing and give what git said, since the project may have changed its loop.
+  - **Commit `story.md` on main in the tests.** One only written to the main checkout or the worktree is not read. Test that too: a loop changed in the story's worktree alone changes nothing.
+  - **Use T-4254's step names** from `flai/internal/roles` for the step constants, so that each step is named in one place.
+  - **Run the tests that need real git yourself.** The tests of a close skip under `-short`, and since ADR-0411 no close-out runs them: they would first fail in the validating lane. Run `flai test --suite integration-changed` with the changed paths before the task is closed.

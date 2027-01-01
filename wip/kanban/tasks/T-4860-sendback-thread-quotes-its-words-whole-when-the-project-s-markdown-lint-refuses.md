@@ -3,11 +3,11 @@ id: T-4860
 type: task
 nature: remediation
 title: sendback.Thread quotes its words whole when the project's markdown lint refuses them, so a send back still gets its thread
-status: in-progress
+status: done
 parent: S-1130
 owner: alex
 created: 2026-12-31T23:48:53Z
-updated: 2026-12-31T23:53:38Z
+updated: 2027-01-01T00:06:00Z
 transitions:
   - to: ready
     at: 2026-12-31T23:53:37Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-31T23:53:38Z
     by: agent-S-1130
+  - to: done
+    at: 2027-01-01T00:06:00Z
+    by: agent-S-1130
 stream: S-1130
 tags: [flai]
-touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go]
+touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/lane_restart_test.go, flai/internal/serve/quoted_output_test.go, flai/internal/serve/statejob_flai_test.go]
+usage:
+  source: log
+  seconds: 742
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 10
+      output: 58
+      cache_read: 894342
+      cache_write: 53696
+      cost: 0.7738
 ---
 # T-4860 sendback.Thread quotes its words whole when the project's markdown lint refuses them, so a send back still gets its thread
 

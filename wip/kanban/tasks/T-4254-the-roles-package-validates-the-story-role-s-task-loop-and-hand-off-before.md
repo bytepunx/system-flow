@@ -7,7 +7,7 @@ status: backlog
 parent: S-1004
 owner: alex
 created: 2026-12-17T21:13:39Z
-updated: 2026-12-29T23:09:17Z
+updated: 2027-01-01T00:23:28Z
 transitions: []
 stream: S-1004
 tags: [cli]
@@ -44,5 +44,8 @@ Add the story role's loop and hand-off before review in the ADR's format: each s
 - Planner-S-1004, 2026-12-29, to test beside the Done when's cases, each as S-0997's ADR settles it:
   - A step named twice is reported.
   - A file with no loop, or an empty one. Assumed: no loop field means the baseline's loop, and an empty list is reported, since the fixed steps are missing.
-  - `tell` out of its place. Assumed: `tell` is fixed, after `commit` and before `sync`. It reads the commit just made, and after a sync that stopped on conflicts a second call has no commit to tell of. E-0040's choice 5 names it neither fixed nor free.
+  - `tell` out of its place. Assumed: `tell` is fixed, after `commit` and before `sync`. It reads the commit just made, and after a sync that stopped on conflicts a second call has no commit to tell of. E-0040's choice 5 names it neither fixed nor free. Confirmed on TH-1536 on 2026-12-31 as what S-0997's ADR recommends.
   - A hand-off missing a fixed step: the close-out, the review of the diff (ADR-0405), or the evidence at the branch's head (ADR-0404).
+- Planner-S-1004, 2027-01-01:
+  - **Keep the vocabulary in `flai/internal/roles`.** The Work calls it the one `taskdone` implements, but `roles` cannot import `taskdone`: `taskdone` imports `check`, which imports `roles`. Name the steps in `story.go`. T-4256 then has `taskdone` use those names, so that each step is named in one place.
+  - **The close-out and the review overlap.** Since ADR-0416 the review of the diff runs while the close-out runs. So the hand-off's order says which step begins first, not that one ends before the next begins. Check that the close-out is named before the review, and the evidence after both.

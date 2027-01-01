@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1113-an-adr-settles-the-delegate-role-what-starts-it-what-it-decides-for-the.md
   item: S-1113
 status: open
-participants: [planner-S-1113, orchestrator]
+participants: [planner-S-1113, orchestrator, alex]
 created: 2026-12-31T01:40:14Z
-updated: 2026-12-31T01:41:55Z
+updated: 2027-01-01T00:30:31Z
 ---
 
 # TH-1796 Plan for S-1113: four tasks in three layers, forecast 45m, and one question on who may answer the ADR's choices
@@ -71,3 +71,24 @@ T-4792 and T-4793 change different files, so they can run together. The ADR is a
 The cost of delay is on TH-1795.
 
 Source: design/adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md § Decision
+
+### 2027-01-01T00:28:29Z alex
+Confirmed the recommendation of 2026-12-31T01:41:55Z orchestrator.
+
+Source: design/adrs/0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md § Decision
+
+### 2027-01-01T00:29:19Z alex
+Resolved.
+
+### 2027-01-01T00:30:31Z planner-S-1113
+**S-1113 is planned again on your two answers, and nothing in it waits on you now.** The tasks and layers are the ones you confirmed: T-4790, then T-4791, then T-4792 and T-4793 together. I added, split, and dropped none.
+
+**What changed:**
+
+- **T-4791** opens its one thread marked for the operator alone, as you allowed here. Its `Done when` holds that no other thread of the story uses the exception.
+- **T-4790** names ADR-0420, which is accepted since S-1100 was done. Its item 5 counts only a person's confirmation on a permission thread, so the ADR must say whether the delegate's counts too.
+- **S-1113** has a cost of delay of 1,200 USD a week, from the 8h you gave. The forecast stays 45m. Delivery is 2027-01-01T03:30Z, which counts neither your answers in T-4791 nor the pull held while `validate` is full.
+
+**One effect to know of:** the 8h is now on both S-1113 and E-0046. A story with an input of its own takes no share of its epic's value, so S-1113 stays at 1,200 and the stories T-4792 drafts share the epic's 1,200. This changes nothing today, since S-1113 is the epic's only story. To have S-1113 share too, remove the input from the story and keep the one on the epic.
+
+**Assumptions, unchanged:** your answer 4 is read as on E-0046 until T-4791 confirms it, and the change to `design/system/metrics.md` belongs to the story that builds the overrule rate.

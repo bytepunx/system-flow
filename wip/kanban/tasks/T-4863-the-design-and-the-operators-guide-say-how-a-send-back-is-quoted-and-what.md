@@ -3,16 +3,37 @@ id: T-4863
 type: task
 nature: remediation
 title: The design and the operators guide say how a send back is quoted and what happens with no thread, and I-0614 is closed
-status: backlog
+status: done
 parent: S-1130
 owner: alex
 created: 2026-12-31T23:49:20Z
-updated: 2026-12-31T23:49:20Z
-transitions: []
+updated: 2027-01-01T00:19:03Z
+transitions:
+  - to: ready
+    at: 2027-01-01T00:17:32Z
+    by: agent-S-1130
+  - to: in-progress
+    at: 2027-01-01T00:17:32Z
+    by: agent-S-1130
+  - to: done
+    at: 2027-01-01T00:19:03Z
+    by: agent-S-1130
 stream: S-1130
 tags: [flai, docs]
 touches: [design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md]
 after: [T-4862]
+usage:
+  source: log
+  seconds: 87
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 12
+      output: 89
+      cache_read: 314014
+      cache_write: 80027
+      cost: 0.3217
 ---
 # T-4863 The design and the operators guide say how a send back is quoted and what happens with no thread, and I-0614 is closed
 

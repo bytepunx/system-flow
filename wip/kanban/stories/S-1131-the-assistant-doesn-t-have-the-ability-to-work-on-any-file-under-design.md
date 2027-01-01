@@ -6,7 +6,7 @@ title: The assistant doesn't have the ability to work on any file under design
 status: backlog
 owner: alex
 created: 2026-12-31T23:46:32Z
-updated: 2026-12-31T23:55:12Z
+updated: 2026-12-31T23:58:56Z
 transitions: []
 tags: [flai]
 topics: [assistant]
@@ -24,17 +24,35 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 32
+    - kind: planner
+      seconds: 490
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 2
-          output: 24
-          cache_read: 145347
-          cache_write: 1416
-          cost: 0.1882
+          input: 76
+          output: 32886
+          cache_read: 12679420
+          cache_write: 389091
+          cost: 6.3066
+    - kind: orchestrator
+      seconds: 81
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 16
+          output: 122
+          cache_read: 748853
+          cache_write: 119783
+          cost: 1.1129
 draft: true
+cost_of_delay:
+  inputs:
+    penalty_per_week: 100
+    by: orchestrator
+    at: 2026-12-31T23:57:54Z
+  value: 100
+  by: planner-S-1131
+  at: 2026-12-31T23:58:01Z
 forecast:
   duration: 2h16m
   delivery: 2027-01-03T01:07:00Z
@@ -64,7 +82,7 @@ This story remediates [I-0624](../../../design/issues/I-0624-the-assistant-doesn
 
 ### Planning
 
-Planned by planner-S-1131 on 2026-12-31. The plan's thread is TH-1825, which asks the operator what the assistant may edit and for a cost of delay input.
+Planned by planner-S-1131 on 2026-12-31. The plan's thread is TH-1825. It asks the operator which files the assistant may edit. The orchestrator recommended the plan's scope there, and the operator's confirmation is still open.
 
 The cause, read in the code and not run. I-0624 gives no instance beyond its title.
 
@@ -72,7 +90,7 @@ The cause, read in the code and not run. I-0624 gives no instance beyond its tit
 - With `run_commands` on, its shell can write most files under `design/`, but nothing checks or commits them, and it may not commit in this project.
 - `closed` in `flai/internal/guard/assist.go` refuses its shell every file under `design/workflows/roles`, and inline code whose text names a closed file such as `system-flow.yaml`.
 
-The proposed solution is a permission, `edit_documents`, off by default. It opens flai's own document commands under the design and docs folders, but for `design/workflows/`. Each checks the file and commits it on main, as the dashboard's editor does (ADR-0023).
+The proposed solution is a permission, `edit_documents`, off by default. It opens flai's own document commands under the design and docs folders, but for `design/workflows/`. Each checks the file and commits it on main, as the dashboard's editor does (ADR-0023). The assistant is told to write only below the marker in a convention's file, as the orchestrator asked on TH-1825 (T-4867).
 
 Touches, where each came from. The story declared none. `flai touches suggest` was seeded with `assist.go`, `docedit.go`, `baseline/assistant.md`, `manifest_roles.go`, and `doc.go`.
 
@@ -98,6 +116,6 @@ Left out, with why:
 
 Forecast 2h16m, flai's figure, unchanged. S-0976, the nearest story, spent 1h52m in progress on two permissions with an older model. This one adds one permission, but also changes `flai doc save`.
 
-Cost of delay: no value yet. The story has no input and no epic. TH-1825 recommends `penalty_per_week` of 100 USD, as S-0976 and S-0981 have.
+Cost of delay 100 USD a week, as `flai cod` works it out from `penalty_per_week` of 100. The orchestrator set that input, as the planner recommended on TH-1825. It is the figure S-0976 and S-0981 have, which also gave the assistant something it lacked.
 
 No `after`: the story reads no other open story's output. S-1000, S-1002, and S-1005 change some of the same files, which a trial merge judges. S-1000 also keeps the story's role files from being saved on main, which agrees with leaving `design/workflows/` closed here.

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 702.9979
-accrued_seconds: 123771
-tasks_completed: 500
-last_run: 2026-12-31T19:15:58Z
+accrued_cost: 704.4630
+accrued_seconds: 124198
+tasks_completed: 501
+last_run: 2027-01-01T00:02:26Z
 ---
 
 # Curator activity
@@ -4010,3 +4010,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0690, D-0821, D-0850, D-0851, D-0852
 - Seconds: 411
 - Cost: 1.6695 USD, estimated
+
+### 2027-01-01T00:02:26Z
+
+- Summary: Took in S-1105 and the answers on TH-1785 and TH-1824: wrote no new entry; merged S-1105 into D-0821 (with TH-1785), D-0690, and D-0853 (with I-0572); absorbed D-0853 into ADR-0430 § Decision; left D-0854 (TH-1824) unchanged and active, since the ADR that S-1130 is to write does not exist yet; left out S-1105's other decisions as one-off; absorbed nothing else, having run a design search on every active title, judged most by the headings it returned, and compared D-0736, D-0743, D-0815, D-0827, and D-0846 with the ADRs closest to them; `flai digest compact` compacted D-0699, D-0700, D-0701, and D-0702 and updated the citers on four entries.
+- Trigger: accepted S-1105
+- Items: D-0470, D-0689, D-0690, D-0699, D-0700, D-0701, D-0702, D-0804, D-0821, D-0853
+- Seconds: 427
+- Cost: 1.4651 USD, estimated

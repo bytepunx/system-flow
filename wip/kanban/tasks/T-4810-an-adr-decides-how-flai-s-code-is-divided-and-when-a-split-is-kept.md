@@ -3,16 +3,37 @@ id: T-4810
 type: task
 nature: research
 title: An ADR decides how flai's code is divided and when a split is kept
-status: backlog
+status: done
 parent: S-1117
 owner: agent
 created: 2026-12-31T12:59:10Z
-updated: 2026-12-31T12:59:54Z
-transitions: []
+updated: 2026-12-31T23:58:45Z
+transitions:
+  - to: ready
+    at: 2026-12-31T23:57:57Z
+    by: agent-S-1117
+  - to: in-progress
+    at: 2026-12-31T23:57:57Z
+    by: agent-S-1117
+  - to: done
+    at: 2026-12-31T23:58:45Z
+    by: agent-S-1117
 stream: S-1117
 tags: [cli]
-touches: [design/adrs/README.md, design/system/code-domains.md]
+touches: [design/adrs/README.md, design/system/code-domains.md, design/adrs/0431-flai-s-code-is-divided-into-domains-inside-one-go-module-and-one-binary-imports.md, flai/domains.yaml]
 after: [T-4809]
+usage:
+  source: log
+  seconds: 48
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 521
+      output: 7339
+      cache_read: 1094170
+      cache_write: 37596
+      cost: 0.6685
 ---
 # T-4810 An ADR decides how flai's code is divided and when a split is kept
 

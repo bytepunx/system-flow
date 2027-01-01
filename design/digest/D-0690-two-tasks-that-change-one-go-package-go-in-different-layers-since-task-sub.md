@@ -2,14 +2,14 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096, S-1105]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi, flai/internal/upgrade, flai/internal/workitem]
 date: 2026-11-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-1071, S-1072, S-1073, S-1087, S-1089, T-4725, T-4728, T-4729]
+cited: [S-1005, S-1071, S-1072, S-1073, S-1087, S-1089, T-4725, T-4728, T-4729, TH-1721]
 ---
 
 # D-0690 Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
@@ -201,4 +201,10 @@ It wrote its ADR as `proposed` before that layer, "so that the three layer 1 sub
 
 S-1096 kept the planner's order for the same reason. From its narrative (`wip/archive/agents/S-1096.md`, Decisions): "T-4725 and T-4726 run together, one in hostapi and one in cmd and release; T-4727 and T-4728 follow in turn, since both add to the same lists in hostapi".
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096.
+S-1105 ran T-4766 and T-4767, which share no file, at once. From its narrative (`wip/archive/agents/S-1105.md`, Decisions):
+
+> T-4767 works in a worktree of its own, since both change the Go package `flai/internal/serve` and a half-done edit in one would fail the other's build.
+
+So with two such tasks, one worktree apart is enough: the other task stays in the story's.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096, S-1105.

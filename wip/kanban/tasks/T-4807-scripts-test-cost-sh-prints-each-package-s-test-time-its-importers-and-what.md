@@ -3,11 +3,11 @@ id: T-4807
 type: task
 nature: research
 title: scripts/test-cost.sh prints each package's test time, its importers, and what each landed story's paths would select
-status: in-progress
+status: done
 parent: S-1117
 owner: alex
 created: 2026-12-31T12:58:40Z
-updated: 2026-12-31T23:31:58Z
+updated: 2026-12-31T23:57:10Z
 transitions:
   - to: ready
     at: 2026-12-31T23:31:58Z
@@ -15,13 +15,30 @@ transitions:
   - to: in-progress
     at: 2026-12-31T23:31:58Z
     by: agent-S-1117
+  - to: done
+    at: 2026-12-31T23:57:10Z
+    by: agent-S-1117
 stream: S-1117
 tags: [cli]
 touches: [scripts/test-cost.sh, scripts/test-cost-test.sh, scripts/README.md, scripts/smoke.sh]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1512
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 3543
+      output: 49881
+      cache_read: 7436841
+      cache_write: 255530
+      cost: 4.5434
+    - model: claude-sonnet-5-6
+      input: 70
+      output: 38591
+      cache_read: 2781876
+      cache_write: 266086
+      cost: 1.3295
   strategic:
     - kind: orchestrator
       seconds: 23

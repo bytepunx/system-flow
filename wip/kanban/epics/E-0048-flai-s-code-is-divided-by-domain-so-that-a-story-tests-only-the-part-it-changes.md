@@ -19,8 +19,46 @@ topics: [testing, architecture, devex]
 touches: [flai]
 usage:
   source: sum
-  seconds: 0
-  models: []
+  seconds: 2227
+  priced_by: harness
+  turns:
+    - day: 2026-12-31
+      test_runs: 6
+      hand_edits: 1
+      work: 58
+    - day: 2027-01-01
+      test_runs: 2
+      work: 17
+  subagents:
+    - type: explorer
+      runs: 1
+      calls: 14
+      cost: 0.1911
+      last: 2026-12-31T23:34:55Z
+    - type: verifier
+      runs: 3
+      calls: 32
+      cost: 1.3295
+      last: 2027-01-01T00:07:36Z
+  models:
+    - model: claude-haiku-5-5
+      input: 30
+      output: 47391
+      cache_read: 1246459
+      cache_write: 160509
+      cost: 0.1911
+    - model: claude-opus-5-6
+      input: 9298
+      output: 130891
+      cache_read: 19514597
+      cache_write: 670521
+      cost: 11.9221
+    - model: claude-sonnet-5-6
+      input: 70
+      output: 38591
+      cache_read: 2781876
+      cache_write: 266086
+      cost: 1.3295
   strategic:
     - kind: planner
       seconds: 6219
@@ -33,21 +71,21 @@ usage:
           cache_write: 4174713
           cost: 64.7522
     - kind: orchestrator
-      seconds: 2768
+      seconds: 2972
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 594
-          output: 3946
-          cache_read: 25842723
-          cache_write: 4700228
-          cost: 39.1931
+          input: 614
+          output: 4100
+          cache_read: 26735755
+          cache_write: 4819068
+          cost: 40.4904
         - model: claude-sonnet-5-6
-          input: 4
-          output: 49
-          cache_read: 23414
-          cache_write: 22974
-          cost: 0.0244
+          input: 16
+          output: 117
+          cache_read: 329656
+          cache_write: 142381
+          cost: 0.2472
 ---
 # E-0048 flai's code is divided by domain so that a story tests only the part it changes
 

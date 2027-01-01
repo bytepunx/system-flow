@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3006.8132
-accrued_seconds: 1691122
-tasks_completed: 7300
-last_run: 2026-12-31T23:55:33Z
+accrued_cost: 3014.1873
+accrued_seconds: 1692015
+tasks_completed: 7319
+last_run: 2027-01-01T00:29:44Z
 ---
 
 # Orchestrator activity
@@ -51153,6 +51153,139 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 32
 - Cost: 0.1882 USD, estimated
 
+### 2026-12-31T23:56:28Z
+
+- Summary: Published flai 1.136.47 (tag flai/v1.136.47, from 1.136.46, pushed), bundling S-1105, under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1 (62.5 USD a week)
+- Items: S-1105
+- Seconds: 55
+- Cost: 0.5874 USD, estimated
+
+### 2026-12-31T23:57:02Z
+
+- Summary: I published flai 1.136.47, and nothing in this run needs you. The four reasons it started for are dealt with, though the draft S-1131 still has an open plan thread, TH-1825.
+- Items: none
+- Seconds: 34
+- Cost: 0.1626 USD, estimated
+
+### 2026-12-31T23:58:06Z
+
+- Summary: Recommended an answer on TH-1825, citing design/adrs/0382-the-assistant-s-shell-commands-write-files-in-any-folder-only-while-run.md § 2. What it does not open
+- Items: S-1131
+- Seconds: 49
+- Cost: 0.9247 USD, estimated
+
+### 2026-12-31T23:58:33Z
+
+- Summary: Set penalty_per_week 100 USD on S-1131, its first cost of delay input, as planner-S-1131 recommended on TH-1825 (the figure S-0976 and S-0981 have). Recommended on TH-1825 that the assistant may edit design/ and docs/ except design/workflows/, under a new permission edit_documents, off by default; left the thread open, since that scope is a decision not yet recorded.
+- Items: S-1131
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2026-12-31T23:59:01Z
+
+- Summary: Left S-1131 a draft: flai promote --drafts listed it as incomplete, with no cost of delay value, and its scope waits on TH-1825 question 1. Opened no second thread, since TH-1825 says so already.
+- Items: S-1131
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2026-12-31T23:59:31Z
+
+- Summary: Published nothing after S-1105's acceptance: release_evaluate, policy threshold, is not met, with 0 stories pending (threshold 1) and 0 USD a week (threshold 1000). S-1105's change is already released: main's newest commit publishes flai 1.136.47.
+- Items: S-1105
+- Seconds: 30
+- Cost: 0.0000 USD
+
+### 2027-01-01T00:00:05Z
+
+- Summary: S-1131 stays a draft until you answer one question on TH-1825: what may the assistant edit? No release was due.
+- Items: none
+- Seconds: 34
+- Cost: 0.2354 USD, estimated
+
+### 2027-01-01T00:02:05Z
+
+- Summary: Recommended an answer on TH-1826, citing wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md § Measures
+- Items: none
+- Seconds: 82
+- Cost: 1.0738 USD, estimated
+
+### 2027-01-01T00:02:36Z
+
+- Summary: Recommended yes on TH-1826: change E-0048's drafts by S-1117's figures (drop S-1124, S-1126, S-1127; narrow S-1125; put off S-1120 and S-1123; add a slow-test story and a release-publishing story), by the planner once S-1117 is accepted. A change of scope, so it awaits the operator. Resolved my own TH-1819, which TH-1826 now covers. No policy figure: the drafts have no value until TH-1802 is answered.
+- Items: E-0048, S-1117, TH-1826, TH-1819
+- Seconds: 31
+- Cost: 0.2367 USD, estimated
+
+### 2027-01-01T00:03:03Z
+
+- Summary: Left S-1131 a draft though flai promote --drafts lists it complete, second by wsjf (value 100 USD a week, forecast 2h16m): its scope, what the assistant may edit, awaits the operator on TH-1825. The plan's six tasks fit the story, and the conventions line I asked for is in T-4867. Finalize it once TH-1825 is confirmed.
+- Items: S-1131, TH-1825
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2027-01-01T00:03:44Z
+
+- Summary: I've acted on all four reasons. Nothing moved on the board, because both items now wait for your answers.
+- Items: none
+- Seconds: 41
+- Cost: 0.2604 USD, estimated
+
+### 2027-01-01T00:11:44Z
+
+- Summary: Left S-1117 in review, not enqueued, and opened TH-1827. The close-out passed at the branch's head a45f18549bee and the accept preview lists no blocker but the verifier's pass. The verifier found criteria 1, 2, 3, 4 and 6 met and 5 not met: code-domains.md does not name all the files that move for the launcher, the strategic roles, and the base package, and its target of 23 s for publishing a release is more than the about 22 s left once the slow lock test is quick. Policy wsjf gives no figure: the story has no cost of delay value, its forecast is 1h30m.
+- Items: S-1117
+- Seconds: 173
+- Cost: 1.2833 USD, estimated
+
+### 2027-01-01T00:12:17Z
+
+- Summary: S-1117 is not accepted. It stays in review, because its fifth acceptance criterion is ticked but not met. That criterion asks each proposed split to name the files that move and a target measure.
+- Items: none
+- Seconds: 33
+- Cost: 0.1811 USD, estimated
+
+### 2027-01-01T00:26:02Z
+
+- Summary: Recommended an answer on TH-1536, citing design/adrs/0427-flai-runs-a-workflow-file-that-names-a-rule-it-does-not-implement-without-that.md § Decision
+- Items: S-1004
+- Seconds: 58
+- Cost: 0.7508 USD, estimated
+
+### 2027-01-01T00:26:41Z
+
+- Summary: TH-1536 (S-1004's plan): found the plan of 2027-01-01 fits the story, forecast 1h10m, and recommended, citing ADR-0427, that an older flai reads past a story.md name it does not know with a warning, with two additions (an unknown name in a grant or trigger allows nothing; the field names join front-matter-fields.txt). A recommendation, since no decision covers role files. S-1004 has no cost of delay value: E-0040's input still waits for the operator on TH-1527. Thread left open.
+- Items: S-1004
+- Seconds: 39
+- Cost: 0.0000 USD
+
+### 2027-01-01T00:27:17Z
+
+- Summary: I posted a recommendation on TH-1536, the plan for S-1004, and left the thread open. The plan fits the story: five tasks in four layers, with a 1h10m forecast.
+- Items: none
+- Seconds: 36
+- Cost: 0.4966 USD, estimated
+
+### 2027-01-01T00:28:42Z
+
+- Summary: Set the cost of delay input alex confirmed on TH-1795: time_lost_per_cycle 8h on E-0046, which flai cod gives as 1,200 USD a week. alex had also set 8h on S-1113 itself at 00:26:28Z, which I left as it is. S-1113 is ready and still has no value, so TH-1795 stays open with no reply from me: alex's confirmation is what has flai serve start the planner that writes the value.
+- Items: E-0046, S-1113
+- Seconds: 54
+- Cost: 1.0320 USD, estimated
+
+### 2027-01-01T00:29:10Z
+
+- Summary: S-1004 planned: nothing new to do. This event is the end of the planner run whose plan I judged on TH-1536 at 00:26:02Z: five tasks in four layers, forecast 1h10m, and a pending recommendation on how an older flai reads story.md. flai lists S-1004 as no candidate: it waits for S-0998 and has no cost of delay value, since E-0040's input (10h recommended) still waits for the operator on TH-1527. flai plan --candidates also listed E-0048 for alex's entry on TH-1827, which only says "Resolved." and asks for no change to the plan, so I started no planner. flai guard refused me `flai serve agents`; not retried.
+- Items: S-1004
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2027-01-01T00:29:44Z
+
+- Summary: The plan for S-1004 (`task_done` running the steps its story role names) needed nothing new from me. It stands at five tasks in four layers, with a forecast of 1h10m.
+- Items: none
+- Seconds: 34
+- Cost: 0.1493 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -52778,4 +52911,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-31T23:41:32Z
 
 - Call: `git range-diff --no-color -s main 6bd91a744 story/S-1105`
+- Needs: none
+
+### 2027-01-01T00:28:15Z
+
+- Call: `~/.flai/bin/flai serve agents`
 - Needs: none

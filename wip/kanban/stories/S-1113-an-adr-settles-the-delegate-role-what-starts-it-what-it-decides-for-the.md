@@ -7,7 +7,7 @@ status: ready
 parent: E-0046
 owner: alex
 created: 2026-12-31T01:36:22Z
-updated: 2027-01-01T00:26:28Z
+updated: 2027-01-01T00:30:16Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
@@ -39,26 +39,29 @@ usage:
           cache_write: 279130
           cost: 3.8888
     - kind: orchestrator
-      seconds: 107
+      seconds: 134
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 26
-          output: 178
-          cache_read: 775057
-          cache_write: 249250
-          cost: 1.3025
+          input: 34
+          output: 225
+          cache_read: 1128054
+          cache_write: 298573
+          cost: 1.8185
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8h
     by: alex
     at: 2027-01-01T00:26:28Z
+  value: 1200
+  by: planner-S-1113
+  at: 2027-01-01T00:30:16Z
 forecast:
   duration: 45m
-  delivery: 2027-01-01T04:40:00Z
-  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 2, behind S-1117, S-1130 and S-1108."
-  by: flai
-  at: 2026-12-31T23:51:40Z
+  delivery: 2027-01-01T03:30:00Z
+  basis: "Raised from flai's 23m: S-1030, the nearest ADR story, took 30m of agent time, and this one also drafts about nine stories; 1st in the pull order, no wait for the operator counted."
+  by: planner-S-1113
+  at: 2027-01-01T00:30:16Z
 finalized:
   by: alex
   at: 2026-12-31T08:16:09Z
@@ -103,16 +106,17 @@ The operator and flai agree on what the delegate role is before anything is buil
 
 ### Planning
 
-Planned on 2026-12-31 by planner-S-1113. The plan is on TH-1796, and the cost of delay question on TH-1795.
+Planned on 2026-12-31 by planner-S-1113, and again on 2027-01-01 after the operator answered TH-1795 (cost of delay) and TH-1796 (the plan).
 
-- Touches:
+- Touches, unchanged by the second run:
   - `design/adrs/README.md`: declared. `flai adr new` and `flai adr accept` write the index again.
   - `design/adrs`: declared, and kept as a folder. The new ADR's file takes its number when the story runs, so no task can name it, and an ADR it supersedes gets `superseded_by`. The folder is among the manifest's shared paths, so it holds no other story.
   - `design/system/strategic-agents.md`: design and layout. It replaces the declared folder `design/system`, since the section of criterion 3 goes beside the other roles and no new file is needed.
-  - Left out from `flai touches suggest`: the guides under `docs/` (37% and less), `template/CHANGELOG.md` (8%), and the conventions (4% and less). They change with the stories that build the role. `design/system/metrics.md` changes with the story that builds the overrule rate, under an ADR of its own.
+  - Left out from `flai touches suggest`: `design/system/flai-cli.md` and `docs/users/flai.md` (29% and 28%), the other design files and guides (12% and less), `template/CHANGELOG.md` (9%), and the conventions (5% and less). They change with the stories that build the role. `design/system/metrics.md` changes with the story that builds the overrule rate, under an ADR of its own.
 - Tasks, in three layers: T-4790, then T-4791, then T-4792 and T-4793 together. The ADR is accepted in T-4792, not in T-4791, because an accepted ADR cannot be edited and its table must name the stories by ID.
-- No `after`: the story reads no output of another open story from main. S-1100's ADR-0420, on what a confirmation on a permission thread means, bears on it and can be read on that story's branch.
+- The operator confirmed on TH-1796 that the one thread of T-4791 is marked for the operator alone, as an exception to ADR-0345 item 2. T-4791 now says so.
+- No `after`: the story reads no output of another open story. ADR-0420, on what a confirmation on a permission thread means, is accepted and on main since S-1100 was done, and T-4790 now names it.
 - Topic `digest` added: the preferences record is weighed against `design/digest/`.
 - Forecast 45m, raised from the 23m `flai forecast` gives for size 7 (196 s per unit over 7 done research stories). S-1030, the nearest ADR story, took 30m of agent time; S-1008 took 15m and S-1015 7m. This one settles twelve points and also drafts about nine stories.
-- Delivery 2027-01-01T03:56Z is flai's playout, 27th in the pull order, with 45m in place of 23m. It counts no wait for the operator's answers in T-4791.
-- Cost of delay: no value yet. `flai cod` refuses, since neither S-1113 nor E-0046 has inputs. TH-1795 recommends `time_lost_per_cycle: 8h` on E-0046.
+- Delivery 2027-01-01T03:30Z is flai's own method, 1st in the pull order, with 45m in place of 23m at its busy factor of 3.9. It counts neither the wait for the operator's answers in T-4791 nor the pull held while `validate` is full.
+- Cost of delay 1,200 USD a week, as `flai cod` works it out: 8h lost per weekly cycle at 150 USD an hour. It stands as computed. The operator gave the 8h on this story, and it was set on E-0046 on the answer to TH-1795. An input of its own keeps this story at 1,200 and out of the epic's split, so the stories T-4792 drafts share the epic's 1,200 among themselves.

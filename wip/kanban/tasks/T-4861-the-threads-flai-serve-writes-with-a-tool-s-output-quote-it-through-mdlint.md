@@ -3,11 +3,11 @@ id: T-4861
 type: task
 nature: remediation
 title: The threads flai serve writes with a tool's output quote it through mdlint.Fenced
-status: in-progress
+status: done
 parent: S-1130
 owner: alex
 created: 2026-12-31T23:48:59Z
-updated: 2026-12-31T23:53:39Z
+updated: 2027-01-01T00:06:22Z
 transitions:
   - to: ready
     at: 2026-12-31T23:53:38Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-31T23:53:39Z
     by: agent-S-1130
+  - to: done
+    at: 2027-01-01T00:06:22Z
+    by: agent-S-1130
 stream: S-1130
 tags: [flai]
-touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go]
+touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/forge.go, flai/internal/serve/closeoutcontinue.go]
+usage:
+  source: log
+  seconds: 763
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 12
+      output: 66
+      cache_read: 1119354
+      cache_write: 90016
+      cost: 0.9871
 ---
 # T-4861 The threads flai serve writes with a tool's output quote it through mdlint.Fenced
 

@@ -3,16 +3,37 @@ id: T-4862
 type: task
 nature: remediation
 title: A story a job sent back with no thread gets its agent from the job's record, and the operator is told
-status: backlog
+status: done
 parent: S-1130
 owner: alex
 created: 2026-12-31T23:49:12Z
-updated: 2026-12-31T23:49:12Z
-transitions: []
+updated: 2027-01-01T00:27:40Z
+transitions:
+  - to: ready
+    at: 2027-01-01T00:08:02Z
+    by: agent-S-1130
+  - to: in-progress
+    at: 2027-01-01T00:08:02Z
+    by: agent-S-1130
+  - to: done
+    at: 2027-01-01T00:16:46Z
+    by: agent-S-1130
 stream: S-1130
 tags: [flai]
-touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/adrs/README.md]
+touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/adrs/README.md, design/adrs/0432-a-send-back-whose-thread-cannot-be-written-starts-the-story-s-agent-from-the.md, flai/internal/serve/agents_launch.go, flai/internal/serve/sendback_record.go, flai/internal/serve/sendback_record_test.go, design/system/flai-cli.md, docs/operators/index.md, flai/internal/sendback/sendback.go, flai/internal/serve/claudecheck.go, flai/internal/serve/curate.go, flai/internal/serve/quoted_output_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go]
 after: [T-4860, T-4861]
+usage:
+  source: log
+  seconds: 524
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 10
+      output: 32
+      cache_read: 1615348
+      cache_write: 40845
+      cost: 1.3518
 ---
 # T-4862 A story a job sent back with no thread gets its agent from the job's record, and the operator is told
 

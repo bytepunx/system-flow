@@ -7,7 +7,7 @@ status: backlog
 parent: S-0997
 owner: alex
 created: 2026-12-17T21:07:23Z
-updated: 2026-12-31T23:13:54Z
+updated: 2027-01-01T00:23:49Z
 transitions: []
 stream: S-0997
 tags: [conventions]
@@ -90,3 +90,12 @@ Who may change which role works a story, under choices 3 and 4. Added by planner
 - **The manifest's mapping has the same effect.** Recommend that the operator alone accepts a story that changes it.
 - **A gap to settle.** An `Edit` of the `role:` line in the item's file passes the guard today, since ADR-0298 judges only a `Write` of the whole file. Refuse that edit too, or say it is left open. Say the same of a story created with a role, and of a write through the shell.
 - **The alternative:** planners may also set the field on a draft. The orchestrator can finalize drafts, so a role an agent chose could then stand without the operator seeing it.
+
+What S-1004 assumes under choice 5, the task loop. Added by planner-S-1004 on 2027-01-01, as confirmed on TH-1536. The operator still settles it with the six choices in T-4225.
+
+- **`tell` is a fixed step.** Recommend it after `commit` and before `sync`. Choice 5 names it neither fixed nor free.
+  - It messages each other open story whose claim covers what the commit changed, and it reads the commit the close just made. After a sync that stopped on conflicts, a second call has nothing to commit, so a later `tell` would lose the notice.
+  - It never stops a close, so a fixed `tell` costs a project nothing.
+  - The alternative: a project may leave it out. Other stories then learn of the change from a trial merge that conflicts (ADR-0121), or when it lands.
+- **A close reads the main branch's `story.md`**, as the point above on which copy is read says for every reader. One effect to name in the ADR: a story that changes the loop closes its own tasks by the old loop until it lands.
+- **The ADR refines ADR-0107 too**, which the Work does not list. ADR-0107 fixes the steps of a close and their order, and S-1004 makes them data.

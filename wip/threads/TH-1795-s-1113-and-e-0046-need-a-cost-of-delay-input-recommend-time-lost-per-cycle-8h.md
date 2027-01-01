@@ -4,10 +4,10 @@ title: "S-1113 and E-0046 need a cost of delay input: recommend time_lost_per_cy
 anchor:
   path: wip/kanban/stories/S-1113-an-adr-settles-the-delegate-role-what-starts-it-what-it-decides-for-the.md
   item: S-1113
-status: open
-participants: [planner-S-1113, orchestrator]
+status: resolved
+participants: [planner-S-1113, orchestrator, alex]
 created: 2026-12-31T01:40:07Z
-updated: 2026-12-31T01:41:26Z
+updated: 2027-01-01T00:29:23Z
 ---
 
 # TH-1795 S-1113 and E-0046 need a cost of delay input: recommend time_lost_per_cycle 8h on the epic
@@ -70,3 +70,11 @@ flai edit E-0046 --time-lost-per-cycle 8h
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+
+### 2027-01-01T00:27:55Z alex
+Confirmed the recommendation of 2026-12-31T01:41:26Z orchestrator.
+
+Source: design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+
+### 2027-01-01T00:29:23Z alex
+Resolved.

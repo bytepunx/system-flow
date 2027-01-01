@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:39Z
-updated: 2026-12-31T23:51:40Z
+updated: 2027-01-01T00:24:10Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 1196
+      seconds: 1538
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -40,13 +40,13 @@ usage:
           cache_write: 139868
           cost: 2.5345
         - model: claude-opus-5-6
-          input: 38
-          output: 19910
-          cache_read: 2830801
-          cache_write: 187738
-          cost: 2.4664
+          input: 78
+          output: 50870
+          cache_read: 6413957
+          cache_write: 425887
+          cost: 5.7076
     - kind: orchestrator
-      seconds: 228
+      seconds: 286
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -56,11 +56,11 @@ usage:
           cache_write: 315039
           cost: 0.8339
         - model: claude-opus-5-6
-          input: 30
-          output: 190
-          cache_read: 1113405
-          cache_write: 235658
-          cost: 1.7136
+          input: 42
+          output: 268
+          cache_read: 1577835
+          cache_write: 356916
+          cost: 2.4644
         - model: claude-sonnet-5-5
           input: 0
           output: 4
@@ -69,10 +69,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h10m
-  delivery: 2027-01-01T15:11:00Z
-  basis: "Its own forecast of 1h10m; 13th in the pull order with an in-progress limit of 2, behind S-1117, S-1130, S-1108, S-1113, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
-  by: flai
-  at: 2026-12-31T23:51:40Z
+  delivery: 2027-01-01T13:53:00Z
+  basis: "flai forecast's 54m for size 27, plus 16m for the hand-off's variants, which must render byte for byte; S-0269, which built task_done, took 1h09m. Delivery is flai's playout of 13:37Z plus those 16m, with no wait for the operator counted."
+  by: planner-S-1004
+  at: 2027-01-01T00:24:10Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:51Z
@@ -106,28 +106,31 @@ The task loop is data. The steps `task_done` runs (commit, sync, move, log, wide
 
 ### Planning
 
-Revisited on 2026-12-29 by planner-S-1004, its third pass, against main at `ba366f8ac`, after planner-E-0040's of the same day. The five tasks, their layers, and the `after` stand. This pass adds two touches and notes on T-4254, T-4256, and T-4257. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+Revisited on 2027-01-01 by planner-S-1004, its fourth pass, after flai serve confirmed the orchestrator's recommendation on TH-1536. The five tasks, their layers, the touches, and the `after` stand. This pass writes the confirmed answers in T-4224's Notes, for S-0997's ADR, and adds notes to T-4254, T-4256, and T-4257. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
 
-- What S-0997's ADR must settle for this story, put to the operator on TH-1536:
-  - Whether `tell` is fixed. Criterion 2 names it as a step, and E-0040's choice 5 puts it in neither list. Assumed: fixed, after `commit` and before `sync`, since it reads the commit just made.
-  - Which copy of `story.md` a close reads. Assumed: the main branch's, as TH-1534 recommends for the guard.
-  - That the ADR refines ADR-0107 too, which fixes the order of the steps. T-4224's Work does not list it.
-  - That the close-out, the review of the diff (ADR-0405), and the evidence at the branch's head (ADR-0404) stay fixed in the hand-off, since the move to review relies on them. T-4224's Work recommends it.
+- Confirmed on TH-1536 as what S-0997's ADR recommends. The operator still settles the ADR.
+  - `tell` is a fixed step, after `commit` and before `sync`. Criterion 2 names it as a step, and E-0040's choice 5 puts it in neither list.
+  - A close reads the main branch's `story.md`, with git. So a story that changes the loop closes its own tasks by the old loop until it lands.
+  - The ADR refines ADR-0107 too, which fixes the order of the steps.
+- Assumed, and for the ADR to settle: the close-out, the review of the diff (ADR-0405, ADR-0416), and the evidence at the branch's head (ADR-0404) stay fixed in the hand-off, since the move to review relies on them. T-4224's Work recommends it.
+- Asked on TH-1536 on this pass: what an older flai does with a `story.md` on main that names a field it does not know. This story adds such fields, and so do others of E-0040. No task here waits for the answer, which S-0998 would build.
+- What landed since the last pass and bears on this story:
+  - ADR-0416 (S-1090): the review of the diff runs while the close-out runs, so the steps of the hand-off overlap. T-4254's and T-4257's Notes say what follows.
+  - ADR-0411 (S-1085): no close-out runs the tests that need real git, as most tests of a close do. T-4256's Notes say to run them by hand.
 - Touches, all files, no folder:
   - `flai/internal/roles/story.go`, `story_test.go`: layout. The loop's vocabulary, its order check, and the template fields for the loop and the hand-off. S-0998 creates both files.
   - `flai/internal/check/roles_test.go`: layout. Criterion 1 says `flai check` reports `roles.file`; S-0998's `check_roles.go` already reports the roles package's errors, so only its test changes.
   - `flai/internal/roles/baseline/story.md` and its template and repository copies: design (criterion 2), and layout for criterion 5, since after S-0998 the hand-off's text lives in the file's templates.
-  - `flai/internal/taskdone/taskdone.go`, `taskdone_test.go`, `flai/cmd/task_done.go`, `task_done_test.go`, `flai/internal/mcpserver/task.go`: layout (criteria 3 and 4). `taskDoneInstructions` in `task.go` says "all seven in that order".
-  - `flai/internal/mcpserver/task_test.go`: layout, added on this pass. Criterion 3 names the MCP tool, whose tests are there.
-  - `flai/internal/buildinfo/task-done-rules.txt`: design, added on this pass. ADR-0180 §1 raises the number in any change to what task done does, so that an older flai does not close tasks by today's loop in a project that changed its own.
+  - `flai/internal/taskdone/taskdone.go`, `taskdone_test.go`, `flai/cmd/task_done.go`, `task_done_test.go`, `flai/internal/mcpserver/task.go`, `task_test.go`: layout (criteria 3 and 4). `taskDoneInstructions` in `task.go` says "all seven in that order".
+  - `flai/internal/buildinfo/task-done-rules.txt`: design. ADR-0180 §1 raises the number in any change to what task done does, so that an older flai does not close tasks by today's loop in a project that changed its own.
   - `docs/users/flai-reference.md`: co-change. It is generated from `task_done.go`'s Short and Long, and `TestReferenceIsCurrent` fails until `make flai-reference` writes it again.
-  - `flai/internal/harness/harness.go`, `harness_test.go`: layout (criterion 5). Today the hand-off is in `rules`, `delegation` (`preReview`), and `review`, and `closeTasks` lists the steps, each with its variants. S-0998 moves their text into `story.md` and leaves the fields here.
+  - `flai/internal/harness/harness.go`, `harness_test.go`: layout (criterion 5). Today the hand-off is in `rules`, `delegation`, and `review`, and `closeTasks` lists the steps, each with its variants. S-0998 moves their text into `story.md` and leaves the fields here.
   - `design/workflows/roles/README.md` and its template copy, `design/system/flai-cli.md`, `docs/users/flai.md`: design and docs (criterion 6).
   - `template/CHANGELOG.md`: co-change. The template's `story.md` changes.
-  - Left out from `flai touches suggest`: the operator guides `settings.md` and `index.md` (17% to 19%), since no setting or flag changes and the guide on the rules number stays true; the dashboard's documents (11%), since no page shows the steps; `workflow.md`, `strategic-agents.md`, and the work-management convention (6% to 12%), and beside them `design/conventions/git.md`, which describe the baseline and stay true (S-1006 and S-1007 own them); `project-manifest.md` (7%), since the manifest gains no key; `design/adrs/README.md` (9%), since the ADR is S-0997's; `mcpserver/server.go` and `folder.go` (4%), which carry `taskDoneInstructions` unchanged.
+  - Left out from `flai touches suggest`: the operator guides `settings.md` and `index.md` (17% to 18%), since no setting or flag changes and the guide on the rules number stays true; the dashboard's documents (11%), since no page shows the steps; `workflow.md`, `strategic-agents.md`, and the work-management convention (6% to 13%), and beside them `design/conventions/git.md`, which describe the baseline and stay true (S-1006 and S-1007 own them); `project-manifest.md` (8%), since the manifest gains no key; `design/adrs/README.md` (9%), since the ADR is S-0997's; `mcpserver/server.go` and `folder.go` (3% to 4%), which carry `taskDoneInstructions` unchanged.
   - Left out from the code search: `flai/internal/hostapi/writes_items.go`, whose `task.done` runs `flai task done --json` and passes its answer on; `flai/internal/mcpserver/installed.go`, which passes on the installed flai's answer; ADR-0107 and ADR-0142, accepted.
 - `after`: S-0998. This story adds the loop to the story role file and parser S-0998 writes (`flai/internal/roles/story.go`, `baseline/story.md`), and renders the hand-off through the templates and fields S-0998 moves out of `harness.go`. S-0998 waits for S-0997, whose ADR fixes the loop's vocabulary and which steps are fixed.
-- Tasks: T-4254 (the vocabulary), then T-4255 (the baseline loop), then T-4256 (`task_done`) and T-4257 (the prompt) together, sharing no path, then T-4258 (the documents).
+- Tasks: T-4254 (the vocabulary), then T-4255 (the baseline loop), then T-4256 (`task_done`) and T-4257 (the prompt) together, then T-4258 (the documents). T-4256 and T-4257 share no path, but T-4256's packages build on those T-4257 changes, so T-4257 takes a task worktree (D-0470).
 - Forecast 1h10m, kept, over the 54m `flai forecast` gives for size 27 (118 s per unit over 197 done feature stories in the large band). The 16m over it are for the hand-off's host, container, verifier-off, and formula variants, which must render byte for byte. S-0269, which built `task_done`, took 1h09m of agent time.
-- Delivery 2026-12-30T06:39Z is flai's playout of 06:23Z plus those 16m, 10th in the pull order. It counts no wait for the operator, whose answers S-0997 needs first.
+- Delivery 2027-01-01T13:53Z is flai's playout of 13:37Z plus those 16m, 11th in the pull order. It counts no wait for the operator, whose answers S-0997 needs first.
 - Cost of delay: no value yet. `flai cod S-1004` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

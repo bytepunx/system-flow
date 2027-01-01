@@ -6,7 +6,7 @@ title: A delegate role decides for the operator on every thread but credentials,
 status: ready
 owner: alex
 created: 2026-12-31T01:36:06Z
-updated: 2026-12-31T08:16:12Z
+updated: 2027-01-01T00:28:26Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
@@ -29,15 +29,20 @@ usage:
           cache_write: 279130
           cost: 3.8888
     - kind: orchestrator
-      seconds: 121
+      seconds: 175
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 27
-          output: 179
-          cache_read: 827341
-          cache_write: 253236
-          cost: 1.3738
+          input: 43
+          output: 273
+          cache_read: 1533335
+          cache_write: 351882
+          cost: 2.4058
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 8h
+    by: orchestrator
+    at: 2027-01-01T00:28:26Z
 ---
 # E-0046 A delegate role decides for the operator on every thread but credentials, and reports each decision as one line the operator can open or overrule
 

@@ -7,7 +7,7 @@ status: backlog
 parent: S-1131
 owner: alex
 created: 2026-12-31T23:53:53Z
-updated: 2026-12-31T23:53:53Z
+updated: 2026-12-31T23:58:40Z
 transitions: []
 stream: S-1131
 tags: [flai]
@@ -24,12 +24,14 @@ Let the role file grant the calls T-4864's ADR opens, and tell the assistant how
 - In the three copies of the assistant's role file, above the marker: a `permissions` entry for the setting, the description, step 6's list, and step 14, which says it edits no file.
 - Add a step on documents. Read the file and its hash with `flai doc show --json`, or `flai file show`. Write the new content to a file under the temporary folder. Save it with `flai doc save <path> --hash <hash> --message "<what>"`, or `flai file save`, reading that file. Record a decision with `flai adr new --autocommit`. On a conflict, load the file again and redo the edit. On a refusal by the check, fix what it names.
 - Say there that a document is saved so and not written from the shell under `run_commands`, and that a role file, a formula, and the board change through a story, which it offers to draft.
+- Say there that in a file under `design/conventions/` it writes only below the marker, `<!-- system-flow:end-of-baseline -->`. The text above it comes from the template. The orchestrator asked for this line on TH-1825.
 
 It waits for T-4866, whose permission the entry names, and for T-4865, whose way of making a new document the step describes.
 
 ## Done when
 
 - `flai check --strict` passes with the new role files, and `flai/internal/roles/baseline_test.go` finds the three copies equal and an entry for every permission of the assistant's.
+- The step on documents names the conventions' marker and what goes through a story.
 - Tests cover the entry as valid for the assistant.
 - Tests cover the `roles.grant` findings: the entry in another role's file, a call named plainly where it needs the condition, and the condition on a call it does not qualify.
 - `flai test` on the changed paths passes.

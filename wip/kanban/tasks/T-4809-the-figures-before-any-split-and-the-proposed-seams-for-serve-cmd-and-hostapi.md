@@ -3,16 +3,37 @@ id: T-4809
 type: task
 nature: research
 title: The figures before any split and the proposed seams for serve, cmd, and hostapi go into code-domains.md
-status: backlog
+status: done
 parent: S-1117
 owner: agent
 created: 2026-12-31T12:59:08Z
-updated: 2026-12-31T12:59:08Z
-transitions: []
+updated: 2026-12-31T23:57:52Z
+transitions:
+  - to: ready
+    at: 2026-12-31T23:57:30Z
+    by: agent-S-1117
+  - to: in-progress
+    at: 2026-12-31T23:57:30Z
+    by: agent-S-1117
+  - to: done
+    at: 2026-12-31T23:57:52Z
+    by: agent-S-1117
 stream: S-1117
 tags: [cli]
 touches: [design/system/code-domains.md]
 after: [T-4807, T-4808]
+usage:
+  source: log
+  seconds: 22
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 373
+      output: 5245
+      cache_read: 781932
+      cache_write: 26867
+      cost: 0.4777
 ---
 # T-4809 The figures before any split and the proposed seams for serve, cmd, and hostapi go into code-domains.md
 

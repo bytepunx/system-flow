@@ -22,9 +22,23 @@ stream: S-1117
 tags: [cli]
 touches: [flai/domains.yaml, design/system/code-domains.md, design/system/README.md, design/system/flai-cli.md]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 661
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-haiku-5-5
+      input: 30
+      output: 47391
+      cache_read: 1246459
+      cache_write: 160509
+      cost: 0.1911
+    - model: claude-opus-5-6
+      input: 925
+      output: 13022
+      cache_read: 1941530
+      cache_write: 66711
+      cost: 1.1861
   strategic:
     - kind: orchestrator
       seconds: 28

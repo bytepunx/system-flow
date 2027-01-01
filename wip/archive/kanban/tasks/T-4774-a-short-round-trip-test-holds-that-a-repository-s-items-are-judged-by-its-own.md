@@ -3,15 +3,36 @@ id: T-4774
 type: task
 nature: remediation
 title: A short round-trip test holds that a repository's items are judged by its own workflow, reproducing I-0504
-status: backlog
+status: done
 parent: S-1108
 owner: alex
 created: 2026-12-30T15:28:07Z
-updated: 2026-12-30T15:28:07Z
-transitions: []
+updated: 2027-01-01T00:10:09Z
+transitions:
+  - to: ready
+    at: 2027-01-01T00:08:48Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T00:08:48Z
+    by: system-flow
+  - to: done
+    at: 2027-01-01T00:10:09Z
+    by: agent-S-1108
 stream: S-1108
 tags: [cli, tests]
 touches: [flai/internal/workitem/workitem_test.go]
+usage:
+  source: log
+  seconds: 81
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 10
+      output: 2281
+      cache_read: 983519
+      cache_write: 67243
+      cost: 0.7803
 ---
 # T-4774 A short round-trip test holds that a repository's items are judged by its own workflow, reproducing I-0504
 

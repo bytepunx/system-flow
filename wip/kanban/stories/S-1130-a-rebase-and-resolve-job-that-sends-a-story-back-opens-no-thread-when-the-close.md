@@ -6,7 +6,7 @@ title: A rebase and resolve job that sends a story back opens no thread when the
 status: in-progress
 owner: alex
 created: 2026-12-31T23:45:43Z
-updated: 2026-12-31T23:52:24Z
+updated: 2027-01-01T00:27:40Z
 transitions:
   - to: ready
     at: 2026-12-31T23:51:23Z
@@ -19,7 +19,7 @@ blocked:
     until: 2026-12-31T23:52:24Z
     reason: awaiting the operator on TH-1824
 tags: [flai]
-touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/closeoutcontinue_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md]
+touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/forge.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/adrs/README.md, design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md, flai/internal/serve/lane_restart_test.go, flai/internal/serve/quoted_output_test.go, flai/internal/serve/statejob_flai_test.go, design/adrs/0432-a-send-back-whose-thread-cannot-be-written-starts-the-story-s-agent-from-the.md, flai/internal/serve/agents_launch.go, flai/internal/serve/sendback_record.go, flai/internal/serve/sendback_record_test.go, flai/internal/serve/claudecheck.go, flai/internal/serve/curate.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -29,9 +29,24 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1631
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-31
+      test_runs: 2
+      work: 15
+    - day: 2027-01-01
+      test_runs: 1
+      work: 16
+  models:
+    - model: claude-opus-5-6
+      input: 72
+      output: 338
+      cache_read: 6198837
+      cache_write: 743462
+      cost: 5.6664
   strategic:
     - kind: planner
       seconds: 235

@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 wip_limits:
   ready: 10
@@ -8,7 +8,6 @@ wip_limits:
   review: 2
   validate: 1
 order:
-  - S-1108
   - S-1113
   - S-1014
   - S-0241
@@ -16,9 +15,6 @@ placed:
   S-1014:
     by: flaiover
     at: 2026-12-31T08:16:22Z
-  S-1108:
-    by: flaiover
-    at: 2026-12-31T10:57:31Z
   S-1113:
     by: flaiover
     at: 2026-12-31T08:16:25Z
