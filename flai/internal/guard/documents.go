@@ -35,6 +35,10 @@ const (
 	adrForm  = "write it as flai adr %s with --autocommit, a command of its own, each word written out"
 )
 
+// adrValues are the flags of flai adr new, accept, and topics that take the
+// next word as their value.
+var adrValues = []string{"--refines", "--status", "--supersedes", "--trailer"}
+
 // elsewhereFlags are the flags that have flai write a document other than on
 // the main checkout, leave it uncommitted there, or read another
 // configuration, each with why the assistant may not give it.
@@ -108,8 +112,10 @@ func (h held) writesDocument(cmd, sub string, rest []string) string {
 	// parse gives a word that is wholly a variable the value the line last set
 	// it to, which another command may not have run to set; with no $ to read,
 	// it leaves the variable, so that only words written out are found
+	// while one it does set, as x=flai, may run the document's command again
+	twice := again(arguments(h.line), append([]string{"flai"}, rest...))
 	h.line = strings.ReplaceAll(h.line, "$", "\x00")
-	if !h.alone(append([]string{"flai"}, rest...), documentSettings) && !h.alone(append([]string{"flai.sh"}, rest...), documentSettings) {
+	if twice || !h.alone(append([]string{"flai"}, rest...), documentSettings) && !h.alone(append([]string{"flai.sh"}, rest...), documentSettings) {
 		return "the guard cannot read this command whole, as one a variable, a wrapper, or a script gives words to; " + form
 	}
 	return ""
@@ -226,8 +232,17 @@ func (h held) records(rest []string) string {
 			return fmt.Sprintf("the shell may make other words of %q; give it whole in one pair of quotes", w)
 		}
 	}
+	// gives says whether flag is a word of its own and no other flag's value
+	gives := func(flag string) bool {
+		for i, w := range rest {
+			if w == flag && (i == 0 || !slices.Contains(adrValues, rest[i-1])) {
+				return true
+			}
+		}
+		return false
+	}
 	turnedOff := slices.ContainsFunc(rest, func(w string) bool { return strings.HasPrefix(w, "--autocommit=") })
-	if (turnedOff || !slices.Contains(rest, "--autocommit")) && !slices.Contains(rest, "--print-body") {
+	if (turnedOff || !gives("--autocommit")) && !gives("--print-body") {
 		return "without --autocommit it leaves the decision on the main checkout uncommitted, for somebody else to find; give --autocommit"
 	}
 	return ""

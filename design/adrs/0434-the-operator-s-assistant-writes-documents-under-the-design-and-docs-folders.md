@@ -70,7 +70,7 @@ In `design/conventions/` it writes only below the marker that ends the baseline,
 - A convention's project additions are open to it. They are rules every agent works by, so the setting's risk says so.
 - Anybody, and any session that may run `flai doc save`, can now create a document with it.
 - A project whose `assistant.md` names one of the five commands plainly, with no condition, gets a `roles.grant` error from `flai check`, and the entry grants nothing. Another role's file may still name them so.
-- A line on which another program, such as `xargs`, runs the same command again is refused, since it may give it words the line does not show. This holds for the assistant's pushes, commits, releases, and packages too.
+- A line that names `xargs`, `parallel`, or `find -exec`, or on which a script or another program runs the same command again, is refused beside one of these commands, since what runs may have words the line does not show. This holds for the assistant's pushes, commits, releases, and packages too.
 - A project whose role file predates this has the old grants until `flai upgrade`, and `flai check` warns of the setting that is on and allows nothing.
 
 ## Alternatives considered

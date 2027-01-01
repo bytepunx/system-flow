@@ -19,6 +19,6 @@ flai guard passes xargs flai with no command, so a role or a sub-agent runs any 
 
 ### 2027-01-01T03:01:19Z
 Story: S-1131.
-Found while S-1131 closed a gap in how the guard reads `xargs`, and confirmed with a test of `Decide`: `xargs -a /tmp/t flai`, `echo x | xargs scripts/flai.sh`, and `xargs -I{} flai {}` pass for the role `assistant` and for a sub-agent, whatever the input holds, so the words from it can be any command the guard refuses by name. The guard refuses the same with `git` and `npm`, whose command it then cannot see (`fed` in `flai/internal/guard/npm.go`). A flai command that is a read, such as `xargs flai doc show`, passes too, and its input adds only operands and flags. S-1131 refuses only a line on which `xargs` repeats a command the assistant may run.
+Found while S-1131 closed a gap in how the guard reads `xargs`, and confirmed with a test of `Decide`: `xargs -a /tmp/t flai`, `echo x | xargs scripts/flai.sh`, and `xargs -I{} flai {}` pass for the role `assistant` and for a sub-agent, whatever the input holds, so the words from it can be any command the guard refuses by name. The guard refuses the same with `git` and `npm`, whose command it then cannot see (`fed` in `flai/internal/guard/npm.go`). A flai command that is a read, such as `xargs flai doc show`, passes too, and its input adds only operands and flags. S-1131 refuses `xargs` only on a line that also holds a command the assistant needs a permission for, such as a save or a push.
 
 ## Remediation

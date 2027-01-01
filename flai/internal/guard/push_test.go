@@ -153,8 +153,10 @@ func TestTheAssistantsPushesAreReadWhole(t *testing.T) {
 		"unset FLAI_STARTED_BY; flai release --pending":                      "only under pending-only",
 		"env -i flai release --pending":                                      "only under pending-only",
 		// S-1131: xargs runs the same words with --force from its input
-		"git -C /srv/other push origin main; echo --force | xargs git -C /srv/other push origin main": "cannot tell which repository this pushes",
-		"flai release --pending; echo --apply | xargs flai release --pending":                         "only under pending-only",
+		"git -C /srv/other push origin main; echo --force | xargs git -C /srv/other push origin main":              "cannot tell which repository this pushes",
+		"flai release --pending; echo --apply | xargs flai release --pending":                                      "only under pending-only",
+		"git -C /srv/other push origin main; sh -c 'xargs git -C /srv/other push origin main < /tmp/t'":            "cannot tell which repository this pushes",
+		"git -C /srv/other push origin main; xargs -a /tmp/t -I origin sh -c 'git -C /srv/other push origin main'": "cannot tell which repository this pushes",
 	} {
 		if v := assistantRuns(on, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, want) {
 			t.Errorf("%s: %+v, want %q", line, v, want)

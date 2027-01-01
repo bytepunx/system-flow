@@ -48,6 +48,7 @@ func TestTheAssistantsSavesPassInTheFormsItWrites(t *testing.T) {
 		"# it's the one\ncat > /tmp/a.md <<'A'; cat > /tmp/b.md <<'B'\n" + content + "A\n" + content + "B\nflai doc save design/a.md < /tmp/a.md; flai doc save docs/b.md < /tmp/b.md",
 		"flai doc save design/a.md <<EOF\nplain $HOME text\nEOF",
 		"flai adr new \"Which [form] does {a} take?\" --supersedes 7 --refines ADR-0009 --status proposed --body-stdin --autocommit <<'EOF'\n" + content + "EOF",
+		"bash -c 'ls /tmp'; find /tmp -name new.md; flai doc save design/a.md --message 'say what xargs does' < /tmp/new.md",
 		"flai adr new --print-body", "flai adr accept ADR-0007 --autocommit --trailer 'Approved-by: A'", "flai adr topics 47 all --json --autocommit",
 	} {
 		if v := assistantRuns(on, line); v.Outcome != Allow {
@@ -135,12 +136,19 @@ func TestTheAssistantsSavesThatNoSettingOpens(t *testing.T) {
 		"flai adr new x --body-stdin < /tmp/a.md":                                          "give --autocommit",
 		"flai adr accept 7 --autocommit=false":                                             "give --autocommit",
 		"FLAI_STORY=S-0007 flai adr new x":                                                 "the line names FLAI_STORY",
+		"flai adr accept 7 --trailer --autocommit":                                         "give --autocommit",
+		"flai adr new x --trailer --print-body":                                            "give --autocommit",
 		// the command another program runs has words the line does not show
-		"flai doc save design/a.md < /tmp/a.md; xargs -a /tmp/t -I design/a.md flai doc save design/a.md < /tmp/a.md": whole,
-		"flai doc save design/a.md < /tmp/a.md; xargs -a /tmp/t scripts/flai.sh doc save design/a.md":                 whole,
-		"scripts/flai.sh doc save design/a.md < /tmp/a.md; echo --story S-0007 | xargs flai doc save design/a.md":     whole,
-		"flai adr accept 7 --autocommit; echo --commit | xargs flai adr accept 7 --autocommit":                        whole,
-		"flai doc save design/a.md < /tmp/a.md; find . -exec flai doc save design/a.md \\;":                           whole,
+		"flai doc save design/a.md < /tmp/a.md; xargs -a /tmp/t -I design/a.md flai doc save design/a.md < /tmp/a.md":         whole,
+		"flai doc save design/a.md < /tmp/a.md; xargs -a /tmp/t scripts/flai.sh doc save design/a.md":                         whole,
+		"scripts/flai.sh doc save design/a.md < /tmp/a.md; echo --story S-0007 | xargs flai doc save design/a.md":             whole,
+		"flai adr accept 7 --autocommit; echo --commit | xargs flai adr accept 7 --autocommit":                                whole,
+		"flai doc save design/a.md < /tmp/a.md; sh -c 'xargs -a /tmp/t -I design/a.md flai doc save design/a.md < /tmp/a.md'": whole,
+		"flai doc save design/a.md < /tmp/a.md; xargs -a /tmp/t -I design/a.md sh -c 'flai doc save design/a.md < /tmp/a.md'": whole,
+		"flai doc save design/a.md < /tmp/a.md; x=flai; xargs -a /tmp/t -I design/a.md $x doc save design/a.md < /tmp/a.md":   whole,
+		"flai doc save design/a.md < /tmp/a.md; x=flai; timeout 9 $x doc save design/a.md < /tmp/a.md":                        whole,
+		"flai doc save design/a.md < /tmp/a.md; bash -c 'true && flai doc save design/a.md < /tmp/a.md'":                      whole,
+		"flai doc save design/a.md < /tmp/a.md; find . -exec flai doc save design/a.md \\;":                                   whole,
 	} {
 		for name, g := range map[string]Guard{"on": assisting(manifest.Permissions{EditDocuments: true}), "off": assisting(manifest.Permissions{})} {
 			if v := assistantRuns(g, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, want) || strings.Contains(v.Reason, editDocuments) {

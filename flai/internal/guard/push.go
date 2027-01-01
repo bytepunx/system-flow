@@ -215,32 +215,57 @@ func (h held) releasesPending(rest []string) bool {
 // alone says whether words are a simple command of the line the role runs,
 // its program first, by its name or its path, and not one a wrapper, a
 // script, or another program runs, and the line names no variable settings
-// matches and substitutes no command's output. A line on which another
-// program runs the same words as well has none alone: xargs adds words of its
-// input to those it runs, and with -I puts them in place of one, so that
-// what runs is not what the line shows (S-1131).
+// matches and substitutes no command's output. Nor is it alone on a line on
+// which something else may run the same words as well (again), since what
+// runs is then not what the line shows.
 func (h held) alone(words []string, settings *regexp.Regexp) bool {
 	if len(words) == 0 || settings.MatchString(h.line) || substitutes.MatchString(h.line) {
 		return false
 	}
 	cmds := arguments(h.line)
-	return !slices.ContainsFunc(cmds, func(c []string) bool { return handsOn(c, words) }) && slices.ContainsFunc(cmds, func(c []string) bool {
+	return !again(cmds, words) && slices.ContainsFunc(cmds, func(c []string) bool {
 		return len(c) > 0 && path.Base(c[0]) == words[0] && slices.Equal(c[1:], words[1:])
 	})
 }
 
-// handsOn says whether the simple command c gives words to another program
-// to run, in whole or with more after them, as xargs, find -exec, and timeout
-// do: words's program is one of c's words but the first, with the rest of
-// words after it. flai and flai.sh, which runs it, are one program.
-func handsOn(c, words []string) bool {
+// feeders are the words that have a program run a command with words the
+// line does not show: xargs and parallel add those of their input, or put
+// them in place of one, and find those of the files it finds.
+var feeders = []string{"xargs", "parallel", "-exec", "-execdir", "-ok", "-okdir"}
+
+// again says whether one of cmds, other than one of words's own program, may
+// run words as well (S-1131): it names one of feeders, whatever it runs; it
+// gives words to another program, in whole or with more after them, as
+// timeout and env do; or a script it gives a shell or eval does either, or
+// runs words. flai and flai.sh, which runs it, are one program.
+func again(cmds [][]string, words []string) bool {
 	name := func(w string) string { return strings.TrimSuffix(path.Base(w), ".sh") }
-	for i := 1; i+len(words) <= len(c); i++ {
-		if name(c[i]) == name(words[0]) && slices.Equal(c[i+1:i+len(words)], words[1:]) {
-			return true
-		}
+	runs := func(c []string) bool {
+		return len(c) >= len(words) && name(c[0]) == name(words[0]) && slices.Equal(c[1:len(words)], words[1:])
 	}
-	return false
+	return slices.ContainsFunc(cmds, func(c []string) bool {
+		if len(c) == 0 || name(c[0]) == name(words[0]) {
+			return false
+		}
+		for i, w := range c {
+			var script string
+			switch base := path.Base(w); {
+			case slices.Contains(feeders, base), runs(c[i:]):
+				return true
+			case slices.Contains(shells, base):
+				script, _ = commandScript(c[i+1:])
+			case base == "eval":
+				script = strings.Join(c[i+1:], " ")
+			}
+			if script == "" {
+				continue
+			}
+			if given := arguments(script); again(given, words) || slices.ContainsFunc(given, runs) {
+				return true
+			}
+		}
+		return false
+	})
 }
 
 // otherRepository says why the repository at folder is not one the assistant

@@ -191,6 +191,9 @@ func TestTheAssistantsPublishesAreReadWhole(t *testing.T) {
 		"NODE_OPTIONS=--require=/tmp/x npm publish /srv/other":         "the line names NODE_OPTIONS",
 		"HOME=/tmp/h npm publish /srv/other":                           "the line names HOME=",
 		"npm publish /srv/other --tag $(date +%s)":                     which,
+		// S-1131: another program runs the same words, with more from its input
+		"npm publish /srv/other; echo --force | xargs npm publish /srv/other":   "what this publishes",
+		"npm publish /srv/other; sh -c 'xargs npm publish /srv/other < /tmp/t'": "what this publishes",
 	} {
 		if v := assistantRuns(on, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, want) {
 			t.Errorf("%s: %+v, want %q", line, v, want)

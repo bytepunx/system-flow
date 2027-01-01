@@ -239,6 +239,8 @@ func TestTheAssistantsUpdatesAreReadWhole(t *testing.T) {
 		"git -C /srv/other rebase origin/main":                   "it runs only git's reads",
 		"git -C /srv/other restore lib/a.js":                     "it runs only git's reads",
 		"git -C /srv/other branch -f main origin/main":           "it runs only git's reads",
+		// S-1131: another program runs the same words, with more from its input
+		"git -C /srv/other fetch origin; echo --prune | xargs git -C /srv/other fetch origin": which,
 	} {
 		if v := assistantRuns(on, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, want) {
 			t.Errorf("%s: %+v, want %q", line, v, want)
