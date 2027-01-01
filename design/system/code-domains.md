@@ -16,13 +16,13 @@ flai is one Go module of 90 packages. This document groups them into domains. It
 - Each package is in one domain. A package is a folder, so an external test package such as `check_test` is in the domain of its folder.
 - A package may import any package of its own domain, and those of the domains its domain names under `may_import`.
 - The domains stand in order. A domain names only domains listed before it, so imports between domains form no cycle.
-- `entry-points` is closed to every other domain. Nothing imports a command, a tool of the MCP server, or a `main`.
+- `entry-points` is closed to every other domain. No package outside it imports the commands, the MCP server, or a `main`.
 - An import the rule does not allow is a fault, unless `exceptions` lists it with its reason. Each exception is one package importing one other. It goes when nothing uses it any more.
 - A new package goes into the lowest domain that may import what it needs.
 
-A `_test.go` file is judged by the same rule, as part of the package in its folder. A test that reaches up is a dependency like any other: a change to the package above can break it, and `flai test` selects it then. An exception with `tests: true` excuses test files alone, so the package's other files still may not make that import.
+A `_test.go` file is judged by the same rule, as part of the package in its folder. A test that reaches up is a dependency like any other: a change to the package above can break it, and a run of the tests that import a changed package, such as `flai test --suite integration-changed`, selects it then. An exception with `tests: true` excuses test files alone, so the package's other files still may not make that import.
 
-A domain is a rule for imports. It is not the unit in which tests are selected. A change selects the packages that import the changed one, which are fewer than the domains that may. [What a change selects by domain](#what-a-change-selects-by-domain) has the figures.
+A domain is a rule for imports. It is not the unit in which tests are selected. A close-out tests the changed packages alone ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)), and where importers are tested too, they are the packages that import a changed one, not all of the domains that may. [What a change selects by domain](#what-a-change-selects-by-domain) has the figures.
 
 ## The domains
 
@@ -120,19 +120,19 @@ Close-outs vary more. The seven that S-1096 ran of the same packages on 2026-12-
 | Close-out, stories that change Go code | p50 305 s, p85 492 s, over 76 close-outs of 23 stories | from 2026-12-30T07:00Z to 2026-12-31T23:33Z | 2 |
 | The `go-test` tier in those close-outs | p50 235 s, p85 374 s; 37 of the 76 over four minutes | the same | 2 |
 | Packages a change to `serve` causes to be tested | 1 in a close-out, 121 s; 5 with those that import it, 295 s | 2026-12-31 | 3 |
-| Packages the median story causes to be tested | 3 in a close-out, 168 s; 47 with those that import them, 490 s | the 169 stories accepted from 2026-12-04 to 2026-12-31 that changed a package under `flai/` | 4 |
+| Packages the median story causes to be tested | 3 in a close-out, 164 s; 47 with those that import them, 490 s | the 170 stories accepted from 2026-12-04 to 2026-12-31 that changed a package under `flai/` | 4 |
 | Time ready stories were held on overlapping touches | 165 h | week of 2026-12-28 | 5 |
 | Stories sent back on a conflict, and on a failed suite in the lane | 2 and 8 | week of 2026-12-28 | 6 |
 
 The close-out's own tests changed late on 2026-12-29, when [ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md) took the integration tier out of it. The first row's week holds days on both sides of that, and the next two hold only days after it.
 
-The commands run in the main checkout, but 3 and 4, which run in any checkout:
+The week of 2026-12-28 is measured to 23:45Z on the 31st, and its figures grow until it ends. The commands run in the main checkout, but 3 and 4, which run in any checkout:
 
 ```bash
 # 1
-flai stats --json | jq '.closeouts.weeks[-1]'
+flai stats --json | jq '.closeouts.weeks[] | select(.start == "2026-12-28")'
 # 2: each line is a story, a commit, and the seconds of the tier and of the close-out
-jq -r 'select(.passed and .ran_at > "2026-12-30T07:00:00Z") | . as $r | .steps[]
+jq -r 'select(.passed and .ran_at > "2026-12-30T07:00:00Z" and .ran_at < "2026-12-31T23:33:00Z") | . as $r | .steps[]
   | select(.name == "go-test" and .state == "passed" and (.command | length) > 0)
   | [$r.story, $r.commit, .duration_ms / 1000, $r.duration_ms / 1000] | @tsv' \
   .flai-cache/verify/S-*/*.json | sort -u
@@ -141,16 +141,16 @@ scripts/test-cost.sh --save times.tsv
 # 4
 scripts/test-cost.sh --from times.tsv --stories 2026-12-04 --until 2027-01-01
 # 5
-flai stats --json | jq '.claims.weeks[-1].held_seconds.overlap / 3600'
+flai stats --json | jq '.claims.weeks[] | select(.start == "2026-12-28") | .held_seconds.overlap / 3600'
 # 6
-flai stats --json | jq '.rework.weeks[-1].sent_back'
+flai stats --json | jq '.rework.weeks[] | select(.start == "2026-12-28") | .sent_back'
 ```
 
 ### What the packages cost
 
 | Package | Tests alone, s | Packages that import it | With them, s | Stories that changed it |
 |---------|----------------|-------------------------|--------------|-------------------------|
-| `flai/cmd` | 142 | 1 | 142 | 119 |
+| `flai/cmd` | 142 | 1 | 142 | 120 |
 | `flai/internal/serve` | 121 | 4 | 295 | 90 |
 | `flai/internal/guard` | 100 | 46 | 490 | 28 |
 | `flai/internal/components` | 36 | 47 | 526 | 0 |
@@ -165,44 +165,44 @@ The other 80 packages take 53 s together. The importers are counted as `flai tes
 
 Three things follow:
 
-- **Every importer count ends in `cmd` and `mcpserver`.** With importers, the median story runs 490 of the module's 549 s. Of the 169 stories, 6 would run them within four minutes. No split of `serve` or `hostapi` changes that while `cmd` takes 142 s.
+- **Every importer count ends in `cmd` and `mcpserver`.** With importers, the median story runs 490 of the module's 549 s. Of the 170 stories, 6 would run them within four minutes. No split of `serve` or `hostapi` changes that while `cmd` takes 142 s.
 - **Some of the time is waiting, not work.** Six tests of `serve` wait about 40 s for processes that never answer. One test of `cmd` holds a lock for 10 s. Four tests of `components` take 31 s, 20 of them for three ports that are taken. `guard` takes 100 s, in 240 tests that judge command lines. Making these quick saves more than most splits, and moves no code.
-- **Holds and conflicts are mostly not about packages.** Since 2026-12-04 flai has noted 412 times that a landed story changed a path another open story claims (`.flai-cache/overlaps.jsonl`). 248 of them name no Go file, and 141 name `flaiover-dashboard.md`. Stories claim files, and a file that moves to another package is still one file: of 203 stories created in December that touch `flai/`, 14 claimed the whole folder of `serve`, `cmd`, or `hostapi`. So a split of a package is not expected to shorten the holds.
+- **Holds and conflicts are mostly not about packages.** From 2026-12-04 to 2026-12-31 flai noted 412 times that a landed story changed a path another open story claims (`.flai-cache/overlaps.jsonl`). 248 of them name no Go file, and 141 name `flaiover-dashboard.md`. Stories claim files, and a file that moves to another package is still one file: of 202 stories created in December that touch `flai/`, 11 claimed the whole folder of `serve`, `cmd`, or `hostapi`. So a split of a package is not expected to shorten the holds.
 
 ### What a change selects by domain
 
-The same 169 stories, by four rules:
+The same 170 stories, by four rules:
 
 | Rule | Packages, p50 | Seconds, p50 | Seconds, p85 |
 |------|---------------|--------------|--------------|
-| The changed packages, as a close-out does | 3 | 168 | 298 |
+| The changed packages, as a close-out does | 3 | 164 | 298 |
 | And every package that imports them | 47 | 490 | 494 |
-| The domains of the changed packages | 19 | 278 | 403 |
+| The domains of the changed packages | 19 | 277 | 403 |
 | And every domain that may import them | 54 | 500 | 548 |
 
-By domain, a story runs the tests of packages its change cannot reach. The changed domains alone cost the median story 110 s more than the changed packages, and still leave out what imports them. A selection should therefore follow the imports of packages, and use the domains only to keep those imports few. Seven of the exceptions in `flai/domains.yaml` are made by tests alone, and they raise the median from 33 packages to 47.
+By domain, a story runs the tests of packages its change cannot reach. The changed domains alone cost the median story 113 s more than the changed packages, and still leave out what imports them. A selection should therefore follow the imports of packages, and use the domains only to keep those imports few. Seven of the exceptions in `flai/domains.yaml` are made by tests alone, and they raise the median from 33 packages to 47.
 
 ## The seams
 
-A seam is a place where a package can be divided. The saving is reckoned for a close-out, which tests the changed packages alone. A story is spared the tests of a part it does not change. It is measured on the 90 stories that changed `serve` and the 119 that changed `cmd` among those 169, by the files each changed. The mean spreads the saving over all of them. A package made from `serve` stays in the domain `serve`, whose loop imports it. The time of a part is its test files' share of the package's time.
+A seam is a place where a package can be divided. The saving is reckoned for a close-out, which tests the changed packages alone. A story is spared the tests of a part it does not change. It is measured on the 90 stories that changed `serve` and the 120 that changed `cmd` among those 170, by the files each changed. The mean spreads the saving over all of them. A package made from `serve` stays in the domain `serve`, whose loop imports it. The time of a part is its test files' share of the package's time.
 
 One thing comes before every seam: the six tests of `serve` that wait, and the one of `cmd`, are made quick. That saves a story that changes `serve` about 40 s and one that changes `cmd` about 7 s. If a split came first, it would look as if it had saved them.
 
 | Order | Seam | Verdict | Its tests, s | Stories spared them | Mean saving, s |
 |-------|------|---------|--------------|---------------------|----------------|
 | 1 | Base package and forge pass | stands, for the others | 1 | 83 of 90 | 1 |
-| 2 | Acceptance | stands | 51 | 93 of 119 | 40 |
-| 3 | Publishing a release | new | 29 | 116 of 119 | 29 |
+| 2 | Acceptance | stands | 51 | 94 of 120 | 40 |
+| 3 | Publishing a release | new | 29 | 117 of 120 | 29 |
 | 4 | Launcher | stands | 31 | 48 of 90 | 16 |
 | 5 | Strategic roles | stands, earlier | 61 | 59 of 90 | 40 |
 | 6 | Host API's contract | waits | none | none | 0 |
 | – | Kluster pass | dropped | 7 | 68 of 90 | 5 |
 | – | Jobs and merge queue pass | dropped | 6 | 59 of 90 | 4 |
-| – | Dashboard, host, and MCP over HTTP commands | dropped | 12 | 105 of 119 | 10 |
+| – | Dashboard, host, and MCP over HTTP commands | dropped | 12 | 106 of 120 | 10 |
 
 Of the strategic roles' 40 s, 26 are the waits of the six tests, and 14 are left without them.
 
-Moves that share a type cost most. The counts below are of names one part's files use from another's, tests left out, and of methods declared on a type of another part, which must become functions first.
+Moves that share a type cost most. The counts below are of names one part's files use from another's, tests left out, and of methods declared on a type of another part, which must become functions first. [Names that cross each seam](#names-that-cross-each-seam) lists them.
 
 ### 1. The base package and the forge pass
 
@@ -210,7 +210,7 @@ Moves that share a type cost most. The counts below are of names one part's file
 
 - **Files:** `forge.go`, `forgemerge.go`, and `forgestatus.go` with their tests go to `flai/internal/serve/forgepass`. The state folder, the journal entry, the refusal, and the small helpers go to `flai/internal/serve/base`. Shared test helpers, such as `runGit`, go to `flai/internal/serve/servetest`.
 - **What crosses:** the pass uses 7 names of the rest, `Entry`, `Options`, `openRepo`, and `gitOf` among them. The rest uses 15 of its names, and helpers for words among them belong in the base. No method crosses.
-- **Boundary test:** `serve` starts the pass with the options it needs, and a refusal of the pass reaches the journal.
+- **Boundary test:** none goes through `serve`'s loop today. `TestFlaiServePushesAStoryInReviewToABareRemote` and `TestAFailedPushOpensOneThreadThatASuccessfulOneResolves` call the pass itself and move with it. The split adds one in `serve`: the loop starts the pass with the options it needs, and a refusal of the pass reaches the journal.
 - **Target:** a change to the forge pass runs under 5 s of tests in a close-out, against 121 s.
 
 ### 2. The acceptance
@@ -218,9 +218,9 @@ Moves that share a type cost most. The counts below are of names one part's file
 **Stands, and is the best of those planned.** `flai/internal/accept`, in `delivery`.
 
 - **Files:** `accept.go` and the nine `accept_*.go` files of `cmd`, with the behaviour that their 36 test files check.
-- **What crosses:** it uses 32 names of the rest of `cmd`, and the rest uses 15 of its names. 61 methods are declared on `app` and need a value of the package's own. From above `delivery` it takes the forge's merge and the stopped rebase from `serve`, the orchestrator's enqueue from `mcpserver`, and three action names from `hostapi`. The first is passed in as a function, and the others move below it. The role's name it takes from `guard` is in `conventions` already.
+- **What crosses:** it uses 34 names of the rest of `cmd`, and the rest uses 15 of its names. 61 methods are declared on `app` and need a value of the package's own. From above `delivery` it takes the forge's merge and the stopped rebase from `serve`, the orchestrator's enqueue from `mcpserver`, and three action names from `hostapi`. The first is passed in as a function, and the others move below it. The role's name it takes from `guard` is in `conventions` already.
 - **Shared test helpers:** the repository labs of `cmd_test.go` and `workitems_test.go`.
-- **Boundary test:** a refusal, a send-back, and a landed story each reach the command with the words and the exit code they had.
+- **Boundary test:** three that run the command, and stay in `cmd`, cover it today. `TestAcceptRefusesABranchCarryingConflictMarkers` has a refusal, `TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle` a send-back, and `TestAcceptEndToEnd` a landed story. The split adds the exit code and the words to each that lacks them.
 - **Target:** the short tests of `cmd` take at least 41 s less. That is four fifths of the acceptance's share, since the tests of flags, words, and exit codes stay.
 
 ### 3. Publishing a release
@@ -229,8 +229,8 @@ Moves that share a type cost most. The counts below are of names one part's file
 
 - **Files:** `release.go`, `release_publish_suites.go`, and `push.go` of `cmd`, 1,214 lines, with their nine test files.
 - **What crosses:** 15 names in, 2 out: the constructors of the two commands. 21 methods on `app` become functions. Two names of `hostapi` and two of `guard` have to move below `delivery`, or be passed in.
-- **Boundary test:** a push that the remote refuses, and a lock that stays held, each reach the command with their words and exit code.
-- **Why:** 3 of the 119 stories that changed `cmd` changed these files, and the other 116 ran their tests. 10 of the seconds are one test that waits on a lock. Without it the mean saving is 21 s, still over the noise.
+- **Boundary test:** two that run the command, and stay in `cmd`, cover it today: `TestPushPendingOverADivergedRemoteCarriesTheButtonThatTakesItsCommits` and `TestReleasePendingFailsWhenTheIndexLockStaysHeld`.
+- **Why:** 3 of the 120 stories that changed `cmd` changed these files, and the other 117 ran their tests. 10 of the seconds are one test that waits on a lock. Without it the mean saving is 21 s, still over the noise.
 - **Target:** the short tests of `cmd` take at least 23 s less.
 
 ### 4. The launcher
@@ -240,7 +240,7 @@ Moves that share a type cost most. The counts below are of names one part's file
 - **Files:** 25 files, 11,200 lines, among them `agents*.go`, `budget*.go`, `claudecheck.go`, `container.go`, `usage.go`, `start.go`, and `stop.go`, with 29 test files.
 - **What crosses:** it uses 67 names of the rest, 38 of them what the base takes. The rest uses 108 of its names, 74 of them in the strategic roles. 35 methods on the launcher are declared outside its files, 30 of them in the roles, and 31 methods on `serve`'s `Dir` inside them.
 - **Shared test helpers:** the agent lab of `agents_test.go`.
-- **Boundary test:** a story in ready gets its agent, a pass sees the run end, and a hold on the budget holds a role's start and a story's.
+- **Boundary test:** `TestServeTellsTheDashboardWhenAStorysAgentStartsAndEnds` runs `serve`'s loop and stays there. It covers the start and the end of a run. The split adds one for the budget: a hold holds a role's start and a story's.
 - **Target:** a change to another part of `serve` runs at least 25 s less.
 
 ### 5. The strategic roles
@@ -250,7 +250,7 @@ Moves that share a type cost most. The counts below are of names one part's file
 - **Files:** 24 files, 9,900 lines: `orchestrate*.go`, `plan*.go`, `replan.go`, `curate*.go`, `analy*.go`, `assistant*.go`, `merger.go`, `role*.go`, and those that hold or confirm a role's start, with 28 test files.
 - **What crosses:** it uses 121 names of the rest, 74 of the launcher and 32 of what stays. Of the jobs it uses 12, and `serve` passes those in. The rest uses 62 of its names. 30 methods on the launcher, 8 on `Dir`, and 11 on the upgrade become functions.
 - **Shared test helpers:** the agent lab, and the lab of the loop.
-- **Boundary test:** an event starts the role whose file names it, and a refused start opens its thread.
+- **Boundary test:** `TestServeStartsADefinedRoleOnAnEventAndOnASchedule` runs the loop and stays in `serve`. The split adds one for a refused start, which opens its thread through the loop. The tests of that thread today call the roles themselves.
 - **Why the order changes:** its tests are the largest part of `serve`'s, 61 s of 121. About 40 of those are the waits of six tests, which end without a split. The other 21 s are still more than the kluster pass and the jobs have together.
 - **Target:** once the six tests are quick, a change to another part of `serve` runs at least 17 s less.
 
@@ -259,8 +259,8 @@ Moves that share a type cost most. The counts below are of names one part's file
 **Changes: it waits for a close-out that tests importers.** `flai/internal/hostapi/contract`, in `hostapi`.
 
 - **Files:** the types and names `serve` uses, from `hostapi.go`, `images.go`, `components.go`, and `kluster.go`. The handlers stay.
-- **What crosses:** `serve` uses 43 names of `hostapi`. All but `MethodsFor`, `ImportMethods`, and `WritesRunning` are types, constants, or errors. The names of the host actions are better placed in `config`, which holds the setting they are keys of. Then `delivery` may use them too, and `check` loses an exception.
-- **Boundary test:** `cmd` serves the real handlers through `serve`, once for each kind of method.
+- **What crosses:** `serve` uses 40 names of `hostapi`. All but `MethodsFor`, `ImportMethods`, and `WritesRunning` are types, constants, or errors. The names of the host actions are better placed in `config`, which holds the setting they are keys of. Then `delivery` may use them too, and `check` loses an exception.
+- **Boundary test:** `TestTheDashboardAsksForExactlyWhatFlaiOffers` holds the methods against the dashboard, and stays. None serves the real handlers through `serve` from outside it. The split adds one in `cmd`, with a read and a write.
 - **Why it waits:** the handlers' own tests take 16 s, and a close-out runs no importer's. So it saves nothing there today. With importers, a change to a handler would no longer run `serve`'s 121 s.
 - **Target:** `flai test --suite integration-changed` selects 3 packages that import a changed handler, against 46. Nearly all of the 46 come through one test of `check`.
 
@@ -270,7 +270,7 @@ Their tests take 7 s and 6 s. Each saving is noise. What is left of `serve` afte
 
 ### Dropped: the dashboard, host, and MCP over HTTP commands
 
-Their tests take 12 s, and 5 s of that is MCP over HTTP, which drives the whole server and would stay. The tests of the dashboard and the host take 6 s together. 14 of the 119 stories that changed `cmd` changed these files.
+Their tests take 12 s, and 5 s of that is MCP over HTTP, which drives the whole server and would stay. The tests of the dashboard and the host take 6 s together. 14 of the 120 stories that changed `cmd` changed these files.
 
 ### Narrowed: the MCP server's tests
 
@@ -278,7 +278,7 @@ Their tests take 12 s, and 5 s of that is MCP over HTTP, which drives the whole 
 
 ### Changed: which tests a close-out selects
 
-Selecting the packages that import a changed one within four minutes would leave some out for 163 of the 169 stories. For 71 of them the changed packages alone already take longer. It is worth building once `cmd` and `serve` have been divided, and it should select by the imports of packages and not by domain.
+Selecting the packages that import a changed one within four minutes would leave some out for 164 of the 170 stories. For 71 of them the changed packages alone already take longer. It is worth building once `cmd` and `serve` have been divided, and it should select by the imports of packages and not by domain.
 
 ## Figures of each split
 
@@ -292,3 +292,67 @@ A split writes its figure here when it lands, from the command its measure had b
 | Launcher | Short tests of what is left of `serve` | 121 s | 25 s less | not split yet |
 | Strategic roles | Short tests of what is left of `serve`, once the six slow tests are quick | about 81 s | 17 s less | not split yet |
 | Host API's contract | Packages that import a changed handler, as `integration-changed` counts them | 46 | 3 | not split yet |
+
+## Names that cross each seam
+
+The names are those of 2026-12-31, read from the source with its types. Tests are left out. A name two parts use is listed for each.
+
+### The forge pass
+
+- It uses of the kluster pass (1): `carriedActions`.
+- It uses of what stays (5): `Entry`, `Options`, `exists`, `gitOf`, `openRepo`.
+- It uses of the strategic roles (1): `withActions`.
+- Used by the jobs (4): `codeSpan`, `forgeAuthor`, `mainCheckout`, `short`.
+- Used by the kluster pass (4): `forgeAuthor`, `mainCheckout`, `sendBackBy`, `short`.
+- Used by the launcher (7): `OpenSendBack`, `codeSpan`, `forgeAuthor`, `mainCheckout`, `openThread`, `sendBackReason`, `short`.
+- Used by what stays (6): `ForgeToken`, `NewForge`, `forgePass.start`, `mergePass.start`, `newForgePass`, `newMergePass`.
+- Used by the strategic roles (2): `codeSpan`, `link`.
+
+### The acceptance
+
+- It uses of the dashboard and host commands (1): `short`.
+- It uses of what stays (33): `app.author`, `app.branchExists`, `app.hostActionOn`, `app.inGitWorkTree`, `app.loadConfig`, `app.logger`, `app.mainBranch`, `app.mergeStoryBranch`, `app.mergerCanRun`, `app.now`, `app.orchestratorInRoleContainer`, `app.printJSON`, `app.project`, `app.queueBatches`, `app.refreshIndex`, `app.serveForgeToken`, `app.serveOptions`, `app.servingWait`, `app`, `errorActions`, `exitDocRefused`, `exitError`, `gitSaid`, `mainRootOf`, `newForge`, `nonNil`, `orDefault`, `plural`, `relPath`, `shortCommit`, `storyBranch`, `syncStopped`, `withActions`.
+- Used by publishing a release (1): `firstLine`.
+- Used by what stays (15): `acceptOptions`, `addAcceptFlags`, `among`, `app.acceptItem`, `app.acceptRefusal`, `app.printAccept`, `app.readEvidence`, `app.refuseUnfixedBranch`, `app.resolveRefused`, `app.warnSkipped`, `approvalMove`, `closingLines`, `firstLine`, `newAcceptCmd`, `openConversations`.
+- Methods in its files on a type of another part (61): `app.acceptItem`, `app.acceptRefusal`, `app.acceptRefused`, `app.acceptStep`, `app.acceptThroughRemote`, `app.acceptance`, `app.answerRelease`, `app.approveAccepted`, `app.catchUpMain`, `app.changedSince`, `app.checkUnfixed`, `app.closeAccepted`, `app.commitAcceptance`, `app.commitSharedBeforeMerge`, `app.enqueueAccepted`, `app.enqueuedEvidence`, `app.escalateRepeat`, `app.fetchMain`, `app.finishCommit`, `app.fixPaths`, `app.fixUncommitted`, `app.followAccepted`, `app.forgeActionOn`, `app.handAcceptStop`, `app.headOf`, `app.installAccepted`, `app.klusterGateOn`, `app.leaveQueue`, `app.leaveUnfixed`, `app.logAcceptConflict`, `app.mergeRemote`, `app.openSentBack`, `app.previewedToLint`, `app.printAccept`, `app.readEvidence`, `app.readResolveVerify`, `app.rebaseUnpublished`, `app.refuseRemaining`, `app.refuseUnfixed`, `app.refuseUnfixedBranch`, `app.refuseUnfixedUncommitted`, `app.releaseDue`, `app.remotePreflight`, `app.remoteRoute`, `app.removeStoryCheckout`, `app.resolveAccept`, `app.resolveAccepted`, `app.resolveFlagsRefused`, `app.resolveRefused`, `app.returnLaneStop`, `app.sendBackStop`, `app.sendBackUnsettled`, `app.storyAgentCanRun`, `app.tellAccepted`, `app.tellOverlaps`, `app.touchedByStory`, `app.uncommittedToLint`, `app.unfixedLeavable`, `app.unpublishedOutsideWip`, `app.warnSkipped`, `app.writeGeneratedAgain`.
+
+### Publishing a release
+
+- It uses of the acceptance (1): `firstLine`.
+- It uses of the dashboard and host commands (1): `short`.
+- It uses of what stays (13): `app.hostActionOn`, `app.loadConfig`, `app.logger`, `app.now`, `app.printJSON`, `app.project`, `app.publishTemplate`, `app`, `errorActions`, `exitError`, `mainRootOf`, `tagsNote`, `withActions`.
+- Used by what stays (2): `newPushCmd`, `newReleaseCmd`.
+- Methods in its files on a type of another part (21): `app.applyAndTagPending`, `app.computeApplyAndTagPending`, `app.evaluateRelease`, `app.nothingPending`, `app.planPending`, `app.planRelease`, `app.planReleaseAt`, `app.previewPublishSuites`, `app.printEvaluation`, `app.printPendingPlan`, `app.printPlan`, `app.printPublishSuitesPreview`, `app.printSuiteResult`, `app.publishPending`, `app.remoteMovedUnderPush`, `app.remoteTagsInStep`, `app.reportRaise`, `app.runPublishSuites`, `app.servedPublishHeld`, `app.suiteFailed`, `app.templatesMoved`.
+
+### The launcher
+
+- It uses of the forge pass (7): `OpenSendBack`, `codeSpan`, `forgeAuthor`, `mainCheckout`, `openThread`, `sendBackReason`, `short`.
+- It uses of the jobs (3): `isRebaseStopped`, `isUncontinued`, `openRebaseStoppedOn`.
+- It uses of the kluster pass (5): `ChecksConfig`, `klusterKept`, `klusterTriedNamespaces`, `launcher.noteChecksThread`, `readKlusterTried`.
+- It uses of what stays (38): `BudgetHref`, `BudgetNotice`, `Dir.Projects`, `Dir.write`, `Dir`, `Entry`, `Options`, `SendBudget`, `activeRoom`, `awaitsOperator`, `begunBy`, `dockerOf`, `gitOf`, `heldStart`, `imageJob.Done`, `imageJob.ID`, `imageJob.Log`, `imageJobRunner.request`, `imageJobRunner`, `imageJob`, `imageNeed`, `isAccepted`, `isActive`, `isClosed`, `isPullable`, `isQueued`, `isUnderway`, `isWaitingBeforeLane`, `isWaiting`, `launcher.open`, `lockFile`, `openRepo`, `pullQueue`, `pullTransition`, `refused`, `remindersPlace`, `restartWhy`, `startNow`.
+- It uses of the strategic roles (14): `ConfirmTrigger`, `assistantName`, `hostActionOff`, `launcher.analyzeEnded`, `launcher.curateEnded`, `launcher.noteReadyEmpty`, `launcher.noteRefusedThread`, `launcher.noteStarved`, `launcher.orchestrateEnded`, `launcher.planEnded`, `launcher.roleEnded`, `readyEmptyAuthor`, `readyNotHeldOnAfter`, `withActions`.
+- Used by the jobs (13): `AgentConfig.onContainer`, `AgentConfig.refuseHarness`, `AgentConfig.storyAgent`, `AgentConfig`, `AgentRun.running`, `Detach`, `Dir.AgentStates`, `Started`, `containerImage`, `containerProgram`, `firstLine`, `innerOf`, `runMarks`.
+- Used by the kluster pass (15): `AgentConfig.onContainer`, `AgentConfig.storyAgent`, `AgentConfig`, `Alive`, `Detach`, `KillGroup`, `TerminateGroup`, `containerImageJudged`, `containerImage`, `imageJudgement.byHand`, `imageJudgement.why`, `imageWait`, `innerOf`, `launcher`, `openTitled`.
+- Used by what stays (47): `AgentConfig.refuseHarness`, `AgentConfig.resolveHarness`, `AgentConfig.storyAgent`, `AgentConfig`, `AgentRun.analyzes`, `AgentRun.assists`, `AgentRun.awaits`, `AgentRun.curates`, `AgentRun.defined`, `AgentRun.imageHeld`, `AgentRun.live`, `AgentRun.mcpHeld`, `AgentRun.orchestrates`, `AgentRun.running`, `AgentRun`, `AgentState.put`, `AgentState`, `Alive`, `Budget`, `Dir.AgentStates`, `Dir.agents`, `Dir.notifyBudget`, `Dir.updateAgent`, `OutcomeAsked`, `StoryID`, `budgetCleared`, `budgetExtended`, `budgetHeldWhy`, `budgetKeyFor`, `budgetSet`, `claudeChecker.considerImage`, `claudeChecker.consider`, `claudeChecker.wait`, `containerProgram`, `errorActs`, `firstLine`, `launcher.budgetHolds`, `launcher.look`, `launcher.start`, `launcher`, `newClaudeChecker`, `newLauncher`, `orStates`, `readyStory`, `restartStates`, `roomFor`, `withTrial`.
+- Used by the strategic roles (74): `AgentConfig.commandSet`, `AgentConfig.harnessFor`, `AgentConfig.refuseUnstartable`, `AgentConfig.resolveHarness`, `AgentConfig.startAgent`, `AgentConfig`, `AgentRun.limitEnded`, `AgentRun.live`, `AgentRun.mcpHeld`, `AgentRun.running`, `AgentRun.same`, `AgentRun.startHeld`, `AgentRun.startedSaid`, `AgentRun.stopped`, `AgentRun`, `AgentState.put`, `AgentState`, `Alive`, `Budget`, `Dir.AgentStates`, `Dir.agents`, `Dir.updateAgent`, `KillGroup`, `MCPTokenEnv`, `MCPURLEnv`, `Options.stopGrace`, `OutcomeAsked`, `OutcomeFailed`, `OutcomeStopped`, `OutcomeWorked`, `TerminateGroup`, `agentOff`, `appendAgentEnd`, `appendAgentEvent`, `awaitsAnswer`, `budgetHeldWhy`, `budgetKeyFor`, `cut`, `errorActs`, `failedKey`, `firstLine`, `gone`, `imageWait`, `launcher.await`, `launcher.budgetEnd`, `launcher.budgetHolds`, `launcher.budgetRelease`, `launcher.budgetSpawned`, `launcher.budgetStart`, `launcher.ended`, `launcher.holdFor`, `launcher.keepFailure`, `launcher.notStarted`, `launcher.spawnWith`, `launcher.startOf`, `launcher.stopContainer`, `launcher.told`, `launcher`, `limitAuthor`, `limitWhy`, `logRunEndSaying`, `logRunEnd`, `mcpServerAt`, `newLauncher`, `newSession`, `oneLine`, `openTitled`, `orSomeone`, `outcomeOf`, `readyStory`, `replyRead`, `runBudgetKey`, `runLimit`, `startWait`.
+- Methods in its files on a type of another part (32): `Dir.ActivityLogs`, `Dir.AgentLogs`, `Dir.AgentStates`, `Dir.Budgets`, `Dir.ClearBudgets`, `Dir.LoggedStories`, `Dir.Rates`, `Dir.activityLogs`, `Dir.agents`, `Dir.budgetChannel`, `Dir.budgetEnded`, `Dir.budgetFile`, `Dir.budgetHeld`, `Dir.budgetLock`, `Dir.budgetRelease`, `Dir.budgetSpawned`, `Dir.budgetStart`, `Dir.budgetThreadsFile`, `Dir.budgets`, `Dir.claudeChecks`, `Dir.claudeChecksFile`, `Dir.claudePassed`, `Dir.keepLoginThreads`, `Dir.loginClearWhy`, `Dir.loginThreads`, `Dir.noteLoginClear`, `Dir.notifyBudget`, `Dir.notifyBudgetWith`, `Dir.recordClaudeCheck`, `Dir.statesToChange`, `Dir.updateAgent`, `Options.stopGrace`.
+- Methods in other files on its types (37): `AgentConfig.adapterType`, `AgentConfig.containerImages`, `launcher.analyze`, `launcher.analyzeEnded`, `launcher.analyzeOn`, `launcher.budgetRefusal`, `launcher.budgetRefused`, `launcher.checksThreadText`, `launcher.curate`, `launcher.curateEnded`, `launcher.hasReminderChannel`, `launcher.heldOnce`, `launcher.keepStarved`, `launcher.merge`, `launcher.noteChecksThread`, `launcher.noteReadyEmpty`, `launcher.noteRefusedThread`, `launcher.noteStarved`, `launcher.open`, `launcher.openChecksThread`, `launcher.orchestrate`, `launcher.orchestrateEnded`, `launcher.plan`, `launcher.planEnded`, `launcher.raiseCurateLimit`, `launcher.resolveChecksThread`, `launcher.role`, `launcher.roleEnded`, `launcher.roleRun`, `launcher.roleRunFor`, `launcher.settleReasons`, `launcher.spawnGatedWith`, `launcher.starve`, `launcher.starvedText`, `launcher.unstartable`, `launcher.unstarve`, `launcher.writeRefusedThread`.
+
+### The strategic roles
+
+- It uses of the forge pass (2): `codeSpan`, `link`.
+- It uses of the jobs (12): `acceptEnv`, `autoResolveAsked`, `autoResolveBy`, `closeOutAction`, `jobEnded`, `jobStarted`, `lastLines`, `mergerOut`, `mergerWatch.lookStalled`, `requestWaits`, `resolveMethod`, `writeNewRequest`.
+- It uses of the kluster pass (1): `exitCodeOf`.
+- It uses of the launcher (74): `AgentConfig.commandSet`, `AgentConfig.harnessFor`, `AgentConfig.refuseUnstartable`, `AgentConfig.resolveHarness`, `AgentConfig.startAgent`, `AgentConfig`, `AgentRun.limitEnded`, `AgentRun.live`, `AgentRun.mcpHeld`, `AgentRun.running`, `AgentRun.same`, `AgentRun.startHeld`, `AgentRun.startedSaid`, `AgentRun.stopped`, `AgentRun`, `AgentState.put`, `AgentState`, `Alive`, `Budget`, `Dir.AgentStates`, `Dir.agents`, `Dir.updateAgent`, `KillGroup`, `MCPTokenEnv`, `MCPURLEnv`, `Options.stopGrace`, `OutcomeAsked`, `OutcomeFailed`, `OutcomeStopped`, `OutcomeWorked`, `TerminateGroup`, `agentOff`, `appendAgentEnd`, `appendAgentEvent`, `awaitsAnswer`, `budgetHeldWhy`, `budgetKeyFor`, `cut`, `errorActs`, `failedKey`, `firstLine`, `gone`, `imageWait`, `launcher.await`, `launcher.budgetEnd`, `launcher.budgetHolds`, `launcher.budgetRelease`, `launcher.budgetSpawned`, `launcher.budgetStart`, `launcher.ended`, `launcher.holdFor`, `launcher.keepFailure`, `launcher.notStarted`, `launcher.spawnWith`, `launcher.startOf`, `launcher.stopContainer`, `launcher.told`, `launcher`, `limitAuthor`, `limitWhy`, `logRunEndSaying`, `logRunEnd`, `mcpServerAt`, `newLauncher`, `newSession`, `oneLine`, `openTitled`, `orSomeone`, `outcomeOf`, `readyStory`, `replyRead`, `runBudgetKey`, `runLimit`, `startWait`.
+- It uses of what stays (32): `Dir.ReadStatus`, `Dir.reasonQueue`, `Dir.updateReasonQueue`, `Dir.write`, `Dir`, `Entry`, `Options.flow`, `Options`, `Refused`, `Status`, `activeRoom`, `baselineFlow`, `gitOf`, `imageJob.ID`, `imageJob.Log`, `isAccepted`, `isClosed`, `isPullable`, `isUnderway`, `isWaiting`, `lockFile`, `openRepo`, `publishedTimeout`, `pullQueue`, `refused`, `reminderReader`, `stateName`, `upgradeAuthor`, `upgradeRetry`, `upgrader.listPublished`, `upgrader.runsRelease`, `upgrader`.
+- Used by the forge pass (1): `withActions`.
+- Used by the jobs (15): `MergerCanRun`, `askRebaseContinuation`, `awaitingBlocks`, `hostActionOff`, `mergerAgent`, `mergerRunFor`, `mergerWatch.once`, `mergerWatch`, `queueBatches`, `rebaseMergeOff`, `roundKey`, `servesRoot`, `startedSince`, `timeoutText`, `withActions`.
+- Used by the kluster pass (2): `news`, `readyEmptyAuthor`.
+- Used by the launcher (14): `ConfirmTrigger`, `assistantName`, `hostActionOff`, `launcher.analyzeEnded`, `launcher.curateEnded`, `launcher.noteReadyEmpty`, `launcher.noteRefusedThread`, `launcher.noteStarved`, `launcher.orchestrateEnded`, `launcher.planEnded`, `launcher.roleEnded`, `readyEmptyAuthor`, `readyNotHeldOnAfter`, `withActions`.
+- Used by what stays (38): `PublishedReleases`, `ReleaseRun`, `analysisScheduler.look`, `assistantHost.wait`, `assistantWatch.start`, `confirmer.look`, `conversationBlock`, `curateScheduler.look`, `formulaSaid`, `formulaScheduler.look`, `hostActionOff`, `mergerWatch.start`, `newAnalysisScheduler`, `newAssistantHost`, `newAssistantWatch`, `newConfirmer`, `newCurateScheduler`, `newFormulaScheduler`, `newMergerWatch`, `newOrchestrator`, `newReplanner`, `newRoleEvents`, `newRoleScheduler`, `orchestrator.look`, `outputRunner`, `readyEmptyAuthor`, `reasonQueue`, `releaseWatch`, `replanner.look`, `roleEvents.look`, `roleScheduler.look`, `runOutput`, `scheduleDue`, `scheduleTrigger`, `servesRoot`, `sessionKey`, `upgrader.watchReleases`, `withActions`.
+- Methods in its files on a type of another part (50): `AgentConfig.adapterType`, `Dir.keepRefusedThread`, `Dir.refusedThreads`, `Dir.refusedThreadsFile`, `Dir.releaseWaits`, `Dir.releaseWaitsFile`, `Dir.roleQueues`, `Dir.roleQueuesFile`, `Dir.updateRoleQueues`, `launcher.analyze`, `launcher.analyzeEnded`, `launcher.analyzeOn`, `launcher.budgetRefusal`, `launcher.budgetRefused`, `launcher.curate`, `launcher.curateEnded`, `launcher.hasReminderChannel`, `launcher.heldOnce`, `launcher.keepStarved`, `launcher.merge`, `launcher.noteReadyEmpty`, `launcher.noteRefusedThread`, `launcher.noteStarved`, `launcher.orchestrate`, `launcher.orchestrateEnded`, `launcher.plan`, `launcher.planEnded`, `launcher.raiseCurateLimit`, `launcher.role`, `launcher.roleEnded`, `launcher.roleRun`, `launcher.roleRunFor`, `launcher.settleReasons`, `launcher.spawnGatedWith`, `launcher.starve`, `launcher.starvedText`, `launcher.unstartable`, `launcher.unstarve`, `launcher.writeRefusedThread`, `upgrader.endReleaseThreads`, `upgrader.highestPublic`, `upgrader.keepWait`, `upgrader.listForWaits`, `upgrader.readReleaseThreads`, `upgrader.recallReleases`, `upgrader.releaseReached`, `upgrader.runOf`, `upgrader.tellRelease`, `upgrader.watchProject`, `upgrader.watchReleases`.
+- Methods in other files on its types (1): `mergerWatch.lookStalled`.
+
+### The host API's contract
+
+- `serve` uses of `hostapi` (40): `ActionAgent`, `ActionAnalyze`, `ActionAssistant`, `ActionAutoApprove`, `ActionAutoUpgrade`, `ActionChecks`, `ActionCurate`, `ActionForge`, `ActionFormula`, `ActionKluster`, `ActionManualTests`, `ActionMergeQueue`, `ActionOrchestrate`, `ActionPlan`, `ActionRebaseMerge`, `ActionTemplateUpgrade`, `AssistantRefusal`, `CandidatePrefix`, `ComponentServer`, `ComponentStopped`, `Entry`, `ErrComponentServersFull`, `ErrNoAgent`, `ErrNoImages`, `Host`, `ImageJob`, `ImageJobBusy`, `ImageJobEnded`, `ImageJobQueued`, `ImageJobRunning`, `ImageStarted`, `ImageWay`, `ImagesState`, `ImportMethods`, `MethodsFor`, `Request`, `RoleAction`, `RoleState`, `Runner`, `WritesRunning`.

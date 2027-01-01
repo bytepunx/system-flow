@@ -7,9 +7,11 @@
 # The first table has a line for each package under flai/: the seconds its
 # -short tests took, the number of packages that import it, directly or through
 # others, the seconds of it and them together, and their names. With --stories,
-# a second table has a line for each story accepted on main from <since>, a date
-# git log takes, up to <when>: the packages its paths under flai/ select, and
-# their seconds, first alone and then with the packages that import them.
+# a second table has a line for each story accepted on main from <since> up to
+# <when>: the packages its paths under flai/ select, and their seconds, first
+# alone and then with the packages that import them. Each is a date, 2026-12-04,
+# which is its first second in UTC, or a time, 2026-12-04T15:00:00Z, so that the
+# same window gives the same stories whenever it is asked for.
 #
 # The times come from one run of the whole module under the settings of the
 # go-test tier in system-flow.yaml: -short, -p 1, GOMAXPROCS=2, -count=1, so
@@ -26,7 +28,8 @@
 # "untimed:" in the same way.
 #
 # Exits 1, after printing everything, when a package's tests failed or gave no
-# result, naming each; 2 on an argument or a --from file it cannot use.
+# result, naming each; 2, before any test runs, on an argument, a --from file,
+# or a repository it cannot use.
 set -eu
 . "$(dirname "$0")/env.sh"
 
@@ -40,6 +43,18 @@ absolute() {
   case "$1" in
     /*) printf '%s\n' "$1" ;;
     *) printf '%s/%s\n' "$PWD" "$1" ;;
+  esac
+}
+# moment prints the time the date or time $2 names, for option $1. git log reads
+# a bare date as that day at the present time of day, and a word it does not know
+# as now.
+moment() {
+  d='[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]'
+  # shellcheck disable=SC2254 # $d is a pattern
+  case "$2" in
+    $d) printf '%sT00:00:00Z\n' "$2" ;;
+    ${d}T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z) printf '%s\n' "$2" ;;
+    *) refuse "$1 $2 is not a date such as 2026-12-04 or a time such as 2026-12-04T15:00:00Z" ;;
   esac
 }
 from="" save="" since="" until=""
@@ -60,6 +75,13 @@ while [ "$#" -gt 0 ]; do
   shift 2
 done
 [ -z "$until" ] || [ -n "$since" ] || refuse "--until needs --stories; $usage"
+since_at="" until_at=""
+[ -z "$since" ] || since_at="$(moment --stories "$since")"
+[ -z "$until" ] || until_at="$(moment --until "$until")"
+main=main
+if [ -n "$since" ]; then
+  git -C "$ROOT" rev-parse -q --verify "refs/heads/$main" >/dev/null || refuse "--stories reads the branch $main, which $ROOT does not have"
+fi
 [ -z "$from" ] || [ -z "$save" ] || refuse "--save keeps the times of a run, and --from makes none; give one of them"
 
 work="$(mktemp -d)"
@@ -161,10 +183,8 @@ if [ -n "$since" ]; then
   # The stories accepted in the window, by the commit flai accept makes. A
   # commit of a story that is not accepted yet, such as a waived criterion's, is
   # none of them.
-  main=main
-  git -C "$ROOT" rev-parse -q --verify "refs/heads/$main" >/dev/null || refuse "--stories reads the branch $main, which $ROOT does not have"
-  set -- --since="$since"
-  [ -z "$until" ] || set -- "$@" --until="$until"
+  set -- --since="$since_at"
+  [ -z "$until" ] || set -- "$@" --until="$until_at"
   git -C "$ROOT" log "$main" "$@" --reverse --format='%s' |
     sed -n 's/^chore: \[\(S-[0-9]*\)\] accept and archive.*$/\1/p' >"$work/accepted"
   # Every path each story's commits changed, a renamed file under both names.

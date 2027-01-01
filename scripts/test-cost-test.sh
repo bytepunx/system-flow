@@ -3,7 +3,7 @@
 # (S-1117): the packages that import each one, directly, through a third, and
 # through a test's import alone; the sums, from a times file whose figures are
 # known; a package whose tests fail and one with none; a --from file that is
-# missing or damaged; and the stories of a window, one of which changed no Go
+# missing or damaged, and each argument it refuses; and the stories of a window, one of which changed no Go
 # file, one a package that is no longer there, and one that is not accepted.
 # Skips when go or git is absent.
 set -eu
@@ -137,6 +137,11 @@ holds "the sums with importers count a package once a story" "$out" "with their 
 run --from "$times" --stories 2026-01-01 --until 2026-01-03
 holds "--until ends the window" "$out" "1 stories accepted since 2026-01-01 until 2026-01-03, 1 of them with a package under flai/"
 
+run --from "$times" --stories 2026-01-11T01:00:01Z --until 2026-01-12T01:00:00Z
+holds "a window may be given to the second" "$out" "1 stories accepted since 2026-01-11T01:00:01Z until 2026-01-12T01:00:00Z, 0 of them with a package under flai/"
+run --from "$times" --stories 2026-01-11
+holds "a date is its first second, whatever the time of day" "$out" "3 stories accepted since 2026-01-11, 2 of them with a package under flai/"
+
 # A times file older than the tree: a package it does not hold is named.
 grep -v '^top' "$times" >"$tmp/older.tsv"
 run --from "$tmp/older.tsv" --stories 2026-01-10
@@ -164,6 +169,22 @@ run --stories
 exits "--stories with no date is refused" 2
 run --until 2026-01-03
 exits "--until without --stories is refused" 2
+run --from "$times" --stories lately
+exits "a --stories that is no date is refused" 2
+holds "the word that is no date is named" "$err" "test-cost.sh: --stories lately is not a date such as*"
+run --from "$times" --stories 2026-01-01 --until later
+exits "an --until that is no date is refused" 2
+run --from "$times" --save "$tmp/both.tsv"
+exits "--save with --from is refused" 2
+run --save "$tmp/nowhere/kept.tsv"
+exits "a --save in a folder that does not exist is refused" 2
+holds "that folder's file is named" "$err" "test-cost.sh: --save $tmp/nowhere/kept.tsv: its folder does not exist"
+run --speed
+exits "an unknown argument is refused" 2
+git -C "$repo" branch -q -m main trunk
+run --from "$times" --stories 2026-01-10
+exits "a repository with no main branch is refused" 2
+git -C "$repo" branch -q -m trunk main
 
 # A real run: a package whose tests fail is named, the rest is printed, the
 # exit is 1, and the times it keeps are a --from file.
