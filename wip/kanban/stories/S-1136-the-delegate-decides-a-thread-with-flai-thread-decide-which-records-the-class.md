@@ -3,15 +3,18 @@ id: S-1136
 type: story
 nature: feature
 title: The delegate decides a thread with flai thread decide, which records the class, the choice, the reason, and the source as its own
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:54Z
-updated: 2027-01-01T10:25:11Z
+updated: 2027-01-01T10:25:33Z
 transitions:
   - to: ready
     at: 2027-01-01T02:59:19Z
     by: alex
+  - to: in-progress
+    at: 2027-01-01T10:25:33Z
+    by: agent-S-1136
 tags: [cli, dashboard, template]
 topics: [orchestration, threads, mcp, roles]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/cmd/thread.go, flai/cmd/thread_decide.go, flai/internal/threads/threads.go, flai/internal/threads/owner.go, flai/internal/threads/answered.go, flai/internal/threads/decide.go, flai/internal/mcpserver/server.go, flai/internal/guard/guard_rules.go, flai/internal/guard/roles.go, flai/internal/inbox/threadevents.go, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/secretshape/secretshape.go, flai/internal/secretshape/secretshape_test.go, flai/internal/digest/secret.go, flai/internal/digest/secret_test.go, flai/internal/digest/digest.go, flai/internal/digest/seed.go, flai/internal/digest/onanswer.go, flai/internal/threads/threads_test.go, design/issues/I-0616-a-thread-entry-whose-text-holds-a-line-like-an-entry-heading-is-read-back-as.md, design/issues/summary.md, flai/internal/threads/decide_test.go, flai/internal/threads/answered_test.go, flai/internal/threads/owner_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/inbox/threadevents_test.go, flai/internal/context/strategic.go, flai/internal/context/strategic_test.go, flai/internal/hostapi/people.go, flai/internal/hostapi/people_test.go, flai/internal/digest/answer.go, flai/internal/digest/answer_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/folder.go, docs/users/flai-reference.md, flai/internal/guard/decides.go, flai/internal/guard/decides_test.go, flai/internal/guard/call.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, flai/cmd/mcp_judge_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]

@@ -1,4 +1,4 @@
-version: 1.1.107
+version: 1.1.108
 min_flai: 0.1.0
 description: system-flow monorepo template
 variables:
