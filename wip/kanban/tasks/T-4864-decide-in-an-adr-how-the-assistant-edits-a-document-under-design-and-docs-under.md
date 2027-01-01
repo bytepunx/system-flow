@@ -3,12 +3,18 @@ id: T-4864
 type: task
 nature: remediation
 title: Decide in an ADR how the assistant edits a document under design and docs, under which permission, and which files stay closed
-status: backlog
+status: in-progress
 parent: S-1131
 owner: alex
 created: 2026-12-31T23:53:21Z
-updated: 2026-12-31T23:53:21Z
-transitions: []
+updated: 2027-01-01T01:44:54Z
+transitions:
+  - to: ready
+    at: 2027-01-01T01:44:53Z
+    by: agent-S-1131
+  - to: in-progress
+    at: 2027-01-01T01:44:54Z
+    by: agent-S-1131
 stream: S-1131
 tags: [flai]
 touches: [design/adrs/README.md]

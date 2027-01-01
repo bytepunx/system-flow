@@ -2,9 +2,9 @@
 id: D-0616
 title: "A flai test that compares a fake script's $(pwd) with a temp path resolves the fixture's temp root with filepath.EvalSymlinks, since macOS's temp dir is a symlink that $(pwd) prints resolved, and a TMPDIR that is a symlink reproduces it on Linux"
 kind: decision
-sources: [S-0777, S-0928]
+sources: [S-0777, S-0928, S-1133]
 topics: [flai, cli, go, code, testing, ci]
-paths: [flai/cmd/kluster_test.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/kluster_test.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/storygit/mounts_test.go]
+paths: [flai/cmd/kluster_test.go, flai/internal/kluster/deploy_test.go, flai/internal/kluster/kluster_test.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/storygit/mounts_test.go, flai/internal/guard/links_test.go]
 date: 2026-11-13
 status: active
 absorbed_by: ""
@@ -44,4 +44,12 @@ Run the integration tests under the symlinked `TMPDIR` too, not the short suite 
 T-3949 was added after the plan: with `TMPDIR` a symlink, three integration tests failed that CI's macOS job never reaches, since its behavior tests fail first.
 ```
 
-Sources: S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0928 (wip/archive/agents/S-0928.md, Decisions).
+S-1133 met a third form of it: a test that names a fixed system path. A case of `TestAWriteThroughALinkIsRefused` (`flai/internal/guard/links_test.go`) climbed out of the temp folder to `/etc/x` and expected the refusal to name that path with nothing after it. On macOS `/etc` is a link to `/private/etc`, so the guard rightly added where it leads, and only the test was wrong. From its Decisions (`wip/archive/agents/S-1133.md`):
+
+```text
+The climbing case names `/usr/x`, as the planner proposed, rather than accepting either wording, which would work out the expected words with the code under test.
+```
+
+So a test that needs a system folder that is no link names `/usr`, never `/etc`. On Linux, `/dev/fd` is a link that shows the same failure before the fix.
+
+Sources: S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0928 (wip/archive/agents/S-0928.md, Decisions); S-1133 (wip/archive/agents/S-1133.md, Decisions).

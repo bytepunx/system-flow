@@ -3,16 +3,37 @@ id: T-4793
 type: task
 nature: research
 title: The strategic agents design gains a section that says what the ADR decided about the delegate and links its table of stories
-status: backlog
+status: done
 parent: S-1113
 owner: alex
 created: 2026-12-31T01:39:52Z
-updated: 2026-12-31T01:39:52Z
-transitions: []
+updated: 2027-01-01T01:46:07Z
+transitions:
+  - to: ready
+    at: 2027-01-01T01:45:09Z
+    by: agent-S-1113
+  - to: in-progress
+    at: 2027-01-01T01:45:09Z
+    by: agent-S-1113
+  - to: done
+    at: 2027-01-01T01:46:07Z
+    by: agent-S-1113
 stream: S-1113
 tags: [cli, dashboard, template]
 touches: [design/system/strategic-agents.md]
 after: [T-4791]
+usage:
+  source: log
+  seconds: 58
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 88
+      output: 3933
+      cache_read: 375341
+      cache_write: 32871
+      cost: 0.4171
 ---
 # T-4793 The strategic agents design gains a section that says what the ADR decided about the delegate and links its table of stories
 

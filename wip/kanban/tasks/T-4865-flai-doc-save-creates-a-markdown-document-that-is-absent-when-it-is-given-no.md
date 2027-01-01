@@ -3,12 +3,18 @@ id: T-4865
 type: task
 nature: remediation
 title: flai doc save creates a markdown document that is absent when it is given no hash
-status: backlog
+status: in-progress
 parent: S-1131
 owner: alex
 created: 2026-12-31T23:53:27Z
-updated: 2026-12-31T23:53:43Z
-transitions: []
+updated: 2027-01-01T01:44:54Z
+transitions:
+  - to: ready
+    at: 2027-01-01T01:44:54Z
+    by: agent-S-1131
+  - to: in-progress
+    at: 2027-01-01T01:44:54Z
+    by: agent-S-1131
 stream: S-1131
 tags: [flai]
 touches: [flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/cmd/doc.go, flai/cmd/doc_test.go, docs/users/flai-reference.md]

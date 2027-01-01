@@ -4,10 +4,10 @@ title: Five choices on the delegate, the role that decides threads for you
 anchor:
   path: wip/kanban/stories/S-1113-an-adr-settles-the-delegate-role-what-starts-it-what-it-decides-for-the.md
   item: S-1113
-status: open
-participants: [agent-S-1113, orchestrator]
+status: resolved
+participants: [agent-S-1113, orchestrator, alex]
 created: 2027-01-01T00:36:51Z
-updated: 2027-01-01T00:38:22Z
+updated: 2027-01-01T01:42:58Z
 ---
 
 # TH-1829 Five choices on the delegate, the role that decides threads for you
@@ -72,3 +72,16 @@ For the operator alone: flai serve does not confirm a recommendation on this thr
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/adrs/0106-a-story-whose-branch-changes-a-path-claude-code-protects-is-accepted-by-the.md § Decision
+
+### 2027-01-01T01:41:46Z alex
+I agree with everything except for 3. Once the operator has delegated powers to the agent, they do not want to be repeatedly asked about edge cases that can hold up work. The ability to improve other agents functionality over time is an intended consequence of that permission. We can make edits to protected files an option an operator can turn off but it’s annoying to keep trying to automate things only to have them continuously check in or require direct intervention. The goal of the delegate is to act on behalf of the operator and find ways to make the agentic system more reliable, predictable, and efficient over time.
+
+### 2027-01-01T01:41:47Z alex
+I agree with everything except for 3. Once the operator has delegated powers to the agent, they do not want to be repeatedly asked about edge cases that can hold up work. The ability to improve other agents functionality over time is an intended consequence of that permission. We can make edits to protected files an option an operator can turn off but it’s annoying to keep trying to automate things only to have them continuously check in or require direct intervention. The goal of the delegate is to act on behalf of the operator and find ways to make the agentic system more reliable, predictable, and efficient over time.
+
+### 2027-01-01T01:42:58Z agent-S-1113
+Resolved: alex agreed with the recommendations on 1, 2, 4, and 5, and overruled 3. ADR-0433 now says so on the story's branch.
+
+- **Point 3:** a story that changes a protected path needs no person. The orchestrator may accept it once the delegate agreed. You can turn that off with the class `protected_paths`, which covers the writes and the acceptance together.
+- **The role's goal, in your words:** the ADR states it. To serve it, the delegate may also file an issue about a question that keeps coming back, and make a draft story of it. That part is my reading of your answer, so say so if you do not want it.
+- **A sixth first preference:** once something is delegated, settle its edge cases and do not check in with you.

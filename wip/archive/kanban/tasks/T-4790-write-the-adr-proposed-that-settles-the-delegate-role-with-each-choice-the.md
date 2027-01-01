@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 895
-      output: 18889
-      cache_read: 1194113
-      cache_write: 225528
-      cost: 2.4244
+      input: 280
+      output: 12437
+      cache_read: 1186766
+      cache_write: 103934
+      cost: 1.3187
 ---
 # T-4790 Write the ADR, proposed, that settles the delegate role, with each choice the operator must make and its recommendation
 

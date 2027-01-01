@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 710.1139
-accrued_seconds: 125683
-tasks_completed: 505
-last_run: 2027-01-01T01:03:35Z
+accrued_cost: 711.1866
+accrued_seconds: 125889
+tasks_completed: 506
+last_run: 2027-01-01T01:14:10Z
 ---
 
 # Curator activity
@@ -4050,3 +4050,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0492, D-0554, D-0858
 - Seconds: 263
 - Cost: 1.4298 USD, estimated
+
+### 2027-01-01T01:14:10Z
+
+- Summary: Took in S-1133, the only story with candidates since the last run: wrote no new entry; merged S-1133 into D-0554, D-0616 (a test that needs a system folder that is no link names `/usr`, never `/etc`), D-0617, and D-0475 (with TH-1830 as asked again); left out its other decision as one-off; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared D-0678, D-0744, D-0757, D-0758, and D-0766 by title with the ADRs closest to them; `flai digest compact` compacted nothing and updated no citers.
+- Trigger: accepted S-1133
+- Items: D-0475, D-0554, D-0616, D-0617
+- Seconds: 206
+- Cost: 1.0727 USD, estimated

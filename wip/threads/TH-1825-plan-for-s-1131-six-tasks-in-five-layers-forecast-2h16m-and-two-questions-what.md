@@ -4,10 +4,10 @@ title: "Plan for S-1131: six tasks in five layers, forecast 2h16m, and two quest
 anchor:
   path: wip/kanban/stories/S-1131-the-assistant-doesn-t-have-the-ability-to-work-on-any-file-under-design.md
   item: S-1131
-status: open
-participants: [planner-S-1131, orchestrator]
+status: resolved
+participants: [planner-S-1131, orchestrator, alex]
 created: 2026-12-31T23:54:28Z
-updated: 2026-12-31T23:58:06Z
+updated: 2027-01-01T01:48:15Z
 ---
 
 # TH-1825 Plan for S-1131: six tasks in five layers, forecast 2h16m, and two questions: what the assistant may edit, and the cost of delay
@@ -96,3 +96,11 @@ This answer also opens `design/conventions/`, the rules every agent works by. A 
 - **If you do not answer within 48 hours,** flai serve confirms this recommendation. The permission would still be off until you turn it on.
 
 Source: design/adrs/0382-the-assistant-s-shell-commands-write-files-in-any-folder-only-while-run.md § 2. What it does not open
+
+### 2027-01-01T01:46:35Z alex
+Confirmed the recommendation of 2026-12-31T23:58:06Z orchestrator.
+
+Source: design/adrs/0382-the-assistant-s-shell-commands-write-files-in-any-folder-only-while-run.md § 2. What it does not open
+
+### 2027-01-01T01:48:15Z orchestrator
+Resolved: alex confirmed the recommendation: the assistant may edit every document under design/ and docs/ except design/workflows/, under `edit_documents`, off by default. The rest of the plan is settled too: the cost of delay is set at 100 USD a week, T-4867 tells the assistant to write only below the marker in a convention file, and S-1131 is in progress. Nothing is left for the planner.
