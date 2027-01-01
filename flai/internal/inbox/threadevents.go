@@ -30,8 +30,10 @@ const (
 // agent owns the threads on its story, as its own, and the orchestrator, a
 // planner, and a project role's run the threads they opened, as participants
 // and as owners (Reader.owns); none is told of its own entry, nor of a
-// recommendation that awaits the operator. Whether that entry is news is the
-// caller's to judge by its time.
+// recommendation that awaits the operator. The newest entry is the one
+// threads.Thread.Newest gives: an entry by an author named delegate that is no decision is no news,
+// and the one before it is told at its own time. Whether that entry is news is
+// the caller's to judge by its time.
 // An entry stamped after now, by a writer whose clock is ahead of the
 // reader's, waits until the reader's clock reaches it: a cursor set at now
 // would let it through on every look until then, where it is told once.
@@ -48,11 +50,15 @@ func threadEvents(repo *workitem.Repo, r Reader, operator bool, now time.Time) (
 		if !th.Open() {
 			continue
 		}
+		newest, ok := th.Newest()
+		if !ok {
+			continue
+		}
 		sum := Summarize(repo, r, th)
 		awaits := ""
 		// the reader's own entry is no news to it, whomever the thread awaits
 		switch {
-		case sum.LastBy == r.Agent:
+		case newest.Author == r.Agent:
 			continue
 		case sum.Awaiting == "you":
 			awaits = r.Agent
@@ -61,9 +67,7 @@ func threadEvents(repo *workitem.Repo, r Reader, operator bool, now time.Time) (
 		default:
 			continue
 		}
-		entries := th.Entries() // at least one: a thread with none awaits another
-		at := entries[len(entries)-1].At
-		if t, err := time.Parse(workitem.TimeFormat, at); err == nil && t.After(now) {
+		if t, err := time.Parse(workitem.TimeFormat, newest.At); err == nil && t.After(now) {
 			continue
 		}
 		on := th.Anchor.Item
@@ -74,7 +78,7 @@ func threadEvents(repo *workitem.Repo, r Reader, operator bool, now time.Time) (
 		if cause == "" {
 			cause = th.Anchor.Path
 		}
-		c := workitem.Change{ID: th.ID, Type: Thread, Title: th.Title, Kind: Thread, To: sum.Awaiting, By: sum.LastBy, Cause: cause, At: at}
+		c := workitem.Change{ID: th.ID, Type: Thread, Title: th.Title, Kind: Thread, To: sum.Awaiting, By: newest.Author, Cause: cause, At: newest.At}
 		out = append(out, Event{Change: c, Summary: describeThread(c), Fields: map[string]string{FieldAwaits: awaits, FieldOn: on}})
 	}
 	return out, nil

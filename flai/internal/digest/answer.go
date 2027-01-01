@@ -66,7 +66,8 @@ var (
 // resolution, on a thread someone else opened. A confirmation answers with
 // the recommendation it confirms; an owner's reply to a recommendation still
 // pending overrules it and is a recommendation candidate carrying both
-// texts. A thread permission_prompt opened gives none. lookup gives the
+// texts. A decision of the delegate's ends the pending recommendation and is
+// no candidate, since the operator did not give it (ADR-0433 §5). A thread permission_prompt opened gives none. lookup gives the
 // topics and paths of the item the thread is anchored to; a nil lookup, or
 // an anchor that names no item, gives none.
 func Answers(th *threads.Thread, owner string, lookup ItemLookup) []Candidate {
@@ -86,6 +87,10 @@ func Answers(th *threads.Thread, owner string, lookup ItemLookup) []Candidate {
 	var recommendations []threads.Entry
 	var pending *threads.Entry
 	for _, e := range entries {
+		if e.Decision != nil {
+			pending = nil
+			continue
+		}
 		if e.Author != owner {
 			switch {
 			case e.Confirms():

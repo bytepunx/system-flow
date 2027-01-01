@@ -125,7 +125,7 @@ func answerOf(r *workitem.Repo, th *Thread, story string) (Answer, bool) {
 				return Answer{}, false
 			}
 			return Answer{Thread: th, Entry: e, Recommendation: recommendationBefore(es, i)}, true
-		case FlaiAuthor(e.Author), e.answersNothing():
+		case FlaiAuthor(e.Author), e.answersNothing(opener):
 			continue
 		case e.Recommendation:
 			return Answer{}, false

@@ -2,8 +2,10 @@ package hostapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -326,6 +328,72 @@ func TestInboxDesignerOffersAPendingRecommendationToConfirm(t *testing.T) {
 	}
 	if e := find(); e != nil {
 		t.Errorf("a confirmed recommendation still awaits the designer: %+v", e)
+	}
+}
+
+// S-1136 criterion 3, ADR-0433 §5: a thread the delegate decided, with a
+// recommendation pending or with none, on a story or on a document, leaves the
+// designer's inbox until the agent asks again; an entry by an author named
+// delegate that is no decision leaves the thread's entry there as it was.
+func TestInboxDesignerLeavesOutAThreadTheDelegateDecided(t *testing.T) {
+	for _, on := range []string{"S-0001", "system-flow.yaml"} {
+		for _, recommended := range []bool{false, true} {
+			t.Run(fmt.Sprintf("on %s, recommended %t", on, recommended), func(t *testing.T) {
+				p := people(t)
+				repo, _ := workitem.Open(p.Root)
+				at := t0.Add(41 * time.Minute)
+				next := func() time.Time { at = at.Add(time.Minute); return at }
+				th, err := threads.New(repo, threads.NewOptions{On: on, Title: "Which crane?", Author: "claude", Text: "Gantry or jib?", Now: next()})
+				if err != nil {
+					t.Fatal(err)
+				}
+				reply := func(by string, marks threads.Marks) {
+					t.Helper()
+					if _, err := threads.ReplyWith(repo, th.ID, by, "Gantry.", next(), marks); err != nil {
+						t.Fatal(err)
+					}
+				}
+				find := func() *InboxEntry {
+					t.Helper()
+					var in DesignerInbox
+					if err := call(t, p, "inbox.designer", `{}`, &in); err != nil {
+						t.Fatal(err)
+					}
+					for _, e := range in.Entries {
+						if e.Key == "thread:"+th.ID {
+							return &e
+						}
+					}
+					return nil
+				}
+				if recommended {
+					reply(workitem.ActivityOrchestrator, threads.Marks{Recommendation: true})
+				}
+				before := find()
+				if before == nil || (before.PendingRecommendation != nil) != recommended {
+					t.Fatalf("the question awaits the designer: %+v", before)
+				}
+				reply(threads.Delegate, threads.Marks{})
+				if after := find(); !reflect.DeepEqual(before, after) {
+					t.Errorf("an entry by delegate that is no decision changed %+v to %+v", before, after)
+				}
+
+				if _, err := threads.Decide(repo, th.ID, threads.DecideOptions{Answer: "Jib.", Verdict: "Jib.", Classes: []string{"routine"}, Reason: "It is cheaper."}, next()); err != nil {
+					t.Fatal(err)
+				}
+				if e := find(); e != nil {
+					t.Errorf("a decided thread still awaits the designer: %+v", e)
+				}
+				reply(threads.Delegate, threads.Marks{})
+				if e := find(); e != nil {
+					t.Errorf("an entry that is no decision made a decided thread await the designer: %+v", e)
+				}
+				reply("claude", threads.Marks{})
+				if e := find(); e == nil || !strings.HasPrefix(e.Detail, "claude wrote last") {
+					t.Errorf("the agent asked again, which awaits the designer: %+v", e)
+				}
+			})
+		}
 	}
 }
 

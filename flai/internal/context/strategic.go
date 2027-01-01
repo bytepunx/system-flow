@@ -306,17 +306,18 @@ func threadReason(id string, n int, e digest.Entry) string {
 // awaitingOperator is the threads of all that await the operator
 // (ADR-0181), in the order given: those open, with entries, and with a
 // recommendation pending the operator's confirmation or a last entry by
-// none of the operator's names. It is the rule inbox.Summarize gives a
-// thread its reader takes no part in; this package cannot import inbox,
-// which imports it.
+// none of the operator's names and no decision of the delegate's, which
+// answers for them (ADR-0433 §5). It is the rule inbox.Summarize gives a
+// thread its reader takes no part in, and the last entry is Newest's;
+// this package cannot import inbox, which imports it.
 func awaitingOperator(repo *workitem.Repo, all []*threads.Thread) []*threads.Thread {
 	var out []*threads.Thread
 	for _, th := range all {
-		entries := th.Entries()
-		if !th.Open() || len(entries) == 0 {
+		last, ok := th.Newest()
+		if !th.Open() || !ok {
 			continue
 		}
-		if th.PendingRecommendation() != nil || !threads.OperatorName(repo, threads.StoryOf(repo, th), entries[len(entries)-1].Author) {
+		if th.PendingRecommendation() != nil || (last.Decision == nil && !threads.OperatorName(repo, threads.StoryOf(repo, th), last.Author)) {
 			out = append(out, th)
 		}
 	}

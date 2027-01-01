@@ -514,7 +514,7 @@ func (th *Thread) PendingRecommendation() *Entry {
 		if e.Confirms() {
 			return nil
 		}
-		if e.Author == opener || e.answersNothing() {
+		if e.Author == opener || e.answersNothing(opener) {
 			continue
 		}
 		if e.Recommendation {

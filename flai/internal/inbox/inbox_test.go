@@ -322,6 +322,158 @@ func TestAPendingRecommendationOnAPlannersThreadOnTheStoryAwaitsTheOperator(t *t
 	}
 }
 
+// decideAt decides the thread id as the delegate at at, with an answer of its
+// own, which overrules the recommendation pending on it if there is one.
+func (f *fixture) decideAt(t *testing.T, id string, at time.Time) *threads.Thread {
+	t.Helper()
+	th, err := threads.Decide(f.repo, id, threads.DecideOptions{Answer: "That way.", Verdict: "That way, for now.", Classes: []string{"routine"}, Reason: "It is easier to undo."}, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return th
+}
+
+// S-1136 criterion 3, ADR-0433 §5: a thread the delegate decided, with a
+// recommendation pending or with none, on a story or on a document, awaits
+// the agent that asked, which is told to resolve it, and not the operator; and
+// it awaits the operator again once that agent asks again.
+func TestADecidedThreadAwaitsTheAgentThatAskedAndNotTheOperator(t *testing.T) {
+	for _, on := range []string{"story", "document"} {
+		for _, recommended := range []bool{false, true} {
+			t.Run(fmt.Sprintf("on a %s, recommended %t", on, recommended), func(t *testing.T) {
+				f := setup(t)
+				f.repo.Manifest.Owner = "alex"
+				asker := Options{Agent: "agent-" + f.story.ID, Own: f.story.ID}
+				operators := Options{Agent: "orchestrator", Operator: true}
+				anchor := f.story.ID
+				if on == "document" {
+					anchor = "design/system"
+				}
+				awaiting := func(opt Options) string {
+					t.Helper()
+					in := f.read(t, opt)
+					if len(in.Threads) == 0 {
+						return "nobody"
+					}
+					return in.Threads[0].Awaiting
+				}
+				th := f.openAt(t, "Which way?", anchor, asker.Agent, t0)
+				if recommended {
+					f.recommendAt(t, th.ID, "codex", t0.Add(time.Minute))
+				}
+				if got := awaiting(operators); got != "operator" {
+					t.Fatalf("the question awaits the operator before the decision: %s", got)
+				}
+
+				f.decideAt(t, th.ID, t0.Add(2*time.Minute))
+				if got := awaiting(operators); got != "nobody" {
+					t.Errorf("the decided thread is listed in the orchestrator's role, awaiting %s", got)
+				}
+				if got := awaiting(asker); got != "you" {
+					t.Errorf("the decided thread awaits the agent that asked: %s", got)
+				}
+				if got := Summarize(f.repo, Reader{Agent: "claude"}, mustThread(t, f, th.ID)); got.Awaiting != "other" || got.LastBy != threads.Delegate || got.PendingRecommendation != nil {
+					t.Errorf("to an agent with no part in it the decided thread awaits another: %+v", got)
+				}
+				if got := Summarize(f.repo, Reader{Agent: threads.Delegate}, mustThread(t, f, th.ID)).Awaiting; got != "other" {
+					t.Errorf("the delegate's own decision awaits another than it: %s", got)
+				}
+				if on == "story" {
+					if a := f.read(t, asker).Answered; len(a) != 1 || !strings.HasPrefix(a[0].Line, th.ID+" is decided by delegate for the operator at 2026-09-18T09:02:00Z") {
+						t.Errorf("the agent is told to resolve it once carried out: %+v", a)
+					}
+				}
+
+				f.replyAt(t, th.ID, asker.Agent, t0.Add(3*time.Minute))
+				if got := awaiting(operators); got != "operator" {
+					t.Errorf("the agent asked again, which awaits the operator: %s", got)
+				}
+				if got := awaiting(asker); got != "nobody" {
+					t.Errorf("the agent's own question does not await it: %s", got)
+				}
+			})
+		}
+	}
+}
+
+// ADR-0181, ADR-0433 §5: the orchestrator whose recommendation the delegate
+// decided on takes part in the thread, so that the decision awaits it as the
+// operator's answer does, and no longer as the operator's.
+func TestADecisionOnTheOrchestratorsRecommendationAwaitsNoOperator(t *testing.T) {
+	f := setup(t)
+	f.repo.Manifest.Owner = "alex"
+	answered := f.openAt(t, "Which way?", f.story.ID, "agent-"+f.story.ID, t0)
+	decided := f.openAt(t, "And then?", f.story.ID, "agent-"+f.story.ID, t0)
+	for _, id := range []string{answered.ID, decided.ID} {
+		f.recommendAt(t, id, "orchestrator", t0.Add(time.Minute))
+	}
+	f.replyAt(t, answered.ID, "alex", t0.Add(2*time.Minute))
+	f.decideAt(t, decided.ID, t0.Add(2*time.Minute))
+	orch := Reader{Agent: "orchestrator"}
+	byOperator := Summarize(f.repo, orch, mustThread(t, f, answered.ID)).Awaiting
+	byDelegate := Summarize(f.repo, orch, mustThread(t, f, decided.ID)).Awaiting
+	if byOperator != "you" || byDelegate != byOperator {
+		t.Errorf("the operator's answer awaits %q and the delegate's %q, want you for both", byOperator, byDelegate)
+	}
+}
+
+// S-1136 criterion 3: an entry by an author named delegate that flai did not
+// write as a decision leaves a thread awaiting whom it did, whoever reads it.
+func TestAnUnmarkedEntryByDelegateLeavesWhomAThreadAwaits(t *testing.T) {
+	agent := "agent-S-0001"
+	for name, before := range map[string]func(f *fixture, t *testing.T, id string){
+		"a question":               func(*fixture, *testing.T, string) {},
+		"a recommendation pending": func(f *fixture, t *testing.T, id string) { f.recommendAt(t, id, "codex", t0.Add(time.Minute)) },
+		"the operator's answer":    func(f *fixture, t *testing.T, id string) { f.replyAt(t, id, "alex", t0.Add(time.Minute)) },
+		"a decision":               func(f *fixture, t *testing.T, id string) { f.decideAt(t, id, t0.Add(time.Minute)) },
+	} {
+		for _, on := range []string{"story", "document"} {
+			t.Run(name+" on a "+on, func(t *testing.T) {
+				f := setup(t)
+				f.repo.Manifest.Owner = "alex"
+				anchor := "design/system"
+				if on == "story" {
+					anchor = f.story.ID
+				}
+				th := f.openAt(t, "Which way?", anchor, agent, t0)
+				before(f, t, th.ID)
+				readers := []Reader{{Agent: agent, Own: f.story.ID}, {Agent: "orchestrator"}, {Agent: "codex"}}
+				was := map[string]string{}
+				for _, r := range readers {
+					was[r.Agent] = Summarize(f.repo, r, mustThread(t, f, th.ID)).Awaiting
+				}
+				f.replyAt(t, th.ID, threads.Delegate, t0.Add(2*time.Minute))
+				for _, r := range readers {
+					got := Summarize(f.repo, r, mustThread(t, f, th.ID))
+					if got.Awaiting != was[r.Agent] || got.LastBy != threads.Delegate {
+						t.Errorf("to %s it awaited %s, and now %s, with the last entry by %s", r.Agent, was[r.Agent], got.Awaiting, got.LastBy)
+					}
+				}
+				if got := Summarize(f.repo, Reader{Agent: threads.Delegate}, mustThread(t, f, th.ID)).Awaiting; got == "you" {
+					t.Error("the delegate's own entry makes the thread await the delegate")
+				}
+			})
+		}
+	}
+}
+
+// On a thread the delegate opened, its later entry is the opener asking
+// again, which awaits the operator as any opener's does.
+func TestTheDelegatesOwnQuestionAwaitsTheOperatorEachTimeItAsks(t *testing.T) {
+	f := setup(t)
+	f.repo.Manifest.Owner = "alex"
+	th := f.openAt(t, "Which way?", "design/system", threads.Delegate, t0)
+	f.replyAt(t, th.ID, "alex", t0.Add(time.Minute))
+	orch := Reader{Agent: "orchestrator"}
+	if got := Summarize(f.repo, orch, mustThread(t, f, th.ID)).Awaiting; got != "other" {
+		t.Fatalf("the operator answered the delegate: %s", got)
+	}
+	f.replyAt(t, th.ID, threads.Delegate, t0.Add(2*time.Minute))
+	if got := Summarize(f.repo, orch, mustThread(t, f, th.ID)).Awaiting; got != "operator" {
+		t.Errorf("the delegate asked again: %s", got)
+	}
+}
+
 // Ready stories come in the board's pull order, a held one keeping its place
 // with why it is held.
 func TestReadyStoriesInPullOrderWithAHeldOne(t *testing.T) {

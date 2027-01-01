@@ -85,28 +85,36 @@ type Decision struct {
 	Source *Source `json:"source,omitempty"`
 }
 
-// answersNothing reports whether the entry is by an author named delegate and
-// is neither a decision nor a recommendation: whoever wrote it, the thread is
-// as it was without it (ADR-0433 §5).
-func (e Entry) answersNothing() bool {
-	return e.Author == Delegate && e.Decision == nil && !e.Recommendation
+// answersNothing reports whether the entry, on a thread opener opened, is by
+// an author named delegate and is neither a decision nor a recommendation:
+// whoever wrote it, the thread is as it was without it (ADR-0433 §5). On a
+// thread the delegate opened such an entry is the opener asking, and counts.
+func (e Entry) answersNothing(opener string) bool {
+	return e.Author == Delegate && opener != Delegate && e.Decision == nil && !e.Recommendation
+}
+
+// Newest is the entry that says whom the thread awaits, false when it has
+// none: its newest, past any by an author named delegate that answers nothing,
+// so that the thread awaits whom it did before (ADR-0433 §5).
+func (th *Thread) Newest() (Entry, bool) {
+	es := th.Entries()
+	for i := len(es) - 1; i >= 0; i-- {
+		if !es[i].answersNothing(es[0].Author) {
+			return es[i], true
+		}
+	}
+	return Entry{}, false
 }
 
 // AwaitsAnswerTo reports whether the thread is open and awaits an answer to
-// agent's question: its last entry is agent's, or agent opened it and a
-// recommendation on it awaits confirmation, which is no answer yet
-// (ADR-0090). An entry by an author named delegate that is no decision is
-// passed over.
+// agent's question: its last entry, as Newest gives it, is agent's, or agent
+// opened it and a recommendation on it awaits confirmation, which is no answer
+// yet (ADR-0090).
 func (th *Thread) AwaitsAnswerTo(agent string) bool {
 	if !th.Open() {
 		return false
 	}
-	es := th.Entries()
-	i := len(es) - 1
-	for i > 0 && es[i].answersNothing() && agent != Delegate {
-		i--
-	}
-	if i >= 0 && es[i].Author == agent {
+	if e, ok := th.Newest(); ok && e.Author == agent {
 		return true
 	}
 	return th.PendingRecommendation() != nil && th.Opener() == agent
@@ -285,7 +293,7 @@ func decidable(r *workitem.Repo, th *Thread) error {
 	for i := len(es) - 1; i >= 0; i-- {
 		e := es[i]
 		switch {
-		case FlaiAuthor(e.Author) || e.answersNothing():
+		case FlaiAuthor(e.Author) || e.answersNothing(th.Opener()):
 			continue
 		case e.Decision != nil:
 			if newest {

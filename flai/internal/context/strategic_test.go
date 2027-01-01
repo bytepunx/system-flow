@@ -417,6 +417,73 @@ func TestTheOrchestratorsPackLoadsNoDigestWithNoThreadAwaitingTheOperator(t *tes
 	}
 }
 
+// S-1136 criterion 3, ADR-0433 §5: a thread the delegate decided, with a
+// recommendation pending or with none, awaits the operator no longer, until
+// its agent asks again; an entry by an author named delegate that is no
+// decision changes nothing, before the decision and after it.
+func TestAThreadTheDelegateDecidedIsNotAmongThoseAwaitingTheOperator(t *testing.T) {
+	repo := answersRepo(t)
+	at := time.Date(2026, 10, 4, 9, 0, 0, 0, time.UTC)
+	next := func() time.Time { at = at.Add(time.Minute); return at }
+	reply := func(id, by string, marks threads.Marks) {
+		t.Helper()
+		if _, err := threads.ReplyWith(repo, id, by, "This way.", next(), marks); err != nil {
+			t.Fatal(err)
+		}
+	}
+	decide := func(id string, opt threads.DecideOptions) {
+		t.Helper()
+		opt.Verdict, opt.Classes, opt.Reason = "This way.", []string{"routine"}, "It is easier to undo."
+		if _, err := threads.Decide(repo, id, opt, next()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := func(when string, ids ...string) {
+		t.Helper()
+		all, err := threads.List(repo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []string{}
+		for _, th := range awaitingOperator(repo, all) {
+			got = append(got, th.ID)
+		}
+		if !slices.Equal(got, ids) {
+			t.Errorf("%s: %v await the operator, want %v", when, got, ids)
+		}
+	}
+
+	reply("TH-0001", "codex", threads.Marks{Recommendation: true})
+	for _, id := range []string{"TH-0001", "TH-0002", "TH-0003"} {
+		reply(id, threads.Delegate, threads.Marks{})
+	}
+	want("after an unmarked entry on each", "TH-0001", "TH-0002")
+	decide("TH-0001", threads.DecideOptions{Confirm: true})
+	want("after a confirmation of the delegate's", "TH-0002")
+	decide("TH-0002", threads.DecideOptions{Answer: "The stable one."})
+	want("after both decisions")
+	p, err := ForStrategic(repo, conventions.RoleOrchestrate, "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := digestItems(p); len(got) != 0 {
+		t.Errorf("the pack loads %v for threads the delegate decided", got)
+	}
+	reply("TH-0001", threads.Delegate, threads.Marks{})
+	want("after an unmarked entry on a decided thread")
+	reply("TH-0001", "agent-S-0001", threads.Marks{})
+	want("after the agent asked again", "TH-0001")
+
+	own, err := threads.New(repo, threads.NewOptions{Title: "May I?", On: "design/system/orchestration.md", Author: threads.Delegate, Text: "May I?", Now: next()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply(own.ID, "designer", threads.Marks{})
+	want("after an answer to the delegate", "TH-0001")
+	reply(own.ID, threads.Delegate, threads.Marks{})
+	want("after the delegate asked again on its own thread", "TH-0001", own.ID)
+}
+
 // ADR-0194, TH-0624: the orchestrator's digest step never takes the pack
 // over its budget nor its items over an eighth of it, a pack over its budget
 // before the step still loads entries within that eighth, and an entry too

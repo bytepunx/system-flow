@@ -27,6 +27,9 @@ func thread(t *testing.T, title, anchor string, entries ...string) *threads.Thre
 
 const pathAnchor = "  path: design/system/plan.md\n"
 
+// decision is the text of an entry flai writes for the delegate.
+const decision = "Verdict: Left, for now.\n\nClass: routine\n\nChoice: Left.\n\nPassed over: there was no other option.\n\nReason: It is easier to undo.\n\nNo source: this decision rests on none."
+
 func TestAnswersGivesTheOperatorsAnswers(t *testing.T) {
 	cases := []struct {
 		name string
@@ -77,6 +80,30 @@ func TestAnswersGivesTheOperatorsAnswers(t *testing.T) {
 				{Kind: "recommendation", Ref: "2026-09-17T21:02:00Z", Title: "Which shape: Left.", Text: "Left.", Overruled: "Right."},
 				{Kind: "answer", Ref: "2026-09-17T21:04:00Z", Title: "Which shape: Narrow, too.", Text: "Narrow, too."},
 			},
+		},
+		{
+			name: "a reply after the delegate decided on a recommendation overrules none",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:01:00Z orchestrator (recommendation)", "Right.",
+				"2026-09-17T21:02:00Z delegate (decision)", decision,
+				"2026-09-17T21:03:00Z alex", "Narrow, too."),
+			want: []Candidate{{Kind: "answer", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Narrow, too.", Text: "Narrow, too."}},
+		},
+		{
+			name: "a decision of the delegate's gives nothing",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:02:00Z delegate (decision)", decision),
+		},
+		{
+			name: "an entry by delegate that is no decision leaves the recommendation pending",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:01:00Z orchestrator (recommendation)", "Right.",
+				"2026-09-17T21:02:00Z delegate", "Confirmed the recommendation of 2026-09-17T21:01:00Z orchestrator.",
+				"2026-09-17T21:03:00Z alex", "Left."),
+			want: []Candidate{{Kind: "recommendation", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Left.", Text: "Left.", Overruled: "Right."}},
 		},
 		{
 			name: "a reply and its resolution in the same second keep the reply only",

@@ -1,6 +1,7 @@
 package inbox
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -297,6 +298,90 @@ func TestAnOpenerThatOwnsTheThreadTakesPartInIt(t *testing.T) {
 	notice.Participants = []string{"alex"}
 	if got := Summarize(f.repo, Reader{Agent: "flai"}, notice).Awaiting; got == "you" {
 		t.Errorf("flai's own thread has no owner: %s", got)
+	}
+}
+
+// S-1136 criterion 3, ADR-0433 §5: the delegate's decision is one thread event
+// for the agent that asked, with a recommendation pending or with none, and
+// none for the orchestrator, which reads for the operator.
+func TestADecisionIsOneThreadEventForTheAgentThatAsked(t *testing.T) {
+	for _, recommended := range []bool{false, true} {
+		for _, on := range []string{"story", "document"} {
+			t.Run(fmt.Sprintf("on a %s, recommended %t", on, recommended), func(t *testing.T) {
+				f := setup(t)
+				f.repo.Manifest.Owner = "alex"
+				anchor := f.story.ID
+				if on == "document" {
+					anchor = "design/system"
+				}
+				asker, orch := Reader{Agent: "agent-" + f.story.ID, Own: f.story.ID}, Reader{Agent: "orchestrator"}
+				th := f.openAt(t, "Which way?", anchor, asker.Agent, t0.Add(time.Minute))
+				if recommended {
+					f.recommendAt(t, th.ID, "codex", t0.Add(2*time.Minute))
+				}
+				f.clock = t0.Add(5 * time.Minute)
+				if got := f.threadChanges(t, orch, true); len(got) != 1 || got[0].To != "operator" {
+					t.Fatalf("the question awaits the operator: %+v", got)
+				}
+				f.threadChanges(t, asker, false)
+
+				at := t0.Add(6 * time.Minute)
+				f.decideAt(t, th.ID, at)
+				f.clock = t0.Add(10 * time.Minute)
+				if got := f.threadChanges(t, orch, true); len(got) != 0 {
+					t.Errorf("the decided thread is told to the orchestrator: %+v", got)
+				}
+				got := f.threadChanges(t, asker, false)
+				if len(got) != 1 || got[0].ID != th.ID || got[0].To != "you" || got[0].By != threads.Delegate || got[0].At != at.Format(workitem.TimeFormat) || got[0].Fields[FieldAwaits] != asker.Agent {
+					t.Fatalf("one thread event for the agent that asked: %+v", got)
+				}
+				f.clock = t0.Add(15 * time.Minute)
+				if again := f.threadChanges(t, asker, false); len(again) != 0 {
+					t.Errorf("a second read reports it no more: %+v", again)
+				}
+
+				f.replyAt(t, th.ID, asker.Agent, t0.Add(16*time.Minute))
+				f.clock = t0.Add(20 * time.Minute)
+				if got := f.threadChanges(t, orch, true); len(got) != 1 || got[0].To != "operator" || got[0].By != asker.Agent {
+					t.Errorf("the agent asked again, which awaits the operator: %+v", got)
+				}
+			})
+		}
+	}
+}
+
+// S-1136 criterion 3: an entry by an author named delegate that is no decision
+// is an event for nobody, and one written before the question was told does
+// not take the question's place.
+func TestAnUnmarkedEntryByDelegateIsNoThreadEvent(t *testing.T) {
+	for _, recommended := range []bool{false, true} {
+		t.Run(fmt.Sprintf("recommended %t", recommended), func(t *testing.T) {
+			f := setup(t)
+			f.repo.Manifest.Owner = "alex"
+			asker, orch := Reader{Agent: "agent-" + f.story.ID, Own: f.story.ID}, Reader{Agent: "orchestrator"}
+			for _, r := range []Reader{asker, orch} {
+				f.threadChanges(t, r, r == orch) // the first look sets the cursor
+			}
+			by, at := asker.Agent, t0.Add(2*time.Minute)
+			th := f.openAt(t, "Which way?", f.story.ID, asker.Agent, at)
+			if recommended {
+				by, at = "codex", t0.Add(3*time.Minute)
+				f.recommendAt(t, th.ID, by, at)
+			}
+			f.replyAt(t, th.ID, threads.Delegate, t0.Add(4*time.Minute))
+			f.clock = t0.Add(5 * time.Minute)
+			if got := f.threadChanges(t, orch, true); len(got) != 1 || got[0].To != "operator" || got[0].By != by || got[0].At != at.Format(workitem.TimeFormat) {
+				t.Errorf("the entry before the delegate's is the one told: %+v", got)
+			}
+
+			f.replyAt(t, th.ID, threads.Delegate, t0.Add(6*time.Minute))
+			f.clock = t0.Add(10 * time.Minute)
+			for _, r := range []Reader{asker, orch} {
+				if got := f.threadChanges(t, r, r == orch); len(got) != 0 {
+					t.Errorf("the delegate's unmarked entry is told to %s: %+v", r.Agent, got)
+				}
+			}
+		})
 	}
 }
 

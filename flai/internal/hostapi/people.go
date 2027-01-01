@@ -293,15 +293,15 @@ func peopleMethods(now func() time.Time) map[string]channel.Method {
 				return nil, failed(err)
 			}
 			// A thread awaits the designer when someone else wrote last, or
-			// when a recommendation on it awaits their confirmation (ADR-0090).
+			// when a recommendation on it awaits their confirmation (ADR-0090),
+			// but not once the delegate decided it for them (ADR-0433 §5).
 			for _, th := range all {
-				entries := th.Entries()
-				if !th.Open() || len(entries) == 0 {
+				last, ok := th.Newest()
+				if !th.Open() || !ok {
 					continue
 				}
-				last := entries[len(entries)-1]
 				pending := th.PendingRecommendation()
-				if pending == nil && last.Author == who {
+				if pending == nil && (last.Author == who || last.Decision != nil) {
 					continue
 				}
 				on := th.Anchor.Item

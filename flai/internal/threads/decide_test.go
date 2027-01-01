@@ -508,3 +508,38 @@ func TestADecisionCountsAsTheOperatorsAnswer(t *testing.T) {
 		t.Errorf("asked again after a decision: %s", back.Status)
 	}
 }
+
+// Newest says whom a thread awaits: an entry named delegate that decides
+// nothing is passed over, but on a thread the delegate opened, where it asks.
+func TestNewestPassesOverAnEntryThatAnswersNothing(t *testing.T) {
+	p := newDecided(t)
+	setStatus(t, p.story, "in-progress")
+	if _, ok := (&Thread{}).Newest(); ok {
+		t.Error("a thread with no entries has a newest one")
+	}
+	th := p.ask()
+	p.reply(th.ID, Delegate, "That one.")
+	back, _ := Get(p.r, th.ID)
+	if e, ok := back.Newest(); !ok || e.Author != p.agent {
+		t.Errorf("the newest is %+v", e)
+	}
+	e := p.decide(th.ID, anAnswer())
+	back, _ = Get(p.r, th.ID)
+	if got, _ := back.Newest(); got.At != e.At || got.Decision == nil {
+		t.Errorf("after a decision the newest is %+v", got)
+	}
+
+	own, err := New(p.r, NewOptions{Title: "Mine", On: p.story.ID, Author: Delegate, Text: "Which?", Now: p.next()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.reply(own.ID, p.agent, "This one.")
+	p.reply(own.ID, Delegate, "And then?")
+	back, _ = Get(p.r, own.ID)
+	if e, _ := back.Newest(); e.Text != "And then?" || !back.AwaitsAnswerTo(Delegate) || back.Status != "open" {
+		t.Errorf("the delegate's own question: %+v, %s", e, back.Status)
+	}
+	if _, reply := ReplyToOwner(p.r, back); reply == nil || reply.Text != "And then?" {
+		t.Errorf("the story's agent is not told of the delegate's question: %+v", reply)
+	}
+}

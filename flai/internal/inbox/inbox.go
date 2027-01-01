@@ -250,8 +250,8 @@ func answered(repo *workitem.Repo, agent, own string, items []*workitem.Item) ([
 }
 
 // resolveLine says that the thread id, answered as answer describes it
-// (threads.Answer.Describe, which begins "answered by"), is to be
-// resolved once the answer is carried out (S-1062).
+// (threads.Answer.Describe, which begins "answered by" or "decided by"), is to
+// be resolved once the answer is carried out (S-1062).
 func resolveLine(id, answer string) string {
 	return id + " is " + answer + ": once you have carried the answer out, resolve it with thread_resolve and a reason naming the answer and what you did; the move to review resolves it otherwise"
 }
@@ -371,7 +371,7 @@ type ThreadSummary struct {
 	Entries   int            `json:"entries"`
 	LastBy    string         `json:"last_by"`
 	LastEntry string         `json:"last_entry" jsonschema:"text of the most recent entry"`
-	Awaiting  string         `json:"awaiting" jsonschema:"'you' when you take part in the thread (you are among its participants) or it is on your own story or one of its tasks, and its last entry is not yours, but not on a thread you opened while a recommendation on it awaits the operator's confirmation, which is no answer until they confirm it; else 'operator' when it awaits the operator, a recommendation on it pending or its last entry by neither the project's owner nor its story's; else 'other' (ADR-0181)"`
+	Awaiting  string         `json:"awaiting" jsonschema:"'you' when you take part in the thread (you are among its participants) or it is on your own story or one of its tasks, and its last entry is not yours, but not on a thread you opened while a recommendation on it awaits the operator's confirmation, which is no answer until they confirm it; else 'operator' when it awaits the operator, a recommendation on it pending or its last entry by neither the project's owner nor its story's and no decision of the delegate's, which answers for the operator; an entry by delegate that is no decision changes none of this; else 'other' (ADR-0181, ADR-0433)"`
 	// PendingRecommendation is the recommendation awaiting the operator's
 	// confirmation (ADR-0090), nil when there is none.
 	PendingRecommendation *threads.Entry `json:"pending_recommendation" jsonschema:"the recommendation awaiting the operator's confirmation, null when there is none: the thread still awaits the operator until they confirm it or answer otherwise"`
@@ -397,26 +397,30 @@ type Reader struct {
 // story it is on, whoever opened it (ADR-0407 § 6). Any other open thread
 // awaits the operator, "operator", while a recommendation on it is pending or
 // its last entry is by none of the operator's names (threads.OperatorName),
-// and is "other" otherwise, as is a thread with no entries.
+// and is "other" otherwise, as is a thread with no entries. A decision of the
+// delegate's is the operator's answer here, and the last entry is the one
+// threads.Thread.Newest gives (ADR-0433 §5); LastBy and LastEntry are the thread's own
+// newest, whatever it is.
 func Summarize(repo *workitem.Repo, r Reader, th *threads.Thread) ThreadSummary {
 	if r.Agent == "" {
 		r.Agent = "agent"
 	}
 	entries := th.Entries()
 	out := ThreadSummary{ID: th.ID, Title: th.Title, Status: th.Status, Anchor: th.Anchor, Story: threads.StoryOf(repo, th), Updated: th.Updated, Entries: len(entries), Awaiting: "other", PendingRecommendation: th.PendingRecommendation()}
-	n := len(entries)
-	if n == 0 {
+	newest, ok := th.Newest()
+	if !ok {
 		return out
 	}
-	out.LastBy, out.LastEntry = entries[n-1].Author, entries[n-1].Text
+	last := entries[len(entries)-1]
+	out.LastBy, out.LastEntry = last.Author, last.Text
 	pending := out.PendingRecommendation != nil
 	ownStory := r.Own != "" && out.Story != "" && workitem.CanonicalID(out.Story) == workitem.CanonicalID(r.Own)
 	takesPart := ownStory || slices.Contains(th.Participants, r.Agent) || r.owns(repo, th)
 	asked := pending && (ownStory || th.Opener() == r.Agent)
 	switch {
-	case takesPart && out.LastBy != r.Agent && !asked:
+	case takesPart && newest.Author != r.Agent && out.LastBy != r.Agent && !asked:
 		out.Awaiting = "you"
-	case pending || !threads.OperatorName(repo, out.Story, out.LastBy):
+	case pending || (newest.Decision == nil && !threads.OperatorName(repo, out.Story, newest.Author)):
 		out.Awaiting = "operator"
 	}
 	return out
