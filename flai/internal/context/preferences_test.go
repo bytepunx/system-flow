@@ -29,7 +29,7 @@ func preferencesRepo(t *testing.T) *workitem.Repo {
 	if _, err := preferences.Strike(repo, preferences.StrikeOptions{ID: "P-02", By: "alex", Now: now}); err != nil {
 		t.Fatal(err)
 	}
-	editRecord(t, repo, "topics: [orchestration, delegate]", "topics: [elsewhere]")
+	editRecord(t, repo, "topics: [orchestration]", "topics: [elsewhere]")
 	return repo
 }
 

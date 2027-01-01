@@ -2,7 +2,7 @@
 title: The operator's standing preferences
 updated: 2027-01-01
 status: active
-topics: [orchestration, delegate]
+topics: [orchestration]
 ---
 
 # The operator's standing preferences

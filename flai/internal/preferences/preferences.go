@@ -679,7 +679,7 @@ func blank(day string) string {
 title: The operator's standing preferences
 updated: ` + day + `
 status: active
-topics: [orchestration, delegate]
+topics: [orchestration]
 ---
 
 # The operator's standing preferences
