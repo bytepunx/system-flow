@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:00:48Z
-updated: 2027-01-01T03:20:53Z
+updated: 2027-01-01T08:32:30Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, mcp]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 3h
-  delivery: 2027-01-03T00:56:00Z
-  basis: "Its own forecast of 3h; 34th in the pull order with an in-progress limit of 2, behind S-1134, S-1014, S-1135, S-1137, S-1136, S-1138, S-1139, S-1140, S-1141, S-1142, S-1143, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123 and S-1124."
+  delivery: 2027-01-03T04:57:00Z
+  basis: "Its own forecast of 3h; 34th in the pull order with an in-progress limit of 2, behind S-1014, S-1135, S-1137, S-1136, S-1138, S-1139, S-1140, S-1141, S-1142, S-1143, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123 and S-1124."
   by: flai
-  at: 2027-01-01T03:20:53Z
+  at: 2027-01-01T08:32:30Z
 ---
 # S-1125 The MCP server's tests check what each tool takes and answers, and the behaviour behind a tool is tested in its domain
 
