@@ -134,6 +134,9 @@ var (
 	// appending are the feeders that add words of their input to a command;
 	// find's put a file's name for {} alone.
 	appending = []string{"xargs", "parallel"}
+	// folderPrograms are programs that, like textPrograms, are given the
+	// folder flai and run no flai.
+	folderPrograms = []string{"cd", "cp", "ls", "mv", "rm"}
 )
 
 // classLine is a command line as the rule reads it, for what the words alone
@@ -266,20 +269,26 @@ func (l *classLine) quoted(w string) bool {
 // line are read too, with feeds for one that xargs gives words, since -I puts
 // its input in place of any part of them.
 func (l *classLine) around(text string, args []string, feeds bool) string {
-	known, fed, keys := false, false, classKeys(args)
-	feeder := func(words []string) bool {
-		return feeds || slices.ContainsFunc(words, func(w string) bool { return slices.Contains(appending, path.Base(w)) })
+	known, fed, keys, p := false, false, classKeys(args), programAt(args)
+	among := func(words []string, programs ...string) bool {
+		return slices.ContainsFunc(words, func(w string) bool { return slices.Contains(programs, path.Base(w)) })
+	}
+	// runs says whether the word flai at i may be the program that runs, and
+	// not a folder's name given to another
+	runs := func(i int) bool {
+		return i == p || among(args[:i], appending...) && !among(args[:i], textPrograms...) && !among(args[:i], folderPrograms...)
 	}
 	for i, w := range args {
 		if base := path.Base(w); base != "flai" && base != "flai.sh" {
 			continue
 		}
 		cmd, _, _ := l.g.flaiWords(args[i+1:])
-		known = known || slices.Contains(l.g.Commands, cmd)
-		open := cmd == "" || cmd == "manifest" || cmd == "hostapi" || len(keys) > 0
-		fed = fed || open && feeder(args[:i])
+		own := slices.Contains(l.g.Commands, cmd)
+		known = known || own
+		// a word that is no command of flai's may become one
+		open := cmd == "manifest" || cmd == "hostapi" || len(keys) > 0 || !own && runs(i)
+		fed = fed || open && (feeds || among(args[:i], appending...))
 	}
-	p := programAt(args)
 	switch {
 	case fed:
 		return "another program gives flai words the line does not show, so the guard cannot tell whether they change one of " + classesKey + "; write the words out"
@@ -301,7 +310,7 @@ func (l *classLine) around(text string, args []string, feeds bool) string {
 			return why
 		}
 		for _, inner := range arguments(script) {
-			if why := l.around(script, inner, feeder(args[:i])); why != "" {
+			if why := l.around(script, inner, feeds || among(args[:i], appending...)); why != "" {
 				return why
 			}
 		}
