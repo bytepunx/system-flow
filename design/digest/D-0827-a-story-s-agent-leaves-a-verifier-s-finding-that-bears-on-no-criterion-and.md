@@ -2,7 +2,7 @@
 id: D-0827
 title: A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
 kind: decision
-sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, I-0619]
+sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619]
 topics: [delegation, workflow, acceptance]
 paths: [design/conventions/delegation.md, design/conventions/work-management.md]
 date: 2026-12-30
@@ -39,4 +39,6 @@ S-1052's agent drew the line between the two kinds. Its verifier found three sen
 
 S-1110's agent left a finding outside its story's scope and recorded it as an issue. Its review named goroutines in other tests with the fault the story fixed in six helpers. From its Decisions (`wip/archive/agents/S-1110.md`): they "are recorded as an issue and left alone: the scope settled on TH-1791 is the six." The issue is I-0619. So a finding that is a defect of its own gets an issue, not only a line in the Decisions.
 
-Sources: S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, I-0619.
+S-1131's agent, working under ADR-0416, left three wording points of its last review, two in its own ADR-0434 and one in a refusal's text, and named each in its Decisions (`wip/archive/agents/S-1131.md`). It gives no reason there. Its first review had found a real hole, a command that `xargs` could run again, and that was fixed.
+
+Sources: S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619.

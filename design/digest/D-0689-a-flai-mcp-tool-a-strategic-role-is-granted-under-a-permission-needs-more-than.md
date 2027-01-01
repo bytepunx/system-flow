@@ -2,9 +2,9 @@
 id: D-0689
 title: "A flai MCP tool a strategic role is granted under a permission needs more than its role files: its Gated and PlainGated rows in flai/internal/roles/conditions.go for flai check's roles.grant, the permission's refusal text in guard_refusals.go, and its refusal to a story's agent in the guard"
 kind: decision
-sources: [S-0845, T-3589, S-0973, T-4118, S-0974, T-4123, S-0976, S-0978]
+sources: [S-0845, T-3589, S-0973, T-4118, S-0974, T-4123, S-0976, S-0978, S-1131]
 topics: [flai, go, orchestration, code]
-paths: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/call.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/roles.go, design/workflows/roles/assistant.md, flai/internal/mcpserver/orchestrate.go, flai/cmd/mcp_http.go]
+paths: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/call.go, flai/internal/guard/documents.go, design/workflows/roles/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/roles/roles.go, design/workflows/roles/assistant.md, flai/internal/mcpserver/orchestrate.go, flai/cmd/mcp_http.go]
 date: 2026-11-29
 status: active
 absorbed_by: ""
@@ -38,4 +38,6 @@ A command that no setting allows in one of its forms needs a third row. S-0976 g
 
 A call no permission gates needs none of these rows. S-0978 gave the assistant `flai issue new` and `bump` with `--upstream` ([ADR-0387](../adrs/0387-the-operator-s-assistant-files-a-gap-in-flai-or-flaiover-in-the-system-flow.md)) and cited this entry for leaving them out (`wip/archive/agents/S-0978.md`): "A permission gates neither `--upstream` form, so D-0689's table rows are not needed: the role file already grants `flai issue new` and `bump` without one."
 
-Sources: the Decisions of wip/archive/agents/S-0845.md, wip/archive/agents/S-0973.md, wip/archive/agents/S-0974.md, wip/archive/agents/S-0976.md, and wip/archive/agents/S-0978.md.
+A command that other roles' files could already name plainly needs one more row. S-1131 granted the assistant `flai doc save`, `flai file save`, and `flai adr` under `edit_documents` ([ADR-0434](../adrs/0434-the-operator-s-assistant-writes-documents-under-the-design-and-docs-folders.md)) and cited this entry. A `PlainGated` row alone would have `flai check` report `roles.grant` on any project's role file that names them. So they are also in `AssistantGated` in `conditions.go`, which holds the assistant's file alone to the permission, "so that no project's role file breaks on an upgrade" (`wip/archive/agents/S-1131.md`, Decisions). The guard needs the same limit: the first version of its document rule held every role and would have refused such a file's commands. `TestADefinedRoleWritesDocumentsItsFileNamesPlainly` in `flai/internal/guard/documents_test.go` holds that.
+
+Sources: the Decisions of wip/archive/agents/S-0845.md, wip/archive/agents/S-0973.md, wip/archive/agents/S-0974.md, wip/archive/agents/S-0976.md, wip/archive/agents/S-0978.md, and wip/archive/agents/S-1131.md.

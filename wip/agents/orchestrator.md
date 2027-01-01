@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3065.1917
-accrued_seconds: 1696868
-tasks_completed: 7440
-last_run: 2027-01-01T03:22:53Z
+accrued_cost: 3068.8809
+accrued_seconds: 1697303
+tasks_completed: 7444
+last_run: 2027-01-01T06:46:45Z
 ---
 
 # Orchestrator activity
@@ -52132,6 +52132,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 43
 - Cost: 0.1711 USD, estimated
+
+### 2027-01-01T03:30:26Z
+
+- Summary: Published the release due after S-1131's acceptance, under the threshold policy: 1 accepted unreleased story, at the count threshold of 1 (value 100 USD a week, value threshold 1000). Released flai 1.136.51 to 1.136.52 (tag flai/v1.136.52) and template 1.1.105 to 1.1.106 (system-flow-template v1.1.106, a6b32b2), both patch, pushed, no warnings. Items bundled: S-1131.
+- Items: S-1131
+- Seconds: 41
+- Cost: 0.3048 USD, estimated
+
+### 2027-01-01T03:31:58Z
+
+- Summary: S-1131 is released and pushed. The release policy was met: one accepted story was unreleased, and the count threshold is 1.
+- Items: none
+- Seconds: 92
+- Cost: 0.1043 USD, estimated
+
+### 2027-01-01T06:46:15Z
+
+- Summary: Left S-1134 in review and did not enqueue it. Its close-out passed at the branch's head, 5b6b10021891, and the accept preview lists no blocker, but the verifier found criterion 6 not met: flai guard lets the delegate run some commands that write, such as gh, trap with a quoted flai command, and a script run through PATH, where the criterion says it refuses every other write. The other seven criteria are met. Opened TH-1846 recommending one bounded fix and a narrower criterion, with landing it as it is as an alternative. Story value 288.26 USD a week, forecast 2h15m.
+- Items: S-1134
+- Seconds: 272
+- Cost: 3.0578 USD, estimated
+
+### 2027-01-01T06:46:45Z
+
+- Summary: S-1134, which adds the delegate role, stays in review: I did not enqueue it, because criterion 6 is not met.
+- Items: none
+- Seconds: 30
+- Cost: 0.2223 USD, estimated
 
 ## Refusals
 

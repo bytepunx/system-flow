@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 709
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 32
-      output: 149
-      cache_read: 1931121
-      cache_write: 179188
-      cost: 1.7227
+      input: 512
+      output: 21225
+      cache_read: 2055675
+      cache_write: 186463
+      cost: 1.8946
 ---
 # T-4873 The manifest holds roles.delegate.after, 30 minutes when unset, and roles.delegate.schedule, every hour when unset
 

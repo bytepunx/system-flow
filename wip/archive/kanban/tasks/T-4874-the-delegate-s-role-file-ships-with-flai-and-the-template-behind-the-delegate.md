@@ -24,16 +24,16 @@ touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflo
 after: [T-4872, T-4873]
 usage:
   source: log
-  seconds: 1749
+  seconds: 1753
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 62
-      output: 217
-      cache_read: 5447459
-      cache_write: 461357
-      cost: 4.8234
+      input: 1433
+      output: 59429
+      cache_read: 5755820
+      cache_write: 522091
+      cost: 5.3048
 ---
 # T-4874 The delegate's role file ships with flai and the template, behind the delegate host action, off until the operator turns it on
 

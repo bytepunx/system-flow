@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 683
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 24
-      output: 116
-      cache_read: 1672338
-      cache_write: 152976
-      cost: 1.4901
+      input: 443
+      output: 18358
+      cache_read: 1778054
+      cache_write: 161281
+      cost: 1.6387
+    - model: claude-sonnet-5-6
+      input: 87
+      output: 59694
+      cache_read: 4218450
+      cache_write: 469347
+      cost: 2.1923
 ---
 # T-4872 The condition awaits-delegate says which threads start the delegate, and when
 

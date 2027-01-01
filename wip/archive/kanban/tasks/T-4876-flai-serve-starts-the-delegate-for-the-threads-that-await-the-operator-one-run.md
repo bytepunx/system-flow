@@ -3,11 +3,11 @@ id: T-4876
 type: task
 nature: feature
 title: flai serve starts the delegate for the threads that await the operator, one run for all of them, and on its schedule for those it missed
-status: in-progress
+status: done
 parent: S-1134
 owner: alex
 created: 2027-01-01T01:49:24Z
-updated: 2027-01-01T02:44:21Z
+updated: 2027-01-01T03:47:47Z
 transitions:
   - to: ready
     at: 2027-01-01T02:44:21Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2027-01-01T02:44:21Z
     by: system-flow
+  - to: done
+    at: 2027-01-01T03:47:47Z
+    by: system-flow
 stream: S-1134
 tags: [cli]
-touches: [flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go, flai/internal/serve/serve.go, flai/internal/serve/agents.go, flai/internal/serve/kinds.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/serve/role_events.go, flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/harness/harness.go, flai/internal/harness/adapters.go, flai/internal/harness/harness_test.go, flai/cmd/serve_agent.go, flai/cmd/serve_view.go, flai/cmd/serve_actions_test.go]
+touches: [flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go, flai/internal/serve/serve.go, flai/internal/serve/agents.go, flai/internal/serve/role.go, flai/internal/serve/refused_thread.go, flai/internal/harness/harness.go, flai/internal/harness/adapters.go, flai/internal/harness/harness_test.go, flai/cmd/serve_agent.go, flai/cmd/serve_view.go, flai/cmd/serve_actions_test.go]
 after: [T-4874]
+usage:
+  source: log
+  seconds: 3806
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2059
+      output: 85408
+      cache_read: 8272011
+      cache_write: 750326
+      cost: 7.6238
 ---
 # T-4876 flai serve starts the delegate for the threads that await the operator, one run for all of them, and on its schedule for those it missed
 

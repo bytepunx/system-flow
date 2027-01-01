@@ -2,7 +2,7 @@
 id: D-0591
 title: A story's own ADR, accepted on its branch but not yet on main, is amended in place when the story's work changes it, rather than refined by a second ADR
 kind: decision
-sources: [S-0702, S-0767, S-0813, S-1010, S-1089, S-1091, S-1109, S-1067, S-1081, S-1130]
+sources: [S-0702, S-0767, S-0813, S-1010, S-1089, S-1091, S-1109, S-1067, S-1081, S-1130, S-1131]
 topics: [conventions, design, flai]
 paths: [design/adrs, design/system/documentation-standard.md]
 date: 2026-11-11
@@ -32,6 +32,8 @@ S-1109 corrected its own ADR-0427 in place on a review's finding: "it had not la
 
 S-1130 reworded the Consequences of its own ADR-0432 in place and set its topics, with the decision unchanged: "the first text promised a start that a full disk can prevent" (`wip/archive/agents/S-1130.md`, Decisions; commit 9158b021f).
 
+S-1131 amended its own ADR-0434 in place as its reviews changed the guard: "edited after it was accepted, while it was only on this branch, so that it describes what was built. Its text is fixed once the story lands" (`wip/archive/agents/S-1131.md`, Decisions).
+
 So immutability starts once the ADR is on main. Before then it is the story's own draft: amend its text and its title in place, keep its file name, and record the rejected first version under Alternatives considered, rather than add a second ADR.
 
-Sources: S-0702, S-0767, S-0813, S-1010, S-1089, S-1091, S-1109, S-1067, S-1081, S-1130.
+Sources: S-0702, S-0767, S-0813, S-1010, S-1089, S-1091, S-1109, S-1067, S-1081, S-1130, S-1131.
