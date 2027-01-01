@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 topics: [planning, orchestration, analysis, assistant, template]
 ---
@@ -1538,3 +1538,59 @@ A merge has not stalled while someone still has it:
 - A merge of a story in progress is its agent's to take over, as its own sync says.
 
 flai serve hands a stalled merge to the story's agent ([flai-cli.md](flai-cli.md#a-storys-rebase-merge-in-the-sync-the-jobs-and-the-acceptance-s-1027)).
+
+## The delegate (E-0046)
+
+This section holds what was decided about the delegate. It describes no running code. [ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) has the whole decision, with its reasons and alternatives, and its table [The stories that build it](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md#the-stories-that-build-it) says which story builds each part.
+
+The delegate is the seventh built-in role. It decides, for the operator, the threads that await them, so that the work does not stop for an answer. Its goal is the operator's: act on their behalf, and find ways to make the agentic system more reliable, predictable, and efficient over time.
+
+### How the delegate starts
+
+The role is named `delegate`, with the verb `decide` and a role file of its own. Its host action, `delegate`, is off until the operator turns it on.
+
+Two things start it: a thread that awaits the operator, and a schedule that picks up what was missed. Where the orchestrator [answers threads](#answering-threads-s-0220), it goes first. The delegate takes a thread once a recommendation is on it, or after 30 minutes without one. It takes a permission prompt, a request for a waiver, and a thread the orchestrator opened at once.
+
+### What the delegate decides
+
+It confirms or overrules a recommendation, answers a thread that has none, waives a criterion, and answers a permission prompt for a protected path. It agrees to the acceptance of a story that changes such a path, and the orchestrator then accepts the story.
+
+- **Two parties stay on each decision.** One asks or recommends, and the delegate decides. It never recommends, and never decides on an entry of its own.
+- **The decision is its own.** Each is made with `flai thread decide` and recorded as the delegate's, never under the operator's name, with the source it rests on.
+- **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository. The agent that asked or the orchestrator carries them out. An act only the operator can carry out waits for them as something to do.
+- **It improves the system.** When the same question keeps coming back, it files an issue, and it may make a draft story of it.
+
+It differs from [the assistant](#what-it-does-for-the-operator-s-0970), which does what the operator asks in a conversation.
+
+### The delegate's settings
+
+It has agent settings of its own, so it can run on another model than the other roles. It has one permission for each class of decision: `design`, `scope`, `waivers`, `protected_paths`, `figures`, `spend`, `host`, `outside`, and `routine`.
+
+Every class is on by default, for this role alone, and no decision waits in a hold. The operator turns a class off on the role's settings page, and its threads then stay with them. Only the operator changes a class.
+
+While the host action is on, `flai serve` confirms no recommendation by timeout, whatever `orchestration.permissions.confirm_after` says.
+
+### What stays the operator's
+
+- **Credentials.** A question needs one when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login. The agent that asks marks the thread, or the delegate does when it finds one unmarked.
+- **The delegate itself.** It decides no question about its own role file, settings, or powers.
+
+### The standing preferences
+
+The operator's preferences are one document, `design/system/operator-preferences.md`, which the delegate reads whole on every run and cites. It holds rules, drawn from what the operator answered. [The digest](agent-context.md#the-digest) holds the answers themselves.
+
+An entry is `stated`, in the operator's words, or `inferred` by the delegate from an overrule. Both apply at once, a stated one wins, and the operator can strike any. On a design choice no preference covers, the delegate decides and says that none did.
+
+### The ledger and the overrule
+
+The ledger is what the operator reads in place of threads. It has three lists: what needs them, what was decided for them, and what is done. Each decision is one line that opens to a card with the question, the options, the reason, the source, and the overrule. flai works it out from the threads and stores nothing beside them.
+
+An overrule is the operator's answer in place of the delegate's. While the item is open, it reopens the thread and starts the item's agent again, and it sends a story in review back. On a finished item, it drafts a remediation story.
+
+### The summary rules
+
+A decision's verdict comes first, in one line of at most 25 words with no ID in it. The reason has at most 120 words, and an ID there stands beside words that say what it is. Nothing tells how the delegate got there. flai refuses a decision that breaks what can be counted, and `flai check` reports one.
+
+### The overrule rate
+
+For each class, it is the decisions the operator overruled divided by the decisions the delegate made, by the date of the decision. It shows the operator which classes to leave on. Its definition belongs in [metrics.md](metrics.md).
