@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 1258
-      output: 29372
-      cache_read: 3782895
-      cache_write: 159424
-      cost: 2.6243
+      input: 1077
+      output: 26372
+      cache_read: 3778671
+      cache_write: 144150
+      cost: 2.4405
 ---
 # T-4920 The design, the guides, and the convention say what the preferences record is, who writes it, and how the operator adds and strikes an entry
 

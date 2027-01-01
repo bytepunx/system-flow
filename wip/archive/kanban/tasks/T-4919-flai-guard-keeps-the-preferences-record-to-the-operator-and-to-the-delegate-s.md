@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 969
-      output: 22627
-      cache_read: 2914143
-      cache_write: 122812
-      cost: 2.0216
+      input: 830
+      output: 20315
+      cache_read: 2910889
+      cache_write: 111046
+      cost: 1.88
 ---
 # T-4919 flai guard keeps the preferences record to the operator, and to the delegate's own flai preference add, by command, by a document save, and by an edit
 

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 719.9636
-accrued_seconds: 127903
-tasks_completed: 511
-last_run: 2027-01-01T13:41:55Z
+accrued_cost: 721.5141
+accrued_seconds: 128228
+tasks_completed: 512
+last_run: 2027-01-01T16:20:35Z
 ---
 
 # Curator activity
@@ -4098,3 +4098,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0689, D-0724, D-0861, D-0862, D-0864
 - Seconds: 284
 - Cost: 1.6903 USD, estimated
+
+### 2027-01-01T16:20:35Z
+
+- Summary: Curation is finished: took in S-1138, the only story with candidates since the last run; wrote no new entry; merged S-1138 and its open issue I-0633 (two more guard tests that inherit `CLAUDE_PROJECT_DIR`) into D-0864, and S-1138 as a source into the compacted D-0400; left out its other decisions, which ADR-0435, ADR-0436, and `design/system/strategic-agents.md` already state or which are one-off, and the shared-logger race, which the open issue I-0634 records; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and read passages of the closest documents for about a dozen; `flai digest compact` compacted nothing and updated the citers of D-0842.
+- Trigger: accepted S-1138
+- Items: D-0400, D-0842, D-0864
+- Seconds: 325
+- Cost: 1.5505 USD, estimated

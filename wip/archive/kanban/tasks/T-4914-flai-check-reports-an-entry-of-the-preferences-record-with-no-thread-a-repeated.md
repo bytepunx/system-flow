@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 227
-      output: 5310
-      cache_read: 683849
-      cache_write: 28820
-      cost: 0.4744
+      input: 195
+      output: 4767
+      cache_read: 683085
+      cache_write: 26059
+      cost: 0.4412
 ---
 # T-4914 flai check reports an entry of the preferences record with no thread, a repeated number, or a field missing
 

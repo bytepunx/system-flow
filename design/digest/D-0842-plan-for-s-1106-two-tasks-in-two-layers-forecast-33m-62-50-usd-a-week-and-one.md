@@ -9,7 +9,7 @@ date: 2026-12-31
 status: absorbed
 absorbed_by: "design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722"
 asked_again: []
-cited: [S-1106]
+cited: [S-1106, S-1144, TH-1849]
 ---
 
 # D-0842 Plan for S-1106: two tasks in two layers, forecast 33m, 62.50 USD a week, and one solution to confirm: Recommended: confirm the solution: a small test tier, `source-size`, runs…

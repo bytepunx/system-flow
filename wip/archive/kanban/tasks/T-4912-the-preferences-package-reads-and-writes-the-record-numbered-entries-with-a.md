@@ -28,17 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 454
-      output: 10612
-      cache_read: 1366782
-      cache_write: 57601
-      cost: 0.9482
+      input: 389
+      output: 9528
+      cache_read: 1365256
+      cache_write: 52082
+      cost: 0.8818
     - model: claude-sonnet-5-6
-      input: 62
-      output: 42813
-      cache_read: 2579684
-      cache_write: 346760
-      cost: 1.5531
+      input: 63
+      output: 40037
+      cache_read: 2577861
+      cache_write: 342973
+      cost: 1.5157
 ---
 # T-4912 The preferences package reads and writes the record: numbered entries with a rule, when it applies, its threads, and whether it was stated or inferred
 

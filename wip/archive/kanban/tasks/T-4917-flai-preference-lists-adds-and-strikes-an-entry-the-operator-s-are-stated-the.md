@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 519
-      output: 12118
-      cache_read: 1560711
-      cache_write: 65774
-      cost: 1.0827
+      input: 444
+      output: 10880
+      cache_read: 1558968
+      cache_write: 59472
+      cost: 1.0069
 ---
 # T-4917 flai preference lists, adds, and strikes an entry: the operator's are stated, the delegate's always inferred, and nobody else writes one
 

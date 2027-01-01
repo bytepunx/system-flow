@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 656
-      output: 15325
-      cache_read: 1973729
-      cache_write: 83180
-      cost: 1.3692
+      input: 562
+      output: 13759
+      cache_read: 1971525
+      cache_write: 75211
+      cost: 1.2733
 ---
 # T-4918 The role files tell the delegate how to use the preferences and which one wins, and the curator to leave the record alone, which flai digest absorb holds it to
 

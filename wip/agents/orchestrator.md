@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3088.2664
-accrued_seconds: 1699455
-tasks_completed: 7484
-last_run: 2027-01-01T16:07:19Z
+accrued_cost: 3090.9770
+accrued_seconds: 1699764
+tasks_completed: 7489
+last_run: 2027-01-01T16:31:05Z
 ---
 
 # Orchestrator activity
@@ -52441,6 +52441,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 31
 - Cost: 0.1997 USD, estimated
+
+### 2027-01-01T16:16:08Z
+
+- Summary: Published a release after S-1138's acceptance: policy threshold, count 1 at or over the threshold of 1 (value 206.31 USD per week against 1000); flai 1.139.0 to 1.140.0 (flai/v1.140.0), flaiover 0.78.32 to 0.78.33 (flaiover/v0.78.33), template 1.1.109 to 1.1.110 (system-flow-template v1.1.110, 398d5cb); pushed, no warnings; items bundled: S-1138
+- Items: S-1138
+- Seconds: 26
+- Cost: 0.2186 USD, estimated
+
+### 2027-01-01T16:16:44Z
+
+- Summary: S-1138 is released, and the tags are pushed with no warnings. The release was due because 1 accepted story was waiting, which meets the policy's threshold of 1.
+- Items: none
+- Seconds: 36
+- Cost: 0.2053 USD, estimated
+
+### 2027-01-01T16:29:51Z
+
+- Summary: Enqueued S-1139, first and only in the queue, verified at eac7b9b181c8a1c9dca382ce5b5c8d9629b618fe: the last flai verify passed there after the rebase onto S-1138, the accept preview listed no blocker, and the verifier matched all 7 criteria to changed files and tests. Policy wsjf; value 136.42 USD a week, forecast 1h53m. One gap left for a follow-up, read in the code and not run: setsFlai in flai/internal/guard/roles.go, on main before this story, does not match export -n FLAI_ROLE FLAI_STARTED_BY, so the delegate could add a preference marked stated. It cannot strike one that way.
+- Items: S-1139
+- Seconds: 173
+- Cost: 1.7331 USD, estimated
+
+### 2027-01-01T16:30:29Z
+
+- Summary: Opened TH-1851 to the operator on design/system/strategic-agents.md, recommending a new issue: un-exporting FLAI_ROLE and FLAI_STARTED_BY passes flai guard, so the delegate could add a preference marked stated. It does not hold S-1139, which is enqueued (value 136.42 USD a week, forecast 1h53m).
+- Items: TH-1851, S-1139
+- Seconds: 38
+- Cost: 0.1954 USD, estimated
+
+### 2027-01-01T16:31:05Z
+
+- Summary: S-1139, your standing preferences in one document that the delegate reads, is approved and now in the validating lane. That lane runs the tests over main and lands it, or sends it back if they fail, as happened on its last pass.
+- Items: none
+- Seconds: 36
+- Cost: 0.3582 USD, estimated
 
 ## Refusals
 
