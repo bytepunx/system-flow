@@ -509,7 +509,7 @@ func (h held) offMainIssue(rest []string) string {
 // delegateForm is why the delegate and its sub-agents may not run a flai
 // command in a form that writes, although the guard takes the command for a
 // read.
-const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify as flai verify S-nnnn --last, and flai test as flai test --manual, each with --json or no other flag, and put the flag that has a command only read, such as --evaluate, right after the command"
+const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify as flai verify S-nnnn --last, and flai test as flai test --manual, each with --json or no other flag, and put the flag that has a command only read, such as --evaluate, right after the command, with no word the shell expands"
 
 // delegateConfig is why they give flai no configuration or identity of their
 // own: flai makes the file --config or FLAI_CONFIG names when there is none,
@@ -523,11 +523,13 @@ var setsFlai = regexp.MustCompile(`\b(FLAI_\w+|HOME)\+?=`)
 // hidesFlag says whether one of flags in the words after flai, rest, may be
 // the value of the flag before it, or an argument after --, as the --evaluate
 // of flai release --pending --deliver --evaluate is, which flai then does not
-// read as the flag. noValue are the flags that take none.
+// read as the flag. A word the shell expands may leave the line or become
+// several, as an unset variable and {--pending,--deliver} do, so it may hide
+// one too. noValue are the flags that take none.
 func hidesFlag(rest, flags, noValue []string) bool {
 	for i, w := range rest {
 		name, _, _ := strings.Cut(w, "=")
-		if w == "--" || i > 0 && slices.Contains(flags, name) && takesNext(rest[i-1], noValue) {
+		if w == "--" || strings.ContainsAny(w, expands) || i > 0 && slices.Contains(flags, name) && takesNext(rest[i-1], noValue) {
 			return true
 		}
 	}

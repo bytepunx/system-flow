@@ -365,10 +365,11 @@ may run it in another folder than the project's root. What the guard takes for a
 read and writes is refused too: flai check --fix and --record-issues, flai
 verify without --last, the MCP tool test and flai test without --manual, a
 command that reads only with one of its flags, such as flai release --evaluate,
-where another flag may take it for its value, and every flai command with
---config or on a line that sets HOME or a FLAI_ variable. The file is the main
-checkout's, whichever worktree the session stands in. The delegate's sub-agents
-only read: they write no file but under the temporary folder, and no ADR.
+where another flag may take it for its value, or after -- or with a word the
+shell expands, and every flai command with --config or on a line that sets HOME
+or a FLAI_ variable. The file is the main checkout's, whichever worktree the
+session stands in. The delegate's sub-agents only read: they write no file but
+under the temporary folder, and no ADR.
 
 In an assistant turn, one flai starts with FLAI_ROLE=assist, the session's
 own calls are held to assistant.md (ADR-0373, S-0970): besides what a
