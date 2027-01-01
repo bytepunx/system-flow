@@ -2970,10 +2970,14 @@ func TestTheOrchestratorsPromptSaysWhatToDoWithThreads(t *testing.T) {
 func TestTheOrchestratorsPromptMarksARecommendationForTheOperatorAlone(t *testing.T) {
 	wants := []string{
 		"Wherever you post a recommendation, under answer_threads or plan_backlog_stories, give thread_reply operator_only true with it when it is about money, such as spend, a paid service, or a price, or about a change to the host, such as installing or upgrading software, configuration outside the repository, or credentials: that answer is the operator's alone.",
-		"While orchestration.permissions.confirm_after is set, flai serve confirms your other recommendations on a thread a story's agent or a planner opened once they have waited that long with no answer from the operator.",
+		"While orchestration.permissions.confirm_after is set and the delegate host action is off, flai serve confirms your other recommendations on a thread a story's agent or a planner opened once they have waited that long with no answer from the operator.",
 		"Mark it so too when its act is one only the operator can carry out, one that neither you nor the asking agent will make once it is confirmed: a setting in system-flow.yaml that is the operator's, such as analysis, an agent, a permission, or a host action, a settings page, a login, a purchase, or anything outside the repository.",
 		"A recommendation in which you change nothing yourself and ask the operator to act is one of these.",
-		"Recommend there only an answer you would stand behind as the answer (ADR-0206, ADR-0345).",
+		"Recommend only an answer you would stand behind as the answer (ADR-0206, ADR-0345, ADR-0433).",
+		// ADR-0433 §§ 6, 7, 8: while the delegate is on
+		"While that action is on, flai serve confirms none: the delegate decides in the operator's place, and your mark then says that the act is the operator's to carry out, and not that the decision is.",
+		"Never answer a thread that needs a credential, whatever answer_threads says: one where answering means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, as needs_credential in thread_get marks it. Using one the project already has is no such question.",
+		"You may post a recommendation there, with operator_only true, and never write a credential on a thread.",
 	}
 	queued := orchestrateReq(nil)
 	queued.Queue = true
@@ -3403,8 +3407,11 @@ func TestTheOrchestratorsDefinitionSaysWhatEachPermissionDoes(t *testing.T) {
 			"give `thread_reply` `operator_only: true` with it when it is about money (spend, a paid service, a price) or a change to the host (installing or upgrading software, configuration outside the repository, credentials)",
 			"Mark it so too when its act is one only the operator can carry out, one that neither you nor the asking agent will make once it is confirmed: a setting in `system-flow.yaml` that is the operator's (`analysis`, an agent, a permission, a host action), a settings page, a login, a purchase, or anything outside the repository.",
 			"A recommendation in which you change nothing yourself and ask the operator to act is one of these.",
-			"While `orchestration.permissions.confirm_after` is set, flai serve confirms your other recommendations on a thread a story's agent or a planner opened once they have waited that long with no answer from the operator.",
-			"Recommend there only an answer you would stand behind as the answer.",
+			"While `orchestration.permissions.confirm_after` is set and the `delegate` host action is off, flai serve confirms your other recommendations on a thread a story's agent or a planner opened once they have waited that long with no answer from the operator.",
+			"Recommend only an answer you would stand behind as the answer.",
+			"While that action is on, flai serve confirms none: the delegate decides in the operator's place, and your mark then says that the act is the operator's to carry out, and not that the decision is.",
+			"Never answer a thread that needs a credential, whatever `answer_threads` says:",
+			"You may post a recommendation there, with `operator_only: true`, and never write a credential on a thread.",
 			"mcp__flai__thread_reply, mcp__flai__thread_resolve",
 			"With `finalize_drafts`, run `flai promote --drafts`",
 			"with `item_edit` giving only its id and `draft: false`",

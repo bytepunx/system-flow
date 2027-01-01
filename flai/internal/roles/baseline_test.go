@@ -380,10 +380,19 @@ func TestTheDelegatesCopiesStateItsGoalAndItsRules(t *testing.T) {
 			"`reason` is why this option and not another.",
 			"Give none when none does. The entry then says that the decision rests on none,",
 			"When flai refuses a decision because a class is off, leave the thread to the operator. Never name other classes to get past a refusal.",
-			"Leave each of these undecided, and log why:",
-			"**A question that needs a credential**", "**A question about you**", "**A permission prompt**",
-			"**A thread its opener marked for the operator alone**, whose first entry holds a paragraph that begins \"For the operator alone:\", unless the thread asks for a waiver.",
-			"**A thread whose pending recommendation is marked for the operator alone**, which `thread_get` shows as `operator_only` on that entry, unless the thread asks for a waiver.",
+			// §6, §7: what it leaves and how, and whose an act is
+			"Leave each of these with `thread_decide`, and log it. A leave decides nothing:",
+			"**A question that needs a credential.** A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login. Using one the project already has is no such question, and you decide it.",
+			"Give `needs_credential` (`--needs-credential`) alone, and say in words what is needed and what for. Never write the value,",
+			"**A question about you**: your role file, your settings, your powers, your harness definition, or ADR-0433. Give `leave` (`--leave`) and a `reason`, and no class.",
+			"**A thread in a class that is off.** Give `leave`, every class that fits in `classes`, and a `reason`.",
+			"**A permission prompt**",
+			"Money, a change to the host, and an act outside the repository are decided like any other question, while their class is on.",
+			"**The agent that asked, or the orchestrator**, when the access it has allows it.",
+			"Name it in `act` (`--act`), beside `confirm` or `answer`. The thread stays open and awaits them,",
+			"Write `act` for a reader who has not seen the thread: what to do, where, and how they will know that it is done.",
+			"**A thread marked for the operator alone** is yours to decide while its class is on.",
+			"flai takes your decision only with `act`, or with `no_act` (`--no-act`) when nothing is left for them.",
 			"Log it with `activity_log`, kind `delegate`: the thread, and what you decided, in which classes, and on what source, or why you left it. Name the thread's item among the items",
 			"never run `flai thread confirm`, which is the operator's.",
 			"Never work around a refusal",
@@ -392,7 +401,9 @@ func TestTheDelegatesCopiesStateItsGoalAndItsRules(t *testing.T) {
 				t.Errorf("copy %d of delegate.md does not say %q", i+1, want)
 			}
 		}
-		for _, was := range []string{"decide nothing", "no command that records a decision", "Write on no thread"} {
+		for _, was := range []string{"no command that records a decision", "Write on no thread",
+			// the two rules that kept it from a marked thread
+			"**A thread its opener marked for the operator alone**", "To confirm or overrule it would take the thread off the operator's list"} {
 			if strings.Contains(strings.ToLower(text), strings.ToLower(was)) {
 				t.Errorf("copy %d of delegate.md still says %q", i+1, was)
 			}
@@ -448,7 +459,7 @@ func TestTheDelegatesStartPromptListsItsReasons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"for the reasons listed here:\n\n- TH-0001 awaits the operator\n- TH-0002 awaits the operator\n\n", "flai prime --role decide", "activity_log, kind delegate", "decide the thread with the flai MCP tool thread_decide", "overrule one you would not", "Name every class the decision is of", "Leave a thread to the operator when flai refuses the decision, when it needs a credential, when it is about yourself, when it is a permission prompt, and, unless it asks for a waiver, when its opener or its pending recommendation is marked for the operator alone."} {
+	for _, want := range []string{"for the reasons listed here:\n\n- TH-0001 awaits the operator\n- TH-0002 awaits the operator\n\n", "flai prime --role decide", "activity_log, kind delegate", "decide the thread with the flai MCP tool thread_decide", "overrule one you would not", "Name every class the decision is of", "Money, a change to the host, and an act outside the repository are yours to decide like any other question.", "name it in act, so that they can do it without reading the thread: what to do, where, and how they will know that it is done", "marks for the operator alone is yours to decide too: give act, or no_act", "When answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, give needs_credential alone", "Using a credential the project already has is no such question.", "When it is about yourself, your role file, your settings, your powers, or ADR-0433, give leave and a reason.", "When one of its classes is off, give leave, every class that fits, and a reason."} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the start prompt lacks %q:\n%s", want, got)
 		}
