@@ -1757,7 +1757,7 @@ Each entry is a heading with its number, `### P-01`, over a list of fields:
 
 **Who writes one.** `flai preference add` takes the kind from the session, and no flag gives it. The operator's entry is `stated`. The delegate's is `inferred`, and it applies at once. flai holds the delegate to what it may infer from: each thread it names must hold a decision of its own that the operator answered afterwards, and no entry may name that thread already. So one answer gives one rule, and a struck rule does not come back. Every other session is refused.
 
-**What a strike leaves.** `flai preference strike` is the operator's alone. It moves the entry under `## Struck`, with who struck it, when, and why. The entry no longer applies and cannot be cited. It keeps its number, which no later entry takes, so a decision that cited it still leads to it.
+**What a strike leaves.** `flai preference strike` is the operator's alone. It moves the entry under `## Struck`, with who struck it, when, and why, and with any note written between its heading and its last field. The entry no longer applies and cannot be cited. It keeps its number, which no later entry takes, so a decision that cited it still leads to it.
 
 **How the delegate reads it.** [Its pack](agent-context.md#strategic-packs) holds every entry that applies, whole, whatever the budget, and leaves out the struck ones. It weighs each one whose `Applies` fits the thread.
 
@@ -1768,7 +1768,7 @@ Each entry is a heading with its number, `### P-01`, over a list of fields:
 
 **When it infers one.** Only in a run it has for another reason. flai starts no run for an answer that reverses a decision.
 
-**What keeps it.** `flai check` reports `preferences.entry` on an entry with a field missing, a number used twice, or a thread the project does not have, and `preferences.secret` on text with the shape of a secret. `flai guard` refuses every write of the record to each session `flai serve` starts and to each sub-agent, but the delegate's add ([The delegate's guard](#the-delegates-guard)). The curator neither absorbs an entry into it nor compacts it ([Absorption and compaction](#absorption-and-compaction)). A project without the record has no preferences: the template ships none, and flai makes it with the first entry.
+**What keeps it.** `flai check` reports `preferences.entry` on an entry with a field missing, a number used twice, or a thread the project does not have, and `preferences.secret` on text with the shape of a secret. `flai guard` refuses every write of the record to each session `flai serve` starts and to each sub-agent, but the delegate's add ([The delegate's guard](#the-delegates-guard)). Under the template's Claude Code hook a sub-agent of the operator's own session is held in its commands and not in its edits. The curator neither absorbs an entry into it nor compacts it ([Absorption and compaction](#absorption-and-compaction)). A project without the record has no preferences: the template ships none, and flai makes it with the first entry.
 
 ### The ledger and the overrule
 

@@ -1,6 +1,6 @@
 ---
 title: Curator
-updated: 2026-10-28
+updated: 2027-01-01
 status: active
 name: curator
 role: curate

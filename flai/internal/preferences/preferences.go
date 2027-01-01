@@ -565,7 +565,7 @@ func Add(repo *workitem.Repo, opt AddOptions) (Entry, error) {
 			}
 		}
 		e.ID = formatID(top + 1)
-		return insert(rec, e), e, nil
+		return insert(rec, e, e.render()), e, nil
 	})
 }
 
@@ -578,7 +578,8 @@ type StrikeOptions struct {
 }
 
 // Strike moves an entry below the heading Struck, with who struck it, when,
-// and why, so that it no longer applies. It refuses, with a *RefusedError and
+// and why, so that it no longer applies. What a person wrote between its
+// heading and its last field goes with it. It refuses, with a *RefusedError and
 // nothing written, a number the record does not have or has struck already, a
 // text with the shape of a secret, and any write to a record with a problem.
 func Strike(repo *workitem.Repo, opt StrikeOptions) (Entry, error) {
@@ -608,8 +609,13 @@ func Strike(repo *workitem.Repo, opt StrikeOptions) (Entry, error) {
 			return "", Entry{}, refuse("%s was struck already, on %s by %s", id, e.On, e.By)
 		}
 		e.Struck, e.By, e.On, e.Reason = true, by, opt.Now.UTC().Format(time.DateOnly), reason
+		// its own lines, and not its fields written again, so that a note of
+		// the operator's among them is kept
+		block := slices.Clone(strings.Split(rec.Text, "\n")[e.from:e.to])
+		fields := e.render()
+		block = append(block, fields[len(fields)-len(struckFields):]...)
 		rec.Text = remove(rec.Text, e)
-		return insert(rec, e), e, nil
+		return insert(rec, e, block), e, nil
 	})
 }
 
@@ -778,14 +784,13 @@ func (r Record) Applying() string {
 	return out
 }
 
-// insert puts the entry at the end of the part it belongs to: below Struck
+// insert puts the entry, whose lines are block, at the end of the part it belongs to: below Struck
 // when it is struck, else below the entries that apply, making the part's
 // heading when the text has none.
-func insert(rec Record, e Entry) string {
+func insert(rec Record, e Entry, block []string) string {
 	lines := strings.Split(strings.TrimRight(rec.Text, "\r\n")+"\n", "\n")
 	lines = lines[:len(lines)-1]
 	at, ok := partEnd(lines, e.Struck)
-	block := e.render()
 	if !ok {
 		heading := headingEntries
 		if e.Struck {

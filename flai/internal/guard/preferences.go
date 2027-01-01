@@ -340,18 +340,57 @@ func (l *recordLine) receives(f string, args []string) bool {
 // holds says whether the folder f, from a folder the line may stand in, has
 // the record in it, or in its system folder.
 func (l *recordLine) holds(f string) bool {
-	if f == "" || strings.ContainsAny(f, made+spreads) {
+	if f == "" || strings.ContainsAny(f, made) {
 		return false
 	}
-	for _, from := range l.folders {
-		at, _ := l.g.from(from).standing(f)
-		for _, file := range []string{filepath.Join(at, preferences.File), filepath.Join(at, "system", preferences.File)} {
-			if _, err := os.Lstat(file); err == nil && l.g.isRecord("", file) {
-				return true
+	for _, one := range braced(f, folderLimit) {
+		for _, from := range l.folders {
+			folders, _ := expanded(from, one)
+			for _, folder := range folders {
+				at, _ := l.g.from(from).standing(folder)
+				for _, file := range []string{filepath.Join(at, preferences.File), filepath.Join(at, "system", preferences.File)} {
+					if _, err := os.Lstat(file); err == nil && l.g.isRecord("", file) {
+						return true
+					}
+				}
 			}
 		}
 	}
 	return false
+}
+
+// globLimit bounds the parts of a word with a glob that expanded reads folders
+// for, so that one such as /*/*/*/*/* does not hold a call up.
+const globLimit = 3
+
+// expanded are the files and folders the shell makes of the word w from the
+// folder from, w itself when it holds no glob, and whether the guard can tell.
+// It reads * and ? alone, in at most globLimit parts of w, and not a **, which
+// a shell may take for folders at any depth.
+func expanded(from, w string) ([]string, bool) {
+	if !strings.ContainsAny(w, spreads) {
+		return []string{w}, true
+	}
+	if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(w, "~/") {
+		w = home + w[1:]
+	}
+	globs := 0
+	for part := range strings.SplitSeq(w, "/") {
+		if strings.ContainsAny(part, "*?") {
+			globs++
+		}
+	}
+	if !filepath.IsAbs(w) {
+		if from == "" || strings.ContainsAny(from, spreads) {
+			return nil, false
+		}
+		w = from + "/" + w
+	}
+	if globs > globLimit || strings.Contains(w, "**") || strings.ContainsAny(w, "{[(\\~") {
+		return nil, false
+	}
+	found, err := filepath.Glob(w)
+	return found, err == nil
 }
 
 // names says whether the word w is a name of the record from a folder the line
@@ -368,23 +407,31 @@ func (l *recordLine) names(w string) bool {
 			}
 			continue
 		}
-		// a glob matches the record when its last two parts do; what stands
-		// before its first glob says which project it is in
 		in, last := path.Split(path.Clean(one))
-		if !matches(last, preferences.File) {
-			continue
-		}
-		if in != "" && matches(path.Base(in), "system") {
-			start, _, _ := strings.Cut(one, one[strings.IndexAny(one, spreads):])
-			if l.unknown || slices.ContainsFunc(l.folders, func(from string) bool { return l.g.from(from).inProject(path.Dir(start + "x")) }) {
-				return true
-			}
-		}
-		if in == "" && slices.ContainsFunc(l.folders, func(from string) bool { return l.g.isRecord(from, preferences.File) }) {
+		if matches(last, preferences.File) && (l.unknown && in != "" && l.recordIn("", in) || slices.ContainsFunc(l.folders, func(from string) bool { return l.recordIn(from, in) })) {
 			return true
 		}
 	}
 	return false
+}
+
+// recordIn says whether a file of the record's name in the folder in, "" or a
+// word that ends in a slash, is the record, from the folder from, "" for one
+// the guard cannot tell. A folder written with a glob is each folder the shell
+// makes of it. Where the guard cannot tell those, one whose last part matches
+// system counts, in the project that what stands before its first glob is in.
+func (l *recordLine) recordIn(from, in string) bool {
+	folders, ok := expanded(from, strings.TrimSuffix(in, "/"))
+	if ok {
+		return slices.ContainsFunc(folders, func(folder string) bool {
+			if in == "" {
+				return l.g.isRecord(from, preferences.File)
+			}
+			return l.g.from(from).isRecord("", folder+"/"+preferences.File)
+		})
+	}
+	start := in[:strings.IndexAny(in, spreads)]
+	return matches(path.Base(in), "system") && l.g.from(from).inProject(path.Dir(start+"x"))
 }
 
 // braced are the words the shell makes of w by its brace expansions, w alone

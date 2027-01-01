@@ -329,6 +329,26 @@ func TestHandWrittenTextStays(t *testing.T) {
 	}
 }
 
+// S-1139: what a person wrote inside an entry goes with it when it is struck.
+func TestAStrikeKeepsANoteInTheEntry(t *testing.T) {
+	r := newRepo(t, "design")
+	noted := strings.Replace(one("P-01", "One"), "\n\n- **Rule:**", "\n\nSaid at the first review.\n\n<!-- ask again in spring -->\n\n- **Rule:**", 1)
+	if !strings.Contains(noted, "spring") {
+		t.Fatalf("the note is not in the entry:\n%s", noted)
+	}
+	put(t, recordFile(r), front+"## Entries\n\n"+noted+"\n"+one("P-02", "Two"))
+	if _, err := Strike(r, StrikeOptions{ID: "P-01", By: "alex", Now: day1}); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Replace(front, "2027-01-01", "2027-01-02", 1) + "## Entries\n\n" + one("P-02", "Two") + "\n## Struck\n\n" + noted + strings.Replace(struckTail, "01-03", "01-02", 1)
+	if got := content(t, r); got != want {
+		t.Errorf("record:\n%s\nwant:\n%s", got, want)
+	}
+	if got := read(t, r).Applying(); strings.Contains(got, "spring") {
+		t.Errorf("the note of a struck entry still applies:\n%s", got)
+	}
+}
+
 // S-1139: the applying text is the document without the struck entries, and
 // keeps what a person wrote among them.
 func TestApplyingLeavesOutTheStruck(t *testing.T) {

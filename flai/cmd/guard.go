@@ -273,7 +273,9 @@ program then writes, so a script of the project's own, a formatter, or a command
 given a wider folder passes this rule. flai preference list is a read, open to
 all. The refusal says that the record is the operator's, who changes it with flai
 preference or as a document on the dashboard, and to ask for a change on a thread.
-The operator's own session is not held, but for its sub-agents.
+The operator's own session is not held, but for its sub-agents, and under the
+template's Claude Code hook those are held in their commands and not in their
+edits, as with the classes above.
 
 Nor does any of them waive an acceptance criterion: flai criteria waive and
 unwaive, which give and end the operator's approval that a story goes to

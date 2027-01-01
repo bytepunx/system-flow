@@ -34,7 +34,7 @@ When two entries disagree, a stated one wins over an inferred one, then the narr
 ### P-03
 
 - **Rule:** Give the branch and the project control over the host and `main`.
-- **Applies:** A setting could be read from more than one place.
+- **Applies:** A setting could be read from more than one place. A limit that every story shares is not one: on TH-1382 the operator confirmed that it stays with `main`.
 - **Threads:** TH-1382, TH-1465
 - **Kind:** inferred
 - **Since:** 2027-01-01
