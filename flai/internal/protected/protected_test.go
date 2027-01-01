@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 )
 
 // every returns what of every harness's list, harness by harness.
@@ -228,5 +230,52 @@ func TestPathAnswersForTheUnion(t *testing.T) {
 	}
 	if Path("flai/main.go") || Path(".other") {
 		t.Errorf("Path of a path in no harness's list = true, want false")
+	}
+}
+
+// ADR-0433 §7: a role's definition under each harness and its role file define
+// it, wherever the worktree and the design folder are.
+func TestDefinesRoleFindsTheDefinitionsAndTheRoleFile(t *testing.T) {
+	for _, c := range []struct{ design, path string }{
+		{"design", ".claude/agents/delegate.md"},
+		{"design", ".claude/agents/strategic/delegate.md"},
+		{"design", "./.claude//agents/x/../delegate.md"},
+		{"design", ".Claude/Agents/Delegate.md"},
+		{"design", "template/root/.claude/agents/delegate.md"},
+		{"design", "/home/a b/.flai-cache/worktrees/S-0001/.claude/agents/delegate.md"},
+		{"design", ".opencode/agents/delegate.md"},
+		{"design", ".opencode/agent/delegate.md"},
+		{"design", "opencode.json"},
+		{"design", "opencode.jsonc"},
+		{"design", roles.Dir("design") + "/delegate.md"},
+		{"", "design/workflows/roles/delegate.md"},
+		{"docs/plan", "docs/plan/workflows/roles/delegate.md"},
+		{"./docs/plan/", "/w/S-0001/docs/plan/workflows/roles/delegate.md"},
+		{".", "workflows/roles/delegate.md"},
+	} {
+		if got := DefinesRole("delegate", c.design, []string{c.path}); !slices.Equal(got, []string{c.path}) {
+			t.Errorf("with the design folder %q, %q defines the delegate, and DefinesRole = %q", c.design, c.path, got)
+		}
+	}
+}
+
+func TestDefinesRoleLeavesOtherPathsAndKeepsTheOrder(t *testing.T) {
+	others := []string{
+		"", ".", "delegate.md", ".claude/delegate.md", ".claude/agents/planner.md", ".claude/agents/my-delegate.md", ".claude/agents/delegate.md.bak",
+		".claude/agents/delegate.md/x.md", "claude/agents/delegate.md", ".claude/settings.json", ".mcp.json", "opencode.json.bak",
+		"design/workflows/roles/planner.md", "design/workflows/delegate.md", "mydesign/workflows/roles/delegate.md", "workflows/roles/delegate.md",
+	}
+	if got := DefinesRole("delegate", "design", others); got != nil {
+		t.Errorf("DefinesRole = %q, want nil", got)
+	}
+	if got := DefinesRole("delegate", "plan", []string{"design/workflows/roles/delegate.md"}); got != nil {
+		t.Errorf("a role file outside the design folder defines no role: %q", got)
+	}
+	in := append([]string{"design/workflows/roles/delegate.md"}, append(others, ".claude/agents/delegate.md")...)
+	if got, want := DefinesRole("delegate", "design", in), []string{in[0], in[len(in)-1]}; !slices.Equal(got, want) {
+		t.Errorf("DefinesRole = %q, want %q", got, want)
+	}
+	if got := DefinesRole("planner", "design", others); !slices.Equal(got, []string{".claude/agents/planner.md", "design/workflows/roles/planner.md"}) {
+		t.Errorf("the planner's: %q", got)
 	}
 }

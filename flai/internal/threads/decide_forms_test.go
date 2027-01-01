@@ -137,6 +137,12 @@ func TestEachKindOfThreadTakesItsOwnForm(t *testing.T) {
 
 	w, _, ask := newWaiverAsk(t, 2)
 	w.refused("an allow on a waiver ask", ask.ID, aPermission(PermissionAllow), "is no permission prompt")
+
+	// A form takes effect at once, so it leaves the operator no act first.
+	allow, waive := aPermission(PermissionAllow), aWaiver(2)
+	allow.Act, waive.Act = "Turn the setting on.", "Look at it on the host."
+	p.refused("an allow that leaves an act", th.ID, allow, "leaves the operator no act to carry out first")
+	w.refused("a waiver that leaves an act", ask.ID, waive, "leaves the operator no act to carry out first")
 }
 
 // ADR-0433 §7: the delegate decides no prompt to write what defines it, nor

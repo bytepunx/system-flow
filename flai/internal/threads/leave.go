@@ -167,9 +167,6 @@ func leaveFor(r *workitem.Repo, th *Thread, opt LeaveOptions) (*Leave, error) {
 			l.Kind = LeftAboutDelegate
 			return l, nil
 		}
-		if th.AsksPermission() {
-			return nil, fmt.Errorf("%s is a permission prompt, whose class, %s, is on in %s, so it is not left for that, and a decision neither allows nor refuses the write: write nothing on it, and the operator answers it", th.ID, strings.Join(classes, ", "), manifest.File)
-		}
 		return nil, fmt.Errorf("the delegate decides %s, whose classes, %s, are all on in %s: decide it", th.ID, strings.Join(classes, ", "), manifest.File)
 	}
 	if l.Reason == "" && !set {

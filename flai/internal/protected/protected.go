@@ -17,6 +17,7 @@ package protected
 
 import (
 	"maps"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -163,6 +164,58 @@ func Changed(paths []string) []string {
 	var out []string
 	for _, p := range paths {
 		if Path(p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// definitions are where a harness reads the definitions of its agents.
+type definitions struct {
+	// folders hold one <name>.md file for each agent, at any depth below.
+	folders []string
+	// files, by base name, can hold the definition of an agent of any name.
+	files []string
+}
+
+// agentDefinitions are those of each harness that has any, by harness name,
+// in lower case. The container harness has none of its own: it runs another.
+var agentDefinitions = map[string]definitions{
+	ClaudeCode: {folders: []string{".claude/agents"}},
+	// OpenCode reads an agent from more than one folder of its own, and from
+	// the agent key of its configuration.
+	OpenCode: {folders: []string{".opencode"}, files: []string{"opencode.json", "opencode.jsonc"}},
+}
+
+// roleFolder is roles.Folder, the role files' folder in the design folder;
+// this package imports none of flai's.
+const roleFolder = "workflows/roles"
+
+// DefinesRole returns those of paths that define the role name, in their
+// order: its agent definition of each harness that has one, and its role file
+// under design, the project's design folder, "design" when it is empty. A path
+// is from a worktree's or the repository's root, or absolute, and one in a
+// folder below counts too, such as the template's copy. Case is ignored, since
+// some file systems ignore it. A file of another name that defines the role,
+// by its content or through a link, is not found.
+func DefinesRole(name, design string, paths []string) []string {
+	if design == "" {
+		design = "design"
+	}
+	file := strings.ToLower(name) + ".md"
+	roleFile := "/" + strings.ToLower(path.Join(filepath.ToSlash(design), roleFolder, file))
+	var out []string
+	for _, p := range paths {
+		names := parts(strings.ToLower(path.Clean(filepath.ToSlash(p))))
+		if len(names) == 0 {
+			continue
+		}
+		defines := strings.HasSuffix("/"+strings.Join(names, "/"), roleFile)
+		for _, d := range agentDefinitions {
+			defines = defines || List{Files: d.files}.has(names) ||
+				names[len(names)-1] == file && List{Folders: d.folders}.has(names)
+		}
+		if defines {
 			out = append(out, p)
 		}
 	}

@@ -262,7 +262,6 @@ const (
 )
 
 var (
-	idPattern    = regexp.MustCompile(`^TH-\d{4,}$`)
 	storyAgent   = regexp.MustCompile(`^agent-S-\d+$`)
 	looseID      = regexp.MustCompile(`^(?i:th)-?0*(\d+)$`)
 	entryHeading = regexp.MustCompile(`(?m)^### (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) (.+)$`)
@@ -314,7 +313,7 @@ func Read(path string) (*Thread, error) {
 // Validate checks the schema of one thread.
 func (th *Thread) Validate() error {
 	var errs []string
-	if !idPattern.MatchString(th.ID) {
+	if !workitem.IsThreadID(th.ID) {
 		errs = append(errs, fmt.Sprintf("id %q must look like TH-0001", th.ID))
 	}
 	if strings.TrimSpace(th.Title) == "" {
@@ -1210,7 +1209,8 @@ type OperatorReply struct {
 // since's second is not after it. A thread whose newest entry is a
 // recommendation awaiting confirmation gives none, being the operator's to
 // answer still; a confirmation of the operator's is a reply, and so is a
-// decision of the delegate's, which answers for them (ADR-0433 §5). A thread
+// decision of the delegate's, which answers for them (ADR-0433 §5), save one
+// that asks nothing more of the story (Decision.settles). A thread
 // where the act of a decision waits for the operator gives none (WaitingAct);
 // a resolve after since that ended such a wait gives that decision, which
 // answers only then (ADR-0436), save the resolve of an agent of the story's,
@@ -1246,6 +1246,9 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 			}
 			if FlaiAuthor(e.Author) {
 				flaiAfter = true
+				continue
+			}
+			if e.Decision.settles() {
 				continue
 			}
 			if e.Decision == nil && (AgentAuthor(e.Author) || workitem.IsActivityKind(e.Author) || Resolves(e) || !OperatorName(r, story, e.Author)) {

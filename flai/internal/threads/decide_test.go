@@ -92,6 +92,10 @@ func anAnswer() DecideOptions {
 
 func (p *decidedProject) decide(id string, opt DecideOptions) Entry {
 	p.t.Helper()
+	was := p.file(id)
+	if err := CheckDecide(p.r, id, opt); err != nil || p.file(id) != was {
+		p.t.Errorf("the check of a decision that is taken: %v, with the file\n%s", err, p.file(id))
+	}
 	th, err := Decide(p.r, id, opt, p.next())
 	if err != nil {
 		p.t.Fatal(err)
@@ -108,8 +112,22 @@ func (p *decidedProject) decide(id string, opt DecideOptions) Entry {
 	return es[len(es)-1]
 }
 
-// refused checks that the decision is refused with each of want, and that the
-// thread's file is as it was.
+// file is the thread's file as it is.
+func (p *decidedProject) file(id string) string {
+	p.t.Helper()
+	th, err := Get(p.r, id)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	data, err := os.ReadFile(th.Path)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return string(data)
+}
+
+// refused checks that the decision is refused with each of want, by CheckDecide
+// too, and that the thread's file is as it was.
 func (p *decidedProject) refused(name, id string, opt DecideOptions, want ...string) {
 	p.t.Helper()
 	th, err := Get(p.r, id)
@@ -121,6 +139,9 @@ func (p *decidedProject) refused(name, id string, opt DecideOptions, want ...str
 	if err == nil {
 		p.t.Errorf("%s: the decision is written", name)
 		return
+	}
+	if check := CheckDecide(p.r, id, opt); check == nil || check.Error() != err.Error() {
+		p.t.Errorf("%s: refused with %q, and the check says %v", name, err, check)
 	}
 	for _, w := range want {
 		if !strings.Contains(err.Error(), w) {
@@ -196,8 +217,7 @@ func TestTheDelegateOverrulesARecommendationOrAnswersWithNone(t *testing.T) {
 }
 
 // Each class is taken, in the order flai lists them; flai sets the one of a
-// waiver ask itself, and of a permission prompt, whose answer a decision does
-// not carry yet.
+// waiver ask itself, and of a permission prompt.
 func TestTheClassesOfADecision(t *testing.T) {
 	p := newDecided(t)
 	every := manifest.DelegateClassNames()
@@ -225,14 +245,19 @@ func TestTheClassesOfADecision(t *testing.T) {
 	p.decide(th.ID, opt)
 
 	prompt := permissionThread(t, p.r)
+	opt.Answer, opt.Permission = "", PermissionAllow
 	opt.Classes = []string{"routine"}
 	p.refused("another class on a permission prompt", prompt.ID, opt, "a permission prompt, whose class is protected_paths", "not routine")
+	p.manifest("      protected_paths: false\n      waivers: false\n")
 	for _, named := range [][]string{nil, {"protected_paths"}} {
 		opt.Classes = named
-		p.refused("a permission prompt", prompt.ID, opt, "is a permission prompt, whose agent is held", "leave it to the operator")
+		p.refused("a permission prompt with its class off", prompt.ID, opt, "roles.delegate.permissions.protected_paths is not on")
 	}
-	p.manifest("      protected_paths: false\n      waivers: false\n")
-	p.refused("a permission prompt with its class off", prompt.ID, opt, "roles.delegate.permissions.protected_paths is not on")
+	p.manifest("")
+	if e := p.decide(prompt.ID, opt); !reflect.DeepEqual(e.Decision.Classes, []string{"protected_paths"}) {
+		t.Errorf("a permission prompt: %+v", e.Decision)
+	}
+	opt.Answer, opt.Permission = anAnswer().Answer, ""
 
 	r, story, agent := waiverStory(t)
 	w := &decidedProject{t: t, r: r, at: t0}

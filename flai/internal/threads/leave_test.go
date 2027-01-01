@@ -191,11 +191,7 @@ func TestALeaveOnAThreadWhoseClassFlaiSets(t *testing.T) {
 	}
 	for id, class := range map[string]string{waiver.ID: "waivers", prompt.ID: "protected_paths"} {
 		p.manifest("")
-		if id == prompt.ID { // which no decision settles, so it does not say to decide it
-			p.notLeft(class+" on", id, LeaveOptions{}, "protected_paths, is on", "write nothing on it, and the operator answers it")
-		} else {
-			p.notLeft(class+" on", id, LeaveOptions{}, "all on", "decide it")
-		}
+		p.notLeft(class+" on", id, LeaveOptions{}, class+", are all on", "decide it")
 		p.notLeft("another class", id, LeaveOptions{Classes: []string{"spend"}, Reason: "r"}, "flai sets itself")
 		if e := p.leave(id, LeaveOptions{Reason: "It changes my definition."}); e.Leave == nil || e.Leave.Kind != LeftAboutDelegate {
 			t.Errorf("%s, about the delegate: %+v", id, e.Leave)

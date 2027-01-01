@@ -47,7 +47,7 @@ const (
 	noSourceName   = "No source:"
 )
 
-var decisionParagraphs = []string{verdictName, className, choiceName, actName, noActName, overrulesName, passedOverName, reasonName, sourceName, noSourceName}
+var decisionParagraphs = []string{verdictName, className, choiceName, permissionName, waivesName, leavesOpenName, actName, noActName, overrulesName, passedOverName, reasonName, sourceName, noSourceName}
 
 const (
 	// noOther is the Passed over paragraph of a decision with no other option.
@@ -88,6 +88,16 @@ type Decision struct {
 	// out, which a decision on a thread marked for them alone says when it
 	// names no act.
 	NoAct bool `json:"no_act,omitempty"`
+	// Permission is PermissionAllow or PermissionDeny on a permission prompt,
+	// empty on any other thread. Every reader of the answer takes it from
+	// here, never from words.
+	Permission string `json:"permission,omitempty"`
+	// Waives are the numbers of the criteria it waives, in order, as the story
+	// had them then.
+	Waives []int `json:"waives,omitempty"`
+	// LeavesOpen are those of the other criteria the thread asks about that
+	// were neither ticked nor waived then.
+	LeavesOpen []int `json:"leaves_open,omitempty"`
 	// Confirms is the recommendation it makes the answer, nil for an answer of
 	// the delegate's own.
 	Confirms *EntryRef `json:"confirms,omitempty"`
@@ -242,6 +252,9 @@ func decisionOf(text string, source *Source) *Decision {
 		return nil
 	}
 	d := &Decision{Verdict: fields[verdictName], Classes: strings.Split(fields[className], ", "), Choice: fields[choiceName], Act: act, NoAct: noAct, PassedOver: []string{}, Reason: fields[reasonName], Source: source}
+	if !d.readForm(fields) {
+		return nil
+	}
 	if m := namedRecommendation.FindStringSubmatch(d.Choice); m != nil && m[3] != "" {
 		d.Confirms = &EntryRef{At: m[1], Author: m[2]}
 	}
@@ -259,6 +272,7 @@ func decisionOf(text string, source *Source) *Decision {
 // text renders the decision's paragraphs, which decisionOf reads back.
 func (d Decision) text() string {
 	out := []string{verdictName + " " + d.Verdict, className + " " + strings.Join(d.Classes, ", "), paragraph(choiceName, d.Choice)}
+	out = append(out, d.formText()...)
 	switch {
 	case d.Act != "":
 		out = append(out, paragraph(actName, d.Act))
@@ -285,7 +299,7 @@ func (d Decision) text() string {
 // DecideOptions is what the delegate decides and why.
 type DecideOptions struct {
 	// Confirm makes the pending recommendation the answer. Exactly one of
-	// Confirm and Answer is given.
+	// Confirm and Answer is given, but for Permission and Waive.
 	Confirm bool
 	// Answer is the delegate's own answer, in place of the pending
 	// recommendation when there is one.
@@ -297,6 +311,12 @@ type DecideOptions struct {
 	// NoAct says that it leaves them nothing. One of the two is given on a
 	// thread marked for the operator alone, and never both.
 	NoAct bool
+	// Permission is PermissionAllow or PermissionDeny, given alone on a
+	// permission prompt and nowhere else.
+	Permission string
+	// Waive are the numbers of the criteria to waive, of those the thread asks
+	// about. With it Answer is optional, and says what to do about the rest.
+	Waive []int
 	// Verdict is the decision in one line.
 	Verdict string
 	// Classes are the classes of decision it is of, every one that fits; none
@@ -312,19 +332,17 @@ type DecideOptions struct {
 	Source Source
 }
 
-// Decide answers a thread for the operator as the delegate (ADR-0433 §5): it
+// decided is the thread with the decision on it, which Decide writes: it
 // confirms the pending recommendation, or gives an answer, overruling the one
 // pending if any, and sets the status to answered, or, when it names an act
-// only the operator can carry out, to open. It writes nothing and says
-// what to do instead on a thread that is not the delegate's to decide
-// (decidable) or that it left to the operator (Left), for what it cannot
-// record (clean), on a thread marked for the operator alone when it says
-// nothing of an act (ADR-0433 § 7), for a class it may not
-// decide (classesOf), for a source that is not there, and on the two kinds of
-// thread whose answer takes more than words: a permission prompt, and a
-// confirmation of a waiver that nobody has written. Who may call it is the
-// caller's to judge.
-func Decide(r *workitem.Repo, id string, opt DecideOptions, now time.Time) (*Thread, error) {
+// only the operator can carry out, to open. It refuses and says what to do
+// instead on a thread that is not the delegate's to decide (decidable) or that
+// it left to the operator (Left), for a form the thread does not take
+// (formFits), for what it cannot record (clean), on a thread marked for the
+// operator alone when it says nothing of an act (ADR-0433 § 7), for a class it
+// may not decide (classesOf), for a criterion it cannot waive (takeForm), for a
+// source that is not there, and for markdown the project's lint rejects.
+func decided(r *workitem.Repo, id string, opt DecideOptions, now time.Time) (*Thread, error) {
 	th, err := Get(r, id)
 	if err != nil {
 		return nil, err
@@ -335,11 +353,14 @@ func Decide(r *workitem.Repo, id string, opt DecideOptions, now time.Time) (*Thr
 	if l := th.Left(r); l != nil {
 		return nil, fmt.Errorf("the delegate left %s to the operator at %s, and that stands: decide nothing on it", th.ID, l.At)
 	}
+	if err := formFits(r, th, opt); err != nil {
+		return nil, err
+	}
 	if opt, err = clean(opt); err != nil {
 		return nil, fmt.Errorf("the decision on %s: %w", th.ID, err)
 	}
 	pending := th.PendingRecommendation()
-	if marked := th.OpenedForOperatorAlone() || pending != nil && pending.OperatorOnly; marked && len(th.AsksWaiver) == 0 && opt.Act == "" && !opt.NoAct {
+	if marked := th.OpenedForOperatorAlone() || pending != nil && pending.OperatorOnly; marked && !opt.hasForm() && len(th.AsksWaiver) == 0 && opt.Act == "" && !opt.NoAct {
 		return nil, fmt.Errorf("%s is marked for the operator alone, whose answer may be an act only they can carry out: name the act the decision leaves them, or say that it leaves none", th.ID)
 	}
 	if opt.Confirm && pending == nil {
@@ -349,7 +370,7 @@ func Decide(r *workitem.Repo, id string, opt DecideOptions, now time.Time) (*Thr
 	if d.Classes, err = classesOf(r, th, opt.Classes); err != nil {
 		return nil, err
 	}
-	if err := needsMoreThanWords(r, th, opt.Confirm); err != nil {
+	if err := d.takeForm(r, th, opt); err != nil {
 		return nil, err
 	}
 	if opt.Source.Path != "" {
@@ -365,7 +386,7 @@ func Decide(r *workitem.Repo, id string, opt DecideOptions, now time.Time) (*Thr
 	}
 	if pending != nil {
 		ref := &EntryRef{At: pending.At, Author: pending.Author}
-		if opt.Confirm {
+		if opt.Confirm || follows(pending, opt.Permission) {
 			d.Confirms, d.Choice = ref, "the recommendation of "+ref.At+" "+ref.Author+", confirmed."
 		} else {
 			d.Overrules = ref
@@ -375,12 +396,21 @@ func Decide(r *workitem.Repo, id string, opt DecideOptions, now time.Time) (*Thr
 	if d.Act != "" {
 		status = "open"
 	}
-	return th, writeDelegates(r, th, decisionMark, d.text(), status, now)
+	return th, enterDelegates(r, th, decisionMark, d.text(), status, now)
 }
 
 // writeDelegates writes an entry of the delegate's with mark and text, and
 // sets the thread's status.
 func writeDelegates(r *workitem.Repo, th *Thread, mark, text, status string, now time.Time) error {
+	if err := enterDelegates(r, th, mark, text, status, now); err != nil {
+		return err
+	}
+	return th.Save()
+}
+
+// enterDelegates is writeDelegates but for the write: the entry is on th alone,
+// and markdown the project's lint rejects is refused.
+func enterDelegates(r *workitem.Repo, th *Thread, mark, text, status string, now time.Time) error {
 	was := th.Marshal()
 	stamp := now.UTC().Format(workitem.TimeFormat)
 	th.Body = appendEntry(th.Body, stamp, Delegate+mark, text)
@@ -389,7 +419,7 @@ func writeDelegates(r *workitem.Repo, th *Thread, mark, text, status string, now
 		th.Participants = append(th.Participants, Delegate)
 	}
 	th.Updated = stamp
-	return save(r, th, was)
+	return r.LintGuard(th.Path, was, th.Marshal())
 }
 
 // preferenceSource is the source that cites an entry of the operator's
@@ -544,7 +574,7 @@ func clean(opt DecideOptions) (DecideOptions, error) {
 		return opt, errors.New("it both names an act and says that there is none: do one of the two")
 	case opt.Confirm && opt.Answer != "":
 		return opt, errors.New("it both confirms the recommendation and gives an answer: do one of the two")
-	case !opt.Confirm && opt.Answer == "":
+	case !opt.Confirm && opt.Answer == "" && opt.Permission == "" && len(opt.Waive) == 0:
 		return opt, errors.New("it has no choice: confirm the recommendation, or give an answer")
 	}
 	if err := refuseSummary(summary{verdict: opt.Verdict, choice: opt.Answer, act: opt.Act, reason: opt.Reason, passedOver: opt.PassedOver}); err != nil {
@@ -652,26 +682,4 @@ func fits(th *Thread, named []string) (classes []string, set bool, err error) {
 		}
 	}
 	return classes, own != "", nil
-}
-
-// needsMoreThanWords refuses the decisions that an entry alone does not carry
-// out. An answer on a permission prompt neither allows nor refuses the write
-// its agent is held on, and a confirmation on a waiver ask reads as a waiver
-// while it waives nothing. An answer on a waiver ask passes: it says what the
-// agent is to do instead.
-func needsMoreThanWords(r *workitem.Repo, th *Thread, confirm bool) error {
-	if th.AsksPermission() {
-		return fmt.Errorf("%s is a permission prompt, whose agent is held until the write is allowed or refused, and a decision does neither: %s", th.ID, leaveIt)
-	}
-	ask := th.WaiverAsk(r)
-	if !confirm || ask == nil {
-		return nil
-	}
-	if ask.Error != "" {
-		return fmt.Errorf("%s asks for a waiver, and whether its criteria still need one could not be read (%s): %s", th.ID, ask.Error, leaveIt)
-	}
-	if len(ask.Unsettled) > 0 {
-		return fmt.Errorf("%s asks for a waiver, and %s neither ticked nor waived, so a confirmation would read as a waiver and waive nothing: give an answer that says what the agent is to do instead, or %s", th.ID, criteriaAre(ask.Unsettled), leaveIt)
-	}
-	return nil
 }
