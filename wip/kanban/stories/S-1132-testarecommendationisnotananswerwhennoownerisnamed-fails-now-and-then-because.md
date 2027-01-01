@@ -3,14 +3,20 @@ id: S-1132
 type: story
 nature: remediation
 title: TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed fails now and then, because its helper writes the recommendation in two steps and the held write reads the thread in between
-status: ready
+status: review
 owner: alex
 created: 2027-01-01T00:32:32Z
-updated: 2027-01-01T00:39:42Z
+updated: 2027-01-01T00:43:36Z
 transitions:
   - to: ready
     at: 2027-01-01T00:36:20Z
     by: assistant-c-20270101T003058Z-3f4dbd
+  - to: in-progress
+    at: 2027-01-01T00:39:45Z
+    by: agent-S-1132
+  - to: review
+    at: 2027-01-01T00:43:36Z
+    by: system-flow
 tags: [cli, tests]
 topics: [testing]
 touches: [flai/internal/ask/ask_test.go]
@@ -23,9 +29,32 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 237
+  priced_by: harness
+  turns:
+    - day: 2027-01-01
+      test_runs: 2
+      work: 11
+  subagents:
+    - type: verifier
+      runs: 1
+      calls: 4
+      cost: 0.2249
+      last: 2027-01-01T00:42:47Z
+  models:
+    - model: claude-opus-5-6
+      input: 30
+      output: 8265
+      cache_read: 2777900
+      cache_write: 264550
+      cost: 2.8374
+    - model: claude-sonnet-5-6
+      input: 10
+      output: 5063
+      cache_read: 177228
+      cache_write: 62600
+      cost: 0.2249
   strategic:
     - kind: planner
       seconds: 281
@@ -38,21 +67,21 @@ usage:
           cache_write: 275007
           cost: 4.172
     - kind: orchestrator
-      seconds: 65
+      seconds: 155
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 12
-          output: 80
-          cache_read: 499975
-          cache_write: 116036
-          cost: 0.7893
+          input: 17
+          output: 132
+          cache_read: 851031
+          cache_write: 138697
+          cost: 1.2673
         - model: claude-sonnet-5-6
-          input: 12
-          output: 69
-          cache_read: 433670
-          cache_write: 99766
-          cost: 0.2805
+          input: 24
+          output: 108
+          cache_read: 851227
+          cache_write: 118489
+          cost: 0.5105
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 40m
@@ -70,6 +99,25 @@ forecast:
 finalized:
   by: system-flow
   at: 2027-01-01T00:36:16Z
+evidence:
+  - criterion: "The recommendation in `TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed` reaches the thread file in one write, so a held write never reads it as a plain reply"
+    commit: 06a30b8f817a49ef843ae44f06268502e6780755
+    files: [flai/internal/ask/ask_test.go]
+    test: "The test calls threads.ReplyWith with Marks{Recommendation: true}, which saves the thread once through atomicfile.WriteFile's rename"
+    by: agent-S-1132
+    at: 2027-01-01T00:42:36Z
+  - criterion: "`go test ./internal/ask/ -run TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed -count=500` passes, and so does the package with `-race`"
+    commit: 06a30b8f817a49ef843ae44f06268502e6780755
+    files: [flai/internal/ask/ask_test.go]
+    test: "go test ./internal/ask/ -run TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed -count=500 passed in 36 s, and go test -race ./internal/ask/ passed"
+    by: agent-S-1132
+    at: 2027-01-01T00:42:36Z
+  - criterion: "The test still fails when `answerOn` in `flai/internal/ask/ask.go` is changed to take a recommendation as an answer, so it still holds what ADR-0420 decided"
+    commit: 06a30b8f817a49ef843ae44f06268502e6780755
+    files: [flai/internal/ask/ask_test.go]
+    test: "With e.Recommendation taken out of answerOn by go test -overlay, the test failed: decided on a reply that is not an answer"
+    by: agent-S-1132
+    at: 2027-01-01T00:42:36Z
 ---
 # S-1132 TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed fails now and then, because its helper writes the recommendation in two steps and the held write reads the thread in between
 
@@ -88,9 +136,9 @@ On this host, `go test ./internal/ask/ -run TestARecommendationIsNotAnAnswerWhen
 
 ## Acceptance criteria
 
-- [ ] The recommendation in `TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed` reaches the thread file in one write, so a held write never reads it as a plain reply
-- [ ] `go test ./internal/ask/ -run TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed -count=500` passes, and so does the package with `-race`
-- [ ] The test still fails when `answerOn` in `flai/internal/ask/ask.go` is changed to take a recommendation as an answer, so it still holds what ADR-0420 decided
+- [x] The recommendation in `TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed` reaches the thread file in one write, so a held write never reads it as a plain reply
+- [x] `go test ./internal/ask/ -run TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed -count=500` passes, and so does the package with `-race`
+- [x] The test still fails when `answerOn` in `flai/internal/ask/ask.go` is changed to take a recommendation as an answer, so it still holds what ADR-0420 decided
 
 ## Tasks
 - T-4870 The no-owner recommendation test writes its recommendation in one step, and is shown to hold over 500 runs and to still catch a recommendation taken as an answer

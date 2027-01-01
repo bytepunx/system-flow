@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3018.3056
-accrued_seconds: 1692539
-tasks_completed: 7332
-last_run: 2027-01-01T00:38:53Z
+accrued_cost: 3023.8443
+accrued_seconds: 1693144
+tasks_completed: 7347
+last_run: 2027-01-01T00:49:35Z
 ---
 
 # Orchestrator activity
@@ -51377,6 +51377,111 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 31
 - Cost: 0.4292 USD, estimated
 
+### 2027-01-01T00:39:22Z
+
+- Summary: Ordered the ready column by wsjf: S-1014 (kept where the operator placed it), S-1132 (545.45/h), S-0241 (12.5/h). Promoted nothing: flai lists no candidates. Left the complete drafts S-1111 and S-1131, whose plans wait on the operator on TH-1792 and TH-1825.
+- Items: S-1132
+- Seconds: 29
+- Cost: 0.0785 USD, estimated
+
+### 2027-01-01T00:39:54Z
+
+- Summary: Recommended on TH-1829 that the operator take all five of S-1113's recommended choices on the delegate role. Marked for the operator alone, since it settles how much of their authority an agent gets. Source: ADR-0106.
+- Items: S-1113
+- Seconds: 32
+- Cost: 0.0000 USD
+
+### 2027-01-01T00:41:37Z
+
+- Summary: Enqueued S-1130 for the validating lane at 800a792b4b336ca933d26350052db2e26603e54b, first and only story in the queue (policy wsjf; value 750 USD a week, forecast 1h31m). The close-out passed at that head, which is flai serve's rebase onto main after S-1117 landed, and a verifier found both criteria met before and after the rebase. Gap noted, not blocking: the run.live() guard in sendback_record.go, which stops a second agent while the first still runs, has no test. flai guard refused git range-diff; I did not retry it, and the verifier compared the two diffs instead.
+- Items: S-1130
+- Seconds: 103
+- Cost: 1.7745 USD, estimated
+
+### 2027-01-01T00:42:10Z
+
+- Summary: Published nothing after S-1117 landed as alex: release_evaluate's threshold is not met, with 0 accepted stories waiting for a release (value 0 of 1000, count 0 of 1).
+- Items: S-1117
+- Seconds: 33
+- Cost: 0.0000 USD
+
+### 2027-01-01T00:42:50Z
+
+- Summary: All five reasons are handled. S-1130 is approved and now in the validating lane, and one question waits for you on TH-1829.
+- Items: none
+- Seconds: 40
+- Cost: 0.2193 USD, estimated
+
+### 2027-01-01T00:43:54Z
+
+- Summary: Answered TH-1830, citing design/digest/D-0475-a-criterion-that-needs-a-run-this-host-cannot-make-on-macos-or-another-git.md
+- Items: S-1133
+- Seconds: 59
+- Cost: 1.0148 USD, estimated
+
+### 2027-01-01T00:44:34Z
+
+- Summary: Answered TH-1830: approved S-1133's plan (T-4871, forecast 8m), set its first cost of delay input, time_lost_per_cycle 30m, as its planner recommended, and agreed to reword criterion 1, as D-0475 settles. The thread stays open for planner-S-1133 to reword the criterion and write the value. S-1133 stays a draft: flai lists it as incomplete for want of a value.
+- Items: S-1133
+- Seconds: 40
+- Cost: 0.0000 USD
+
+### 2027-01-01T00:45:10Z
+
+- Summary: Ordered the ready column by wsjf: S-1014 (kept where the operator placed it), S-0241 (12.5/h). Promoted nothing: flai lists no candidates. Nothing was left to do for S-1132, whose plan I approved on TH-1828 and which is in progress, or for S-1130, which I approved at 800a792b4 and which is in the validating lane.
+- Items: S-1132, S-1130
+- Seconds: 36
+- Cost: 0.2055 USD, estimated
+
+### 2027-01-01T00:45:54Z
+
+- Summary: I answered the planner on S-1133 (TH-1830), and nothing from this run needs you.
+- Items: none
+- Seconds: 44
+- Cost: 0.2074 USD, estimated
+
+### 2027-01-01T00:46:29Z
+
+- Summary: Settled TH-1830 and finalized S-1133: its planner reworded the first criterion as agreed and wrote the value, 75 USD a week from 30m; flai promote --drafts lists it complete, 1st by wsjf, and its criteria, its one touch, its one task, and its 8m forecast fit together
+- Items: S-1133, TH-1830
+- Seconds: 31
+- Cost: 0.6653 USD, estimated
+
+### 2027-01-01T00:47:12Z
+
+- Summary: Enqueued S-1132 for the validating lane, 2nd behind S-1130, verified at 06a30b8f817a49ef843ae44f06268502e6780755: its close-out passed there and the verifier matched all three criteria to flai/internal/ask/ask_test.go; its value is 100 USD a week and its forecast 11m
+- Items: S-1132
+- Seconds: 43
+- Cost: 0.5267 USD, estimated
+
+### 2027-01-01T00:47:41Z
+
+- Summary: Promoted S-1133 to ready, rank 1 of flai promote --candidates and the only one, 562.5/h by wsjf, and applied flai order --by wsjf: S-1014 (kept where the operator placed it), S-1133, S-0241
+- Items: S-1133
+- Seconds: 29
+- Cost: 0.2016 USD, estimated
+
+### 2027-01-01T00:48:16Z
+
+- Summary: All five reasons are handled. Nothing new needs you, but a full validating lane is keeping ready stories from starting.
+- Items: none
+- Seconds: 35
+- Cost: 0.1974 USD, estimated
+
+### 2027-01-01T00:49:01Z
+
+- Summary: Pull order changed: ran flai order --by wsjf --apply on ready. Order stays S-1014 (kept: placed by hand from the dashboard at 2026-12-31T08:16:22Z, no value), S-1133 (562.5/h), S-0241 (12.5/h). Promoted nothing: ready holds 3 of 10, and flai promote --candidates lists no candidate. Finalized no draft: the two complete ones, S-1111 and S-1131, wait on the operator's answers on TH-1792 and TH-1825.
+- Items: S-1014, S-1133, S-0241
+- Seconds: 17
+- Cost: 0.3239 USD, estimated
+
+### 2027-01-01T00:49:35Z
+
+- Summary: The ready column was already in `wsjf` order, so applying the policy changed nothing:
+- Items: none
+- Seconds: 34
+- Cost: 0.1238 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -53012,4 +53117,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-01T00:35:08Z
 
 - Call: `git range-diff --no-color -s main b2a1712 story/S-1117`
+- Needs: none
+
+### 2027-01-01T00:40:33Z
+
+- Call: `git range-diff --no-color -s main 8f4bf91dd45dd3ea9e35ab2c504d3de0126c606f story/S-1130`
+- Needs: none
+
+### 2027-01-01T00:43:35Z
+
+- Call: `flai serve agents`
 - Needs: none

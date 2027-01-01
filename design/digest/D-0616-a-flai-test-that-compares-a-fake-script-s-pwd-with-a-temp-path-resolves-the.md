@@ -9,7 +9,7 @@ date: 2026-11-13
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0928]
+cited: [S-0928, S-1133, T-4871, TH-1830]
 ---
 
 # D-0616 A flai test that compares a fake script's $(pwd) with a temp path resolves the fixture's temp root with filepath.EvalSymlinks, since macOS's temp dir is a symlink that $(pwd) prints resolved, and a TMPDIR that is a symlink reproduces it on Linux

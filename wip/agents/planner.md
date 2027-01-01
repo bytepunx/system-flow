@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2487.5769
-accrued_seconds: 294003
-tasks_completed: 623
-last_run: 2027-01-01T00:37:51Z
+accrued_cost: 2491.5644
+accrued_seconds: 294361
+tasks_completed: 624
+last_run: 2027-01-01T00:44:16Z
 ---
 
 # Planner activity
@@ -4972,3 +4972,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1132, T-4870
 - Seconds: 281
 - Cost: 4.1720 USD, estimated
+
+### 2027-01-01T00:44:16Z
+
+- Summary: Planned S-1133 (still a draft in the backlog): created one task, T-4871 (no tasks existed to revisit); kept its one touch, `flai/internal/guard/links_test.go`; wrote a forecast of 8m and a cost of delay of 75 USD a week from the 30m input the orchestrator set; and reworded the first criterion to a run this Linux host can make, as agreed on TH-1830, so the GitHub macOS job first tests the fix after publishing.
+- Trigger: backlog
+- Items: S-1133, T-4871
+- Seconds: 358
+- Cost: 3.9875 USD, estimated

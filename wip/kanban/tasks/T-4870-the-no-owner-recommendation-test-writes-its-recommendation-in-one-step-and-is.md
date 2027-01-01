@@ -3,15 +3,42 @@ id: T-4870
 type: task
 nature: remediation
 title: The no-owner recommendation test writes its recommendation in one step, and is shown to hold over 500 runs and to still catch a recommendation taken as an answer
-status: backlog
+status: done
 parent: S-1132
 owner: alex
 created: 2027-01-01T00:34:48Z
-updated: 2027-01-01T00:34:48Z
-transitions: []
+updated: 2027-01-01T00:42:08Z
+transitions:
+  - to: ready
+    at: 2027-01-01T00:40:19Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-01T00:40:20Z
+    by: system-flow
+  - to: done
+    at: 2027-01-01T00:42:08Z
+    by: agent-S-1132
 stream: S-1132
 tags: [cli, tests]
 touches: [flai/internal/ask/ask_test.go]
+usage:
+  source: log
+  seconds: 108
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 2173
+      cache_read: 730213
+      cache_write: 69541
+      cost: 0.7459
+    - model: claude-sonnet-5-6
+      input: 10
+      output: 5063
+      cache_read: 177228
+      cache_write: 62600
+      cost: 0.2249
 ---
 # T-4870 The no-owner recommendation test writes its recommendation in one step, and is shown to hold over 500 runs and to still catch a recommendation taken as an answer
 

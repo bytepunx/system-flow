@@ -9,7 +9,7 @@ date: 2026-11-03
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1133, TH-1830]
 ---
 
 # D-0475 A criterion that needs a run this host cannot make, on macOS or another git version, is reworded to what the close-out here verifies, and the flai workflow's macOS and ubuntu jobs on the acceptance commit make the run itself

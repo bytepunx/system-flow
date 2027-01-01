@@ -3,11 +3,14 @@ id: S-1133
 type: story
 nature: remediation
 title: TestAWriteThroughALinkIsRefused fails on macOS, because it expects the refusal to name a path under /etc with nothing after it, and /etc is a link there
-status: backlog
+status: ready
 owner: alex
 created: 2027-01-01T00:36:29Z
-updated: 2027-01-01T00:36:29Z
-transitions: []
+updated: 2027-01-01T00:47:00Z
+transitions:
+  - to: ready
+    at: 2027-01-01T00:47:00Z
+    by: orchestrator
 tags: [cli, tests]
 topics: [testing]
 touches: [flai/internal/guard/links_test.go]
@@ -19,7 +22,54 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 358
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 66
+          output: 19144
+          cache_read: 7703577
+          cache_write: 257949
+          cost: 3.9875
+    - kind: orchestrator
+      seconds: 125
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 29
+          output: 243
+          cache_read: 1267365
+          cache_write: 253190
+          cost: 1.9446
+        - model: claude-sonnet-5-6
+          input: 6
+          output: 58
+          cache_read: 49449
+          cache_write: 35894
+          cost: 0.0451
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 30m
+    by: orchestrator
+    at: 2027-01-01T00:43:44Z
+  value: 75
+  by: planner-S-1133
+  at: 2027-01-01T00:44:06Z
+forecast:
+  duration: 8m
+  delivery: 2027-01-02T23:06:00Z
+  basis: "flai's own figure: median 152 s per unit of size over 36 done small remediation stories, times size 3 (2 criteria, 1 touch); 31st in the pull order with an in-progress limit of 2."
+  by: planner-S-1133
+  at: 2027-01-01T00:40:32Z
+finalized:
+  by: orchestrator
+  at: 2027-01-01T00:46:25Z
 ---
 # S-1133 TestAWriteThroughALinkIsRefused fails on macOS, because it expects the refusal to name a path under /etc with nothing after it, and /etc is a link there
 
@@ -33,10 +83,11 @@ The two failing lines are `links_test.go:117` and `links_test.go:120`. The other
 
 ## Acceptance criteria
 
-- [ ] `TestAWriteThroughALinkIsRefused` passes in the macOS job of the `flai` workflow on GitHub, and still passes on Linux
+- [ ] `TestAWriteThroughALinkIsRefused` passes on Linux, both with the usual temporary folder and with one reached through a link, as macOS reaches it, and no case names a system folder that is a link on macOS or on Linux
 - [ ] The case still holds that a link made to a path that climbs out of the temporary folder is refused, naming where it leads, for the planner and for a read-only sub-agent
 
 ## Tasks
+- T-4871 The climbing link case of the guard's link test names a folder that is no link on macOS or Linux, and a new case covers a link made to a path that goes through another link
 
 ## Notes
 
@@ -45,3 +96,25 @@ Found by the assistant on 2026-12-31 from the log of GitHub run 53058593501, job
 Ways to fix it, for the story's agent to choose from: have the case climb to a path that is a folder on both systems rather than `/etc`; or have the test accept the words `, which leads to` and the resolved path after the name when the target's folder is a link. Whether `/var/folders`, where macOS keeps the test's temporary folder, plays a part in other cases was not looked into: those cases passed.
 
 S-1132 fixes the other test that failed in the same runs, `TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed`.
+
+### Planning
+
+Planned in TH-1830. The cause above fits the code: `leads` in `flai/internal/guard/links.go` adds `, which leads to` whenever following a path's links ends elsewhere. The planner ran no test, as `go` is not on its `PATH`, and read no GitHub run, as `gh` is not either.
+
+The solution is the first of the two ways above: the case climbs to `/usr/x`, since `/usr` is a plain folder on macOS and on Linux. The second way would make the test work out its expected words with the code it tests. One new case, `ln -s folder/x TMP/l`, checks those words for a link made to a path behind another link, on both systems.
+
+The touches:
+
+| Touch | Source |
+|-------|--------|
+| `flai/internal/guard/links_test.go` | Declared; holds the test |
+
+No touch is a folder. `flai touches suggest` lists no other file: one commit, S-1087's, has changed this one. No behaviour of flai changes, so no design or user document does either.
+
+One task, T-4871, holds the whole story: the fix is two lines of one table in one test.
+
+- **Forecast, 8m:** flai's figure, unchanged. The change is smaller than S-1132's, which has 11m from the same median.
+- **Cost of delay, 75 USD a week:** flai's figure from the input, unchanged: 30m lost per 168h cycle at 150 USD an hour. The orchestrator set the 30m the planner recommended on TH-1830, the figure the operator set on S-0777 for the same macOS job.
+- **No `after`:** the story reads no other open story's output. No other story in progress or in review touches the file.
+
+The first criterion asked for a pass in the macOS job on GitHub, which cannot run before acceptance, since the story's branch is not pushed. The planner reworded it to a run this host can make, as the orchestrator agreed on TH-1830 from D-0475. The macOS job makes the run itself once the story is published. D-0616 and D-0617 say how to stand in for macOS's linked temporary folder on Linux.

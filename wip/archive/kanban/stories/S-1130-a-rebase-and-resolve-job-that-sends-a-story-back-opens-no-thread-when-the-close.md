@@ -3,10 +3,10 @@ id: S-1130
 type: story
 nature: remediation
 title: A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it
-status: review
+status: done
 owner: alex
 created: 2026-12-31T23:45:43Z
-updated: 2027-01-01T00:34:57Z
+updated: 2027-01-01T00:50:27Z
 transitions:
   - to: ready
     at: 2026-12-31T23:51:23Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2027-01-01T00:34:57Z
     by: agent-S-1130
+  - to: validate
+    at: 2027-01-01T00:42:39Z
+    by: flai
+  - to: done
+    at: 2027-01-01T00:50:27Z
+    by: orchestrator
 blocked:
   - from: 2026-12-31T23:51:48Z
     until: 2026-12-31T23:52:24Z
@@ -73,15 +79,21 @@ usage:
           cache_write: 294063
           cost: 3.7514
     - kind: orchestrator
-      seconds: 114
+      seconds: 235
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 30
-          output: 197
-          cache_read: 1279323
-          cache_write: 187012
-          cost: 1.8816
+          input: 47
+          output: 270
+          cache_read: 2643264
+          cache_write: 247165
+          cost: 3.7059
+        - model: claude-sonnet-5-6
+          input: 6
+          output: 30
+          cache_read: 57418
+          cache_write: 43313
+          cost: 0.053
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5h
@@ -171,3 +183,16 @@ Forecast 1h31m, flai's figure, unchanged. S-0614, which did the same for the mer
 Cost of delay 750 USD a week, flai's figure, unchanged. It counts the one occurrence I-0614 records, at 5h of a story sitting idle. The issue also names seven more refused threads since 2026-12-07, whose cost nobody measured.
 
 No `after`: the story reads no other open story's output. S-1121 and S-1122 also change files it touches, which a trial merge judges.
+- 2027-01-01T00:42:39Z: moved to validate: approved by orchestrator at 2027-01-01T00:41:32Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 01fe0825eb5177be521b5919c9f658beb8a3d5d8
+- Lane: S-1130-20270101T004241Z
+- Enqueued verified: 800a792b4b336ca933d26350052db2e26603e54b
+- At: 2027-01-01T00:50:27Z
+
+Verdict: both criteria are met at 800a792b4b336ca933d26350052db2e26603e54b, where the close-out passed. One test gap holds neither: no test has a run still live when flai serve looks for a send back with no thread.
+
+- 1: flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/serve/sendback_record.go, flai/internal/serve/quoted_output_test.go, flai/internal/serve/sendback_record_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go
+- 2: design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md
