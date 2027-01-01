@@ -3,16 +3,19 @@ id: S-1130
 type: story
 nature: remediation
 title: A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-31T23:45:43Z
-updated: 2027-01-01T00:27:40Z
+updated: 2027-01-01T00:34:57Z
 transitions:
   - to: ready
     at: 2026-12-31T23:51:23Z
     by: alex
   - to: in-progress
     at: 2026-12-31T23:51:48Z
+    by: agent-S-1130
+  - to: review
+    at: 2027-01-01T00:34:57Z
     by: agent-S-1130
 blocked:
   - from: 2026-12-31T23:51:48Z
@@ -30,23 +33,34 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1631
-  estimated: true
-  priced_by: estimate
+  seconds: 2596
+  priced_by: harness
   turns:
     - day: 2026-12-31
       test_runs: 2
       work: 15
     - day: 2027-01-01
       test_runs: 1
-      work: 16
+      work: 58
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 41
+      cost: 1.7451
+      last: 2027-01-01T00:31:03Z
   models:
     - model: claude-opus-5-6
-      input: 72
-      output: 338
-      cache_read: 6198837
-      cache_write: 743462
-      cost: 5.6664
+      input: 3870
+      output: 97070
+      cache_read: 13492248
+      cache_write: 829700
+      cost: 11.2929
+    - model: claude-sonnet-5-6
+      input: 90
+      output: 39652
+      cache_read: 4117822
+      cache_write: 374664
+      cost: 1.7451
   strategic:
     - kind: planner
       seconds: 235
@@ -85,6 +99,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-31T23:51:18Z
+evidence:
+  - criterion: The cause I-0614 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 8f4bf91dd45dd3ea9e35ab2c504d3de0126c606f
+    files: [flai/internal/sendback/sendback.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/serve/sendback_record.go, flai/internal/harness/harness.go, flai/internal/serve/quoted_output_test.go, flai/internal/serve/sendback_record_test.go]
+    test: "TestARebaseAndResolveOpensItsThreadWhateverTheFindingsSay reproduces I-0614 and fails without the fix; TestAStorySentBackWithNoThreadGetsItsAgentFromTheRecord holds the start with no thread"
+    by: agent-S-1130
+    at: 2027-01-01T00:34:40Z
+  - criterion: "I-0614 is closed with `flai issue close I-0614 --reason` saying what fixed it"
+    commit: 8f4bf91dd45dd3ea9e35ab2c504d3de0126c606f
+    files: [design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md, design/issues/summary.md]
+    test: I-0614 is status closed with its reason, and design/issues/summary.md no longer lists it
+    by: agent-S-1130
+    at: 2027-01-01T00:34:40Z
 ---
 # S-1130 A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it
 
@@ -93,8 +120,8 @@ finalized:
 This story remediates [I-0614](../../../design/issues/I-0614-a-rebase-and-resolve-job-that-sends-a-story-back-opens-no-thread-when-the-close.md), "A rebase and resolve job that sends a story back opens no thread when the close-out output it quotes fails the markdown lint, so the story's agent is never started again and the story sits in progress with nobody on it". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0614 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0614 is closed with `flai issue close I-0614 --reason` saying what fixed it
+- [x] The cause I-0614 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0614 is closed with `flai issue close I-0614 --reason` saying what fixed it
 
 ## Tasks
 - T-4860 sendback.Thread quotes its words whole when the project's markdown lint refuses them, so a send back still gets its thread

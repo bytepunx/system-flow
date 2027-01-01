@@ -9,7 +9,7 @@ date: 2027-01-01
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1796]
 ---
 
 # D-0856 Plan for S-1113: four tasks in three layers, forecast 45m, and one question on who may answer the ADR's choices: Recommended: yes

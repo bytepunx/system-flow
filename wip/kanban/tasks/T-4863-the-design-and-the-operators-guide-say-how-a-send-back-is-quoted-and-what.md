@@ -24,16 +24,22 @@ touches: [design/system/flai-cli.md, docs/operators/index.md, design/issues/I-06
 after: [T-4862]
 usage:
   source: log
-  seconds: 87
+  seconds: 91
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 12
-      output: 89
-      cache_read: 314014
-      cache_write: 80027
-      cost: 0.3217
+      input: 112
+      output: 2807
+      cache_read: 390149
+      cache_write: 23992
+      cost: 0.3266
+    - model: claude-sonnet-5-6
+      input: 8
+      output: 3401
+      cache_read: 353147
+      cache_write: 32131
+      cost: 0.1497
 ---
 # T-4863 The design and the operators guide say how a send back is quoted and what happens with no thread, and I-0614 is closed
 

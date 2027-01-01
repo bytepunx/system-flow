@@ -3,11 +3,11 @@ id: T-4790
 type: task
 nature: research
 title: Write the ADR, proposed, that settles the delegate role, with each choice the operator must make and its recommendation
-status: in-progress
+status: done
 parent: S-1113
 owner: alex
 created: 2026-12-31T01:39:26Z
-updated: 2027-01-01T00:31:43Z
+updated: 2027-01-01T00:36:37Z
 transitions:
   - to: ready
     at: 2027-01-01T00:31:43Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2027-01-01T00:31:43Z
     by: system-flow
+  - to: done
+    at: 2027-01-01T00:36:37Z
+    by: agent-S-1113
 stream: S-1113
 tags: [cli, dashboard, template]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md]
+usage:
+  source: log
+  seconds: 294
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 895
+      output: 18889
+      cache_read: 1194113
+      cache_write: 225528
+      cost: 2.4244
 ---
 # T-4790 Write the ADR, proposed, that settles the delegate role, with each choice the operator must make and its recommendation
 

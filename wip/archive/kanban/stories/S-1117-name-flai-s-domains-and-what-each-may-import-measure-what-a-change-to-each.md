@@ -3,11 +3,11 @@ id: S-1117
 type: story
 nature: research
 title: Name flai's domains and what each may import, measure what a change to each package costs in tests, and propose the seams for serve, cmd, and hostapi
-status: validate
+status: done
 parent: E-0048
 owner: alex
 created: 2026-12-31T12:58:26Z
-updated: 2027-01-01T00:31:01Z
+updated: 2027-01-01T00:39:39Z
 transitions:
   - to: ready
     at: 2026-12-31T13:21:50Z
@@ -21,6 +21,9 @@ transitions:
   - to: validate
     at: 2027-01-01T00:31:01Z
     by: flai
+  - to: done
+    at: 2027-01-01T00:39:39Z
+    by: alex
 tags: [cli]
 topics: [testing, architecture, devex]
 touches: [scripts/test-cost.sh, scripts/test-cost-test.sh, scripts/README.md, scripts/smoke.sh, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, design/adrs/README.md, design/system/README.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md, design/adrs/0431-flai-s-code-is-divided-into-domains-inside-one-go-module-and-one-binary-imports.md]

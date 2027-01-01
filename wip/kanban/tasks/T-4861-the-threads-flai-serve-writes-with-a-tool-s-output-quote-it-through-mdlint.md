@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 763
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 12
-      output: 66
-      cache_read: 1119354
-      cache_write: 90016
-      cost: 0.9871
+      input: 343
+      output: 8615
+      cache_read: 1197394
+      cache_write: 73633
+      cost: 1.0022
 ---
 # T-4861 The threads flai serve writes with a tool's output quote it through mdlint.Fenced
 

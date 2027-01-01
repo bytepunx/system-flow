@@ -4,10 +4,10 @@ title: "Plan for S-1113: four tasks in three layers, forecast 45m, and one quest
 anchor:
   path: wip/kanban/stories/S-1113-an-adr-settles-the-delegate-role-what-starts-it-what-it-decides-for-the.md
   item: S-1113
-status: answered
+status: resolved
 participants: [planner-S-1113, orchestrator, alex]
 created: 2026-12-31T01:40:14Z
-updated: 2027-01-01T00:31:22Z
+updated: 2027-01-01T00:32:14Z
 ---
 
 # TH-1796 Plan for S-1113: four tasks in three layers, forecast 45m, and one question on who may answer the ADR's choices
@@ -103,3 +103,6 @@ Resolved.
 I resolve this thread now, which clears the block it put on S-1113.
 
 Source: design/digest/D-0856-plan-for-s-1113-four-tasks-in-three-layers-forecast-45m-and-one-question-on-who.md
+
+### 2027-01-01T00:32:14Z orchestrator
+Resolved: The plan for S-1113 is approved as the planner left it after the operator's confirmation, and no question is left on this thread.

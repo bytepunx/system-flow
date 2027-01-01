@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 524
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 10
-      output: 32
-      cache_read: 1615348
-      cache_write: 40845
-      cost: 1.3518
+      input: 470
+      output: 11797
+      cache_read: 1639794
+      cache_write: 100838
+      cost: 1.3725
 ---
 # T-4862 A story a job sent back with no thread gets its agent from the job's record, and the operator is told
 

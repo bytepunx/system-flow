@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 704.4630
-accrued_seconds: 124198
-tasks_completed: 501
-last_run: 2027-01-01T00:02:26Z
+accrued_cost: 705.6451
+accrued_seconds: 124489
+tasks_completed: 502
+last_run: 2027-01-01T00:35:40Z
 ---
 
 # Curator activity
@@ -4018,3 +4018,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0470, D-0689, D-0690, D-0699, D-0700, D-0701, D-0702, D-0804, D-0821, D-0853
 - Seconds: 427
 - Cost: 1.4651 USD, estimated
+
+### 2027-01-01T00:35:40Z
+
+- Summary: Took in S-1108 and the answers on TH-1795 and TH-1796: wrote no new entry; merged S-1108 into D-0554 and D-0683; left D-0855 (TH-1795) and D-0856 (TH-1796) unchanged and active, since each already holds its answer; left out S-1108's other decision as one-off; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared D-0468, D-0735, D-0740, D-0756, D-0779, and D-0798 with the ADRs closest to them; `flai digest compact` compacted nothing and updated the citers on three entries.
+- Trigger: accepted S-1108
+- Items: D-0470, D-0492, D-0554, D-0683, D-0856
+- Seconds: 291
+- Cost: 1.1821 USD, estimated

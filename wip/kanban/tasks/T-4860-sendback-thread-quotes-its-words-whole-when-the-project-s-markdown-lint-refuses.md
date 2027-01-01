@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 742
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 10
-      output: 58
-      cache_read: 894342
-      cache_write: 53696
-      cost: 0.7738
+      input: 269
+      output: 6753
+      cache_read: 938649
+      cache_write: 57722
+      cost: 0.7856
+    - model: claude-sonnet-5-6
+      input: 82
+      output: 36251
+      cache_read: 3764675
+      cache_write: 342533
+      cost: 1.5955
 ---
 # T-4860 sendback.Thread quotes its words whole when the project's markdown lint refuses them, so a send back still gets its thread
 

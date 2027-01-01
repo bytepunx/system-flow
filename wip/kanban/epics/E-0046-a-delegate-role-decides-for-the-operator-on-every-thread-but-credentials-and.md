@@ -18,8 +18,19 @@ tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions]
 usage:
   source: sum
-  seconds: 0
-  models: []
+  seconds: 380
+  priced_by: harness
+  turns:
+    - day: 2027-01-01
+      test_runs: 1
+      work: 15
+  models:
+    - model: claude-opus-5-6
+      input: 1771
+      output: 37364
+      cache_read: 2362020
+      cache_write: 446106
+      cost: 4.7956
   strategic:
     - kind: planner
       seconds: 967
@@ -32,15 +43,21 @@ usage:
           cache_write: 386833
           cost: 5.2952
     - kind: orchestrator
-      seconds: 259
+      seconds: 392
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 57
-          output: 357
-          cache_read: 2048442
-          cache_write: 443483
-          cost: 3.1838
+          input: 75
+          output: 453
+          cache_read: 2921401
+          cache_write: 587867
+          cost: 4.4875
+        - model: claude-sonnet-5-6
+          input: 4
+          output: 22
+          cache_read: 144369
+          cache_write: 48524
+          cost: 0.1014
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8h

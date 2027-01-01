@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0046
 owner: alex
 created: 2026-12-31T01:36:22Z
-updated: 2027-01-01T00:30:50Z
+updated: 2027-01-01T00:36:54Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
@@ -17,7 +17,10 @@ transitions:
     by: agent-S-1113
 blocked:
   - from: 2027-01-01T00:30:50Z
+    until: 2027-01-01T00:32:17Z
     reason: awaiting the operator on TH-1796
+  - from: 2027-01-01T00:36:54Z
+    reason: awaiting the operator on TH-1829
 tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions, digest]
 touches: [design/adrs, design/adrs/README.md, design/system/strategic-agents.md]
@@ -30,9 +33,20 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 380
+  priced_by: harness
+  turns:
+    - day: 2027-01-01
+      test_runs: 1
+      work: 15
+  models:
+    - model: claude-opus-5-6
+      input: 1771
+      output: 37364
+      cache_read: 2362020
+      cache_write: 446106
+      cost: 4.7956
   strategic:
     - kind: planner
       seconds: 967
@@ -45,15 +59,21 @@ usage:
           cache_write: 386833
           cost: 5.2952
     - kind: orchestrator
-      seconds: 200
+      seconds: 312
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 43
-          output: 275
-          cache_read: 1492441
-          cache_write: 353735
-          cost: 2.3565
+          input: 60
+          output: 367
+          cache_read: 2302845
+          cache_write: 496131
+          cost: 3.5774
+        - model: claude-sonnet-5-6
+          input: 4
+          output: 22
+          cache_read: 144369
+          cache_write: 48524
+          cost: 0.1014
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8h

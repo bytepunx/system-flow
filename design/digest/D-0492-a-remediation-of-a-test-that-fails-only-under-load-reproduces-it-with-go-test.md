@@ -9,7 +9,7 @@ date: 2026-11-07
 status: active
 absorbed_by: ""
 asked_again: [TH-1561]
-cited: [S-0617, S-0653, S-0777, S-0779, S-0795, S-0860, S-0941, S-1024, T-3393, T-4030, T-4346, T-4348, T-4349, TH-1560, TH-1561, TH-1791]
+cited: [S-0617, S-0653, S-0777, S-0779, S-0795, S-0860, S-0941, S-1024, S-1132, T-3393, T-4030, T-4346, T-4348, T-4349, TH-1560, TH-1561, TH-1791]
 ---
 
 # D-0492 A remediation of a test that fails only under load reproduces it with go test directly, GOMAXPROCS=2 -race -count=N -run, beside a CPU load taskset pins to the test's CPUs, since flai test takes none of those flags

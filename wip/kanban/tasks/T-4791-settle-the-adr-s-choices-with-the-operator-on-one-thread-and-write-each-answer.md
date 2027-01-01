@@ -3,16 +3,34 @@ id: T-4791
 type: task
 nature: research
 title: Settle the ADR's choices with the operator on one thread and write each answer into the ADR
-status: backlog
+status: in-progress
 parent: S-1113
 owner: alex
 created: 2026-12-31T01:39:33Z
-updated: 2027-01-01T00:29:40Z
-transitions: []
+updated: 2027-01-01T00:36:43Z
+transitions:
+  - to: ready
+    at: 2027-01-01T00:36:43Z
+    by: agent-S-1113
+  - to: in-progress
+    at: 2027-01-01T00:36:43Z
+    by: agent-S-1113
 stream: S-1113
 tags: [cli, dashboard, template]
 touches: [design/adrs/README.md]
 after: [T-4790]
+usage:
+  source: log
+  seconds: 20
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 161
+      output: 3390
+      cache_read: 214309
+      cache_write: 40476
+      cost: 0.4351
 ---
 # T-4791 Settle the ADR's choices with the operator on one thread and write each answer into the ADR
 
