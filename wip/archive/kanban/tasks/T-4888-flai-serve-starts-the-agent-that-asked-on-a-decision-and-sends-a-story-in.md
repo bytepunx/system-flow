@@ -3,16 +3,37 @@ id: T-4888
 type: task
 nature: feature
 title: flai serve starts the agent that asked on a decision, and sends a story in review back on one, as it does on the operator's reply
-status: backlog
+status: done
 parent: S-1136
 owner: alex
 created: 2027-01-01T02:03:26Z
-updated: 2027-01-01T02:03:26Z
-transitions: []
+updated: 2027-01-01T11:49:13Z
+transitions:
+  - to: ready
+    at: 2027-01-01T10:52:32Z
+    by: agent-S-1136
+  - to: in-progress
+    at: 2027-01-01T10:52:33Z
+    by: agent-S-1136
+  - to: done
+    at: 2027-01-01T11:49:13Z
+    by: agent-S-1136
 stream: S-1136
 tags: [cli]
-touches: [flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]
+touches: [flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/serve/remind.go, flai/internal/serve/remind_test.go, flai/internal/serve/plancandidates.go]
 after: [T-4886]
+usage:
+  source: log
+  seconds: 3400
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 12241
+      output: 66268
+      cache_read: 6974503
+      cache_write: 592992
+      cost: 6.5072
 ---
 # T-4888 flai serve starts the agent that asked on a decision, and sends a story in review back on one, as it does on the operator's reply
 

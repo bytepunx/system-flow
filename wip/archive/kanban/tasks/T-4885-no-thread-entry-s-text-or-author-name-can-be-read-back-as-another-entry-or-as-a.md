@@ -3,15 +3,36 @@ id: T-4885
 type: task
 nature: remediation
 title: No thread entry's text or author name can be read back as another entry, or as a mark flai did not write
-status: backlog
+status: done
 parent: S-1136
 owner: alex
 created: 2027-01-01T02:02:46Z
-updated: 2027-01-01T02:02:46Z
-transitions: []
+updated: 2027-01-01T10:47:36Z
+transitions:
+  - to: ready
+    at: 2027-01-01T10:27:31Z
+    by: agent-S-1136
+  - to: in-progress
+    at: 2027-01-01T10:27:32Z
+    by: agent-S-1136
+  - to: done
+    at: 2027-01-01T10:47:36Z
+    by: agent-S-1136
 stream: S-1136
 tags: [cli]
-touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, design/issues/I-0616-a-thread-entry-whose-text-holds-a-line-like-an-entry-heading-is-read-back-as.md, design/issues/summary.md]
+touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, design/issues/I-0616-a-thread-entry-whose-text-holds-a-line-like-an-entry-heading-is-read-back-as.md, design/issues/summary.md, flai/internal/threads/permission_test.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go]
+usage:
+  source: log
+  seconds: 1204
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2319
+      output: 12554
+      cache_read: 1321318
+      cache_write: 112342
+      cost: 1.2328
 ---
 # T-4885 No thread entry's text or author name can be read back as another entry, or as a mark flai did not write
 

@@ -3,16 +3,37 @@ id: T-4890
 type: task
 nature: feature
 title: The dashboard marks a decision on a thread as the delegate's, apart from the operator's own entries and from a recommendation
-status: backlog
+status: done
 parent: S-1136
 owner: alex
 created: 2027-01-01T02:03:40Z
-updated: 2027-01-01T02:03:40Z
-transitions: []
+updated: 2027-01-01T11:49:28Z
+transitions:
+  - to: ready
+    at: 2027-01-01T10:52:33Z
+    by: agent-S-1136
+  - to: in-progress
+    at: 2027-01-01T10:52:33Z
+    by: agent-S-1136
+  - to: done
+    at: 2027-01-01T11:49:28Z
+    by: agent-S-1136
 stream: S-1136
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4886]
+usage:
+  source: log
+  seconds: 3415
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2847
+      output: 15412
+      cache_read: 1622018
+      cache_write: 137909
+      cost: 1.5133
 ---
 # T-4890 The dashboard marks a decision on a thread as the delegate's, apart from the operator's own entries and from a recommendation
 

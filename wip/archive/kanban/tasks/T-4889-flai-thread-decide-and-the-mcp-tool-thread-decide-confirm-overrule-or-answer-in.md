@@ -3,16 +3,37 @@ id: T-4889
 type: task
 nature: feature
 title: flai thread decide and the MCP tool thread_decide confirm, overrule, or answer, in a session flai serve started as the delegate and no other
-status: backlog
+status: done
 parent: S-1136
 owner: alex
 created: 2027-01-01T02:03:34Z
-updated: 2027-01-01T02:03:34Z
-transitions: []
+updated: 2027-01-01T11:49:19Z
+transitions:
+  - to: ready
+    at: 2027-01-01T10:52:33Z
+    by: agent-S-1136
+  - to: in-progress
+    at: 2027-01-01T10:52:33Z
+    by: agent-S-1136
+  - to: done
+    at: 2027-01-01T11:49:19Z
+    by: agent-S-1136
 stream: S-1136
 tags: [cli]
-touches: [flai/cmd/thread.go, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, docs/users/flai-reference.md]
+touches: [flai/cmd/thread.go, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, docs/users/flai-reference.md, flai/cmd/mcp_http.go, flai/internal/mcpserver/server_test.go, flai/internal/mcpserver/folder_test.go, docs/operators/settings.md, design/system/flai-cli.md]
 after: [T-4886]
+usage:
+  source: log
+  seconds: 3406
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 7868
+      output: 42595
+      cache_read: 4482964
+      cache_write: 381154
+      cost: 4.1826
 ---
 # T-4889 flai thread decide and the MCP tool thread_decide confirm, overrule, or answer, in a session flai serve started as the delegate and no other
 

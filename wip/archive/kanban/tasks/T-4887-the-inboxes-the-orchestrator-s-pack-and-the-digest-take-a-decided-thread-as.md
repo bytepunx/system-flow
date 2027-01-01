@@ -3,16 +3,37 @@ id: T-4887
 type: task
 nature: feature
 title: The inboxes, the orchestrator's pack, and the digest take a decided thread as answered and no longer awaiting the operator
-status: backlog
+status: done
 parent: S-1136
 owner: alex
 created: 2027-01-01T02:03:18Z
-updated: 2027-01-01T02:03:18Z
-transitions: []
+updated: 2027-01-01T11:48:54Z
+transitions:
+  - to: ready
+    at: 2027-01-01T10:52:32Z
+    by: agent-S-1136
+  - to: in-progress
+    at: 2027-01-01T10:52:32Z
+    by: agent-S-1136
+  - to: done
+    at: 2027-01-01T11:48:54Z
+    by: agent-S-1136
 stream: S-1136
 tags: [cli]
-touches: [flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, flai/internal/context/strategic.go, flai/internal/context/strategic_test.go, flai/internal/hostapi/people.go, flai/internal/hostapi/people_test.go, flai/internal/digest/answer.go, flai/internal/digest/answer_test.go]
+touches: [flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, flai/internal/context/strategic.go, flai/internal/context/strategic_test.go, flai/internal/hostapi/people.go, flai/internal/hostapi/people_test.go, flai/internal/digest/answer.go, flai/internal/digest/answer_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/threads.go, flai/internal/threads/answered.go, flai/internal/threads/owner.go]
 after: [T-4886]
+usage:
+  source: log
+  seconds: 3382
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 4431
+      output: 23986
+      cache_read: 2524507
+      cache_write: 214641
+      cost: 2.3554
 ---
 # T-4887 The inboxes, the orchestrator's pack, and the digest take a decided thread as answered and no longer awaiting the operator
 

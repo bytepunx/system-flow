@@ -3,15 +3,42 @@ id: T-4884
 type: task
 nature: improvement
 title: flai's check for the shape of a secret is a package of its own, so that a thread's decision can use it as the digest does
-status: backlog
+status: done
 parent: S-1136
 owner: alex
 created: 2027-01-01T02:02:40Z
-updated: 2027-01-01T02:02:40Z
-transitions: []
+updated: 2027-01-01T10:47:12Z
+transitions:
+  - to: ready
+    at: 2027-01-01T10:27:31Z
+    by: agent-S-1136
+  - to: in-progress
+    at: 2027-01-01T10:27:31Z
+    by: agent-S-1136
+  - to: done
+    at: 2027-01-01T10:47:12Z
+    by: system-flow
 stream: S-1136
 tags: [cli]
-touches: [flai/internal/secretshape/secretshape.go, flai/internal/secretshape/secretshape_test.go, flai/internal/digest/secret.go, flai/internal/digest/secret_test.go, flai/internal/digest/digest.go, flai/internal/digest/seed.go, flai/internal/digest/onanswer.go]
+touches: [flai/internal/secretshape/secretshape.go, flai/internal/secretshape/secretshape_test.go, flai/internal/digest/secret.go, flai/internal/digest/secret_test.go, flai/internal/digest/digest.go, flai/internal/digest/seed.go, flai/internal/digest/onanswer.go, design/system/flai-cli.md, flai/internal/digest/kept.go, flai/cmd/issue.go]
+usage:
+  source: log
+  seconds: 1181
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2046
+      output: 11076
+      cache_read: 1165670
+      cache_write: 99109
+      cost: 1.0876
+    - model: claude-sonnet-5-6
+      input: 77
+      output: 46482
+      cache_read: 4220240
+      cache_write: 402635
+      cost: 1.8936
 ---
 # T-4884 flai's check for the shape of a secret is a package of its own, so that a thread's decision can use it as the digest does
 

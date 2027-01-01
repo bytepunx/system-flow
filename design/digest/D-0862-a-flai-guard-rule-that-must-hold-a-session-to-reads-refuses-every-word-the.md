@@ -2,9 +2,9 @@
 id: D-0862
 title: A flai guard rule that must hold a session to reads refuses every word the shell makes as it runs, rather than each form that hides a write one by one, since each form closed singly leaves a neighbour that passes
 kind: decision
-sources: [S-1134, I-0629, I-0630]
+sources: [S-1134, I-0629, I-0630, S-1135]
 topics: [guard, flai, go, code, roles]
-paths: [flai/internal/guard/delegate.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/delegate_test.go]
+paths: [flai/internal/guard/delegate.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/delegate_test.go, flai/internal/guard/classes.go, flai/internal/guard/classes_test.go]
 date: 2027-01-01
 status: active
 absorbed_by: ""
@@ -29,4 +29,10 @@ What a later story takes from it:
 
 The cost is that some harmless lines are refused, such as one that substitutes a date. The refusal says how to write the line instead.
 
-Sources: S-1134, I-0629, I-0630.
+S-1135 met the same with a rule on one setting: no agent changes a class of decision under `roles.delegate.permissions`. Three fix commits after its first review, between 2027-01-01T09:32Z and 09:50Z, closed a subcommand the shell makes, the words `xargs -I` puts into a flai command, and the same in a nested shell. The last refuses any `flai hostapi` or `flai manifest` command that `xargs` gives words, whatever the words are. From its Decisions (`wip/archive/agents/S-1135.md`):
+
+> An edit of `system-flow.yaml` whose old text does not stand in the file is refused whatever it changes, since the guard cannot tell what OpenCode would match.
+
+So a guard rule that protects one setting also refuses what it cannot read, rather than judge it. That code is in `flai/internal/guard/classes.go`, and `design/system/strategic-agents.md` § The delegate's settings has the table.
+
+Sources: S-1134, I-0629, I-0630, S-1135.

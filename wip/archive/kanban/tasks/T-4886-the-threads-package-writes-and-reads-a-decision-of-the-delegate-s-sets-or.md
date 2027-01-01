@@ -3,16 +3,37 @@ id: T-4886
 type: task
 nature: feature
 title: The threads package writes and reads a decision of the delegate's, sets or checks its classes, and refuses one it may not make
-status: backlog
+status: done
 parent: S-1136
 owner: alex
 created: 2027-01-01T02:03:06Z
-updated: 2027-01-01T02:03:06Z
-transitions: []
+updated: 2027-01-01T10:52:16Z
+transitions:
+  - to: ready
+    at: 2027-01-01T10:50:04Z
+    by: agent-S-1136
+  - to: in-progress
+    at: 2027-01-01T10:50:04Z
+    by: agent-S-1136
+  - to: done
+    at: 2027-01-01T10:52:16Z
+    by: agent-S-1136
 stream: S-1136
 tags: [cli]
-touches: [flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/threads.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/threads/owner.go, flai/internal/threads/owner_test.go]
+touches: [flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/threads.go, flai/internal/threads/answered.go, flai/internal/threads/owner.go]
 after: [T-4884, T-4885]
+usage:
+  source: log
+  seconds: 132
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 776
+      output: 4201
+      cache_read: 442115
+      cache_write: 37590
+      cost: 0.4125
 ---
 # T-4886 The threads package writes and reads a decision of the delegate's, sets or checks its classes, and refuses one it may not make
 

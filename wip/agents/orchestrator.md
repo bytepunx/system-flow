@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3075.1380
-accrued_seconds: 1698071
-tasks_completed: 7458
-last_run: 2027-01-01T10:17:48Z
+accrued_cost: 3077.6871
+accrued_seconds: 1698374
+tasks_completed: 7463
+last_run: 2027-01-01T13:30:25Z
 ---
 
 # Orchestrator activity
@@ -52258,6 +52258,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 31
 - Cost: 0.1937 USD, estimated
+
+### 2027-01-01T10:26:11Z
+
+- Summary: Published S-1135 under the threshold policy: count 1, at or over the threshold of 1 (value 202.85 USD of 1000). flai 1.137.0 to 1.138.0 (minor, tag flai/v1.138.0), flaiover 0.78.30 to 0.78.31 (patch, tag flaiover/v0.78.31), template 1.1.107 to 1.1.108 (patch, published to system-flow-template as v1.1.108, ae33e84); pushed, no warnings
+- Items: S-1135
+- Seconds: 23
+- Cost: 0.2182 USD, estimated
+
+### 2027-01-01T10:26:43Z
+
+- Summary: S-1135 is released and pushed, with no warnings. It met the threshold policy: 1 accepted story was unreleased, and the count threshold is 1.
+- Items: none
+- Seconds: 32
+- Cost: 0.1864 USD, estimated
+
+### 2027-01-01T13:29:26Z
+
+- Summary: Enqueued S-1136 (the delegate decides a thread) first in the merge queue at c0b5edd7b380, for the validating lane to verify and land. Its close-out passed there and the acceptance preview shows no blocker. The verifier found criteria 1, 2, and 4 to 8 met, and criterion 3 met only if "the thread's wait" means whom the thread awaits. I read it so, as ADR-0433 section 5 and the approved plan do. Value 234.36 USD a week, forecast 2h38m.
+- Items: S-1136
+- Seconds: 189
+- Cost: 1.7042 USD, estimated
+
+### 2027-01-01T13:29:54Z
+
+- Summary: Opened TH-1847 on design/system/metrics.md, recommending one low-severity issue: flai stats ends a thread's wait at an entry by delegate that is not a decision. It came out of the check of S-1136 and does not hold that story.
+- Items: S-1136, TH-1847
+- Seconds: 28
+- Cost: 0.2078 USD, estimated
+
+### 2027-01-01T13:30:25Z
+
+- Summary: S-1136, which lets the delegate decide threads in your place, is approved and now in the validating lane. flai verifies it there and lands it. It has not landed yet, so I did not evaluate a release.
+- Items: none
+- Seconds: 31
+- Cost: 0.2325 USD, estimated
 
 ## Refusals
 

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 716.5008
-accrued_seconds: 127194
-tasks_completed: 509
-last_run: 2027-01-01T08:37:42Z
+accrued_cost: 718.2733
+accrued_seconds: 127619
+tasks_completed: 510
+last_run: 2027-01-01T10:32:23Z
 ---
 
 # Curator activity
@@ -4082,3 +4082,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0735, D-0824, D-0861, D-0862
 - Seconds: 305
 - Cost: 2.1455 USD, estimated
+
+### 2027-01-01T10:32:23Z
+
+- Summary: Took in S-1135, the only story with candidates since the last run: wrote no new entry; merged S-1135 and TH-1837 into D-0863 (the operator alone accepts a story whose branch changes `roles.delegate`, a criterion of S-1137, not built yet) and S-1135 into D-0862 (a `flai guard` rule refuses what it cannot read); left out its other decisions, which `design/system/strategic-agents.md` § The delegate's settings already states or which are one-off; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared D-0468, D-0737, D-0767, D-0768, D-0792, D-0822, D-0843, and D-0862 with the documents closest to them; `flai digest compact` compacted nothing and updated the citers of D-0863.
+- Trigger: accepted S-1135
+- Items: D-0862, D-0863
+- Seconds: 425
+- Cost: 1.7725 USD, estimated

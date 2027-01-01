@@ -2,14 +2,14 @@
 id: D-0863
 title: "The plan for the delegate's nine switches: five tasks, five choices the ADR leaves open, and one proposal for a later story: Recommended: yes to the proposal"
 kind: answer
-sources: [TH-1835]
+sources: [TH-1835, S-1135, TH-1837]
 topics: [orchestration, permissions, threads, roles, flai, cli, go, flaiover, dashboard, sveltekit, template, conventions, code, all]
 paths: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/guard/roles.go, flai/cmd/manifest.go, flaiover/src/lib/roles.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/StrategicSettings.svelte, design/system/strategic-agents.md, design/system/project-manifest.md, docs/operators/settings.md, flai/internal/manifest/settings_test.go, flai/internal/check/roles_test.go, flai/cmd/manifest_test.go, docs/users/flai-reference.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/guard/classes.go, flai/internal/guard/classes_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/opencode.go, flai/internal/guard/opencode_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/roles.test.ts, "flaiover/src/routes/workflow/[role]/+page.svelte", "flaiover/src/routes/workflow/[role]/role.svelte.test.ts", flai/internal/hostapi/settings_roles_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, template/CHANGELOG.md, design/issues/I-0631-the-mcp-test-tool-fails-the-delegate-s-guard-test-since-the-tests-inherit.md, design/issues/summary.md, flai/cmd/settings_doc_test.go, flai/internal/check/check_layout.go, flai/internal/manifest/delegate_classes_test.go]
 date: 2027-01-01
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1835, TH-1837]
 ---
 
 # D-0863 The plan for the delegate's nine switches: five tasks, five choices the ADR leaves open, and one proposal for a later story: Recommended: yes to the proposal
@@ -61,4 +61,8 @@ It needs your word because it widens what S-1137 covers.
 Source: wip/kanban/stories/S-1137-the-delegate-waives-criteria-answers-permission-prompts-and-agrees-to-the.md § Acceptance criteria
 ```
 
-Source: TH-1835.
+S-1135 built the switches with all five choices, and `design/system/strategic-agents.md` § The delegate's settings states them. It also names what the guard cannot see: a program that rewrites `system-flow.yaml` itself, such as `sed -i` or a script.
+
+The rule the operator confirmed is a criterion of S-1137, which was in ready when this was written. Its planner added it after TH-1837 asked for it, with the work in T-4949 and five other tasks. Until S-1137 lands, flai does not enforce the rule and no design document states it. So whoever reviews a story that changes `system-flow.yaml` looks for `roles.delegate` in its diff, and leaves a story that changes it to the operator.
+
+Sources: TH-1835, S-1135, TH-1837.

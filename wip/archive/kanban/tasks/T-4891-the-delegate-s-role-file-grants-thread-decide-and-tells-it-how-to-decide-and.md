@@ -3,16 +3,37 @@ id: T-4891
 type: task
 nature: feature
 title: The delegate's role file grants thread decide and tells it how to decide, and flai guard keeps deciding to the delegate and confirming to the operator
-status: backlog
+status: done
 parent: S-1136
 owner: alex
 created: 2027-01-01T02:03:56Z
-updated: 2027-01-01T02:14:20Z
-transitions: []
+updated: 2027-01-01T12:08:52Z
+transitions:
+  - to: ready
+    at: 2027-01-01T11:49:31Z
+    by: agent-S-1136
+  - to: in-progress
+    at: 2027-01-01T11:49:31Z
+    by: agent-S-1136
+  - to: done
+    at: 2027-01-01T12:08:52Z
+    by: agent-S-1136
 stream: S-1136
 tags: [cli, template]
-touches: [flai/internal/guard/decides.go, flai/internal/guard/decides_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_rules.go, flai/internal/guard/roles.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, flai/cmd/mcp_judge_test.go, flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/guard/decides.go, flai/internal/guard/decides_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_rules.go, flai/internal/guard/roles.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, docs/users/flai-reference.md, flai/cmd/guard_decides_test.go, flai/cmd/guard_roles_test.go, flai/cmd/role_test.go, flai/cmd/thread_decide_test.go, flai/internal/guard/guard.go, flai/internal/guard/thread_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go]
 after: [T-4889]
+usage:
+  source: log
+  seconds: 1161
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 7410
+      output: 40117
+      cache_read: 4222193
+      cache_write: 358983
+      cost: 3.9393
 ---
 # T-4891 The delegate's role file grants thread decide and tells it how to decide, and flai guard keeps deciding to the delegate and confirming to the operator
 
