@@ -163,7 +163,7 @@ var permissionText = map[string][2]string{
 		"With autonomous, agents act on answers you did not give; with recommend, the decision stays yours.",
 	},
 	PermitConfirmAfter: {
-		"How long a recommendation of the orchestrator's on a story's agent's or a planner's thread may await your answer before flai serve confirms it for you; unset or 0, it never does, and it never confirms one marked for you alone.",
+		"How long a recommendation of the orchestrator's on a story's agent's or a planner's thread may await your answer before flai serve confirms it for you; unset or 0, it never does, and it never confirms one marked for you alone. While the delegate host action is on it confirms nothing, since the delegate answers instead.",
 		"An agent acts on a recommendation you did not read, and you overrule it afterwards by answering on the thread.",
 	},
 	PermitAcceptReviews: {

@@ -15,10 +15,11 @@ import (
 
 // confirmLab is remindLab's project, owned by alex, with flai serve's
 // confirmer over it in place of the reminder: a clock, and the orchestrate
-// host action as a field.
+// and delegate host actions as fields.
 type confirmLab struct {
 	*remindLab
 	orchestrate bool
+	delegate    bool
 	c           *confirmer
 }
 
@@ -29,7 +30,7 @@ func newConfirmLab(t *testing.T, after string) *confirmLab {
 	lab := &confirmLab{remindLab: newRemindLab(t, ""), orchestrate: true}
 	lab.confirmAfter(after)
 	lab.c = &confirmer{e: Entry{Key: "harbour", Name: "Harbour", Root: lab.root}, now: func() time.Time { return lab.at },
-		log: slog.New(slog.NewTextHandler(&lab.logs, nil)), orchestrating: func() bool { return lab.orchestrate }}
+		log: slog.New(slog.NewTextHandler(&lab.logs, nil)), orchestrating: func() bool { return lab.orchestrate }, delegating: func() bool { return lab.delegate }}
 	return lab
 }
 
@@ -301,6 +302,72 @@ func TestAThreadItsOpenerMarkedForTheOperatorAloneIsNotConfirmed(t *testing.T) {
 				t.Errorf("a marked thread was warned of, not passed over:\n%s", lab.logs.String())
 			}
 		})
+	}
+}
+
+// ADR-0433 § 8: while the delegate host action is on nothing is confirmed by
+// timeout, whatever confirm_after says, and the first look after it is turned
+// off confirms what waited long enough meanwhile.
+func TestNothingIsConfirmedByTimeoutWhileTheDelegateIsOn(t *testing.T) {
+	for after, confirmed := range map[string]bool{"48h": true, "0": false} {
+		lab := newConfirmLab(t, after)
+		lab.delegate = true
+		id := lab.ask(lab.story, "agent-"+lab.story, "Which port?")
+		lab.recommendAs(id, "orchestrator", false)
+		before := lab.file(id)
+		for range 3 {
+			lab.after(48 * time.Hour)
+			lab.look()
+		}
+		if got := lab.file(id); got != before || lab.logs.String() != "" {
+			t.Errorf("confirm_after %s, with the delegate on:\n%s\n%s", after, got, lab.logs.String())
+		}
+		lab.delegate = false
+		lab.look()
+		if got := lab.thread(id).PendingRecommendation() == nil; got != confirmed {
+			t.Errorf("confirm_after %s, with the delegate off again: confirmed %v, want %v", after, got, confirmed)
+		}
+	}
+}
+
+// ADR-0433 § 6: a recommendation on a thread whose opener marked it as
+// needing a credential is passed over, with no warning at any look, whether
+// the delegate is on or off.
+func TestAThreadThatNeedsACredentialIsNotConfirmedByTimeout(t *testing.T) {
+	for _, on := range []bool{true, false} {
+		lab := newConfirmLab(t, "48h")
+		lab.delegate = on
+		th, err := threads.New(lab.repo, threads.NewOptions{Title: "A token", On: lab.story, Author: "agent-" + lab.story, Text: "Create one.", Now: lab.at, NeedsCredential: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		lab.recommendAs(th.ID, "orchestrator", false)
+		before := lab.file(th.ID)
+		for range 2 {
+			lab.after(48 * time.Hour)
+			lab.look()
+		}
+		if got := lab.file(th.ID); got != before || lab.logs.String() != "" || len(lab.activity().Entries) != 0 {
+			t.Errorf("the delegate on %v:\n%s\n%s", on, got, lab.logs.String())
+		}
+	}
+}
+
+// The confirmer reads both host actions from the host's agent settings at
+// each look.
+func TestTheConfirmerReadsTheTwoHostActions(t *testing.T) {
+	var cfg AgentConfig
+	c := newConfirmer(Options{Agent: func(string) AgentConfig { return cfg }}, Entry{})
+	cfg.Orchestrate = true
+	if !c.orchestrating() || c.delegating() {
+		t.Error("with orchestrate on alone")
+	}
+	cfg = AgentConfig{Delegate: true}
+	if c.orchestrating() || !c.delegating() {
+		t.Error("with delegate on alone")
+	}
+	if none := newConfirmer(Options{}, Entry{}); none.orchestrating() || none.delegating() {
+		t.Error("with no agent settings")
 	}
 }
 

@@ -24,7 +24,7 @@ func newCheckCmd(a *app) *cobra.Command {
 narratives and their index, the board, and documentation front matter.
 
 Findings print as path:line: level: rule: message. Errors exit 1; with
---strict warnings do too, except six that only the operator clears: the
+--strict warnings do too, except seven that only the operator clears: the
 review column over its limit, which acceptance clears, an epic behind its
 stories (epic.lags-stories), which moving or accepting the epic clears,
 a built-in role file the project lacks (roles.baseline), whose baseline
@@ -40,7 +40,10 @@ story's, that names a provider (manifest.provider, item.agent-provider),
 each naming the flai serve agent harness command that sets its values on a
 harness, which carries its own provider now, and an option of an agent, the
 manifest's or an open story's, that its harness refuses, so that no agent
-starts with it (agent.refused, ADR-0417), each naming how to remove it.
+starts with it (agent.refused, ADR-0417), each naming how to remove it, and
+an orchestration.permissions.confirm_after set while the delegate host action
+is on for the project (host.confirm-after, read from the same file), since
+flai serve then confirms nothing by timeout (ADR-0433).
 
 A front-matter field this flai does not know is an error, since it may be
 misspelled. On a work item it is a warning --strict passes over instead
@@ -85,7 +88,8 @@ configuration still holds, unless the story changes system-flow.yaml, which
 only the operator's flai serve checks move or clear --host-wide clears, a
 host.providers, a retired provider the host's configuration still holds,
 unless the story changes system-flow.yaml, which only the operator's removal
-of it clears, an agent.refused on another story's agent, or on the manifest's
+of it clears, a host.confirm-after unless the story changes system-flow.yaml,
+an agent.refused on another story's agent, or on the manifest's
 unless the story changes system-flow.yaml, an item.unknown-field that --strict
 passes over on another story's item, which that story's landing or a newer
 flai clears, and a markdown or narrative.state finding on the

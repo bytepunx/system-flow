@@ -192,6 +192,104 @@ func TestScopedCheckLeavesOutChecksHostWide(t *testing.T) {
 	}
 }
 
+// confirmAfterFindings is res's host.confirm-after findings.
+func confirmAfterFindings(res *Result) []Finding {
+	return slices.DeleteFunc(slices.Clone(res.Findings), func(f Finding) bool { return f.Rule != "host.confirm-after" })
+}
+
+// confirmingProject is scopeProject with permissions, the lines under
+// orchestration.permissions, at the end of its manifest, and a host
+// configuration with the delegate host action on for it.
+func confirmingProject(t *testing.T, permissions string) (*workitem.Repo, config.Config) {
+	t.Helper()
+	root := scopeProject(t)
+	file := filepath.Join(root, manifest.File)
+	was, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, append(was, "orchestration:\n  permissions:\n"+permissions...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return repo, config.Config{HostActions: map[string][]string{delegateAction: {mainRoot(repo)}}}
+}
+
+// ADR-0433 § 8: confirm_after beside the delegate host action is advised on
+// the orchestration block, a warning --strict passes over; either alone, a
+// value that confirms nothing, and a host configuration that cannot be read
+// give nothing.
+func TestConfirmAfterBesideTheDelegateIsAdvised(t *testing.T) {
+	const set = "    confirm_after: 48h\n"
+	repo, cfg := confirmingProject(t, set)
+	res := &Result{}
+	HostChecks(res, repo, hostRead(cfg))
+	got := confirmAfterFindings(res)
+	if len(got) != 1 {
+		t.Fatalf("want one host.confirm-after: %+v", res.Findings)
+	}
+	f, line := got[0], keyLine(filepath.Join(repo.Root, manifest.File), "orchestration")
+	if f.Level != Warning || f.Path != manifest.File || line < 2 || f.Line != line || !f.advisory || !f.unchecked || !res.OK(true) {
+		t.Errorf("want an advisory warning on line %d that --strict passes over: %+v", line, f)
+	}
+	for _, want := range []string{"confirm_after is 48h", "nothing is confirmed by timeout while the delegate host action is on", "--unset orchestration.permissions.confirm_after"} {
+		if !strings.Contains(f.Message, want) {
+			t.Errorf("the message should say %q: %s", want, f.Message)
+		}
+	}
+	unread := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(unread, []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FLAI_CONFIG", unread)
+	for name, c := range map[string]struct {
+		permissions string
+		read        func() (config.Config, bool)
+	}{
+		"the action off":                   {set, hostRead(config.Config{})},
+		"the key unset":                    {"    accept_reviews: true\n", hostRead(cfg)},
+		"the key 0":                        {"    confirm_after: \"0\"\n", hostRead(cfg)},
+		"no duration":                      {"    confirm_after: soon\n", hostRead(cfg)},
+		"no host configuration":            {set, func() (config.Config, bool) { return config.Config{}, false }},
+		"a configuration that won't parse": {set, HostConfig},
+	} {
+		t.Run(name, func(t *testing.T) {
+			other, on := confirmingProject(t, c.permissions)
+			cfg.HostActions[delegateAction] = on.HostActions[delegateAction]
+			res := &Result{}
+			HostChecks(res, other, c.read)
+			if got := confirmAfterFindings(res); len(got) != 0 {
+				t.Errorf("want nothing: %+v", got)
+			}
+		})
+	}
+}
+
+// A check scoped to a story leaves host.confirm-after out, so that no
+// close-out records an issue for it, unless the story changes
+// system-flow.yaml.
+func TestScopedCheckLeavesOutConfirmAfter(t *testing.T) {
+	for changed, inside := range map[string]bool{"flai/main.go": false, manifest.File: true} {
+		repo, cfg := confirmingProject(t, "    confirm_after: 48h\n")
+		res, err := Run(repo, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		HostChecks(res, repo, hostRead(cfg))
+		if err := ScopeToStory(res, repo, "S-004", []string{changed}); err != nil {
+			t.Fatal(err)
+		}
+		got := confirmAfterFindings(res)
+		if inside != (len(got) == 1) || inside && (got[0].Outside || !got[0].advisory) {
+			t.Errorf("scoped to a story that changes %s: %+v", changed, got)
+		}
+		assertCountsMatch(t, res)
+	}
+}
+
 // hostRead gives cfg as a host configuration that was read.
 func hostRead(cfg config.Config) func() (config.Config, bool) {
 	return func() (config.Config, bool) { return cfg, true }

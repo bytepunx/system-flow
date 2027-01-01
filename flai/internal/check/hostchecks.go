@@ -18,6 +18,10 @@ import (
 // hostapi.ActionChecks, which this package cannot import: hostapi imports it.
 const checksAction = "checks"
 
+// delegateAction is the host action under which flai serve starts the
+// delegate, hostapi.ActionDelegate, which this package cannot import either.
+const delegateAction = "delegate"
+
 // HostConfig is this host's configuration as flai serve reads it: from the
 // file FLAI_CONFIG names, else ~/.flai/config.json. ok is false for a file
 // that is missing or cannot be read or parsed, which is never written; flai
@@ -39,8 +43,8 @@ func HostConfig() (cfg config.Config, ok bool) {
 // system-flow.yaml, so that a check scoped to a story that does not change
 // system-flow.yaml leaves it out (ADR-0255): agent.harness (agentHarnesses),
 // agent.refused (refusedOptions), which is on a story's own file for the
-// story's own agent, checks.host-wide (hostWideChecks), and host.providers
-// (hostProviders). A configuration read cannot give adds only agent.harness,
+// story's own agent, checks.host-wide (hostWideChecks), host.confirm-after
+// (confirmAfter), and host.providers (hostProviders). A configuration read cannot give adds only agent.harness,
 // judged against Claude Code (Default) alone: what the host's harnesses refuse
 // is not judged without it (ADR-0417 § 2). The caller supplies read so this
 // package's tests never read the host's own file.
@@ -53,6 +57,7 @@ func HostChecks(res *Result, repo *workitem.Repo, read func() (config.Config, bo
 	agentHarnesses(res, repo, cfg)
 	refusedOptions(res, repo, cfg)
 	hostWideChecks(res, repo, cfg)
+	confirmAfter(res, repo, cfg)
 	hostProviders(res, cfg)
 }
 
@@ -159,6 +164,22 @@ func hostWideChecks(res *Result, repo *workitem.Repo, cfg config.Config) {
 		return
 	}
 	addHostFinding(res, "checks.host-wide", cfg.Checks.HostWideRefusal())
+}
+
+// confirmAfter adds host.confirm-after on the manifest's orchestration block
+// when orchestration.permissions.confirm_after is set to more than zero and
+// the delegate host action is on for the project's main checkout: flai serve
+// confirms nothing by timeout while it is, so nobody is to count on the
+// timeout (ADR-0433 § 8). A value that is no duration is
+// manifest.orchestration's to report.
+func confirmAfter(res *Result, repo *workitem.Repo, cfg config.Config) {
+	p := repo.Manifest.Orchestration.Permissions
+	if after, err := p.ConfirmAfterDuration(); err != nil || after == 0 || !cfg.ActionEnabled(delegateAction, mainRoot(repo)) {
+		return
+	}
+	addHostFindingAt(res, "host.confirm-after", manifest.File, keyLine(filepath.Join(repo.Root, manifest.File), "orchestration"), fmt.Sprintf(
+		"orchestration.permissions.confirm_after is %s, and nothing is confirmed by timeout while the delegate host action is on for this project, since the delegate answers the threads it would confirm (ADR-0433): remove the key with flai manifest set --unset orchestration.permissions.confirm_after, or keep it for when the action is off",
+		strings.TrimSpace(p.ConfirmAfter)))
 }
 
 // hostProviders adds host.providers for each entry of cfg's agent.providers,
