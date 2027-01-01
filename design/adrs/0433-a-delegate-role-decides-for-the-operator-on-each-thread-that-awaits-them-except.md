@@ -5,7 +5,7 @@ status: accepted
 date: 2027-01-01
 supersedes: []
 superseded_by: []
-refines: [ADR-0090, ADR-0097, ADR-0106, ADR-0206, ADR-0207, ADR-0301, ADR-0345, ADR-0365, ADR-0379, ADR-0380, ADR-0408, ADR-0420]
+refines: [ADR-0090, ADR-0097, ADR-0106, ADR-0206, ADR-0207, ADR-0345, ADR-0365, ADR-0379, ADR-0380, ADR-0408, ADR-0420]
 topics: [orchestration, threads, permissions]
 ---
 
@@ -49,7 +49,7 @@ The host action stays off at first because it starts a paid agent on the operato
 
 A thread starts it, and a schedule picks up what was missed. Both start one run for all the reasons queued meanwhile, and the run ends when they are done, as the orchestrator's does ([ADR-0209](0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)).
 
-The trigger is `{event: thread, when: awaits-delegate}` and `{schedule: roles.delegate.schedule}`, every hour by default. flai implements the condition `awaits-delegate`. It holds for a thread that awaits the operator, is not marked as needing a credential or left to the operator by the delegate, and is one of these:
+The trigger is `{event: thread, when: awaits-delegate}` and `{schedule: roles.delegate.schedule}`, every hour by default. flai implements the condition `awaits-delegate`. It holds for a thread that awaits the operator, is not marked as needing a credential, is not left to the operator by the delegate, save one left for a class since turned on, and is one of these:
 
 | The thread | When it holds |
 |------------|---------------|
@@ -86,7 +86,7 @@ Each class is one setting, `true` or `false`. An absent one reads as `true`, for
 | `design` | A choice in an ADR, a plan, or a design document |
 | `scope` | What a story covers, and what is left to another |
 | `waivers` | A criterion that goes to review unticked |
-| `protected_paths` | A permission prompt for a path Claude Code protects, and the acceptance of a story that changes one or the workflow file |
+| `protected_paths` | A permission prompt for a path Claude Code protects, and the acceptance of a story that changes one |
 | `figures` | A cost of delay input, an estimate, or a limit |
 | `spend` | Money: a paid service, a price, a budget |
 | `host` | Software or configuration on the operator's machine, and the operator's settings |
@@ -95,7 +95,7 @@ Each class is one setting, `true` or `false`. An absent one reads as `true`, for
 
 No decision waits in a hold by default. The delegate decides, and the work goes on. A class that is off leaves its threads with the operator, as today. The operator confirmed on TH-1829 that this is what they meant.
 
-flai sets the class itself where the thread shows it: a waiver ask is `waivers`, and a permission prompt, or a request to accept a story only the operator could accept, is `protected_paths`. The delegate names the class of any other, and names every class that fits. flai refuses the decision unless all of them are on.
+flai sets the class itself where the thread shows it: a waiver ask is `waivers`, and a permission prompt, or a request to accept a story that changes a protected path, is `protected_paths`. The delegate names the class of any other, and names every class that fits. flai refuses the decision unless all of them are on.
 
 A project that lets a story's agent write protected paths with no prompt, by auto-approve, still does. There is then no prompt to decide, and the class covers the acceptance alone.
 
@@ -109,7 +109,7 @@ The delegate has one command that decides, `flai thread decide`, and its MCP too
 | To overrule one, or to answer with none | `--answer` | Writes the decision, naming what it overruled |
 | To waive a criterion | `--waive <n>` | Writes the waiver, with `by: delegate` and the thread ([ADR-0379](0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md), [ADR-0408](0408-a-thread-names-the-criteria-it-asks-the-operator-to-waive-and-resolving-it.md)) |
 | A permission prompt | `--allow` or `--deny` | Gives the waiting agent the answer, for that one path and call ([ADR-0097](0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md)) |
-| To agree to the acceptance of a story that changes a protected path or the workflow file | `--accept` | Records the agreement for the content of those files as it read them. `flai accept` by the orchestrator then passes, and so does the merge queue where it lands the story ([ADR-0106](0106-a-story-whose-branch-changes-a-path-claude-code-protects-is-accepted-by-the.md)) |
+| To agree to the acceptance of a story that changes a protected path | `--accept` | Records the agreement for the content of those files as it read them. `flai accept` by the orchestrator then passes, and so does the merge queue where it lands the story ([ADR-0106](0106-a-story-whose-branch-changes-a-path-claude-code-protects-is-accepted-by-the.md)) |
 
 The entry's heading carries the author and the mark: `delegate (decision)`. Its fixed paragraphs give the verdict in one line, the class, the choice, the options it passed over, the reason, and the source. flai writes the operator's name on nothing the delegate decides.
 
@@ -140,9 +140,11 @@ The delegate decides these. Deciding is not doing: it says what should happen, a
 
 [ADR-0345](0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md) marks a thread for the operator alone when only they can carry out its answer. The mark stays, and with the delegate on it means just that: the delegate decides, and the act waits for the operator. While the delegate is off, or the class is, the mark means what ADR-0345 says.
 
-**A story that changes a protected path, or the workflow file,** needs no person while the class `protected_paths` is on. The orchestrator asks on a thread on the story, and the delegate reads the change and decides. The orchestrator then accepts the story, if its own permission `accept_reviews` is on. The agreement holds for those files as the delegate read them, so a rebase that leaves them alone keeps it, and a changed one needs a new decision. With the class off, or the delegate off, only the operator accepts such a story, as ADR-0106 says of protected paths and [ADR-0301](0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md) §7 of the workflow file.
+**A story that changes a protected path** needs no person while the class `protected_paths` is on. The orchestrator asks on a thread on the story, and the delegate reads the change and decides. The orchestrator then accepts the story, if its own permission `accept_reviews` is on. The agreement holds for those files as the delegate read them, so a rebase that leaves them alone keeps it, and a changed one needs a new decision. With the class off, or the delegate off, only the operator accepts such a story, as ADR-0106 says.
 
-The operator chose this on TH-1829. Improving other agents over time is an intended consequence of delegating, and an operator who delegated does not want to be asked again about edge cases that hold up work. They can turn the class off. They were asked about protected paths alone. The workflow file follows from their earlier answer that credentials are the only thing the delegate cannot decide on.
+The operator chose this on TH-1829. Improving other agents over time is an intended consequence of delegating, and an operator who delegated does not want to be asked again about edge cases that hold up work. They can turn the class off.
+
+**A story that changes the board's workflow file** is still accepted by the operator alone. They confirmed that on TH-1198 ([ADR-0301](0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md) §7), and TH-1829 asked about protected paths, not about this file. Bringing it under the delegate is theirs to ask for, in an ADR that refines this one.
 
 **The delegate's own powers** stay with the operator although no credential is involved (TH-1829). It decides no question about its role file, its settings, or this ADR. That covers a protected file that defines the delegate, such as its harness definition under `.claude/agents/`. It leaves such a thread to them with `flai thread decide --leave`, as it does one whose class is off. That says why, and decides nothing.
 
@@ -236,7 +238,6 @@ It supersedes none of them whole. Each still holds for a project with the delega
 | ADR-0106 | The orchestrator may accept a story that changes a protected path once the delegate agreed |
 | ADR-0206 | No confirmation by timeout |
 | ADR-0207 | A seventh built-in role, a host action, the condition `awaits-delegate`, and permissions that are on when absent |
-| ADR-0301 | §7: the orchestrator or the merge queue may accept a story that changes the workflow file once the delegate agreed |
 | ADR-0345 | The mark keeps the act with the operator, and no longer the decision |
 | ADR-0365 | An overrule is written on a finished item's thread, which stays resolved |
 | ADR-0379 | The delegate waives too |
@@ -261,7 +262,7 @@ On thread TH-1829, on 2027-01-01.
 - A question waits minutes, not hours or days, and the operator reads results instead of a queue.
 - A wrong decision is found after work was built on it. The overrule limits the cost, and it does not remove it.
 - The delegate is one more agent to pay for, on a capable model. One run takes all the reasons queued, which bounds it.
-- A change to the files that guide or guard agents, or to the board's workflow, can reach `main` with no person having read it. What stands in its way is the delegate's reading of the change, the story's checks and its verifier, and the ledger, where the operator sees it afterwards. The operator accepted this so that agents can improve each other, and can turn it off.
+- A change to the files that guide or guard agents can reach `main` with no person having read it. What stands in its way is the delegate's reading of the change, the story's checks and its verifier, and the ledger, where the operator sees it afterwards. The operator accepted this so that agents can improve each other, and can turn it off.
 - Agents get better without waiting for the operator, since the delegate may turn a recurring question into a draft story.
 - The operator has one more settings page and one page to read, and the threads page stops being their queue.
 - A project that leaves the host action off sees no change.
@@ -279,7 +280,7 @@ On thread TH-1829, on 2027-01-01.
 - **Have flai recognise a credential question by its words.** It would miss some and stop others, such as a question about how tokens are counted.
 - **Keep spend, host changes, and outside acts for the operator.** They ruled it out. Splitting the decision from the act keeps the act where the access is.
 - **Keep the acceptance of a story that changes a protected path with the operator.** This was the recommendation on TH-1829, since ADR-0106 makes it the moment a person reads such a change. The operator declined it: it would have them check in on what they had delegated.
-- **Keep the workflow file with the operator, since TH-1829 did not name it.** It would be the same stop under another name.
+- **Let the delegate agree to a story that changes the workflow file too.** The operator kept that for themselves on TH-1198, and has not been asked to change it.
 - **Let the delegate decide about its own role too.** One misread message could widen its powers.
 - **Start the delegate by itself after an upgrade, or start some classes off.** An upgrade should not start a paid agent. The operator kept every class on.
 - **Let the delegate only decide, and leave improving the system to others.** It sees every question that comes back, and the operator named this as its goal.

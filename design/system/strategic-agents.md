@@ -1553,7 +1553,7 @@ Two things start it: a thread that awaits the operator, and a schedule that pick
 
 ### What the delegate decides
 
-It confirms or overrules a recommendation, answers a thread that has none, waives a criterion, and answers a permission prompt for a protected path. It agrees to the acceptance of a story that changes such a path or the workflow file, and the orchestrator then accepts the story.
+It confirms or overrules a recommendation, answers a thread that has none, waives a criterion, and answers a permission prompt for a protected path. It agrees to the acceptance of a story that changes such a path, and the orchestrator then accepts the story.
 
 - **Two parties stay on each decision.** One asks or recommends, and the delegate decides. It never recommends, and never decides on an entry of its own.
 - **The decision is its own.** Each is made with `flai thread decide` and recorded as the delegate's, never under the operator's name, with the source it rests on.
@@ -1574,6 +1574,7 @@ While the host action is on, `flai serve` confirms no recommendation by timeout,
 
 - **Credentials.** A question needs one when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login. The agent that asks marks the thread, or the delegate does when it finds one unmarked.
 - **The delegate itself.** It decides no question about its own role file, settings, or powers.
+- **The board's workflow file.** The operator alone accepts a story that changes it.
 
 ### The standing preferences
 
