@@ -248,12 +248,12 @@ func (l *recordLine) writes(s simple, e effect) string {
 	if name == "mv" && len(gone) > 0 {
 		gone = gone[:len(gone)-1]
 	}
-	if slices.Contains(removers, name) && slices.ContainsFunc(gone, l.holds) {
+	if slices.Contains(removers, name) && (name != "rm" || recursive(rest)) && slices.ContainsFunc(gone, l.holds) {
 		return "it takes away the folder that holds the record"
 	}
 	for _, f := range e.files {
 		switch {
-		case l.names(f), l.receives(f, s.args):
+		case l.names(f), name != "rm" && l.receives(f, s.args):
 			return writes
 		case name == "find" && slices.Contains(rest, "-delete") && l.holds(f) && finds(rest):
 			return writes
@@ -271,6 +271,14 @@ func (l *recordLine) writes(s simple, e effect) string {
 		return "the guard cannot tell which files its code writes, and the code names the record; change any other file with your file tools"
 	}
 	return ""
+}
+
+// recursive says whether rm, given rest, takes folders, or may: a flag the
+// shell makes counts.
+func recursive(rest []string) bool {
+	return slices.ContainsFunc(rest, func(w string) bool {
+		return strings.ContainsAny(w, made) || w == "--recursive" || strings.HasPrefix(w, "-") && !strings.HasPrefix(w, "--") && strings.ContainsAny(w, "rR")
+	})
 }
 
 // gitFolders are the words of args, those after git's command cmd, one of
@@ -338,13 +346,25 @@ func (l *recordLine) receives(f string, args []string) bool {
 }
 
 // holds says whether the folder f, from a folder the line may stand in, has
-// the record in it, or in its system folder.
+// the record in it, or in its system folder. What a glob names depends on
+// where the line stands, and cd x && rm -rf * is a common line: a word with a
+// glob, or one the shell expands, is taken from the folders the line changes
+// to when it changes to any, and not at all when the guard cannot tell one.
 func (l *recordLine) holds(f string) bool {
 	if f == "" || strings.ContainsAny(f, made) {
 		return false
 	}
+	stands := l.folders
+	if strings.ContainsAny(f, spreads) && !filepath.IsAbs(f) {
+		if l.unknown {
+			return false
+		}
+		if len(stands) > 1 {
+			stands = stands[1:]
+		}
+	}
 	for _, one := range braced(f, folderLimit) {
-		for _, from := range l.folders {
+		for _, from := range stands {
 			folders, _ := expanded(from, one)
 			for _, folder := range folders {
 				at, _ := l.g.from(from).standing(folder)
@@ -371,6 +391,7 @@ func expanded(from, w string) ([]string, bool) {
 	if !strings.ContainsAny(w, spreads) {
 		return []string{w}, true
 	}
+	w = strings.TrimRight(w, "/") // Glob finds nothing for a word that ends in one
 	if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(w, "~/") {
 		w = home + w[1:]
 	}
@@ -418,8 +439,10 @@ func (l *recordLine) names(w string) bool {
 // recordIn says whether a file of the record's name in the folder in, "" or a
 // word that ends in a slash, is the record, from the folder from, "" for one
 // the guard cannot tell. A folder written with a glob is each folder the shell
-// makes of it. Where the guard cannot tell those, one whose last part matches
-// system counts, in the project that what stands before its first glob is in.
+// makes of it, as they are before the line runs, so that one the line itself
+// makes is not seen. Where the guard cannot tell those, one whose last part
+// matches system counts, in the project that what stands before its first glob
+// is in.
 func (l *recordLine) recordIn(from, in string) bool {
 	folders, ok := expanded(from, strings.TrimSuffix(in, "/"))
 	if ok {
