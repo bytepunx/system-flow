@@ -40,7 +40,8 @@ func delegateReads() []Call {
 		delegateTool("prime", Args{}), delegateTool("board", Args{}), delegateTool("item_get", Args{ID: "S-0001"}),
 		delegateTool("doc_get", Args{}), delegateTool("doc_search", Args{}), delegateTool("thread_get", Args{ID: "TH-0001"}), delegateTool("who_touches", Args{}),
 		delegateShell("flai prime --role decide"), delegateShell("flai board --json && flai show S-0001"), delegateShell("flai thread show TH-0001"),
-		delegateShell("flai check --strict && flai verify S-0001 --last --json && flai test --manual"), delegateShell("flai release --evaluate --require-met --json && flai promote --limit 3 --candidates && flai plan --candidates"), delegateShell("cd design && flai board"),
+		delegateShell("flai check --strict && flai verify S-0001 --last --json && flai test --manual"), delegateShell("flai release --evaluate --require-met --json && flai promote --limit 3 --candidates && flai plan --candidates"), delegateShell("cd design && flai board"), delegateShell("ls $HOME ${HOME}/x && env X=-i flai board"), delegateShell("printenv FLAI_REASONS; flai board"),
+		delegateShell(`flai board --json | jq '.items[] | select(.id == "S-0001")' && git log --format=%h -3`),
 		delegateShell("flai issue list --json"), delegateShell("flai criteria list S-0001"), delegateShell("flai doc show design/x.md --heading Goal"),
 		delegateShell("git status && git log -1 && git diff main"), delegateShell("git show HEAD:README.md | head -5"),
 		delegateShell("grep -rn delegate design > /tmp/found 2>&1"),
@@ -51,6 +52,7 @@ func delegateReads() []Call {
 var delegateIssueLines = []string{
 	`flai issue new "The same question comes back" --class efficiency --note "TH-0001, TH-0002"`,
 	"flai issue bump I-0001 --note TH-0003", "flai issue story I-0001",
+	`flai issue new "Why does flai ask {twice}?" --class efficiency --note 'It costs $5 a run, as [TH-0001] says.'`,
 	"scripts/flai.sh issue story I-0001 --epic E-0001",
 }
 
@@ -133,8 +135,24 @@ func delegateRefusals() []delegateRefusal {
 		{"run a story's suites with the flag as another's value", delegateShell("flai verify S-0001 --over --last"), false},
 		{"publish with the read's flag as another's value", delegateShell("flai release --pending --deliver --evaluate"), false},
 		{"start the planner with the read's flag as an argument", delegateShell("flai plan -- --candidates"), false},
+		{"publish with the read's flag taken back by a substitution", delegateShell("flai release --pending --evaluate $(echo --evaluate=false)"), false},
+		{"publish with the read's flag taken back by backticks", delegateShell("flai release --pending --evaluate `echo --evaluate=false`"), false},
+		{"rewrite the generated files by a substitution", delegateShell("flai check $(echo --fix)"), false},
+		{"rewrite the generated files by a brace expansion", delegateShell("flai check {--fix,}"), false},
+		{"rewrite the generated files by a brace expansion another word quotes", delegateShell("echo '{--fix,}'; flai check {--fix,}"), false},
+		{"rewrite the generated files by a variable of two words", delegateShell("X='S-0001 --fix'; flai check --story $X"), false},
+		{"rewrite the generated files by a variable in quotes", delegateShell(`read X < /tmp/x; flai check "$X"`), false},
+		{"rewrite the generated files by xargs", delegateShell("echo --fix | xargs flai check"), false},
+		{"rewrite the generated files in a shell's script", delegateShell(`bash -c 'flai check {--fix,}'`), false},
+		{"read on another configuration by a brace expansion", delegateShell("flai board {--config,/tmp/new.json}"), false},
+		{"count an issue with a commit by a brace expansion", delegateShell("flai issue bump I-0001 {--commit,}"), false},
+		{"file an issue in another project by a brace expansion", delegateShell("flai issue new x --class defect {--upstream,}"), false},
 		{"publish with the read's flag after an unset variable", delegateShell("flai release --pending --deliver $UNSET --evaluate"), false},
 		{"publish with the read's flag after a brace expansion", delegateShell("flai release {--pending,--deliver} --evaluate"), false},
+		{"file an issue as nobody", delegateShell("env -u FLAI_AGENT flai issue new x --class defect"), false},
+		{"read in no home", delegateShell("env -u HOME flai board"), false},
+		{"read in a home taken away", delegateShell("unset HOME && flai board"), false},
+		{"read in an empty environment", delegateShell("env -u X -i PATH=/usr/bin flai board"), true},
 		{"read in another home", delegateShell("HOME=/tmp/home flai board"), false},
 		{"read on another configuration", delegateShell("flai serve mcp show --config /tmp/new.json"), false},
 		{"read on another configuration by variable", delegateShell("FLAI_CONFIG=/tmp/new.json flai board"), false},
@@ -374,6 +392,31 @@ func TestTheDelegatesIssueCommandsRunInTheMainCheckoutsRoot(t *testing.T) {
 		}
 		if c.want == Deny && (!strings.Contains(v.Reason, "begins with cd "+root+" &&") || strings.Contains(v.Reason, "the assistant")) {
 			t.Errorf("%s: %q does not say where to run it", c.name, v.Reason)
+		}
+	}
+}
+
+// S-1134: a script file the delegate's line, or its sub-agent's, gives a shell
+// is judged as the line is, so that a word the shell makes in it, or a
+// variable it sets, hides no flag.
+func TestTheDelegatesScriptFilesHideNoFlag(t *testing.T) {
+	root := t.TempDir()
+	gr := withScripts(delegating(root), map[string]string{
+		"/tmp/reads.sh":  "cd " + root + " && flai board --json\nflai thread show TH-0001\n",
+		"/tmp/braces.sh": "flai check {--fix,}\n",
+		"/tmp/words.sh":  "X='S-0001 --fix'\nflai check --story $X\n",
+		"/tmp/args.sh":   "flai check \"$@\"\n",
+		"/tmp/config.sh": "export FLAI_CONFIG=/tmp/new.json\nflai board\n",
+		"/tmp/home.sh":   "HOME=/tmp/home\nflai board\n",
+	})
+	for name, want := range map[string]Outcome{"reads": Allow, "braces": Deny, "words": Deny, "args": Deny, "config": Deny, "home": Deny} {
+		c := delegateShell("bash /tmp/" + name + ".sh --fix")
+		by := c
+		by.Subagent, by.Agent = true, "general-purpose"
+		for who, c := range map[string]Call{"the delegate": c, "its sub-agent": by} {
+			if v := Decide(gr, c); v.Outcome != want {
+				t.Errorf("%s, %s.sh: %+v, want %v", who, name, v, want)
+			}
 		}
 	}
 }

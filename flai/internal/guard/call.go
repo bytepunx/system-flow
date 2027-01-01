@@ -343,12 +343,13 @@ func (g Guard) asSubAgent(c Call) Verdict {
 		// story's namespace (klusterWrite)
 		r := reachOpen(subAgent(readOnly))
 		if delegates {
-			all := r.flai
+			all, texts := r.flai, []string{c.Command}
+			r.enters = func(text string) { texts = append(texts, text) }
 			r.flai = func(cmd, sub string, rest []string) (string, string) {
 				if cmd == "adr" && !reads(cmd, sub, rest) {
 					return delegatesRead, ""
 				}
-				if why := g.writesAsRead(c.Command, cmd, rest); why != "" {
+				if why := g.writesAsRead(texts, cmd, rest); why != "" {
 					return why, ""
 				}
 				return all(cmd, sub, rest)

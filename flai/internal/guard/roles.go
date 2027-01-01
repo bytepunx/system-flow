@@ -514,11 +514,12 @@ const delegateForm = "this form of it writes, and the delegate writes nothing bu
 // delegateConfig is why they give flai no configuration or identity of their
 // own: flai makes the file --config or FLAI_CONFIG names when there is none,
 // and writes as the agent FLAI_AGENT names.
-const delegateConfig = "the line has flai run on another configuration, or as somebody else, than the session it was started in; leave out --config, and every FLAI_ variable and HOME it sets, and write one that a title or a note only names without its ="
+const delegateConfig = "the line has flai run on another configuration, or as somebody else, than the session it was started in; leave out --config, every FLAI_ variable it sets or clears, HOME, and env -i, from a title or a note too"
 
-// setsFlai matches a line that sets one of flai's variables, or HOME, below
-// which flai finds its configuration.
-var setsFlai = regexp.MustCompile(`\b(FLAI_\w+|HOME)\+?=`)
+// setsFlai matches a line that sets or clears one of flai's variables, that
+// names HOME other than to read it, or that has env clear it: flai finds its
+// configuration below HOME, and in the working folder without one.
+var setsFlai = regexp.MustCompile(`\bFLAI_\w+\+?=|\b(unset|env)\b[^;&|\n]*\bFLAI_|(^|[^$\w{])HOME\b|\benv\b[^;&|\n]*\s(-\w*i\w*|-|--ign\S*)\s`)
 
 // hidesFlag says whether one of flags in the words after flai, rest, may be
 // the value of the flag before it, or an argument after --, as the --evaluate
@@ -540,16 +541,22 @@ func hidesFlag(rest, flags, noValue []string) bool {
 // session but the delegate's and its sub-agents' (writesAsRead).
 const testTool = "test"
 
-// writesAsRead says why the delegate and its sub-agents may not run, on line,
-// the flai command cmd with the words after flai, rest, which reads may take
-// for a read though it writes, or "": flai check --fix rewrites the generated
-// files, its --record-issues files issues, and flai verify but with --last and
-// flai test but with --manual run what the project's suites run, and keep a
-// record of it, whatever flag stands beside them but --json. A command that
-// reads only with one of its flags writes when another hides it (hidesFlag).
-func (g Guard) writesAsRead(line, cmd string, rest []string) string {
-	if named(rest, "--config") || setsFlai.MatchString(line) {
+// writesAsRead says why the delegate and its sub-agents may not run the flai
+// command cmd with the words after flai, rest, which reads may take for a read
+// though it writes, or "". texts are the line that runs it and the scripts the
+// line gives a shell. flai check --fix rewrites the generated files, its
+// --record-issues files issues, and flai verify but with --last and flai test
+// but with --manual run what the project's suites run, and keep a record of
+// it, whatever flag stands beside them but --json. A command that reads only
+// with one of its flags writes when another hides it (hidesFlag).
+func (g Guard) writesAsRead(texts []string, cmd string, rest []string) string {
+	if named(rest, "--config") || slices.ContainsFunc(texts, setsFlai.MatchString) {
 		return delegateConfig
+	}
+	for _, text := range texts {
+		if why := shellWords(text); why != "" {
+			return why
+		}
 	}
 	only := func(flag string) bool {
 		return given(rest, flag) && !slices.ContainsFunc(rest, func(w string) bool {
@@ -619,8 +626,12 @@ func (h held) rules() rules {
 	var script func() (string, string)
 	var npm func(string, []string, int) (string, string)
 	var enters func(string)
+	texts := []string{h.line}
 	if h.away != nil {
-		enters = h.away.enter
+		enters = func(text string) {
+			texts = append(texts, text)
+			h.away.enter(text)
+		}
 	}
 	if h.file.Role == RoleAssist {
 		script = h.script
@@ -632,7 +643,7 @@ func (h held) rules() rules {
 		enters: enters,
 		flai: func(cmd, sub string, rest []string) (string, string) {
 			if h.file.Role == RoleDecide {
-				if why := h.g.writesAsRead(h.line, cmd, rest); why != "" {
+				if why := h.g.writesAsRead(texts, cmd, rest); why != "" {
 					return why, ""
 				}
 			}
