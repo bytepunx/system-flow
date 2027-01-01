@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -309,6 +310,301 @@ func TestThreadDecideRefusesWhatItCannotRecord(t *testing.T) {
 				t.Errorf("a refused decision wrote:\n%v\n%v", before, after)
 			}
 		})
+	}
+}
+
+// leaveManifest is decideManifest with the classes off whose threads the
+// delegate leaves in these tests.
+const leaveManifest = decideManifest + "roles:\n  delegate:\n    permissions:\n      host: false\n      waivers: false\n      protected_paths: false\n"
+
+// leaveProject is a decideProject with classes off, and three threads more:
+// TH-0003, marked for the operator alone, TH-0004, a permission prompt, and
+// TH-0005, which asks for a waiver.
+func leaveProject(t *testing.T) *workitem.Repo {
+	t.Helper()
+	repo := decideProject(t)
+	writeIn(t, repo.Root, "system-flow.yaml", leaveManifest)
+	story, err := repo.Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(story.Path, []byte(strings.Replace(read(t, story.Path), "## Acceptance criteria\n", "## Acceptance criteria\n\n- [ ] it is small\n", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, opt := range []threads.NewOptions{
+		{Title: "A second host", Text: "Buy a second host?", OperatorOnly: true},
+		{Title: "Allow Write .mcp.json?", Text: "agent-S-0001 asks to Write `.mcp.json`"},
+		{Title: "Waive it", Text: "No button can carry it.", AskWaiver: []int{1}},
+	} {
+		opt.On, opt.Author, opt.Now = "S-0001", "agent-S-0001", answerAt(1)
+		if _, err := threads.New(repo, opt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := threads.MirrorNarrative(repo, "S-0001"); err != nil {
+		t.Fatal(err)
+	}
+	return repo
+}
+
+// decideArgs is the command line that gives flai thread decide what in gives
+// thread_decide.
+func decideArgs(in map[string]any) []string {
+	args := []string{"thread", "decide", in["id"].(string)}
+	for _, name := range []string{"confirm", "answer", "verdict", "classes", "passed_over", "reason", "source", "act", "no_act", "needs_credential", "leave"} {
+		flag := "--" + strings.ReplaceAll(name, "_", "-")
+		switch v := in[name].(type) {
+		case bool:
+			args = append(args, flag)
+		case string:
+			args = append(args, flag, v)
+		case []string:
+			if name == "classes" {
+				flag = "--class"
+			}
+			for _, one := range v {
+				args = append(args, flag, one)
+			}
+		}
+	}
+	return args
+}
+
+// decideAlike gives in to flai thread decide and to thread_decide, each in a
+// project of its own, checks that both write the same files and answer with the
+// same entries and marks and with no digest entry, and answers the command's
+// project, its view, and what flai thread show prints there.
+func decideAlike(t *testing.T, in map[string]any) (repo *workitem.Repo, view map[string]any, shown string) {
+	t.Helper()
+	repo, byTool := leaveProject(t), leaveProject(t)
+	_, view = answer(t, repo.Root, 2, decideArgs(in)...)
+	out, failed := decideTool(t, byTool, 2, in)
+	if failed != "" {
+		t.Fatalf("thread_decide: %s", failed)
+	}
+	if a, b := wipOf(t, repo), wipOf(t, byTool); !reflect.DeepEqual(a, b) {
+		t.Errorf("the command and the tool write other files:\n%v\n%v", a, b)
+	}
+	if !reflect.DeepEqual(view["entries"], out["entry_list"]) {
+		t.Errorf("the command and the tool answer with other entries:\n%v\n%v", view, out)
+	}
+	for _, key := range []string{"status", "left", "needs_credential", "waiting_act"} {
+		if !reflect.DeepEqual(view[key], out[key]) {
+			t.Errorf("%s is %v by the command and %v by the tool", key, view[key], out[key])
+		}
+	}
+	if _, ok := view["digest"]; ok {
+		t.Errorf("the view names a digest entry: %v", view)
+	}
+	if _, err := os.Stat(filepath.Join(repo.Root, "design", "digest")); !os.IsNotExist(err) {
+		t.Errorf("a digest entry is written: %v", err)
+	}
+	shown, _, _ = runIn(t, repo.Root, "thread", "show", in["id"].(string))
+	return repo, view, shown
+}
+
+// ADR-0433 §§ 6, 7: the delegate leaves a thread for each reason, by flai
+// thread decide and by thread_decide. Both write the same entry and answer
+// alike, the thread stays as it was, the narrative lists it as open, and the
+// command says that it is left and not that it is answered.
+func TestThreadDecideAndItsToolLeaveAThreadAlike(t *testing.T) {
+	sessionOf(t, theDelegate)
+	for _, c := range []struct {
+		name  string
+		in    map[string]any
+		leave map[string]any
+	}{
+		{"one that needs a credential", map[string]any{"id": "TH-0002", "needs_credential": "A token that may push images."},
+			map[string]any{"kind": "credential", "credential": "A token that may push images."}},
+		{"one whose class is off, with a recommendation pending", map[string]any{"id": "TH-0001", "leave": true, "classes": []string{"routine", "host"}, "reason": "It installs a package."},
+			map[string]any{"kind": "class", "classes": []any{"host", "routine"}, "reason": "It installs a package."}},
+		{"one about the delegate itself", map[string]any{"id": "TH-0002", "leave": true, "reason": "It asks to widen my role file."},
+			map[string]any{"kind": "delegate", "reason": "It asks to widen my role file."}},
+		{"a permission prompt", map[string]any{"id": "TH-0004", "leave": true},
+			map[string]any{"kind": "class", "classes": []any{"protected_paths"}}},
+		{"a waiver ask", map[string]any{"id": "TH-0005", "leave": true},
+			map[string]any{"kind": "class", "classes": []any{"waivers"}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			id := c.in["id"].(string)
+			repo, view, shown := decideAlike(t, c.in)
+			entries := view["entries"].([]any)
+			last := entries[len(entries)-1].(map[string]any)
+			if last["author"] != "delegate" || last["decision"] != nil || !reflect.DeepEqual(last["leave"], c.leave) {
+				t.Errorf("the entry is %v, want the leave %v", last, c.leave)
+			}
+			if view["status"] != "open" || !reflect.DeepEqual(view["left"], any(last)) || (view["needs_credential"] == true) != (c.leave["kind"] == "credential") || (view["pending_recommendation"] != nil) != (id == "TH-0001") {
+				t.Errorf("the thread does not stand as it was, and left: %v", view)
+			}
+			if !strings.Contains(shown, "\n2026-09-15T21:02:00Z delegate (left)\nLeft to the operator: ") {
+				t.Errorf("flai thread show does not mark the leave:\n%s", shown)
+			}
+			if n := read(t, repo.NarrativePath("S-0001")); !strings.Contains(n, "- "+id+" (open, ") {
+				t.Errorf("the narrative does not list %s as open:\n%s", id, n)
+			}
+			out, errOut, code := runIn(t, leaveProject(t).Root, decideArgs(c.in)...)
+			if want := fmt.Sprintf("%s is left to the operator and stays open (%d entries)\n", id, len(entries)); code != 0 || out != want {
+				t.Errorf("%d %q %s, want %q", code, out, errOut, want)
+			}
+		})
+	}
+}
+
+// ADR-0433 § 7: a decision names the act it leaves the operator, or says that
+// it leaves none, by the command and by the tool alike. One with an act leaves
+// the thread open, which flai thread show says beside it until they write.
+func TestThreadDecideAndItsToolNameTheOperatorsActAlike(t *testing.T) {
+	sessionOf(t, theDelegate)
+	const waits = "2026-09-15T21:02:00Z delegate (decision), whose act waits for the operator\nVerdict: Yes.\n"
+	given := func(id string, more map[string]any) map[string]any {
+		in := map[string]any{"id": id, "verdict": "Yes.", "classes": []string{"spend"}, "reason": "One host is full."}
+		for k, v := range more {
+			in[k] = v
+		}
+		return in
+	}
+	for _, c := range []struct {
+		name   string
+		in     map[string]any
+		status string
+		para   string
+	}{
+		{"an act, on a marked thread", given("TH-0003", map[string]any{"answer": "Buy it.", "act": "Order it in the shop."}), "open", "Act: Order it in the shop."},
+		{"an act, beside a confirmation", given("TH-0001", map[string]any{"confirm": true, "act": "Log in once."}), "open", "Act: Log in once."},
+		{"no act, on a marked thread", given("TH-0003", map[string]any{"answer": "No.", "no_act": true}), "answered", "No act: nothing is left for the operator to carry out."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			id, open := c.in["id"].(string), c.status == "open"
+			repo, view, shown := decideAlike(t, c.in)
+			if view["status"] != c.status || (view["waiting_act"] != nil) != open {
+				t.Errorf("the thread is %v, its act %v, want it %s", view["status"], view["waiting_act"], c.status)
+			}
+			if !strings.Contains(shown, c.para) || strings.Contains(shown, waits) != open {
+				t.Errorf("flai thread show:\n%s", shown)
+			}
+			out, _, _ := runIn(t, leaveProject(t).Root, decideArgs(c.in)...)
+			want := fmt.Sprintf("%s is %s (%d entries)\n", id, c.status, len(view["entries"].([]any)))
+			if open {
+				want += "  its act waits for the operator, and the agent that asked is not answered until they write on the thread\n"
+			}
+			if out != want {
+				t.Errorf("the command prints %q, want %q", out, want)
+			}
+			if _, errOut, code := runInAt(t, repo.Root, answerAt(3), "thread", "reply", id, "--by", "alex", "Done."); code != 0 {
+				t.Fatal(errOut)
+			}
+			if shown, _, _ := runIn(t, repo.Root, "thread", "show", id); strings.Contains(shown, "waits for the operator") || !strings.Contains(shown, "delegate (decision)\n") {
+				t.Errorf("the act waits after the operator wrote:\n%s", shown)
+			}
+		})
+	}
+}
+
+// One call takes one form, and a form says all it needs. The command and the
+// tool refuse what does not go together in the same words, each with its own
+// names, and nothing is written.
+func TestThreadDecideRefusesFormsThatDoNotGoTogether(t *testing.T) {
+	sessionOf(t, theDelegate)
+	type given = map[string]any
+	token := "ghp_" + strings.Repeat("a1B2", 9)
+	cases := []struct {
+		name string
+		in   given
+		want string
+	}{
+		{"both leaves", given{"leave": true, "needs_credential": "A token."}, "--leave and --needs-credential do not go together: give --needs-credential alone when"},
+		{"an act and none", given{"answer": "Yes.", "act": "Buy it.", "no_act": true}, "--act and --no-act do not go together: give --act when"},
+		{"an act and no decision", given{"act": "Buy it."}, "--act goes with a decision, and this call makes none: give --confirm or --answer with it"},
+		{"no act and no decision", given{"no_act": true, "verdict": "Yes."}, "--no-act goes with a decision, and this call makes none: give --confirm or --answer with it"},
+		{"a blank act", given{"answer": "Yes.", "act": " "}, "--act is blank: say what only the operator can carry out, or give --no-act when"},
+		{"a blank credential", given{"needs_credential": " "}, "--needs-credential is blank: say in words what is needed"},
+		{"an empty credential", given{"needs_credential": ""}, "--needs-credential is blank: say in words what is needed"},
+		{"an empty credential and a decision", given{"needs_credential": "", "confirm": true}, "--needs-credential and --confirm do not go together"},
+		{"a credential and a reason", given{"needs_credential": "A token.", "reason": "It fits."}, "what credential is needed is the whole reason: give it alone"},
+		{"a leave that says nothing", given{"leave": true}, "say what credential it needs, name the classes it is of when one is off, or say why it is about the delegate itself"},
+		{"a class and no reason", given{"leave": true, "classes": []string{"host"}}, "it has no reason: say why it is of the classes named"},
+		{"an unknown class", given{"leave": true, "classes": []string{"money"}, "reason": "It fits."}, "\"money\" is no class of decision: name every one that fits of design, "},
+		{"every class on", given{"leave": true, "classes": []string{"scope"}, "reason": "It fits."}, "whose classes, scope, are all on in system-flow.yaml: decide it"},
+		{"no such thread", given{"id": "TH-0099", "leave": true, "reason": "It fits."}, "TH-0099"},
+		{"a marked thread and no word of an act", given{"id": "TH-0003", "answer": "Buy it.", "verdict": "Yes.", "classes": []string{"spend"}, "reason": "It fits."}, "name the act the decision leaves them, or say that it leaves none"},
+		{"a credential itself", given{"needs_credential": token}, threads.RuleSecret},
+		{"a credential itself in an act", given{"id": "TH-0003", "answer": "Yes.", "verdict": "Yes.", "classes": []string{"spend"}, "reason": "It fits.", "act": "Set " + token}, threads.RuleSecret},
+	}
+	for form, value := range map[string]any{"leave": true, "needs_credential": "A token."} {
+		for name, v := range map[string]any{"confirm": true, "answer": "Yes.", "verdict": "Yes.", "passed_over": []string{"No."}, "source": "design/system/plan.md", "act": "Buy it.", "no_act": true} {
+			a, b := "--"+strings.ReplaceAll(form, "_", "-"), "--"+strings.ReplaceAll(name, "_", "-")
+			cases = append(cases, struct {
+				name string
+				in   given
+				want string
+			}{form + " and " + name, given{form: value, name: v}, a + " and " + b + " do not go together, since a thread that is left is not decided: give " + a + " without " + b + " to leave it, or decide it without " + a})
+		}
+	}
+	tools := strings.NewReplacer("--needs-credential", "needs_credential", "--passed-over", "passed_over", "--no-act", "no_act", "--", "")
+	repo := leaveProject(t)
+	before := wipOf(t, repo)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if c.in["id"] == nil {
+				c.in["id"] = "TH-0002"
+			}
+			out, errOut, code := runInAt(t, repo.Root, answerAt(3), append([]string{"--json"}, decideArgs(c.in)...)...)
+			errOut = strings.ReplaceAll(errOut, `\"`, `"`) // the log line is JSON
+			_, failed := decideTool(t, repo, 3, c.in)
+			if code != 1 || out != "" || !strings.Contains(errOut, c.want) {
+				t.Errorf("flai thread decide: %d %q %s, want it refused with %q", code, out, errOut, c.want)
+			}
+			if want := tools.Replace(c.want); !strings.Contains(failed, want) {
+				t.Errorf("thread_decide: %q, want it refused with %q", failed, want)
+			}
+			if failed == "" || !strings.Contains(tools.Replace(errOut), failed) {
+				t.Errorf("the two refuse in other words:\n%s\n%s", errOut, failed)
+			}
+			if strings.Contains(errOut+failed, token) {
+				t.Error("a refusal quotes the credential")
+			}
+		})
+	}
+	if after := wipOf(t, repo); !reflect.DeepEqual(before, after) {
+		t.Errorf("a refused call wrote:\n%v\n%v", before, after)
+	}
+}
+
+// ADR-0433 § 5: each form is the delegate's alone. A story's agent, the
+// orchestrator, and the operator's own session are refused it before the
+// thread or the form is read, and nothing is written.
+func TestThreadDecideRefusesEveryFormToOtherSessions(t *testing.T) {
+	repo := leaveProject(t)
+	before := wipOf(t, repo)
+	for who, env := range map[string]map[string]string{
+		"a story's agent":  {guard.StartedByEnv: guard.StartedByServe, "FLAI_STORY": "S-0001", "FLAI_AGENT": "agent-S-0001"},
+		"the orchestrator": {guard.StartedByEnv: guard.StartedByServe, "FLAI_ROLE": guard.RoleOrchestrate, "FLAI_AGENT": "orchestrator"},
+		"the operator":     nil,
+	} {
+		for form, in := range map[string]map[string]any{
+			"needs_credential":       {"id": "TH-0002", "needs_credential": "A token."},
+			"a blank credential":     {"id": "TH-0002", "needs_credential": ""},
+			"leave with a class":     {"id": "TH-0002", "leave": true, "classes": []string{"host"}, "reason": "It fits."},
+			"leave with a reason":    {"id": "TH-0002", "leave": true, "reason": "It is about the delegate."},
+			"leave alone":            {"id": "TH-0004", "leave": true},
+			"leave on no thread":     {"id": "TH-0099", "leave": true, "reason": "It fits."},
+			"a decision with an act": {"id": "TH-0003", "answer": "Yes.", "verdict": "Yes.", "classes": []string{"spend"}, "reason": "It fits.", "act": "Buy it."},
+			"a decision with none":   {"id": "TH-0003", "answer": "Yes.", "verdict": "Yes.", "classes": []string{"spend"}, "reason": "It fits.", "no_act": true},
+		} {
+			t.Run(who+", "+form, func(t *testing.T) {
+				sessionOf(t, env)
+				const want = "only the delegate, in a session flai serve started as it"
+				if _, errOut, code := runIn(t, repo.Root, decideArgs(in)...); code != 1 || !strings.Contains(errOut, want) {
+					t.Errorf("flai thread decide: %d %s", code, errOut)
+				}
+				if _, failed := decideTool(t, repo, 2, in); !strings.Contains(failed, want) {
+					t.Errorf("thread_decide: %q", failed)
+				}
+			})
+		}
+	}
+	if after := wipOf(t, repo); !reflect.DeepEqual(before, after) {
+		t.Errorf("a refused session wrote:\n%v\n%v", before, after)
 	}
 }
 

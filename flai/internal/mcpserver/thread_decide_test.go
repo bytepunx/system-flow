@@ -49,6 +49,35 @@ func TestTheDelegatesDecisionAnswersTheAgentThatAsked(t *testing.T) {
 	f.holds(t, d)
 }
 
+// ADR-0433 §§ 6, 7: neither a leave nor a decision whose act waits for the
+// operator answers the agent that asked: its question stays open, so
+// wait_for_events still tells it to end, and its inbox lists no answer.
+func TestALeaveAndAWaitingActAnswerNobody(t *testing.T) {
+	t.Parallel()
+	for form, in := range map[string]map[string]any{
+		"left":        {"leave": true, "reason": "It asks to widen my role file."},
+		"waiting_act": {"answer": "Buy it.", "verdict": "Buy it.", "classes": []string{"spend"}, "reason": "It fits.", "act": "Order it."},
+	} {
+		t.Run(form, func(t *testing.T) {
+			t.Parallel()
+			f, d := storysAgent(t)
+			th := f.ask(t, f.story.ID)
+			*f.clock = f.clock.Add(time.Minute)
+			in["id"] = th.ID
+			out, failed := f.as(t, asDelegate, asStory("")).call(t, "thread_decide", in)
+			if failed != "" || out["status"] != "open" || out[form] == nil {
+				t.Fatalf("thread_decide: %v %s", out, failed)
+			}
+			if in, failed := f.call(t, "inbox", map[string]any{}); failed != "" || in["awaiting_you"].(float64) != 0 {
+				t.Errorf("the agent that asked is told of an answer: %v %s", in, failed)
+			}
+			if out := f.endsAtOnce(t, d); !strings.Contains(out["why"].(string), th.ID) {
+				t.Errorf("why does not name %s: %v", th.ID, out)
+			}
+		})
+	}
+}
+
 // S-1136 criterion 5: the classes are read at each decision, so one the
 // operator turns off while the server runs refuses the next decision of it,
 // and a manifest that does not read refuses every one. Nothing is written.

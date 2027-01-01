@@ -87,7 +87,8 @@ type Options struct {
 	// Read by the caller.
 	QueueUnreadable bool
 	// Owner is the manifest's owner, the operator, whose threads are not
-	// opened to the operator; Entries are the digest's entries, none without
+	// opened to the operator and whose entry ends a thread's wait for the act
+	// a decision leaves the operator (ADR-0435); Entries are the digest's entries, none without
 	// a digest folder; and DigestUnreadable says the digest could not be
 	// read, which leaves the digest section out. Each is read by the caller
 	// (S-0434).
@@ -397,7 +398,7 @@ func Compute(all []*workitem.Item, opt Options) *Report {
 	var queued map[string]float64
 	var rate *float64
 	var inputs sync.WaitGroup
-	inputs.Go(func() { waits = threadWaits(all, opt.Threads, opt.Now) })
+	inputs.Go(func() { waits = threadWaits(all, opt.Threads, opt.Owner, opt.Now) })
 	inputs.Go(func() { pulls = forgeWaits(opt.Forge, opt.Now) })
 	inputs.Go(func() {
 		if opt.QueueLogged {

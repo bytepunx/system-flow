@@ -446,6 +446,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | Flag | Taken by |
 |------|----------|
 | `--about` | [flai message send](../users/flai-reference.md#flai-message-send) |
+| `--act` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--add` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai touches](../users/flai-reference.md#flai-touches) |
 | `--addr` | [flai mcp http](../users/flai-reference.md#flai-mcp-http), [flai mcp start](../users/flai-reference.md#flai-mcp-start) |
 | `--after` | [flai edit](../users/flai-reference.md#flai-edit), [flai order](../users/flai-reference.md#flai-order), [flai story new](../users/flai-reference.md#flai-story-new), [flai task new](../users/flai-reference.md#flai-task-new) |
@@ -549,6 +550,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `-n`, `--last` | [flai serve journal](../users/flai-reference.md#flai-serve-journal) |
 | `--layer` | [flai image build](../users/flai-reference.md#flai-image-build) |
 | `--layout` | [flai import](../users/flai-reference.md#flai-import), [flai new](../users/flai-reference.md#flai-new) |
+| `--leave` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--limit` | [flai doc search](../users/flai-reference.md#flai-doc-search), [flai promote](../users/flai-reference.md#flai-promote), [flai touches suggest](../users/flai-reference.md#flai-touches-suggest) |
 | `--list` | [flai self-upgrade](../users/flai-reference.md#flai-self-upgrade) |
 | `--log` | [flai task done](../users/flai-reference.md#flai-task-done) |
@@ -562,9 +564,10 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--model` | [flai agent set](../users/flai-reference.md#flai-agent-set), [flai edit](../users/flai-reference.md#flai-edit), [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--name` | [flai serve agent set](../users/flai-reference.md#flai-serve-agent-set), [flai serve checks set](../users/flai-reference.md#flai-serve-checks-set), [flai subproject set](../users/flai-reference.md#flai-subproject-set) |
 | `--nature` | [flai edit](../users/flai-reference.md#flai-edit), [flai epic new](../users/flai-reference.md#flai-epic-new), [flai story new](../users/flai-reference.md#flai-story-new), [flai task new](../users/flai-reference.md#flai-task-new) |
-| `--needs-credential` | [flai thread new](../users/flai-reference.md#flai-thread-new) |
+| `--needs-credential` | [flai thread decide](../users/flai-reference.md#flai-thread-decide), [flai thread new](../users/flai-reference.md#flai-thread-new) |
 | `--network` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--next` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
+| `--no-act` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--no-branch` | [flai stream open](../users/flai-reference.md#flai-stream-open) |
 | `--no-commit` | [flai doc save](../users/flai-reference.md#flai-doc-save), [flai file save](../users/flai-reference.md#flai-file-save) |
 | `--no-descriptions` | [flai completion bash](../users/flai-reference.md#flai-completion-bash), [flai completion fish](../users/flai-reference.md#flai-completion-fish), [flai completion powershell](../users/flai-reference.md#flai-completion-powershell), [flai completion zsh](../users/flai-reference.md#flai-completion-zsh) |

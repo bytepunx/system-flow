@@ -6503,7 +6503,7 @@ Threads between the designer and agents, anchored to documents and items (wip/th
 Subcommands:
 
 - [confirm](#flai-thread-confirm): Make the pending recommendation the answer: an entry citing its source, and the thread answered
-- [decide](#flai-thread-decide): Answer a thread in the operator's place, as the delegate flai serve started and no other
+- [decide](#flai-thread-decide): Answer a thread in the operator's place, or leave it to them, as the delegate flai serve started and no other
 - [list](#flai-thread-list): List threads; unresolved by default
 - [new](#flai-thread-new): Open a thread on a document, a heading in it, or a work item
 - [reply](#flai-thread-reply): Add an entry; answered when someone other than the opener replies, unless it is a recommendation
@@ -6532,7 +6532,7 @@ Flags:
 
 #### flai thread decide
 
-Answer a thread in the operator's place, as the delegate flai serve started and no other.
+Answer a thread in the operator's place, or leave it to them, as the delegate flai serve started and no other.
 
 ```text
 flai thread decide <id> [flags]
@@ -6540,11 +6540,19 @@ flai thread decide <id> [flags]
 
 Answers a thread in the operator's place (ADR-0433). Only the delegate runs it, in a session flai serve started as the delegate: FLAI\_ROLE is decide and FLAI\_STARTED\_BY is flai-serve. Every other session is refused before the thread is read. The operator answers with flai thread reply or flai thread confirm, and an agent asks or recommends on the thread.
 
-Give --confirm to make the pending recommendation the answer, or --answer to give one, which overrules the pending recommendation if there is one. Either way the thread is answered, as the operator's own answer makes it.
+Give --confirm to make the pending recommendation the answer, or --answer to give one, which overrules the pending recommendation if there is one. Either way the thread is answered, as the operator's own answer makes it, unless --act names what is left for them.
 
 The entry is written as "delegate (decision)", whoever FLAI\_AGENT names, with the verdict, the classes, the choice, the recommendation it overrules, the options passed over, the reason, and the source, or that it rests on none. With --json each entry carries them as decision. A decision writes no digest entry.
 
 --class names every class the decision is of: design, scope, waivers, protected\_paths, figures, spend, host, outside, routine. On a waiver ask flai sets the class itself. A class that is off under roles.delegate.permissions in system-flow.yaml, read at each decision, refuses it.
+
+--act says what a decision leaves the operator to carry out, because only they can: a purchase, a login, a settings page, or an install on the host. The thread then stays open and awaits them, and the agent that asked is not answered until they write on it. --no-act says that the decision leaves them nothing. Either goes with --confirm or --answer, and one of the two is needed on a thread whose opener or pending recommendation is marked for the operator alone, unless it asks for a waiver.
+
+--needs-credential leaves the thread to the operator and marks it as one that needs a credential. A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question. Say in words what is needed, and nothing more: the credential itself is never written on a thread.
+
+--leave leaves the thread to the operator for another reason. Give --reason alone when it is about the delegate itself: its role file, its settings, or its powers. Give --class, for every class that fits, and --reason when one of those classes is off; with all of them on, the leave is refused, since the delegate decides the thread. On a waiver ask and a permission prompt flai sets the class itself, so --leave alone is enough when it is off.
+
+A thread that is left is not answered. It stays as it was and awaits the operator, no agent is woken, and no digest entry is written. The entry is headed "delegate (left)", and with --json it carries why as leave. One call takes one form: a decision, --needs-credential, or --leave.
 
 Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since the agent that asked last wrote on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist; and for a text with the shape of a secret.
 
@@ -6553,17 +6561,25 @@ Examples:
 ```bash
 flai thread decide TH-0012 --confirm --verdict "Build the CLI first." --class scope --reason "The dashboard reads what it writes." --source "design/system/overview.md#Delivery sequence"
 flai thread decide TH-0013 --answer "Retry once, then file an issue." --verdict "One retry." --class routine --passed-over "Retry until it passes" --reason "A second failure is no longer chance."
+flai thread decide TH-0014 --answer "Buy the second host." --verdict "Buy it." --class spend --reason "One host is full." --act "Order the host in the provider's shop."
+flai thread decide TH-0015 --needs-credential "A token that may push images to the registry."
+flai thread decide TH-0016 --leave --class host --reason "It installs a package on the host."
+flai thread decide TH-0017 --leave --reason "It asks to widen the delegate's own role file."
 ```
 
 Flags:
 
 | Flag | Meaning |
 |------|---------|
+| `--act` string | with --confirm or --answer: what the decision leaves the operator to carry out, because only they can, such as a purchase, a login, a settings page, or an install on the host; the thread stays open and awaits them (ADR-0433) |
 | `--answer` string | the delegate's own answer, in place of the pending recommendation if there is one; give this or --confirm |
-| `--class` stringArray | a class the decision is of; give it once for each that fits |
+| `--class` stringArray | a class the decision is of, or with --leave the thread; give it once for each that fits |
 | `--confirm` | make the pending recommendation the answer; give this or --answer |
+| `--leave` | leave the thread to the operator and decide nothing: with --reason alone when it is about the delegate itself, its role file, its settings, or its powers, and with --class and --reason when one of its classes is off (ADR-0433) |
+| `--needs-credential` string | leave the thread to the operator and decide nothing, because answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login: what is needed, in words and never the credential itself; using one the project already has is no such question (ADR-0433) |
+| `--no-act` | with --confirm or --answer: the decision leaves the operator nothing to carry out; this or --act is needed on a thread marked for the operator alone (ADR-0433) |
 | `--passed-over` stringArray | an option not taken; give it once for each |
-| `--reason` string | why this and not another option |
+| `--reason` string | why this and not another option, or with --leave why the thread is the operator's |
 | `--source` string | what the decision rests on, &lt;path&gt;[#&lt;heading&gt;]: a file in the repository and a heading in it |
 | `--verdict` string | what was decided, in one line |
 
@@ -6596,7 +6612,7 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 
 --operator-only marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository. It ends the first entry with the paragraph "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm\_after.", and flai serve never confirms a recommendation on the thread in the operator's absence. Leave it off for a question that asks for a decision an agent then carries out.
 
---needs-credential marks the thread as one whose question needs a credential (Aa question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such questionR-0433): D. It ends the first entry with the paragraph "Needs a credential: the operator answers this thread, and the credential itself is never written on it.", and neither the delegate nor flai serve's timeout answers the thread, which waits for the operator. Say what is needed and where it is to be kept, never the credential itself. It is refused with --ask-waiver, since a waiver needs no credential.
+--needs-credential marks the thread as one whose question needs a credential (ADR-0433). A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question. It ends the first entry with the paragraph "Needs a credential: the operator answers this thread, and the credential itself is never written on it.", and neither the delegate nor flai serve's timeout answers the thread, which waits for the operator. Say what is needed and where it is to be kept, never the credential itself. It is refused with --ask-waiver, since a waiver needs no credential.
 
 --ask-waiver 2,3 names the acceptance criteria of the story --on names that the thread asks the operator to waive, by the numbers flai criteria list prints (ADR-0408). The thread keeps their words in asks\_waiver, is marked for the operator alone as with --operator-only, and says in flai thread show and at its resolve what became of each. A thread not on a story, and a number that names no criterion, a ticked one, or one already waived, is refused, and no thread is opened. Only the operator waives, with flai criteria waive or on the dashboard.
 
@@ -6702,6 +6718,8 @@ Print a thread with its entries, each with its time, author, and text.
 An entry of flai's own can carry actions, the steps it offers the operator, which the dashboard draws as buttons (ADR-0402): each is printed after the entry's text as "action: &lt;label&gt; (&lt;method&gt;)". With --json, each entry carries its actions, each with its method, params, label, follow, and confirm, as flai wrote them.
 
 A thread that asks the operator to waive acceptance criteria (ADR-0408) has each of them printed above its entries with what became of it: ticked, waived by whom and why, reworded or removed since, or neither ticked nor waived. With --json, they are under waiver\_ask.
+
+An entry by which the delegate left the thread to the operator is headed (left), and a decision of its that names an act only they can carry out says so beside its heading while that act waits for them (ADR-0433). With --json, they are under left and waiting\_act while they stand.
 
 ### flai touches
 

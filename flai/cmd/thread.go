@@ -95,7 +95,7 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 
 --operator-only marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository. It ends the first entry with the paragraph "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.", and flai serve never confirms a recommendation on the thread in the operator's absence. Leave it off for a question that asks for a decision an agent then carries out.
 
---needs-credential marks the thread as one whose question needs a credential (Aa question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such questionR-0433): D. It ends the first entry with the paragraph "Needs a credential: the operator answers this thread, and the credential itself is never written on it.", and neither the delegate nor flai serve's timeout answers the thread, which waits for the operator. Say what is needed and where it is to be kept, never the credential itself. It is refused with --ask-waiver, since a waiver needs no credential.
+--needs-credential marks the thread as one whose question needs a credential (ADR-0433). A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question. It ends the first entry with the paragraph "Needs a credential: the operator answers this thread, and the credential itself is never written on it.", and neither the delegate nor flai serve's timeout answers the thread, which waits for the operator. Say what is needed and where it is to be kept, never the credential itself. It is refused with --ask-waiver, since a waiver needs no credential.
 
 --ask-waiver 2,3 names the acceptance criteria of the story --on names that the thread asks the operator to waive, by the numbers flai criteria list prints (ADR-0408). The thread keeps their words in asks_waiver, is marked for the operator alone as with --operator-only, and says in flai thread show and at its resolve what became of each. A thread not on a story, and a number that names no criterion, a ticked one, or one already waived, is refused, and no thread is opened. Only the operator waives, with flai criteria waive or on the dashboard.`,
 		Example: `  flai thread new --on design/system/flaiover-dashboard.md --heading "Workbench (E-0006)" "Should threads mirror into docs?" "Question text"
@@ -438,7 +438,12 @@ confirm, as flai wrote them.
 A thread that asks the operator to waive acceptance criteria (ADR-0408) has
 each of them printed above its entries with what became of it: ticked,
 waived by whom and why, reworded or removed since, or neither ticked nor
-waived. With --json, they are under waiver_ask.`,
+waived. With --json, they are under waiver_ask.
+
+An entry by which the delegate left the thread to the operator is headed
+(left), and a decision of its that names an act only they can carry out says
+so beside its heading while that act waits for them (ADR-0433). With --json,
+they are under left and waiting_act while they stand.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
@@ -457,6 +462,7 @@ waived. With --json, they are under waiver_ask.`,
 				fmt.Fprintf(a.out, "  the recommendation of %s %s awaits the operator: flai thread confirm %s\n", p.At, p.Author, th.ID)
 			}
 			a.printWaiverAsk(repo, th)
+			waiting := th.WaitingAct(repo)
 			for _, e := range th.Entries() {
 				mark := ""
 				switch {
@@ -464,6 +470,11 @@ waived. With --json, they are under waiver_ask.`,
 					mark = " (recommendation)"
 				case e.Decision != nil:
 					mark = " (decision)"
+					if waiting != nil && e.At == waiting.At {
+						mark += ", whose act waits for the operator"
+					}
+				case e.Leave != nil:
+					mark = " (left)"
 				}
 				fmt.Fprintf(a.out, "\n%s %s%s\n%s\n", e.At, e.Author, mark, e.Text)
 				// the steps the entry offers the operator, which the
