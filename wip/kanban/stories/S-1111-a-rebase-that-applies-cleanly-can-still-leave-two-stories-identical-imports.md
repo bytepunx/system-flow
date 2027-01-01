@@ -6,7 +6,7 @@ title: A rebase that applies cleanly can still leave two stories' identical impo
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:26Z
-updated: 2027-01-01T13:37:04Z
+updated: 2027-01-01T15:27:54Z
 transitions: []
 tags: [cli, git]
 topics: [git, docs]
@@ -35,15 +35,15 @@ usage:
           cache_write: 270670
           cost: 3.2037
     - kind: orchestrator
-      seconds: 62
+      seconds: 81
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 10
-          output: 89
-          cache_read: 486892
-          cache_write: 95186
-          cost: 0.745
+          input: 12
+          output: 117
+          cache_read: 627473
+          cache_write: 97962
+          cost: 0.9288
 draft: true
 cost_of_delay:
   inputs:
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-30T15:41:23Z
 forecast:
   duration: 1h
-  delivery: 2027-01-02T15:50:00Z
-  basis: "Its own forecast of 1h; 21st in the pull order with an in-progress limit of 2, behind S-1138, S-1139, S-1137, S-1140, S-1141, S-1142, S-1143, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  delivery: 2027-01-02T15:29:00Z
+  basis: "Its own forecast of 1h; 19th in the pull order with an in-progress limit of 2, behind S-1137, S-1138, S-1139, S-1144, S-1140, S-1141, S-1142, S-1143, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
-  at: 2027-01-01T13:37:04Z
+  at: 2027-01-01T15:27:54Z
 ---
 # S-1111 A rebase that applies cleanly can still leave two stories' identical imports duplicated, which only the close-out's svelte-check finds
 

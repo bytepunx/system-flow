@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2027-01-01T13:37:04Z
+updated: 2027-01-01T15:27:54Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -62,10 +62,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 21m
-  delivery: 2027-01-02T04:07:00Z
-  basis: "Its own forecast of 21m; 10th in the pull order with an in-progress limit of 2, behind S-1138, S-1139, S-1137, S-1140, S-1141, S-1142, S-1143, S-0241 and S-1014."
+  delivery: 2027-01-02T03:46:00Z
+  basis: "Its own forecast of 21m; 8th in the pull order with an in-progress limit of 2, behind S-1137, S-1138, S-1139, S-1144, S-1140, S-1141, S-1142, S-1143, S-0241 and S-1014."
   by: flai
-  at: 2027-01-01T13:37:04Z
+  at: 2027-01-01T15:27:54Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:10Z
