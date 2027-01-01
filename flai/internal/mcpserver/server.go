@@ -469,9 +469,14 @@ type ThreadDetail struct {
 	EntryList    []threads.Entry `json:"entry_list"`
 	// WaiverAsk is what the thread asks the operator to waive (ADR-0408).
 	WaiverAsk *threads.WaiverAsk `json:"waiver_ask,omitempty" jsonschema:"the acceptance criteria the thread asks the operator to waive, as its story has them now: each one's number (0 when reworded or removed since), words, whether it is ticked, and its waiver under waived; unsettled numbers those neither ticked nor waived, and needs_reason is whether resolving the thread needs a reason for them; absent on a thread that asks for no waiver"`
-	// NeedsCredential is whether the opener marked the thread's question as
-	// one that needs a credential (ADR-0433 § 6).
-	NeedsCredential bool `json:"needs_credential,omitempty" jsonschema:"whether the thread's opener marked its question as one that needs a credential, which only the operator answers (ADR-0433)"`
+	// NeedsCredential is whether the thread is marked as one whose question
+	// needs a credential, by its opener or the delegate (ADR-0433 § 6).
+	NeedsCredential bool `json:"needs_credential,omitempty" jsonschema:"whether the thread is marked, by its opener or by the delegate, as one whose question needs a credential, which only the operator answers (ADR-0433)"`
+	// Left is the delegate's leave that stands on the thread (ADR-0433 § 6).
+	Left *threads.Entry `json:"left,omitempty" jsonschema:"the entry by which the delegate left the thread to the operator, its reason under leave: a credential, the delegate itself, or a class that is off; absent when it did not, or once that no longer stands (ADR-0433)"`
+	// WaitingAct is the decision whose act waits for the operator
+	// (ADR-0433 § 7).
+	WaitingAct *threads.Entry `json:"waiting_act,omitempty" jsonschema:"the delegate's decision that names an act only the operator can carry out, under decision.act, while it waits for them: the thread answers nobody until they write on it or resolve it (ADR-0433)"`
 }
 
 // summary is th as r sees it, as inbox.Summarize says; r is s.reader(),
@@ -487,7 +492,7 @@ func (s *server) reader() inbox.Reader {
 }
 
 func (s *server) detail(th *threads.Thread) ThreadDetail {
-	return ThreadDetail{ThreadSummary: s.summary(s.reader(), th), Participants: th.Participants, EntryList: th.Entries(), WaiverAsk: th.WaiverAsk(s.repo), NeedsCredential: th.OpenedNeedingCredential()}
+	return ThreadDetail{ThreadSummary: s.summary(s.reader(), th), Participants: th.Participants, EntryList: th.Entries(), WaiverAsk: th.WaiverAsk(s.repo), NeedsCredential: th.NeedsCredential(s.repo), Left: th.Left(s.repo), WaitingAct: th.WaitingAct(s.repo)}
 }
 
 // InboxIn filters the inbox.
@@ -1538,7 +1543,7 @@ func (s *server) endWhy() string {
 	}
 	var open []string
 	for _, th := range all {
-		if th.AwaitsAnswerTo(s.agent) && threads.StoryOf(s.repo, th) == s.story {
+		if th.AwaitsAnswerTo(s.repo, s.agent) && threads.StoryOf(s.repo, th) == s.story {
 			open = append(open, th.ID)
 		}
 	}

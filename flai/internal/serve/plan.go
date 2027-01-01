@@ -505,7 +505,7 @@ func judgePlan(root, item, agent string, exit *int) (outcome, why, thread string
 		return OutcomeFailed, fmt.Sprintf("ended (%s); the threads on %s could not be read: %v", code, item, err), ""
 	}
 	for _, th := range on {
-		if awaitsAnswer(th, agent) {
+		if awaitsAnswer(repo, th, agent) {
 			return OutcomeAsked, "waiting for an answer to " + th.ID + ": " + th.Title, th.ID
 		}
 	}

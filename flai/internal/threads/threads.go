@@ -99,7 +99,8 @@ var entryParses atomic.Int64
 // recommendation is the operator's alone to confirm, so flai serve never
 // confirms it after orchestration.permissions.confirm_after. Decision is what
 // the entry decides when it is one of the delegate's that Decide wrote
-// (ADR-0433 §5), nil on any other. Actions are the
+// (ADR-0433 §5), nil on any other, and Leave is why it leaves the thread to the
+// operator when it is one Leave wrote (ADR-0433 § 6). Actions are the
 // steps an entry of flai's own carries for the operator (ADR-0402 § 2), read
 // from its flai-actions block, which Text then leaves out.
 type Entry struct {
@@ -110,6 +111,7 @@ type Entry struct {
 	OperatorOnly   bool             `json:"operator_only,omitempty"`
 	Source         *Source          `json:"source,omitempty"`
 	Decision       *Decision        `json:"decision,omitempty"`
+	Leave          *Leave           `json:"leave,omitempty"`
 	Actions        []actions.Action `json:"actions,omitempty"`
 }
 
@@ -232,6 +234,9 @@ const (
 	// decisionMark ends the heading of a decision of the delegate's (ADR-0433
 	// §5).
 	decisionMark = " (decision)"
+	// leftMark ends the heading of an entry by which the delegate leaves the
+	// thread to the operator (ADR-0433 § 6), which Leave alone writes.
+	leftMark = " (left)"
 	// sourcePrefix starts an entry's last paragraph when it cites a source.
 	sourcePrefix = "Source: "
 	// sourceHeading separates a source's path from its heading.
@@ -412,6 +417,9 @@ func parseEntries(body string) []Entry {
 		e.Source = sourceOf(e.Text)
 		if e.Author == Delegate+decisionMark {
 			e.Author, e.Decision = Delegate, decisionOf(e.Text, e.Source)
+		}
+		if e.Author == Delegate+leftMark {
+			e.Author, e.Leave = Delegate, leaveOf(e.Text)
 		}
 		out = append(out, e)
 	}
@@ -822,7 +830,9 @@ func HasHeading(doc, heading string) bool {
 // Reply appends a plain entry. The status becomes answered when someone
 // other than the opener replies and open when the opener follows up, so a
 // resolved thread reopens on any reply; one on a finished item is refused
-// with a *FinishedError, as opening a thread there is (ADR-0365).
+// with a *FinishedError, as opening a thread there is (ADR-0365). While the
+// act of a decision waits for the operator, only their reply answers the thread
+// (WaitingAct).
 func Reply(r *workitem.Repo, id, author, text string, now time.Time) (*Thread, error) {
 	return ReplyWith(r, id, author, text, now, Marks{})
 }
@@ -889,9 +899,10 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 	stamp := now.UTC().Format(workitem.TimeFormat)
 	th.Body = appendEntry(th.Body, stamp, heading, text)
 	switch {
-	case marks.Recommendation, author == Delegate && author != th.Opener():
+	case marks.Recommendation, author == Delegate && author != th.Opener(), th.WaitingAct(r) != nil:
 		// the thread still awaits the operator, whom the delegate answers for
-		// with Decide alone: the status stays as it was
+		// with Decide alone, or who has an act to carry out that this entry is
+		// not their word on: the status stays as it was
 	case author == th.Opener():
 		th.Status = "open"
 	default:
@@ -933,8 +944,8 @@ func Confirm(r *workitem.Repo, id, author string, now time.Time) (*Thread, error
 // after the given confirm_after with no answer from the operator, with the
 // status answered. It is refused when no recommendation is pending, when it
 // or the thread's opening entry is marked for the operator alone (ADR-0206,
-// ADR-0345), when the opener marked the thread as needing a credential
-// (ADR-0433 § 6), when it was written less than after before now, and when the
+// ADR-0345), when the opener or the delegate marked the thread as needing a
+// credential or an act of a decision waits for the operator (ADR-0433 §§ 6, 7), when it was written less than after before now, and when the
 // operator, the manifest's owner or the story's owner, wrote on the thread
 // since it. Which threads it is asked for is the caller's.
 func ConfirmByTimeout(r *workitem.Repo, id string, after time.Duration, now time.Time) (*Thread, error) {
@@ -947,6 +958,12 @@ func ConfirmByTimeout(r *workitem.Repo, id string, after time.Duration, now time
 		}
 		if th.OpenedForOperatorAlone() {
 			return "", fmt.Errorf("%s's opener %s marked it for the operator alone (ADR-0345): only the operator confirms the recommendation of %s %s on it, with flai thread confirm %s or on the dashboard", th.ID, th.Opener(), p.At, p.Author, th.ID)
+		}
+		if l := th.leftFor(r, LeftForCredential); l != nil {
+			return "", fmt.Errorf("the delegate marked %s as needing a credential at %s (ADR-0433): only the operator confirms the recommendation of %s %s on it, with flai thread confirm %s or on the dashboard", th.ID, l.At, p.At, p.Author, th.ID)
+		}
+		if d := th.WaitingAct(r); d != nil {
+			return "", fmt.Errorf("the act the delegate's decision of %s on %s names waits for the operator (ADR-0433): only they answer it", d.At, th.ID)
 		}
 		if th.OpenedNeedingCredential() {
 			return "", fmt.Errorf("%s's opener %s marked it as needing a credential (ADR-0433): only the operator confirms the recommendation of %s %s on it, with flai thread confirm %s or on the dashboard", th.ID, th.Opener(), p.At, p.Author, th.ID)
@@ -1082,7 +1099,7 @@ func EscapeHeadings(text string) string {
 // checkAuthor refuses an author name that a heading could not hold as it is:
 // one that ends in a mark, which only flai writes, or that has a line break.
 func checkAuthor(name string) error {
-	for _, mark := range []string{recommendationMark, decisionMark} {
+	for _, mark := range []string{recommendationMark, decisionMark, leftMark} {
 		if mark = strings.TrimSpace(mark); strings.HasSuffix(strings.TrimSpace(name), mark) {
 			return fmt.Errorf("the author %q ends in %s, a mark flai writes itself on an entry: give the name without it", name, mark)
 		}
@@ -1186,7 +1203,8 @@ type OperatorReply struct {
 // since's second is not after it. A thread whose newest entry is a
 // recommendation awaiting confirmation gives none, being the operator's to
 // answer still; a confirmation of the operator's is a reply, and so is a
-// decision of the delegate's, which answers for them (ADR-0433 §5).
+// decision of the delegate's, which answers for them (ADR-0433 §5). A thread
+// where the act of a decision waits for the operator gives none (WaitingAct).
 func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]OperatorReply, error) {
 	all, err := List(r)
 	if err != nil {
@@ -1194,7 +1212,7 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 	}
 	var out []OperatorReply
 	for _, th := range all {
-		if !th.Open() || StoryOf(r, th) != story {
+		if !th.Open() || StoryOf(r, th) != story || th.WaitingAct(r) != nil {
 			continue
 		}
 		es := th.Entries()
@@ -1337,8 +1355,14 @@ func View(r *workitem.Repo, th *Thread) map[string]any {
 	if ask := th.WaiverAsk(r); ask != nil {
 		v["waiver_ask"] = ask
 	}
-	if th.OpenedNeedingCredential() {
+	if th.NeedsCredential(r) {
 		v["needs_credential"] = true
+	}
+	if l := th.Left(r); l != nil {
+		v["left"] = l
+	}
+	if d := th.WaitingAct(r); d != nil {
+		v["waiting_act"] = d
 	}
 	return v
 }

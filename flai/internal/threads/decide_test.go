@@ -468,8 +468,8 @@ func TestAnEntryNamedDelegateThatIsNoDecisionAnswersNothing(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if back.Status != "open" || (back.PendingRecommendation() != nil) != pending || !back.AwaitsAnswerTo(p.agent) {
-			t.Errorf("%s: %s, pending %+v, awaits an answer %v", when, back.Status, back.PendingRecommendation(), back.AwaitsAnswerTo(p.agent))
+		if back.Status != "open" || (back.PendingRecommendation() != nil) != pending || !back.AwaitsAnswerTo(p.r, p.agent) {
+			t.Errorf("%s: %s, pending %+v, awaits an answer %v", when, back.Status, back.PendingRecommendation(), back.AwaitsAnswerTo(p.r, p.agent))
 		}
 		if got, err := Answered(p.r, p.story.ID, []string{p.agent}); err != nil || len(got) != 0 {
 			t.Errorf("%s: answered %+v %v", when, got, err)
@@ -521,7 +521,7 @@ func TestADecisionCountsAsTheOperatorsAnswer(t *testing.T) {
 		t.Errorf("described as %q, want %q", got[0].Describe(), want)
 	}
 	back, _ := Get(p.r, th.ID)
-	if back.AwaitsAnswerTo(p.agent) {
+	if back.AwaitsAnswerTo(p.r, p.agent) {
 		t.Error("a decided thread still awaits an answer")
 	}
 	if o, reply := ReplyToOwner(p.r, back); reply == nil || reply.Decision == nil || o.Name != p.agent {
@@ -536,7 +536,7 @@ func TestADecisionCountsAsTheOperatorsAnswer(t *testing.T) {
 	}
 	// an entry named delegate after it takes nothing back
 	p.reply(th.ID, Delegate, "And more.")
-	if back, _ = Get(p.r, th.ID); back.Status != "answered" || back.AwaitsAnswerTo(p.agent) {
+	if back, _ = Get(p.r, th.ID); back.Status != "answered" || back.AwaitsAnswerTo(p.r, p.agent) {
 		t.Errorf("after an entry that decides nothing: %s", back.Status)
 	}
 
@@ -547,7 +547,7 @@ func TestADecisionCountsAsTheOperatorsAnswer(t *testing.T) {
 		t.Errorf("an answer: %+v", got)
 	}
 	p.reply(plain.ID, p.agent, "And then?")
-	if back, _ = Get(p.r, plain.ID); back.Status != "open" || !back.AwaitsAnswerTo(p.agent) {
+	if back, _ = Get(p.r, plain.ID); back.Status != "open" || !back.AwaitsAnswerTo(p.r, p.agent) {
 		t.Errorf("asked again after a decision: %s", back.Status)
 	}
 }
@@ -579,7 +579,7 @@ func TestNewestPassesOverAnEntryThatAnswersNothing(t *testing.T) {
 	p.reply(own.ID, p.agent, "This one.")
 	p.reply(own.ID, Delegate, "And then?")
 	back, _ = Get(p.r, own.ID)
-	if e, _ := back.Newest(); e.Text != "And then?" || !back.AwaitsAnswerTo(Delegate) || back.Status != "open" {
+	if e, _ := back.Newest(); e.Text != "And then?" || !back.AwaitsAnswerTo(p.r, Delegate) || back.Status != "open" {
 		t.Errorf("the delegate's own question: %+v, %s", e, back.Status)
 	}
 	if _, reply := ReplyToOwner(p.r, back); reply == nil || reply.Text != "And then?" {

@@ -49,7 +49,8 @@ type Finding struct {
 	// agent.image finding that the layer's image went unchecked for want of
 	// docker or is not built (ADR-0255, I-0264), or checks.host-wide, a
 	// host-wide checks list the host configuration still holds (ADR-0341
-	// §4), or agent.refused, what an agent's harness on this host refuses of
+	// §4), or host.confirm-after, a timeout that confirms nothing while this
+	// host's delegate is on (ADR-0433 § 8), or agent.refused, what an agent's harness on this host refuses of
 	// it (ADR-0417 § 4). A check scoped to a story leaves it out unless it is
 	// on the story's own item file, or the story changes its path or one of
 	// inside.

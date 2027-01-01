@@ -163,11 +163,11 @@ func roleRun(r *workitem.Repo, name string) (role, item string, ok bool) {
 // confirmed after, awaits the operator, and then there is none. flai serve's
 // confirmation after confirm_after is a reply, and so is a decision of the
 // delegate's; an entry by an author named delegate that is none is passed over
-// (ADR-0433 §5). A resolved thread, and one
-// with no owner, give none.
+// (ADR-0433 §5). A resolved thread, one with no owner, and one where the act
+// of a decision waits for the operator (WaitingAct) give none.
 func ReplyToOwner(r *workitem.Repo, th *Thread) (Owner, *Entry) {
 	o := OwnerOf(r, th)
-	if o.Kind == OwnerNone || !th.Open() {
+	if o.Kind == OwnerNone || !th.Open() || th.WaitingAct(r) != nil {
 		return o, nil
 	}
 	own := ownerNames(r, o)

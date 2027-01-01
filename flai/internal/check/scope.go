@@ -71,7 +71,8 @@ import (
 // story branch does (ADR-0255, I-0264). So is a checks.host-wide, unless one
 // of changed is system-flow.yaml or a folder of changed holds it: only the
 // operator's flai serve checks move or clear on the host clears it (ADR-0341
-// §4). So is an agent.refused, unless it is on the story's own item file or on
+// §4). So is a host.confirm-after, by the same rule: only the host says
+// whether the delegate is on (ADR-0433 § 8). So is an agent.refused, unless it is on the story's own item file or on
 // a path of changed: another story's agent, or the manifest's, is the
 // operator's to put right (ADR-0417 § 4). So is a markdown or
 // narrative.state finding on the narrative of another story that is neither

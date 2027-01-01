@@ -1363,7 +1363,7 @@ func TestAnAgentThatEndedAskingIsStartedAgainOnANewMessageToItsStory(t *testing.
 	if again := lab.run(id); again.Agent != first.Agent || again.Session != first.Session || again.Answered != c2.ID {
 		t.Errorf("the same agent, in its session, for the message: %+v, first %+v", again, first)
 	}
-	if open, _ := threads.Get(lab.repo, th.ID); !awaitsAnswer(open, first.Agent) {
+	if open, _ := threads.Get(lab.repo, th.ID); !awaitsAnswer(lab.repo, open, first.Agent) {
 		t.Errorf("the question to the operator was answered: %+v", open)
 	}
 

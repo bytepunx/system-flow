@@ -102,10 +102,11 @@ func Answered(r *workitem.Repo, story string, agents []string) ([]Answer, error)
 // serve's timeout, or a decision of the delegate's. An entry of the opener's
 // first, a recommendation, a pending recommendation, or a confirmation by
 // anyone else is no answer, and an entry by an author named delegate that is
-// no decision is passed over as a notice is.
+// no decision is passed over as a notice is. While the act of a decision
+// waits for the operator there is none, whoever wrote since (WaitingAct).
 func answerOf(r *workitem.Repo, th *Thread, story string) (Answer, bool) {
 	es := th.Entries()
-	if len(es) < 2 || th.PendingRecommendation() != nil {
+	if len(es) < 2 || th.PendingRecommendation() != nil || th.WaitingAct(r) != nil {
 		return Answer{}, false
 	}
 	opener := es[0].Author

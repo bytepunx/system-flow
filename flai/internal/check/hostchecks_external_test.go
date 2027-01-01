@@ -25,3 +25,18 @@ func TestHostChecksReadsTheChecksActionAndSaysTheRefusal(t *testing.T) {
 		t.Errorf("\n got %s\nwant %s", res.Findings[0].Message, want)
 	}
 }
+
+// ADR-0433 § 8: host.confirm-after reads the host action
+// hostapi.ActionDelegate names.
+func TestHostChecksReadsTheDelegateAction(t *testing.T) {
+	const main = "/p/main"
+	repo := &workitem.Repo{Root: main}
+	repo.Manifest.Orchestration.Permissions.ConfirmAfter = "48h"
+	res := &check.Result{}
+	check.HostChecks(res, repo, func() (config.Config, bool) {
+		return config.Config{HostActions: map[string][]string{hostapi.ActionDelegate: {main}}}, true
+	})
+	if len(res.Findings) != 1 || res.Findings[0].Rule != "host.confirm-after" {
+		t.Errorf("want one host.confirm-after with the delegate action on, got %+v", res.Findings)
+	}
+}

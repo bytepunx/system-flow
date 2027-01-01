@@ -541,7 +541,7 @@ func judgeRole(root string, run *AgentRun, exit *int) (outcome, why, thread stri
 		return OutcomeFailed, fmt.Sprintf("ended (%s); the threads the role %s may have asked on could not be read: %v", code, run.RoleName, err), ""
 	}
 	for _, th := range on {
-		if awaitsAnswer(th, run.Agent) {
+		if awaitsAnswer(repo, th, run.Agent) {
 			return OutcomeAsked, "waiting for an answer to " + th.ID + ": " + th.Title, th.ID
 		}
 	}
