@@ -1,15 +1,15 @@
 ---
 id: ADR-0433
-title: "A delegate role decides for the operator on each thread that awaits them, except one that needs a credential or falls in a class the operator turned off"
+title: "A delegate role decides for the operator on each thread that awaits them, except one that needs a credential, concerns the delegate itself, or falls in a class the operator turned off"
 status: proposed
 date: 2027-01-01
 supersedes: []
 superseded_by: []
-refines: [ADR-0090, ADR-0097, ADR-0206, ADR-0207, ADR-0345, ADR-0379, ADR-0380, ADR-0408, ADR-0420]
+refines: [ADR-0090, ADR-0097, ADR-0106, ADR-0206, ADR-0207, ADR-0345, ADR-0379, ADR-0380, ADR-0408, ADR-0420]
 topics: [orchestration, threads, permissions]
 ---
 
-# ADR-0433 A delegate role decides for the operator on each thread that awaits them, except one that needs a credential or falls in a class the operator turned off
+# ADR-0433 A delegate role decides for the operator on each thread that awaits them, except one that needs a credential, concerns the delegate itself, or falls in a class the operator turned off
 
 ## Context
 
@@ -24,11 +24,11 @@ The operator decided four things, recorded in the Notes of epic E-0046:
 3. Waivers, and the `allow` on a protected path, move to it.
 4. It starts with its permissions on and no holds in place. The operator turns off what they want to keep.
 
-This ADR settles how. [Choices for the operator](#choices-for-the-operator) lists what it could not settle alone.
+Five choices were left open, and the operator answered them on thread TH-1829 on 2027-01-01. [What the operator answered](#what-the-operator-answered) lists them. They agreed with the recommendation on four and overruled one, and said what the role is for: to act on behalf of the operator and find ways to make the agentic system more reliable, predictable, and efficient over time.
 
 ## Decision
 
-**A strategic role named `delegate` decides, for the operator, each thread that awaits them, except one that needs a credential or falls in a class the operator turned off.** Each decision is recorded as the delegate's own, and the operator can overrule it at any time.
+**A strategic role named `delegate` decides, for the operator, each thread that awaits them, except one that needs a credential, concerns the delegate itself, or falls in a class the operator turned off.** Each decision is recorded as the delegate's own, and the operator can overrule it at any time.
 
 ### 1. The role, its file, and its host action
 
@@ -43,13 +43,13 @@ This ADR settles how. [Choices for the operator](#choices-for-the-operator) list
 
 The name stays although the convention `delegation.md` exists. That file is about a story's agent handing work to sub-agents, and a role is always named with its article, "the delegate".
 
-The host action stays off at first because it starts a paid agent on the operator's machine, and every host action works so. Turning it on is the one step that hands decisions over. Every class is on from then.
+The host action stays off at first because it starts a paid agent on the operator's machine, and every host action works so. Turning it on is the one step that hands decisions over. Every class is on from then (TH-1829).
 
 ### 2. What starts it
 
 A thread starts it, and a schedule picks up what was missed. Both start one run for all the reasons queued meanwhile, and the run ends when they are done, as the orchestrator's does ([ADR-0209](0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)).
 
-The trigger is `{event: thread, when: awaits-delegate}` and `{schedule: roles.delegate.schedule}`, every hour by default. flai implements the condition `awaits-delegate`. It holds for a thread that awaits the operator, is not marked as needing a credential, and is one of these:
+The trigger is `{event: thread, when: awaits-delegate}` and `{schedule: roles.delegate.schedule}`, every hour by default. flai implements the condition `awaits-delegate`. It holds for a thread that awaits the operator, is not marked as needing a credential or left to the operator by the delegate, and is one of these:
 
 | The thread | When it holds |
 |------------|---------------|
@@ -71,7 +71,9 @@ So the orchestrator recommends first where it runs, and its silence holds nothin
 
 Two parties stay on every decision, which is what [ADR-0090](0090-a-thread-entry-is-marked-a-recommendation-in-its-heading-and-cites-its-source.md) asks for. One asks or recommends, and another decides. The delegate never recommends, never decides on an entry of its own, and never decides a thread it opened. Where the orchestrator was silent, the two parties are the agent that asked and the delegate.
 
-The delegate writes no code, no document, and no work item. It accepts no story, publishes nothing, and changes no setting.
+The delegate writes no code and no document, publishes nothing, and changes no setting. It accepts no story itself: it may agree to an acceptance the orchestrator then makes ([section 7](#7-spend-host-changes-and-acts-outside-the-repository)).
+
+**It also makes the system better.** When its decisions show that the same question keeps coming back, or that a role, a convention, or a setting causes it, it files an issue, or counts one more occurrence on the one that exists. It may make a draft story of the issue. The planner and the orchestrator take the draft on as they do any other, so a change to another agent is still built, tested, and reviewed as a story.
 
 ### 4. The classes of decision
 
@@ -82,16 +84,16 @@ Each class is one setting, `true` or `false`. An absent one reads as `true`, for
 | `design` | A choice in an ADR, a plan, or a design document |
 | `scope` | What a story covers, and what is left to another |
 | `waivers` | A criterion that goes to review unticked |
-| `protected_paths` | A permission prompt for a path Claude Code protects |
+| `protected_paths` | A permission prompt for a path Claude Code protects, and the acceptance of a story that changes one |
 | `figures` | A cost of delay input, an estimate, or a limit |
 | `spend` | Money: a paid service, a price, a budget |
 | `host` | Software or configuration on the operator's machine, and the operator's settings |
 | `outside` | An act outside the repository: a message, a publish, a change in another service |
 | `routine` | Anything else, such as an order of steps, a retry, or a sync |
 
-No decision waits in a hold by default. The delegate decides, and the work goes on. A class that is off leaves its threads with the operator, as today.
+No decision waits in a hold by default. The delegate decides, and the work goes on. A class that is off leaves its threads with the operator, as today. The operator confirmed on TH-1829 that this is what they meant.
 
-flai sets the class itself where the thread shows it: a waiver ask is `waivers`, and a permission prompt is `protected_paths`. The delegate names the class of any other, and names every class that fits. flai refuses the decision unless all of them are on, so a spend question cannot pass as a design one by naming half of it.
+flai sets the class itself where the thread shows it: a waiver ask is `waivers`, and a permission prompt, or a request to accept a story that changes a protected path, is `protected_paths`. The delegate names the class of any other, and names every class that fits. flai refuses the decision unless all of them are on, so a spend question cannot pass as a design one by naming half of it.
 
 ### 5. How it decides, and how flai records it
 
@@ -103,6 +105,7 @@ The delegate has one command that decides, `flai thread decide`, and its MCP too
 | To overrule one, or to answer with none | `--answer` | Writes the decision, naming what it overruled |
 | To waive a criterion | `--waive <n>` | Writes the waiver, with `by: delegate` and the thread ([ADR-0379](0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md), [ADR-0408](0408-a-thread-names-the-criteria-it-asks-the-operator-to-waive-and-resolving-it.md)) |
 | A permission prompt | `--allow` or `--deny` | Gives the waiting agent the answer, for that one path and call ([ADR-0097](0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md)) |
+| To agree to the acceptance of a story that changes a protected path | `--accept` | Records the agreement for the content of the protected files as it read them. `flai accept` by the orchestrator then passes ([ADR-0106](0106-a-story-whose-branch-changes-a-path-claude-code-protects-is-accepted-by-the.md)) |
 
 The entry's heading carries the author and the mark: `delegate (decision)`. Its fixed paragraphs give the class, the choice, the options it passed over, the reason, and the source. flai writes the operator's name on nothing the delegate decides.
 
@@ -133,10 +136,11 @@ The delegate decides these. Deciding is not doing: it says what should happen, a
 
 [ADR-0345](0345-flai-serve-confirms-no-recommendation-on-a-thread-whose-opener-marked-it-for.md) marks a thread for the operator alone when only they can carry out its answer. The mark stays, and with the delegate on it means just that: the delegate decides, and the act waits for the operator. While the delegate is off, or the class is, the mark means what ADR-0345 says.
 
-Two things stay with the operator although no credential is involved:
+**A story that changes a protected path** needs no person while the class `protected_paths` is on. The orchestrator asks on a thread on the story, and the delegate reads the change and decides. The orchestrator then accepts the story, if its own permission `accept_reviews` is on. The agreement holds for the protected files as the delegate read them, so a rebase that leaves them alone keeps it, and a changed one needs a new decision. With the class off, or the delegate off, only the operator accepts such a story, as ADR-0106 says.
 
-- **Accepting a story that changes a protected path.** [ADR-0106](0106-a-story-whose-branch-changes-a-path-claude-code-protects-is-accepted-by-the.md) makes the acceptance the one moment a person reads such a change before agents run under it. The delegate now gives the `allow`, so that moment matters more.
-- **The delegate's own powers.** It decides no question about its role file, its settings, or this ADR.
+The operator chose this on TH-1829. Improving other agents over time is an intended consequence of delegating, and an operator who delegated does not want to be asked again about edge cases that hold up work. They can turn the class off.
+
+**The delegate's own powers** stay with the operator although no credential is involved (TH-1829). It decides no question about its role file, its settings, or this ADR. That covers a protected file that defines the delegate, such as its harness definition under `.claude/agents/`. It leaves such a thread to them with `flai thread decide --leave`, which says why and decides nothing.
 
 ### 8. `confirm_after`
 
@@ -151,7 +155,7 @@ The record is `design/system/operator-preferences.md`: one document, with one nu
 **How an entry comes about:**
 
 - On an overrule or an answer, the operator may fill in one line, "Remember this as a preference". flai writes it in their words, as `stated`.
-- When they leave it empty and the answer departs from the recommendation, the delegate's next run proposes the rule it reads from it, as `inferred`. It applies at once, and the ledger lists it as a decision the operator can strike.
+- When they leave it empty and the answer departs from the recommendation, the delegate's next run writes the rule it reads from it, as `inferred`. It applies at once, and the ledger lists it as a decision the operator can strike (TH-1829).
 
 **Which one wins:** a stated preference over an inferred one, then the narrower, then the newer.
 
@@ -159,7 +163,7 @@ The record is `design/system/operator-preferences.md`: one document, with one nu
 
 **On a design choice no preference covers**, the delegate still decides. It takes the option that is easiest to reverse among those that meet the criteria, and the recommendation when they are equal. It says "no preference covers this", and the ledger shows those words on the line. Eight of the operator's 14 departures were design choices, so these are the lines to read first.
 
-The record starts with five entries:
+The record starts with six entries, the last one `stated`:
 
 | Preference | From |
 |------------|------|
@@ -168,6 +172,7 @@ The record starts with five entries:
 | Give the branch and the project control over the host and `main` | TH-1382, TH-1465 |
 | Assume flai will run hosted | TH-0861 |
 | At review, ship what is built and write a story for the rest | TH-1653 |
+| Once something is delegated, settle its edge cases and do not check in with the operator | TH-1829 |
 
 ### 10. The decision ledger
 
@@ -175,7 +180,7 @@ The ledger is worked out from the threads each time and keeps no store of its ow
 
 | List | What is in it |
 |------|---------------|
-| Needs you | Threads only the operator can decide: a credential, a class that is off, a question from section 7, or one the delegate did not decide. And acts only they can carry out |
+| Needs you | Threads only the operator can decide: a credential, a class that is off, a question about the delegate itself, or one the delegate did not decide. And acts only they can carry out |
 | Decided for you | The delegate's decisions on items not finished yet, newest first |
 | Done | The same once the item is done or cancelled, for 30 days, and every overruled one |
 
@@ -220,32 +225,34 @@ It supersedes none of them whole. Each still holds for a project with the delega
 |-----|---------------------------------------|
 | ADR-0090 | A recommendation may be confirmed by the delegate as well as the operator, and a heading may be marked `decision` |
 | ADR-0097 | The delegate's decision answers a permission prompt |
+| ADR-0106 | The orchestrator may accept a story that changes a protected path once the delegate agreed |
 | ADR-0206 | No confirmation by timeout |
 | ADR-0207 | A seventh built-in role, a host action, the condition `awaits-delegate`, and permissions that are on when absent |
 | ADR-0345 | The mark keeps the act with the operator, and no longer the decision |
 | ADR-0379 | The delegate waives too |
-| ADR-0380 | Its alternative of a role with the operator's whole authority was declined because one misread message could accept or publish. The delegate can do neither. The assistant's own permissions stay off by default |
+| ADR-0380 | Its alternative of a role with the operator's whole authority was declined because one misread message could accept or publish. The delegate does neither itself, and its decisions are split by class, recorded, and reversible. The assistant's own permissions stay off by default |
 | ADR-0408 | A waiver ask may be answered by the delegate |
 | ADR-0420 | Item 5: a `decision` entry counts beside a person's answer |
 
-## Choices for the operator
+## What the operator answered
 
-Each is written above as recommended. None is settled until the operator answers.
+On thread TH-1829, on 2027-01-01.
 
-| | Choice | Recommended | What another answer changes |
-|-|--------|-------------|-----------------------------|
-| 1 | Is the fourth answer read right? | Yes: every class on, nothing waits in a hold, even a design choice no preference covers, and the operator turns a class off | Sections 4 and 9: the classes named start off, or those choices wait for the operator |
-| 2 | Is the host action itself off until the operator turns it on? | Yes | Section 1: an upgrade of flai starts the delegate by itself |
-| 3 | Who accepts a story that changes a protected path? | The operator, as now | Section 7: the orchestrator may accept one once the delegate agreed |
-| 4 | Who decides about the delegate's own role and settings? | The operator | Section 7: the delegate decides these too, and the operator sees them in the ledger |
-| 5 | Does a preference the delegate infers apply at once? | Yes, and the operator can strike it | Section 9: an inferred entry waits for the operator's yes |
+| | Choice | Answer | Where |
+|-|--------|--------|-------|
+| 1 | Is the fourth answer read right: every class on, nothing waits in a hold, a design choice no preference covers included? | Yes | Sections 4 and 9 |
+| 2 | Is the host action itself off until the operator turns it on? | Yes | Section 1 |
+| 3 | Who accepts a story that changes a protected path? | Not the operator, as was recommended: the orchestrator may, once the delegate agreed, and the operator can turn that off | Section 7 |
+| 4 | Who decides about the delegate's own role and settings? | The operator | Section 7 |
+| 5 | Does a preference the delegate infers apply at once? | Yes, and the operator can strike it | Section 9 |
 
 ## Consequences
 
 - A question waits minutes, not hours or days, and the operator reads results instead of a queue.
 - A wrong decision is found after work was built on it. The overrule limits the cost, and it does not remove it.
 - The delegate is one more agent to pay for, on a capable model. One run takes all the reasons queued, which bounds it.
-- An agent, and not a person, now lets another agent write its own guard rules on a branch. Acceptance is what stands between that and `main`.
+- A change to the files that guide or guard agents can reach `main` with no person having read it. What stands in its way is the delegate's reading of the change, the story's checks and its verifier, and the ledger, where the operator sees it afterwards. The operator accepted this so that agents can improve each other, and can turn it off.
+- Agents get better without waiting for the operator, since the delegate may turn a recurring question into a draft story.
 - The operator has one more settings page and one page to read, and the threads page stops being their queue.
 - A project that leaves the host action off sees no change.
 
@@ -261,6 +268,10 @@ Each is written above as recommended. None is settled until the operator answers
 - **Let it run `flai thread confirm` and `flai criteria waive`.** Both carry a name as an option, so the guard would have to tell one agent's use from another's. A command of its own can check the class, the source, and the summary in one place.
 - **Have flai recognise a credential question by its words.** It would miss some and stop others, such as a question about how tokens are counted.
 - **Keep spend, host changes, and outside acts for the operator.** They ruled it out. Splitting the decision from the act keeps the act where the access is.
+- **Keep the acceptance of a story that changes a protected path with the operator.** This was the recommendation on TH-1829, since ADR-0106 makes it the moment a person reads such a change. The operator declined it: it would have them check in on what they had delegated.
+- **Let the delegate decide about its own role too.** One misread message could widen its powers.
+- **Start the delegate by itself after an upgrade, or start some classes off.** An upgrade should not start a paid agent. The operator kept every class on.
+- **Hold an inferred preference for the operator's yes.** It would be a queue of its own, and the operator can strike one.
 - **Keep `confirm_after` as a fallback behind the delegate.** It would confirm unread exactly what the delegate left for the operator.
 - **Keep preferences in the digest, as a fifth kind.** It holds more than 850 entries, loads them by rank, and compacts those nobody cites. A rule that must be read every time does not belong there.
 - **Keep the ledger in a file of its own.** It would be a second record of the same decisions, and would drift from the threads.
@@ -272,11 +283,12 @@ All belong to epic E-0046.
 
 | Part | Sections | Story |
 |------|----------|-------|
-| The role file, its agent settings, host action, and trigger | 1, 2, 3 | To be drafted |
+| The role file, its agent settings, host action, and trigger, and the issues and drafts it may write | 1, 2, 3 | To be drafted |
 | The classes and their settings | 4 | To be drafted |
-| `flai thread decide`, its record, waivers, and permission prompts | 5 | To be drafted |
+| `flai thread decide`, its record, and its source | 5 | To be drafted |
+| Waivers, permission prompts, and the acceptance of a story that changes a protected path | 5, 7 | To be drafted |
 | The credentials mark, acts left to the operator, and `confirm_after` | 6, 7, 8 | To be drafted |
-| The standing preferences, with the first five | 9 | To be drafted |
+| The standing preferences, with the first six | 9 | To be drafted |
 | The ledger and the overrule in flai | 10 | To be drafted |
 | The ledger's page on the dashboard | 10 | To be drafted |
 | The summary rules and their check | 11 | To be drafted |
