@@ -347,9 +347,12 @@ func (l *recordLine) receives(f string, args []string) bool {
 
 // holds says whether the folder f, from a folder the line may stand in, has
 // the record in it, or in its system folder. What a glob names depends on
-// where the line stands, and cd x && rm -rf * is a common line: a word with a
-// glob, or one the shell expands, is taken from the folders the line changes
-// to when it changes to any, and not at all when the guard cannot tell one.
+// where the line stands, and cd x && rm -rf * is a common line: when a cd
+// stands anywhere in the line, before the word, after it, or in a subshell, a
+// relative word the shell expands is taken from the folders the line changes
+// to alone, and not at all when the guard cannot tell one. So rm -rf des* &&
+// cd /tmp passes, as a command given a wider folder does. So does a glob that
+// expanded cannot read.
 func (l *recordLine) holds(f string) bool {
 	if f == "" || strings.ContainsAny(f, made) {
 		return false
