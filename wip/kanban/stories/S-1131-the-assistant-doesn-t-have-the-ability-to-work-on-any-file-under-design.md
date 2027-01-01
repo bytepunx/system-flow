@@ -6,7 +6,7 @@ title: The assistant doesn't have the ability to work on any file under design
 status: backlog
 owner: alex
 created: 2026-12-31T23:46:32Z
-updated: 2027-01-01T00:50:30Z
+updated: 2027-01-01T01:42:14Z
 transitions: []
 tags: [flai]
 topics: [assistant]
@@ -44,7 +44,6 @@ usage:
           cache_read: 828254
           cache_write: 121587
           cost: 1.2169
-draft: true
 cost_of_delay:
   inputs:
     penalty_per_week: 100
@@ -59,6 +58,9 @@ forecast:
   basis: "Its own forecast of 2h16m; 31st in the pull order with an in-progress limit of 2, behind S-1113, S-1014, S-1133, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128 and S-1129."
   by: flai
   at: 2027-01-01T00:50:30Z
+finalized:
+  by: alex
+  at: 2027-01-01T01:42:14Z
 ---
 # S-1131 The assistant doesn't have the ability to work on any file under design
 
