@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -311,6 +312,86 @@ func TestThreadDecideRefusesWhatItCannotRecord(t *testing.T) {
 				t.Errorf("a refused decision wrote:\n%v\n%v", before, after)
 			}
 		})
+	}
+}
+
+// ADR-0433 § 11: a decision that breaks the rules for a summary is refused with
+// every rule it breaks, in the same words by flai thread decide and by
+// thread_decide, and nothing is written. The same call with the text shortened
+// is taken.
+func TestThreadDecideRefusesASummaryThatBreaksARule(t *testing.T) {
+	sessionOf(t, theDelegate)
+	words := func(n int) string { return strings.TrimSuffix(strings.Repeat("word ", n), " ") }
+	const long, named, reason = "the verdict has 26 words, 1 over the limit of 25", "the verdict names S-0001: say in words what it is, and leave the ID to the reason or the source", "the reason has 121 words, 1 over the limit of 120"
+	for _, form := range []struct {
+		name string
+		in   map[string]any
+	}{
+		{"an answer", map[string]any{"id": "TH-0001", "answer": "The CLI.", "classes": []string{"scope"}}},
+		{"a confirmation", map[string]any{"id": "TH-0001", "confirm": true, "classes": []string{"scope"}}},
+		{"an act", map[string]any{"id": "TH-0002", "answer": "Buy it.", "classes": []string{"spend"}, "act": "Order it."}},
+	} {
+		for _, c := range []struct {
+			name            string
+			verdict, reason string
+			source          string
+			want            []string
+		}{
+			{"no verdict", "", "It fits.", "", []string{"it has no verdict"}},
+			{"a long verdict", words(26), "It fits.", "", []string{long}},
+			{"an ID", "Build S-0001 first.", "It fits.", "", []string{named}},
+			{"a long reason", "The CLI first.", words(121), "", []string{reason}},
+			{"no reason", "The CLI first.", "", "", []string{"it has no reason"}},
+			{"two rules", "Build S-0001 first.", words(121), "", []string{"it breaks 2 of the rules for a summary:", named, reason}},
+			{"no source either", words(26), "It fits.", "design/system/nope.md", []string{long}},
+		} {
+			t.Run(form.name+", "+c.name, func(t *testing.T) {
+				repo := decideProject(t)
+				before := wipOf(t, repo)
+				in := maps.Clone(form.in)
+				in["verdict"], in["reason"] = c.verdict, c.reason
+				if c.source != "" {
+					in["source"] = c.source
+				}
+				out, errOut, code := runInAt(t, repo.Root, answerAt(2), decideArgs(in)...)
+				_, failed := decideTool(t, repo, 2, in)
+				if code != 1 || out != "" || failed == "" {
+					t.Fatalf("it is taken: %d %q, and by the tool %q", code, out, failed)
+				}
+				for _, want := range c.want {
+					if !strings.Contains(errOut, want) || !strings.Contains(failed, want) {
+						t.Errorf("refused with %q and by the tool with %q, want %q", errOut, failed, want)
+					}
+				}
+				if after := wipOf(t, repo); !reflect.DeepEqual(before, after) {
+					t.Errorf("a refused decision wrote:\n%v\n%v", before, after)
+				}
+
+				in["verdict"], in["reason"] = "The CLI first.", "It fits."
+				delete(in, "source")
+				if out, errOut, code := runInAt(t, repo.Root, answerAt(3), decideArgs(in)...); code != 0 {
+					t.Errorf("the shortened decision is refused: %d %s%s", code, out, errOut)
+				}
+				if _, failed := decideTool(t, decideProject(t), 3, in); failed != "" {
+					t.Errorf("the shortened decision is refused by the tool: %s", failed)
+				}
+			})
+		}
+	}
+}
+
+// The limits are in the help of the two flags, as the threads package has them.
+func TestThreadDecideHelpGivesTheSummaryLimits(t *testing.T) {
+	out, _, _ := runIn(t, t.TempDir(), "thread", "decide", "--help")
+	out = strings.Join(strings.Fields(out), " ")
+	for _, want := range []string{
+		fmt.Sprintf("in one line of at most %d words and with no ID in it", threads.VerdictWords),
+		fmt.Sprintf("why this and not another option, in at most %d words", threads.ReasonWords),
+		threads.RuleSummary,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the help lacks %q:\n%s", want, out)
+		}
 	}
 }
 

@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -142,5 +143,19 @@ func TestThreadDecideGoesByTheSessionAndNotByItsName(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(th.Path); string(after) != string(before) {
 		t.Errorf("a refused session wrote:\n%s", after)
+	}
+}
+
+// The tool's description gives the limits of a decision's summary, as the
+// threads package has them, before an agent writes one (ADR-0433 § 11).
+func TestThreadDecidesDescriptionGivesTheSummaryLimits(t *testing.T) {
+	t.Parallel()
+	for _, want := range []string{
+		fmt.Sprintf("verdict is one line of at most %d words with no ID in it", threads.VerdictWords),
+		fmt.Sprintf("reason has at most %d words", threads.ReasonWords),
+	} {
+		if !strings.Contains(threadDecideDescription, want) {
+			t.Errorf("the description lacks %q:\n%s", want, threadDecideDescription)
+		}
 	}
 }

@@ -30,6 +30,8 @@ The entry is written as "delegate (decision)", whoever FLAI_AGENT names, with th
 
 --class names every class the decision is of: ` + strings.Join(manifest.DelegateClassNames(), ", ") + `. On a waiver ask flai sets the class itself. A class that is off under roles.delegate.permissions in system-flow.yaml, read at each decision, refuses it.
 
+` + fmt.Sprintf("The operator reads the verdict as one line of a list, without the thread. It has at most %d words and no ID, such as TH-0012 or ADR-0001, and the reason has at most %d words.", threads.VerdictWords, threads.ReasonWords) + ` A decision that breaks one of these is refused with every one it breaks: shorten it and give it again. An ID elsewhere stands beside words that say what it is, which flai check reports as threads.decision-summary and nothing refuses.
+
 --act says what a decision leaves the operator to carry out, because only they can: a purchase, a login, a settings page, or an install on the host. The thread then stays open and awaits them, and the agent that asked is not answered until they write on it. --no-act says that the decision leaves them nothing. Either goes with --confirm or --answer, and one of the two is needed on a thread whose opener or pending recommendation is marked for the operator alone, unless it asks for a waiver.
 
 --needs-credential leaves the thread to the operator and marks it as one that needs a credential. A question needs a credential when answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login, and using one the project already has is no such question. Say in words what is needed, and nothing more: the credential itself is never written on a thread.
@@ -92,10 +94,10 @@ Nothing is written when a decision is refused. That is so as well on a resolved 
 	c.Flags().BoolVar(&opt.NoAct, "no-act", false, "with --confirm or --answer: the decision leaves the operator nothing to carry out; this or --act is needed on a thread marked for the operator alone (ADR-0433)")
 	c.Flags().StringVar(&credential, "needs-credential", "", "leave the thread to the operator and decide nothing, because answering it means giving, creating, renewing, revoking, or widening a key, a token, a password, or a login: what is needed, in words and never the credential itself; using one the project already has is no such question (ADR-0433)")
 	c.Flags().BoolVar(&forms.Leave, "leave", false, "leave the thread to the operator and decide nothing: with --reason alone when it is about the delegate itself, its role file, its settings, or its powers, and with --class and --reason when one of its classes is off (ADR-0433)")
-	c.Flags().StringVar(&opt.Verdict, "verdict", "", "what was decided, in one line")
+	c.Flags().StringVar(&opt.Verdict, "verdict", "", fmt.Sprintf("what was decided, in one line of at most %d words and with no ID in it", threads.VerdictWords))
 	c.Flags().StringArrayVar(&opt.Classes, "class", nil, "a class the decision is of, or with --leave the thread; give it once for each that fits")
 	c.Flags().StringArrayVar(&opt.PassedOver, "passed-over", nil, "an option not taken; give it once for each")
-	c.Flags().StringVar(&opt.Reason, "reason", "", "why this and not another option, or with --leave why the thread is the operator's")
+	c.Flags().StringVar(&opt.Reason, "reason", "", fmt.Sprintf("why this and not another option, in at most %d words, or with --leave why the thread is the operator's", threads.ReasonWords))
 	c.Flags().StringVar(&source, "source", "", "what the decision rests on: <path>[#<heading>], a file in the repository and a heading in it, or the number of one of the operator's standing preferences that applies, such as P-03")
 	return c
 }
