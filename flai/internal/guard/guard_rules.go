@@ -339,14 +339,12 @@ const enqueuesAsSelf = "it enqueues a story only as itself, so give --by orchest
 // resumes anything in the merge queue by hand (S-0403, ADR-0176).
 const enqueuesOnly = "the merge queue lands, bisects, and sends back the stories enqueued itself, in flai serve, and taking one out, holding, and resuming the queue are the operator's; the orchestrator enqueues a story it has verified with queue_add, or flai queue add <id> --by orchestrator --verified <commit> --evidence <file>, while orchestration.permissions.accept_reviews is on"
 
-// threadValues are the flags of flai thread reply, resolve, and confirm,
-// flai's own among them, that take a value.
+// threadValues are the flags of flai thread reply and resolve, flai's own among them, that take a value.
 var threadValues = map[string]bool{"--by": true, "--config": true, "--reason": true, "--source": true}
 
 // Why the orchestrator never makes a thread call, whatever its permissions
 // (S-0220).
 const (
-	confirms     = "confirming a recommendation is the operator's alone (ADR-0090)"
 	writesAsSelf = "it writes to a thread as itself, so give no --by naming another"
 	resolvesOwn  = "it resolves only a thread it opened; one another opened is for its opener or the operator to resolve"
 	answersOwn   = "on a thread it opened it only follows up, with neither recommendation nor source: it never recommends or answers its own question"

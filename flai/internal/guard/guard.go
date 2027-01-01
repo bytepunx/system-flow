@@ -258,6 +258,14 @@
 // guard reads the line and the edit, not what a program then writes: a script,
 // or sed, that rewrites system-flow.yaml passes this rule.
 //
+// No session flai serve starts but the delegate's own, and no sub-agent,
+// decides a thread with flai thread decide or thread_decide, and none of them,
+// the delegate included, confirms a recommendation with flai thread confirm or
+// flai hostapi thread.confirm (S-1136, ADR-0090, ADR-0433), whatever its role
+// or permissions: a decision is the delegate's and a confirmation the
+// operator's. A flai thread command whose subcommand the shell or xargs makes
+// is refused too, since the guard cannot tell it from either.
+//
 // No sub-agent, and no session held to a role file, takes the bearer of the
 // project's HTTP MCP server on a shell line (S-1086, ADR-0413), whatever its
 // role file or permissions allow: a line that expands FLAI_MCP_TOKEN, names it
@@ -666,7 +674,7 @@ func (g Guard) planning() rules {
 func (g Guard) orchestration() rules {
 	return rules{
 		flai: func(cmd, sub string, rest []string) (string, string) {
-			if cmd == "thread" && slices.Contains([]string{"reply", "resolve", "confirm"}, sub) {
+			if cmd == "thread" && slices.Contains([]string{"reply", "resolve"}, sub) {
 				return g.thread(cliThread(sub, rest))
 			}
 			needs, never := orchestrated(g.flow(), cmd, sub, rest, g.Permissions)
@@ -762,8 +770,8 @@ func orchestrated(w workflow.Workflow, cmd, sub string, rest []string, p manifes
 	return "", "of flai's commands that write, it runs only thread new, issue new and bump, and those its permissions allow"
 }
 
-// threadCall is one of the orchestrator's calls on a thread: verb is reply,
-// resolve, or confirm, and id the thread; for a reply, whether it is a
+// threadCall is one of the orchestrator's calls on a thread: verb is reply
+// or resolve, and id the thread; for a reply, whether it is a
 // recommendation and whether it cites a source; and by the author the call
 // names in place of the orchestrator, "" when it names none.
 type threadCall struct {
@@ -803,9 +811,8 @@ func value(words []string, flag string) string {
 
 // thread says why the orchestrator may not make a call on a thread, and the
 // permission that would allow it; both "" when it may (S-0220). It never
-// confirms a recommendation, writes as another, or resolves a thread it did
-// not open but a story's planner's. On a thread it opened it follows up and
-// resolves, whatever its permissions, but never recommends or answers. On a
+// writes as another or resolves a thread it did not open but a story's
+// planner's. On a thread it opened it follows up and resolves, whatever its permissions, but never recommends or answers. On a
 // thread a story's planner opened, plan_backlog_stories lets it reply as an
 // answer, with or without a source, or as a recommendation, and resolve the
 // thread (S-0328, ADR-0119); while it is off, such a thread is held as
@@ -815,10 +822,7 @@ func value(words []string, flag string) string {
 // answer too, citing a source, so that an answer it cannot source goes to
 // the operator as a recommendation.
 func (g Guard) thread(c threadCall) (why, needs string) {
-	switch {
-	case c.verb == "confirm":
-		return nevers(confirms), ""
-	case c.by != "" && c.by != workitem.ActivityOrchestrator:
+	if c.by != "" && c.by != workitem.ActivityOrchestrator {
 		return nevers(writesAsSelf), ""
 	}
 	who, stories := g.opener(c.id), manifest.PermitPlanBacklogStories

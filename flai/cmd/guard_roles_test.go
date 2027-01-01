@@ -159,12 +159,13 @@ func baselineDelegate(t *testing.T) string {
 
 // T-4875, ADR-0433: with FLAI_ROLE=decide, flai guard holds the session's own
 // calls to the delegate's role file, the project's or else flai's baseline,
-// against flai's own command tree: it reads, logs, files and counts an issue,
-// and makes a draft story of one, and every other write is refused, its
+// against flai's own command tree: it reads, decides a thread, logs, files and
+// counts an issue, and makes a draft story of one, and every other write is refused, its
 // sub-agents' too. A project that cannot be read leaves it the baseline file,
 // with which it edits no file; a delegate.md that does not parse leaves it
 // the reads alone.
 func TestGuardHoldsTheDelegateToItsFile(t *testing.T) {
+	t.Setenv("CLAUDE_PROJECT_DIR", "") // the test's own session may have one (I-0631)
 	t.Setenv("FLAI_ROLE", guard.RoleDecide)
 	t.Setenv("FLAI_AGENT", "delegate")
 	type call struct {
@@ -180,6 +181,8 @@ func TestGuardHoldsTheDelegateToItsFile(t *testing.T) {
 	}
 	files := []call{
 		flai("activity_log", map[string]any{"kind": "delegate", "summary": "Read TH-1."}),
+		flai("thread_decide", map[string]any{"id": "TH-1", "confirm": true, "verdict": "x", "classes": []string{"scope"}, "reason": "x"}),
+		bash(`flai thread decide TH-1 --confirm --verdict "Build it." --class scope --reason "It comes first."`),
 		flai("issue_new", map[string]any{"title": "x", "class": "efficiency"}), flai("issue_bump", map[string]any{"id": "I-1"}), flai("issue_story", map[string]any{"id": "I-1"}),
 		bash("flai issue new x --class efficiency --note TH-1"), bash("flai issue bump I-1 --note TH-1"), bash("flai issue story I-1"),
 	}
@@ -224,7 +227,7 @@ func TestGuardHoldsTheDelegateToItsFile(t *testing.T) {
 			said, code := run(c, "")
 			if p.name == "no project" && c.tool == "Bash" {
 				// the guard cannot tell where the command would write
-				if code != 2 || !strings.Contains(said, "use the flai MCP tools issue_new") {
+				if code != 2 || !strings.Contains(said, "use the flai MCP tool") {
 					t.Errorf("%s: %+v: code %d, %s", p.name, c, code, said)
 				}
 			} else if p.closed == "" && code != 0 || p.closed != "" && (code != 2 || !strings.Contains(said, p.closed) || !strings.Contains(said, "run flai check")) {

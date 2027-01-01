@@ -187,8 +187,9 @@ func deny(why string) Verdict {
 // story's namespace, the kluster program but kluster status, and a line
 // naming flai's kubeconfig for the cluster (ADR-0292 §2), the commands
 // that write the host configuration (ADR-0220), flai assistant (S-0970), a
-// change of the delegate's classes, on a command line or by an edit of the
-// manifest (S-1135, ADR-0433), and a Write that replaces a
+// decision of a thread but the delegate's and a confirmation of a
+// recommendation (S-1136, ADR-0433), a change of the delegate's classes, on a
+// command line or by an edit of the manifest (S-1135), and a Write that replaces a
 // work item file with content that is not that item (ADR-0298) for every
 // caller, but the assistant's kluster calls, which its role file judges; a
 // line that takes the HTTP MCP server's bearer for a sub-agent and a role held
@@ -218,6 +219,9 @@ func Decide(g Guard, c Call) Verdict {
 		return v
 	}
 	if v := g.converses(c); v.Outcome != Allow {
+		return v
+	}
+	if v := g.threadAnswers(c); v.Outcome != Allow {
 		return v
 	}
 	if v := g.delegateClasses(c); v.Outcome != Allow {

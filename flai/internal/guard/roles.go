@@ -43,9 +43,9 @@ const RoleMerge = "merge"
 
 // RoleDecide is the delegate's role, as flai serve sets it in FLAI_ROLE when
 // threads that await the operator, or its schedule, start it (ADR-0433 §2).
-// Its role file lets it read, log what it found, file or count an issue, and
-// make a draft story of one, and every refusal leaves the thread to the
-// operator.
+// Its role file lets it read, decide a thread, log what it found, file or
+// count an issue, and make a draft story of one, and every refusal leaves the
+// thread to the operator.
 const RoleDecide = "decide"
 
 // MergeStoryEnv names the story whose rebase merge the merger's run
@@ -371,7 +371,7 @@ func (h held) entries(commands bool) []entry {
 	var out []entry
 	add := func(es []roles.Call, setting string) {
 		for _, e := range es {
-			if _, never := roles.Forbids(e.Call, e.When, h.file.WorksStory); !never && !h.banned[e.Line] {
+			if _, never := roles.Forbids(e.Call, e.When, h.file); !never && !h.banned[e.Line] {
 				out = append(out, entry{e, setting})
 			}
 		}
@@ -504,13 +504,26 @@ var issueFlags = []string{"--story", "--commit", "--autocommit", "--upstream"}
 // issueFlags, and the line changes to no other folder than the main
 // checkout's root, since flai writes in the project of the folder it runs in.
 func (h held) offMainIssue(rest []string) string {
-	switch {
-	case slices.ContainsFunc(issueFlags, func(f string) bool { return named(rest, f) }):
+	if slices.ContainsFunc(issueFlags, func(f string) bool { return named(rest, f) }) {
 		return mainIssues + "; run it without " + strings.Join(issueFlags[:3], ", ") + ", and " + issueFlags[3]
+	}
+	return h.inMain(mainIssues, "tools issue_new, issue_bump, and issue_story")
+}
+
+// ownThreads is why the delegate's flai thread decide runs in the main
+// checkout's root: in another folder it would decide a thread of the project
+// that folder lies in.
+const ownThreads = "it decides the threads of this project alone"
+
+// inMain says why the delegate's line may not run flai where the rule why
+// holds it to the main checkout's root, or "" when it runs there; tools names
+// the flai MCP tools that do the same.
+func (h held) inMain(why, tools string) string {
+	switch {
 	case h.g.Root == "":
-		return mainIssues + ", and the guard cannot read this project, and so not where the line runs; use the flai MCP tools issue_new, issue_bump, and issue_story"
+		return why + ", and the guard cannot read this project, and so not where the line runs; use the flai MCP " + tools
 	case h.leavesRoot():
-		return fmt.Sprintf("%s, and the line may run in another folder, such as a story's worktree; run it on a line that changes no folder but begins with cd %s &&", mainIssues, h.g.Root)
+		return fmt.Sprintf("%s, and the line may run in another folder, such as a story's worktree; run it on a line that changes no folder but begins with cd %s &&", why, h.g.Root)
 	}
 	return ""
 }
@@ -518,7 +531,7 @@ func (h held) offMainIssue(rest []string) string {
 // delegateForm is why the delegate and its sub-agents may not run a flai
 // command in a form that writes, although the guard takes the command for a
 // read.
-const delegateForm = "this form of it writes, and the delegate writes nothing but its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify as flai verify S-nnnn --last, and flai test as flai test --manual, each with --json or no other flag, and put the flag that has a command only read, such as --evaluate, right after the command, with no word the shell expands"
+const delegateForm = "this form of it writes, and the delegate writes nothing but its decisions, its log, its issues, and their drafts (ADR-0433); run flai check without --fix and --record-issues, flai verify as flai verify S-nnnn --last, and flai test as flai test --manual, each with --json or no other flag, and put the flag that has a command only read, such as --evaluate, right after the command, with no word the shell expands"
 
 // delegateConfig is why they give flai no configuration or identity of their
 // own: flai makes the file --config or FLAI_CONFIG names when there is none,
@@ -683,6 +696,11 @@ func (h held) rules() rules {
 			}
 			if why == "" && h.file.Role == RoleDecide && cmd == "issue" {
 				if why := h.offMainIssue(rest); why != "" {
+					return why, ""
+				}
+			}
+			if why == "" && h.file.Role == RoleDecide && cmd == "thread" {
+				if why := h.inMain(ownThreads, "tool "+ThreadDecide); why != "" {
 					return why, ""
 				}
 			}

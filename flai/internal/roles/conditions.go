@@ -657,6 +657,8 @@ type Forbidden struct {
 	Form string `json:"form,omitempty"`
 	// Unless are the conditions that hold the call clear of Form.
 	Unless []string `json:"unless,omitempty"`
+	// Only is the one role whose file may name the call; empty when none may.
+	Only string `json:"only,omitempty"`
 	// StoryAgent marks a story's agent's call, forbidden only while the
 	// role's works_story is false.
 	StoryAgent bool `json:"story_agent,omitempty"`
@@ -687,6 +689,8 @@ var Never = []Forbidden{
 	{Call: "flai queue resume"},
 	{Call: "flai order", Form: "placing a story by hand", Unless: []string{"by-policy"}},
 	{Call: "flai thread confirm"},
+	{Call: "thread_decide", Only: Delegate},
+	{Call: "flai thread decide", Only: Delegate},
 	{Call: "item_move", Form: "to done", Unless: []string{CondTo, "to-ready"}},
 	{Call: "shared_paths_edit"},
 	{Call: "flai shared add"},
@@ -730,11 +734,11 @@ func covers(call, target string) bool {
 }
 
 // Forbids returns the never-granted entry a call entry naming call under
-// condition when (empty for plain) reaches, for a role whose works_story is
-// worksStory.
-func Forbids(call, when string, worksStory bool) (Forbidden, bool) {
+// condition when (empty for plain) reaches in r's file, as its name and its
+// works_story allow.
+func Forbids(call, when string, r Role) (Forbidden, bool) {
 	for _, f := range Never {
-		if !covers(call, f.Call) || (f.StoryAgent && worksStory) || (when != "" && slices.Contains(f.Unless, when)) {
+		if !covers(call, f.Call) || (f.StoryAgent && r.WorksStory) || (f.Only != "" && f.Only == r.Name) || (when != "" && slices.Contains(f.Unless, when)) {
 			continue
 		}
 		return f, true

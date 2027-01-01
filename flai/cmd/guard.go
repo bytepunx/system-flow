@@ -242,6 +242,18 @@ on their shell commands above, as far as those read it, but for a role whose
 file lets it edit system-flow.yaml, as the merger's does in a template upgrade
 and where a story's rebase left that file in conflict.
 
+Nor does any of them end a thread's wait in the operator's place, but the
+delegate by a decision (S-1136, ADR-0433). flai thread decide and the MCP tool
+thread_decide are refused to every one but the delegate's own session, to its
+sub-agents too. flai thread confirm, which makes a recommendation the operator's
+answer, and flai hostapi thread.confirm, which does so in the operator's name,
+are refused to all of them, the delegate and a story's agent included
+(ADR-0090). So is a flai thread command whose subcommand the shell or xargs
+makes, since the guard cannot tell it from either. The role is the session's,
+whatever FLAI_ROLE the line sets. The refusal says to recommend an answer on the
+thread or to ask there. The operator's own session confirms, and flai itself
+refuses it a decision.
+
 Nor does any of them waive an acceptance criterion: flai criteria waive and
 unwaive, which give and end the operator's approval that a story goes to
 review and is accepted with a criterion unticked, are refused, the
@@ -386,16 +398,17 @@ as any sub-agent is.
 
 In a delegate session, one flai serve starts with FLAI_ROLE=decide, the
 session's own calls are held to delegate.md (ADR-0433): besides what a
-sub-agent may do, the MCP tools activity_log, issue_new, issue_bump, and
-issue_story, and flai issue new, bump, and story, the last of which makes a
-draft story of an issue. It is refused every other flai tool and command that
-writes, on a thread, a work item, a criterion, an acceptance, a release, or a
+sub-agent may do, the MCP tools thread_decide, activity_log, issue_new,
+issue_bump, and issue_story, and flai thread decide, which answers a thread in
+the operator's place, and flai issue new, bump, and story, the last of which
+makes a draft story of an issue. It is refused every other flai tool and command
+that writes, on a thread, a work item, a criterion, an acceptance, a release, or a
 setting, git's writes, and Edit, MultiEdit, Write, and NotebookEdit on every
 file, whatever the project's settings. A refusal of its role file's tells it to
-leave the thread to the operator and say so with activity_log. Its issue calls
-work in the main checkout alone: story and commit, and --story, --commit,
---autocommit, and --upstream, are refused, and so is the command on a line that
-may run it in another folder than the project's root. What the guard takes for a
+leave the thread to the operator and say so with activity_log. Its decisions and
+its issue calls work in the main checkout alone: for an issue story and commit, and --story, --commit,
+--autocommit, and --upstream, are refused, and so is either command on a line
+that may run it in another folder than the project's root. What the guard takes for a
 read and writes is refused too: flai check --fix and --record-issues, flai
 verify without --last, the MCP tool test and flai test without --manual, a
 command that reads only with one of its flags, such as flai release --evaluate,

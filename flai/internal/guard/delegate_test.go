@@ -74,6 +74,9 @@ var delegateIssueLines = []string{
 func delegateWrites() []Call {
 	calls := []Call{
 		delegateTool("activity_log", Args{}),
+		delegateTool(ThreadDecide, Args{ID: "TH-0001", Source: "design/adrs/0433-x.md"}),
+		delegateShell(`flai thread decide TH-0001 --confirm --verdict "Build it." --class scope --reason "It comes first."`),
+		delegateShell(`scripts/flai.sh thread decide TH-0001 --answer 'Use $HOME.' --verdict "One." --class routine --passed-over "Two" --reason "Why." --source "design/x.md#A heading"`),
 		delegateTool("issue_new", Args{}), delegateTool("issue_bump", Args{ID: "I-0001"}), delegateTool("issue_story", Args{ID: "I-0001"}),
 	}
 	for _, line := range delegateIssueLines {
@@ -104,7 +107,7 @@ func delegateRefusals() []delegateRefusal {
 		{"answer a thread as the operator", delegateShell("flai thread reply TH-0001 yes --by alex"), false},
 		{"recommend on a thread", delegateTool("thread_reply", Args{ID: "TH-0001", Recommendation: true}), false},
 		{"recommend on a thread by command", delegateShell("flai thread reply TH-0001 yes --recommend"), false},
-		{"confirm a recommendation", delegateShell("flai thread confirm TH-0001"), false},
+		{"confirm a recommendation", delegateShell("flai thread confirm TH-0001"), true},
 		{"resolve a thread", delegateTool("thread_resolve", Args{ID: "TH-0001"}), false},
 		{"resolve a thread by command", delegateShell("flai thread resolve TH-0001"), false},
 
@@ -475,14 +478,14 @@ func TestTheDelegateRunsNoScriptFileButTheProjectsFlai(t *testing.T) {
 }
 
 // T-4875: with no root, as when its project cannot be read, flai's baseline
-// file holds the delegate: it reads, and files an issue with flai's MCP tools
-// alone, since the guard cannot tell where a command runs. It edits no file.
+// file holds the delegate: it reads, and decides a thread and files an issue
+// with flai's MCP tools alone, since the guard cannot tell where a command runs. It edits no file.
 func TestTheDelegateWithNoProjectIsHeldToTheBaselineFile(t *testing.T) {
 	gr := withFlaiScript(Guard{Commands: g.Commands, Role: RoleDecide})
 	for _, c := range append(delegateReads(), delegateWrites()...) {
 		v := Decide(gr, c)
-		if c.Kind == Shell && slices.Contains(delegateIssueLines, c.Command) {
-			if v.Outcome != Deny || !strings.Contains(v.Reason, "use the flai MCP tools issue_new") {
+		if decides := strings.Contains(c.Command, " thread decide "); decides || c.Kind == Shell && slices.Contains(delegateIssueLines, c.Command) {
+			if v.Outcome != Deny || !strings.Contains(v.Reason, "use the flai MCP tool"+map[bool]string{true: " thread_decide", false: "s issue_new"}[decides]) {
 				t.Errorf("%s: %+v, want a refusal that names the MCP tools", c.Command, v)
 			}
 		} else if v.Outcome != Allow {

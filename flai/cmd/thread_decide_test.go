@@ -326,7 +326,8 @@ func TestThreadDecideOverHTTPTakesNoNameForTheDelegate(t *testing.T) {
 		}
 		got := mcpAnswer(lab.ctx, t, cs, mcp.CallToolParams{Name: "thread_decide", Arguments: map[string]any{"id": lab.thread, "answer": "This one.", "verdict": "This one.", "classes": []string{"routine"}, "reason": "It fits."}})
 		_ = cs.Close()
-		if !strings.Contains(got, "error: only the delegate, in a session flai serve started as it") {
+		// a run is judged by flai guard's rule before the tool refuses it
+		if !strings.Contains(got, "error: only the delegate, in a session flai serve started as it") && !strings.Contains(got, "error: the story's agent cannot call thread_decide: only the delegate decides a thread") {
 			t.Errorf("%s that names itself delegate: %s", who, got)
 		}
 	}

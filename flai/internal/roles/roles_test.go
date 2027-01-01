@@ -192,8 +192,8 @@ You are the analyzer.
 // vocab names every MCP tool and command the fixtures use.
 var vocab = Vocabulary{
 	Tools: []string{"activity_log", "inbox", "thread_open", "thread_reply", "thread_resolve", "wait_for_events", "plan", "item_edit", "item_move", "item_new",
-		"queue_add", "release_publish", "task_done", "issue_new", "issue_bump", "subproject_edit", "shared_paths_edit", "story_start", "prime", "board"},
-	Commands: []string{"issue new", "issue bump", "queue", "queue add", "queue hold", "queue remove", "queue resume", "thread new", "thread reply", "thread resolve", "thread confirm",
+		"queue_add", "release_publish", "task_done", "thread_decide", "issue_new", "issue_bump", "subproject_edit", "shared_paths_edit", "story_start", "prime", "board"},
+	Commands: []string{"issue new", "issue bump", "queue", "queue add", "queue hold", "queue remove", "queue resume", "thread new", "thread reply", "thread resolve", "thread confirm", "thread decide",
 		"plan", "edit", "move", "order", "accept", "subproject add", "subproject set", "subproject remove", "story new", "story start", "epic new", "task new",
 		"touches", "touches suggest", "release", "push", "formula", "formula run"},
 	Reads: []string{"prime", "board", "item_get", "doc_get"},
@@ -447,6 +447,13 @@ func TestValidateReportsEachProblem(t *testing.T) {
 		{"never granted call inside a permission", "orchestrator.md", orchestratorFile, "    tools: [release_publish]", "    tools: [release_publish, shared_paths_edit]", CodeGrant, 65, "no setting allows"},
 		{"wildcard reaching a gated call in a permission-less entry", "orchestrator.md", orchestratorFile, "  - flai queue\n", "  - flai queue *\n", CodeGrant, 27, "allows flai queue add"},
 		{"wildcard reaching a never granted call", "orchestrator.md", orchestratorFile, "  - flai thread new\n", "  - flai thread *\n", CodeGrant, 28, "reaches flai thread confirm"},
+		{"a decision in another built-in role's tools", "orchestrator.md", orchestratorFile, "  - wait_for_events\n", "  - thread_decide\n", CodeGrant, 21, "thread_decide is never granted, and a decision is the delegate's alone, which no setting grants another role (ADR-0433); remove it"},
+		{"a decision in another built-in role's commands", "orchestrator.md", orchestratorFile, "  - flai thread new\n", "  - flai thread decide\n", CodeGrant, 28, "flai thread decide is never granted, and a decision is the delegate's alone"},
+		{"a decision inside a permission", "orchestrator.md", orchestratorFile, "    tools: [release_publish]", "    tools: [release_publish, thread_decide]", CodeGrant, 65, "a decision is the delegate's alone"},
+		{"a decision in a defined role's tools", "reviewer.md", asDefined(t, plannerFile), "  - wait_for_events\n", "  - thread_decide\n", CodeGrant, 29, "a decision is the delegate's alone"},
+		{"a decision in a defined role's commands", "reviewer.md", asDefined(t, plannerFile), "  - flai epic new\n", "  - flai thread decide\n", CodeGrant, 32, "a decision is the delegate's alone"},
+		{"a confirmation in a defined role's commands", "reviewer.md", asDefined(t, plannerFile), "  - flai epic new\n", "  - flai thread confirm\n", CodeGrant, 32, "flai thread confirm is never granted, which no setting allows"},
+		{"a confirmation in the delegate's file", "delegate.md", delegateFile(t), "tools: [issue_new]\n", "tools: [issue_new, thread_decide]\ncommands: [flai thread decide, flai thread confirm]\n", CodeGrant, 16, "flai thread confirm is never granted, which no setting allows"},
 		{"story agent call while works_story is false", "orchestrator.md", orchestratorFile, "  - wait_for_events\n", "  - story_start\n", CodeGrant, 21, "works_story is false"},
 		{"accept with batch", "orchestrator.md", orchestratorFile, "{call: flai accept, when: accept-as-self}", "flai accept", CodeGrant, 61, "name it under accept-as-self"},
 		{"another role's setting", "planner.md", plannerFile, "  - {call: flai move, when: {to: backlog}}\n", "  - {call: flai move, when: {to: backlog}}\npermissions:\n  - setting: roles.analyzer.permissions.publish\n    tools: [release_publish]\n", CodeGrant, 42, "roles.planner.permissions.publish"},
@@ -1309,10 +1316,10 @@ func TestCommittingAndPublishingPackagesAreTheAssistantsEachUnderItsPermission(t
 		if said := found(other); !strings.Contains(said, CodeGrant+": permission "+g.perm+" is the assistant's alone, so no setting grants it to curator") {
 			t.Errorf("the curator's %s: %q", call, said)
 		}
-		if f, ok := Forbids(call, "", true); !ok || f.Call != call || !strings.Contains(f.Form, "in this project") {
+		if f, ok := Forbids(call, "", Role{WorksStory: true}); !ok || f.Call != call || !strings.Contains(f.Form, "in this project") {
 			t.Errorf("Forbids(%s) = %+v, %v; want it forbidden in this project", call, f, ok)
 		}
-		if f, ok := Forbids(call, CondOutsideProject, false); ok {
+		if f, ok := Forbids(call, CondOutsideProject, Role{}); ok {
 			t.Errorf("Forbids(%s, outside-project) = %+v, want it clear", call, f)
 		}
 	}

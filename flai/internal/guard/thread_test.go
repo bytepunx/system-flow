@@ -159,11 +159,6 @@ func TestTheOrchestratorNeverConfirmsOrWritesAsAnother(t *testing.T) {
 	for _, mode := range []string{"", manifest.AnswerOff, manifest.AnswerRecommend, manifest.AnswerAutonomous} {
 		gd := threadGuard(manifest.Permissions{AnswerThreads: mode})
 		for why, cmds := range map[string][]string{
-			confirms: {
-				"flai thread confirm TH-0001",
-				"flai thread confirm TH-0002",
-				"flai thread confirm --by orchestrator TH-0002",
-			},
 			writesAsSelf: {
 				"flai thread reply --by alex --recommend TH-0002 'S-0002 next'",
 				"flai thread reply TH-0001 --by=alex 'follow-up'",
@@ -174,6 +169,12 @@ func TestTheOrchestratorNeverConfirmsOrWritesAsAnother(t *testing.T) {
 				if r := gd.Decide(bash("", cmd)); !strings.Contains(r.Why, ": the orchestrator never does it, whatever its permissions: "+why+". ") || r.Needs != "" || r.Call == "" {
 					t.Errorf("answer_threads %q: %q: %+v", mode, cmd, r)
 				}
+			}
+		}
+		// S-1136: no session flai serve starts confirms one
+		for _, cmd := range []string{"flai thread confirm TH-0001", "flai thread confirm TH-0002", "flai thread confirm --by orchestrator TH-0002"} {
+			if r := gd.Decide(bash("", cmd)); !strings.Contains(r.Why, "the orchestrator cannot run ") || !strings.Contains(r.Why, operatorsConfirm) || r.Needs != "" || r.Call != cmd {
+				t.Errorf("answer_threads %q: %q: %+v", mode, cmd, r)
 			}
 		}
 		if r := gd.Decide(bash("", "flai thread resolve --by orchestrator TH-0001")); r.Why != "" {
@@ -274,7 +275,6 @@ func TestTheOrchestratorSettlesAStoryPlannersThreadsWithPlanBacklogStories(t *te
 			}
 		}
 		for why, cmds := range map[string][]string{
-			confirms:     {"flai thread confirm TH-0003"},
 			writesAsSelf: {"flai thread reply --by planner-S-0328 TH-0003 'yes'", "flai thread resolve TH-0003 --by=alex"},
 		} {
 			for _, cmd := range cmds {
@@ -282,6 +282,9 @@ func TestTheOrchestratorSettlesAStoryPlannersThreadsWithPlanBacklogStories(t *te
 					t.Errorf("answer_threads %q, plan_backlog_stories on: %q: %+v", mode, cmd, r)
 				}
 			}
+		}
+		if r := on.Decide(bash("", "flai thread confirm TH-0003")); !strings.Contains(r.Why, operatorsConfirm) || r.Needs != "" {
+			t.Errorf("answer_threads %q, plan_backlog_stories on: confirm: %+v", mode, r)
 		}
 		if r := on.Decide(bash("", "flai thread resolve --by orchestrator TH-0003")); r.Why != "" {
 			t.Errorf("answer_threads %q: resolve as itself refused: %s", mode, r.Why)

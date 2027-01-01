@@ -123,9 +123,10 @@ func TestRoleList(t *testing.T) {
 
 // ADR-0433 §1: flai role list prints the delegate of a project that has the
 // template's file, and flai role definition delegate prints its definition,
-// from the file or the baseline, with no tool that edits a file, starts an
-// agent, or writes on a thread or a work item, and with what each class of
-// decision covers (§4).
+// from the file or the baseline, with the tool that decides a thread and how to
+// use it (§5), with no tool that edits a file, starts an agent, or writes
+// otherwise on a thread or on a work item, and with what each class of decision
+// covers (§4).
 func TestRoleListAndDefinitionOfTheDelegate(t *testing.T) {
 	t.Parallel()
 	shipped, err := os.ReadFile("../../template/root/design/workflows/roles/delegate.md")
@@ -141,8 +142,8 @@ func TestRoleListAndDefinitionOfTheDelegate(t *testing.T) {
 		"delegate  decide  design/workflows/roles/delegate.md\n",
 		"  action:      delegate\n",
 		"  trigger:     event thread (when awaits-delegate), schedule roles.delegate.schedule\n",
-		"  tools:       activity_log, issue_new, issue_bump, issue_story\n",
-		"  commands:    flai issue new, flai issue bump, flai issue story\n",
+		"  tools:       thread_decide, activity_log, issue_new, issue_bump, issue_story\n",
+		"  commands:    flai thread decide, flai issue new, flai issue bump, flai issue story\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("role list lacks %q:\n%s", want, out)
@@ -165,6 +166,11 @@ func TestRoleListAndDefinitionOfTheDelegate(t *testing.T) {
 		out, errOut, code := runIn(t, root, "role", "definition", "delegate")
 		if code != 0 || !strings.Contains(out, "\n## The classes of decision\n") {
 			t.Fatalf("role definition delegate lacks its classes of decision: %d %s %s", code, out, errOut)
+		}
+		for _, want := range []string{"mcp__flai__thread_decide", "`flai thread decide <id>`", "\n## Deciding\n", "\n## Threads you leave to the operator\n"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("role definition delegate lacks %q:\n%s", want, out)
+			}
 		}
 		for _, name := range manifest.DelegateClassNames() {
 			if !strings.Contains(out, "\n| `"+name+"` | ") {

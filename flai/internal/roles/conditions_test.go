@@ -484,11 +484,21 @@ func TestForbids(t *testing.T) {
 		{"flai stream *", "", true, ""},
 		{"flai move", "accept-as-self", false, ""},
 		{"thread_open", "", false, ""},
+		{"thread_decide", "", true, "thread_decide"},
+		{"flai thread decide", "", false, "flai thread decide"},
+		{"flai thread confirm", "", true, "flai thread confirm"},
 	}
 	for _, tc := range cases {
-		f, ok := Forbids(tc.call, tc.when, tc.worksStory)
+		f, ok := Forbids(tc.call, tc.when, Role{Name: "reviewer", WorksStory: tc.worksStory})
 		if got := map[bool]string{true: f.Call}[ok]; got != tc.want {
 			t.Errorf("Forbids(%q, %q, %v) = %q, want %q", tc.call, tc.when, tc.worksStory, got, tc.want)
+		}
+	}
+	// ADR-0433: a decision is the delegate's alone, and its own file reaches a
+	// confirmation no more than another's
+	for call, want := range map[string]string{"thread_decide": "", "flai thread decide": "", "flai thread confirm": "flai thread confirm", "flai thread *": "flai thread confirm"} {
+		if f, _ := Forbids(call, "", Role{Name: Delegate}); f.Call != want {
+			t.Errorf("the delegate's file naming %s reaches %q, want %q", call, f.Call, want)
 		}
 	}
 }
