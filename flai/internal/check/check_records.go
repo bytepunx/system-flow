@@ -27,7 +27,9 @@ import (
 )
 
 // threads validates wip/threads (ADR-0020): schema, file names, anchors
-// that exist, headings that are present, and open threads on finished items.
+// that exist, headings that are present, open threads on finished items, and
+// how the delegate's decisions are summed up (ADR-0433 § 11), a warning
+// --strict passes over, since an entry is not rewritten once it is written.
 func (c *checker) threads() {
 	dir := threads.Dir(c.repo)
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
@@ -56,6 +58,11 @@ func (c *checker) threads() {
 		c.unknownFields("threads.unknown-field", th.Path, th.Unknown)
 		if base := filepath.Base(th.Path); !strings.HasPrefix(base, th.ID+"-") {
 			c.add(Error, "threads.filename", th.Path, 1, "file name should start with %s-", th.ID)
+		}
+		for _, d := range th.SummaryFindings() {
+			for _, b := range d.Breaks {
+				c.advise(threads.RuleSummary, th.Path, d.Line, "%s, the delegate's decision of %s: %s (ADR-0433)", th.ID, d.At, b.Says)
+			}
 		}
 		// An item anchor follows the item: archiving moves the file, the
 		// thread stays attached. So does a story's narrative, which archiving

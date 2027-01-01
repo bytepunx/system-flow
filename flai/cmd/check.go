@@ -43,7 +43,10 @@ manifest's or an open story's, that its harness refuses, so that no agent
 starts with it (agent.refused, ADR-0417), each naming how to remove it, and
 an orchestration.permissions.confirm_after set while the delegate host action
 is on for the project (host.confirm-after, read from the same file), since
-flai serve then confirms nothing by timeout (ADR-0433).
+flai serve then confirms nothing by timeout (ADR-0433). --strict passes over a
+decision of the delegate's that breaks a rule for its summary too
+(threads.decision-summary), which nobody clears, since an entry on a thread is
+not rewritten.
 
 A front-matter field this flai does not know is an error, since it may be
 misspelled. On a work item it is a warning --strict passes over instead
@@ -69,7 +72,8 @@ none, an issues.no-story outside the story, which names an
 issue the story did not touch and only the operator's choice to make a story
 for it clears, a threads.archived outside the story, an open or answered
 thread on an archived item that only the operator or the thread's opener
-resolves in the main checkout, a narrative.missing outside the story, a
+resolves in the main checkout, a threads.decision-summary outside the story, on
+an entry nobody rewrites, a narrative.missing outside the story, a
 story in progress or in review with no narrative, which only that story's
 agent or the operator opens with flai stream open, an item.blocked-closed
 outside the story, a done or cancelled item with a blocked interval left
@@ -276,6 +280,7 @@ func (r recordedIssue) describe() string {
 // story never reaches it: the scoped check leaves it out (ADR-0122), as it
 // does a board.wip-limit (ADR-0133), a board.wip-state (ADR-0301 §6), an
 // issues.no-story (ADR-0136), a threads.archived (ADR-0137), a
+// threads.decision-summary (ADR-0433 § 11), a
 // narrative.missing on another story with no
 // narrative (ADR-0256), an item.blocked-closed on another item (ADR-0296),
 // a story.unaccepted on another story (ADR-0299), the components.examples

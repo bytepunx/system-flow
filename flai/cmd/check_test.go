@@ -714,6 +714,36 @@ func TestCheckRecordIssuesLeavesOutAThreadsArchivedOutsideTheStory(t *testing.T)
 	}
 }
 
+// ADR-0433 § 11: a decision of the delegate's that breaks a summary rule is
+// printed and passes --strict. With --story and --record-issues the one on the
+// story's thread is kept, another story's is left out, and no issue is written
+// for either.
+func TestCheckRecordIssuesRecordsNoDecisionSummary(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := overlapFixture(t, "", nil)
+	for id, story := range map[string]string{"TH-0389": "S-004", "TH-0390": "S-003"} {
+		thread := "---\nid: " + id + "\ntitle: Which\nanchor:\n  path: wip/kanban/stories/x.md\n  item: " + story +
+			"\nstatus: resolved\nparticipants: [a, delegate]\ncreated: 2026-08-30T09:00:00Z\nupdated: 2026-08-30T09:00:00Z\n---\n\n" +
+			"# " + id + " Which\n\n## Entries\n\n### 2026-08-30T09:00:00Z delegate (decision)\nVerdict: As S-001 says.\n"
+		if err := os.WriteFile(filepath.Join(root, "wip", "threads", id+"-which.md"), []byte(thread), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git := gitScript{changed: "wip/kanban/epics/E-001-epic.md"}
+	out, errOut, code := runWithApp(t, &app{configPath: configOf(t), cwd: root, runner: git}, "check", "--strict")
+	if code != 0 || strings.Count(out, "warning: threads.decision-summary: ") != 2 {
+		t.Errorf("unscoped, both should be printed and pass --strict: exit %d\n%s%s", code, out, errOut)
+	}
+	out, errOut, code = runWithApp(t, &app{configPath: configOf(t), cwd: root, runner: git}, "check", "--strict", "--story", "S-004", "--record-issues")
+	if code != 0 || !strings.Contains(out, "threads.decision-summary: TH-0389") || strings.Contains(out, "TH-0390") {
+		t.Errorf("scoped to S-004, its own thread's alone should be printed: exit %d\n%s%s", code, out, errOut)
+	}
+	if names := issueFiles(t, root); len(names) != 0 {
+		t.Errorf("no issue should be opened, got %v", names)
+	}
+}
+
 // I-0235, ADR-0256: S-0549 was in progress with no narrative at the
 // close-outs of S-0548, S-0547, S-0550, S-0546, and S-0551; a close-out of
 // S-004, with S-006 in progress and no narrative, neither notes the

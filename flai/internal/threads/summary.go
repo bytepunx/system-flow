@@ -37,7 +37,7 @@ type SummaryBreak struct {
 
 // SummaryFinding is a decision on a thread that breaks summary rules.
 type SummaryFinding struct {
-	// Line is the line of the entry's heading in the thread's body, from 1.
+	// Line is the line of the entry's heading in the thread's file, from 1.
 	Line int
 	// At is the entry's time.
 	At string
@@ -74,7 +74,7 @@ func (th *Thread) SummaryFindings() []SummaryFinding {
 			continue
 		}
 		if breaks := judgeSummary(s); len(breaks) > 0 {
-			out = append(out, SummaryFinding{Line: 1 + strings.Count(th.Body[:loc[0]], "\n"), At: th.Body[loc[2]:loc[3]], Breaks: breaks})
+			out = append(out, SummaryFinding{Line: th.above + 1 + strings.Count(th.Body[:loc[0]], "\n"), At: th.Body[loc[2]:loc[3]], Breaks: breaks})
 		}
 	}
 	return out
@@ -107,7 +107,7 @@ func judgeSummary(s summary) []SummaryBreak {
 	}
 	n := countWords(s.verdict)
 	if n == 0 {
-		refuse("the decision has no verdict: say in one line what was decided")
+		refuse("it has no verdict: say in one line what was decided")
 	}
 	if n > 0 && strings.ContainsAny(s.verdict, "\r\n") {
 		refuse("the verdict has more than one line: say in one line what was decided, and the rest in the reason")

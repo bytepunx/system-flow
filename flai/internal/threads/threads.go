@@ -70,6 +70,9 @@ type Thread struct {
 	Path string `yaml:"-" json:"path"`
 	Body string `yaml:"-" json:"-"`
 
+	// above is how many lines of the file Parse read stand above Body.
+	above int
+
 	// parse keeps Entries' parse of Body (S-0608). Read and New set it, and a
 	// clone shares it, so the clones List answers of one kept thread parse
 	// its entries once between them; nil, as in a Thread written as a
@@ -289,7 +292,7 @@ func Parse(doc string) (*Thread, error) {
 		return nil, err
 	}
 	th.Unknown = workitem.UnknownFields(fm, th)
-	th.Body = body
+	th.Body, th.above = body, strings.Count(doc[:len(doc)-len(body)], "\n")
 	th.parse = &entriesKept{}
 	return &th, nil
 }

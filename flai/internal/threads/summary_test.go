@@ -64,7 +64,7 @@ func TestASummaryIsRefusedWithEveryRuleItBreaks(t *testing.T) {
 	p.refused("two lines, too long", id, opt, "it breaks 2 of the rules", "more than one line", "40 words, 15 over")
 	for _, none := range []string{"", " \n ", "-", "...", "**!**"} {
 		opt.Verdict = none
-		p.refused("the verdict "+none, id, opt, "the decision has no verdict")
+		p.refused("the verdict "+none, id, opt, "it has no verdict")
 	}
 }
 
@@ -141,7 +141,11 @@ func TestAnIDThatStandsAloneIsWrittenAndFound(t *testing.T) {
 	if !reflect.DeepEqual(found[0].Breaks, want) {
 		t.Errorf("breaks %+v\nwant %+v", found[0].Breaks, want)
 	}
-	if line := strings.Split(back.Body, "\n")[found[0].Line-1]; line != "### "+found[0].At+" delegate (decision)" {
+	data, err := os.ReadFile(th.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if line := strings.Split(string(data), "\n")[found[0].Line-1]; line != "### "+found[0].At+" delegate (decision)" {
 		t.Errorf("line %d is %q", found[0].Line, line)
 	}
 }
@@ -191,8 +195,8 @@ func TestOnlyADecisionIsJudgedAsASummary(t *testing.T) {
 		"another's mark":         {"alex (decision)\nVerdict: S-1136\n", nil},
 		"the operator":           {"alex\nS-1136\n", nil},
 		"a recommendation":       {"delegate (recommendation)\nS-1136\n", nil},
-		"no text":                {"delegate (decision)\n", []string{"the decision has no verdict"}},
-		"prose":                  {"delegate (decision)\nS-1136\n", []string{"the decision has no verdict"}},
+		"no text":                {"delegate (decision)\n", []string{"it has no verdict"}},
+		"prose":                  {"delegate (decision)\nS-1136\n", []string{"it has no verdict"}},
 		"no class and no reason": {"delegate (decision)\nVerdict: Per S-1136.\n\nChoice: That.\n", []string{"the verdict names S-1136"}},
 		"two verdicts":           {"delegate (decision)\nVerdict: This.\n\nVerdict: S-1136\n", nil},
 		"all fields":             {"delegate (decision)\n" + Decision{Verdict: words(26) + "\nS-1136", Classes: []string{"scope"}, Choice: "S-1", Reason: words(121)}.text(), []string{"more than one line", "27 words, 2 over", "names S-1136", "121 words, 1 over", "the choice names S-1 "}},

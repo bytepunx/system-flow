@@ -39,7 +39,9 @@ import (
 // thread on an archived item the story did not touch, which only the operator
 // or the thread's opener resolves, in the main checkout, which no story
 // branch changes (ADR-0137, I-0135); one on a thread anchored on the story or
-// one of its tasks is inside it. So is a narrative.missing outside the story:
+// one of its tasks is inside it. So is a threads.decision-summary outside the
+// story: an entry on another story's thread stays as it was written, so nobody
+// clears it (ADR-0433 § 11). So is a narrative.missing outside the story:
 // it is on the item file of another story in progress or in review with no
 // narrative, which only that story's agent or the operator opens, with flai
 // stream open in the main checkout, which no story branch changes (ADR-0256,
@@ -203,7 +205,7 @@ func ScopeToStories(res *Result, repo *workitem.Repo, stories []string, changed 
 	kept := res.Findings[:0]
 	for _, f := range res.Findings {
 		if ((f.Rule == "wip.overlap" || f.Rule == "touches.folder" || f.Rule == "wip.after-hub" || f.Rule == "wip.after-reason") && !namesStory(f, ids)) ||
-			((f.Rule == "item.archive" || f.Rule == "board.wip-limit" || f.Rule == "issues.no-story" || f.Rule == "threads.archived" || f.Rule == "narrative.missing" || f.Rule == "item.blocked-closed" || f.Rule == "story.unaccepted" || f.Rule == "docs.unstarted-story") && !inside(f.Path)) ||
+			((f.Rule == "item.archive" || f.Rule == "board.wip-limit" || f.Rule == "issues.no-story" || f.Rule == "threads.archived" || f.Rule == threads.RuleSummary || f.Rule == "narrative.missing" || f.Rule == "item.blocked-closed" || f.Rule == "story.unaccepted" || f.Rule == "docs.unstarted-story") && !inside(f.Path)) ||
 			(f.Rule == ruleUnknownField && f.advisory && !inside(f.Path)) ||
 			(f.Rule == "board.wip-state" && !inside(f.Path) && !under(flowFile)) ||
 			(f.unchecked && !under(f.Path) && !in[resolve(f.Path)] && !slices.ContainsFunc(f.inside, under)) ||
