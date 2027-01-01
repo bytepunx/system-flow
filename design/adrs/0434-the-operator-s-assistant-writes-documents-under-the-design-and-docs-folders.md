@@ -36,9 +36,9 @@ What the assistant may edit was asked on the thread [TH-1825](../../wip/threads/
 | `flai file save <path>` | Replaces or creates a file that is not markdown, such as a component's examples. |
 | `flai adr new`, `flai adr accept`, `flai adr topics` | Records a decision, accepts it, and sets its topics. |
 
-Each runs on the main checkout, runs `flai check` on the result, and refuses what the check finds. The saves commit their one path, and `flai adr` its own with `--autocommit`, unless the project sets `dashboard.autocommit: false`.
+Each runs on the main checkout, runs `flai check` on the result, and refuses what the check finds. The saves commit their one path, and `flai adr` its own with `--autocommit`, unless the project sets `dashboard.autocommit: false`. So neither save takes `--no-commit`, and `flai adr` needs `--autocommit` unless it only prints its template: nothing is left uncommitted for somebody else to find.
 
-The role file grants the two saves under the condition `under-documents`: the path lies under the design or the docs folder the manifest names, once it is cleaned and its links are followed, and outside what § 3 closes. It grants the three `flai adr` commands under `on-main`: the line gives no `--commit`, and no `--story`. Neither condition stands under another permission.
+The role file grants the two saves under the condition `under-documents`: the path lies under the design or the docs folder the manifest names, once it is cleaned and its links are followed, and outside what § 3 closes. It grants the three `flai adr` commands under `on-main`: the line gives `--autocommit`, no `--commit`, and no `--story`. Neither condition stands under another permission.
 
 Reading needs no permission. `flai file show` and `flai doc lint` are reads for every role, as `flai doc show` is.
 
@@ -46,7 +46,7 @@ Reading needs no permission. `flai file show` and `flai doc lint` are reads for 
 
 - **The design folder's `workflows/`.** It holds the role files, which say what the assistant may do, and the board and the formulas, which say what flai runs. A story changes them. Otherwise the assistant could widen its own permissions.
 - **The `wip/` folder.** Work items, threads, and narratives have commands of their own, which the assistant has.
-- **A file outside both folders**, though `flai file save` reaches one the manifest names, such as a stylesheet or the kluster's configuration. It is not a document.
+- **A file outside both folders**, though `flai file save` reaches one the manifest names, such as a stylesheet or the kluster's configuration. It is not a document. One is written all the same: a save of the design token file writes the stylesheet flai makes from it, and commits both.
 - **A story's worktree**, so neither save takes `--story`. A story's branch is its agent's.
 - **`Edit`, `Write`, and the shell's writes**, which the permission does not open: they skip the check, the hash, and the commit.
 - **What flai refuses every editor.** An accepted ADR's words, an issue's file, and a generated file stay as ADR-0023 and the commands that own them have it.
@@ -55,7 +55,7 @@ Reading needs no permission. `flai file show` and `flai doc lint` are reads for 
 
 `flai doc save` with no `--hash` creates a markdown file that is absent, with its folders, as ADR-0164 has it for other files. On a file that exists it is refused as a conflict, exit 3, with the current content and hash. When the check refuses the new document, the file and the folders made for it are removed.
 
-It creates only under the design and docs folders. Where another command makes the files it refuses, and names the command: under `wip/`, and in the design folder's `adrs`, `issues`, and `digest`. The host API's `doc.save` still asks for a hash, so the dashboard creates nothing it did not before.
+It creates only under the design and docs folders. Where another command makes the files it refuses, and names the command: under `wip/`, and in the design folder's `adrs`, `issues`, and `digest`. A path is judged as it is written and by where its links lead. The host API's `doc.save` still asks for a hash, so the dashboard creates nothing it did not before.
 
 ### 5. How the assistant uses it
 
@@ -69,6 +69,8 @@ In `design/conventions/` it writes only below the marker that ends the baseline,
 - With the permission on, the assistant can rewrite any design or users' document on main with no review before it lands. Each save is a commit of one path, so it can be seen and reverted.
 - A convention's project additions are open to it. They are rules every agent works by, so the setting's risk says so.
 - Anybody, and any session that may run `flai doc save`, can now create a document with it.
+- A project whose `assistant.md` names one of the five commands plainly, with no condition, gets a `roles.grant` error from `flai check`, and the entry grants nothing. Another role's file may still name them so.
+- A line on which another program, such as `xargs`, runs the same command again is refused, since it may give it words the line does not show. This holds for the assistant's pushes, commits, releases, and packages too.
 - A project whose role file predates this has the old grants until `flai upgrade`, and `flai check` warns of the setting that is on and allows nothing.
 
 ## Alternatives considered

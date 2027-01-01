@@ -215,14 +215,32 @@ func (h held) releasesPending(rest []string) bool {
 // alone says whether words are a simple command of the line the role runs,
 // its program first, by its name or its path, and not one a wrapper, a
 // script, or another program runs, and the line names no variable settings
-// matches and substitutes no command's output.
+// matches and substitutes no command's output. A line on which another
+// program runs the same words as well has none alone: xargs adds words of its
+// input to those it runs, and with -I puts them in place of one, so that
+// what runs is not what the line shows (S-1131).
 func (h held) alone(words []string, settings *regexp.Regexp) bool {
 	if len(words) == 0 || settings.MatchString(h.line) || substitutes.MatchString(h.line) {
 		return false
 	}
-	return slices.ContainsFunc(arguments(h.line), func(c []string) bool {
+	cmds := arguments(h.line)
+	return !slices.ContainsFunc(cmds, func(c []string) bool { return handsOn(c, words) }) && slices.ContainsFunc(cmds, func(c []string) bool {
 		return len(c) > 0 && path.Base(c[0]) == words[0] && slices.Equal(c[1:], words[1:])
 	})
+}
+
+// handsOn says whether the simple command c gives words to another program
+// to run, in whole or with more after them, as xargs, find -exec, and timeout
+// do: words's program is one of c's words but the first, with the rest of
+// words after it. flai and flai.sh, which runs it, are one program.
+func handsOn(c, words []string) bool {
+	name := func(w string) string { return strings.TrimSuffix(path.Base(w), ".sh") }
+	for i := 1; i+len(words) <= len(c); i++ {
+		if name(c[i]) == name(words[0]) && slices.Equal(c[i+1:i+len(words)], words[1:]) {
+			return true
+		}
+	}
+	return false
 }
 
 // otherRepository says why the repository at folder is not one the assistant

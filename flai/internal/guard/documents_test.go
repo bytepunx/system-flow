@@ -39,7 +39,7 @@ func TestTheAssistantsSavesPassInTheFormsItWrites(t *testing.T) {
 	const content = "Set `x` in system-flow.yaml and .claude/settings.json.\n\n    flai accept S-0007 --config x\n    git push --force $(date)\n    flai serve enable push && kluster down > design/x\n\nexport FLAI_STORY=S-0007; GIT_DIR=x; don't stop\n"
 	for _, line := range []string{
 		"flai doc save docs/users/index.md --hash abc --message \"what [a] does?\" --trailer 'Reviewed-by: A <a@example.com>' < /tmp/new.md",
-		"flai doc save ./design/system/../tech/go.md --no-commit < /tmp/new.md", "flai doc save design/conventions/git.md --hash=abc --message=fix < /tmp/new.md",
+		"flai doc save ./design/system/../tech/go.md < /tmp/new.md", "flai doc save design/conventions/git.md --hash=abc --message=fix < /tmp/new.md",
 		"flai --json doc save design/new/a.md < /tmp/new.md", "scripts/flai.sh file save design/components/Button.examples.json -y < /tmp/b.json",
 		"cat /tmp/new.md | flai doc save design/a.md", "flai doc show design/a.md --json && flai doc save design/a.md --hash abc < /tmp/new.md",
 		"cd /srv/demo && " + savesOverview, "flai doc save 'docs/users/a b.md' < /tmp/new.md", "flai doc save docs/users/workflows.md < /tmp/new.md",
@@ -48,7 +48,7 @@ func TestTheAssistantsSavesPassInTheFormsItWrites(t *testing.T) {
 		"# it's the one\ncat > /tmp/a.md <<'A'; cat > /tmp/b.md <<'B'\n" + content + "A\n" + content + "B\nflai doc save design/a.md < /tmp/a.md; flai doc save docs/b.md < /tmp/b.md",
 		"flai doc save design/a.md <<EOF\nplain $HOME text\nEOF",
 		"flai adr new \"Which [form] does {a} take?\" --supersedes 7 --refines ADR-0009 --status proposed --body-stdin --autocommit <<'EOF'\n" + content + "EOF",
-		"flai adr new --print-body", "flai adr accept ADR-0007 --autocommit --trailer 'Approved-by: A'", "flai adr topics 47 all --json",
+		"flai adr new --print-body", "flai adr accept ADR-0007 --autocommit --trailer 'Approved-by: A'", "flai adr topics 47 all --json --autocommit",
 	} {
 		if v := assistantRuns(on, line); v.Outcome != Allow {
 			t.Errorf("%s: %s", line, v.Reason)
@@ -130,8 +130,17 @@ func TestTheAssistantsSavesThatNoSettingOpens(t *testing.T) {
 		"flai adr new \"cost $X\"":                                                         "write it without a $",
 		"flai adr new a*":                                                                  "give it whole in one pair of quotes",
 		"flai adr accept {7,8}":                                                            "give it whole in one pair of quotes",
-		"f=--commit; false && f=--json; flai adr new x $f":                                 whole + ", as one a variable, a wrapper, or a script gives words to; write it as flai adr new",
+		"f=--commit; false && f=--json; flai adr new x --autocommit $f":                    whole + ", as one a variable, a wrapper, or a script gives words to; write it as flai adr new",
+		"flai doc save design/a.md --no-commit < /tmp/a.md":                                "--no-commit leaves the document on the main checkout uncommitted",
+		"flai adr new x --body-stdin < /tmp/a.md":                                          "give --autocommit",
+		"flai adr accept 7 --autocommit=false":                                             "give --autocommit",
 		"FLAI_STORY=S-0007 flai adr new x":                                                 "the line names FLAI_STORY",
+		// the command another program runs has words the line does not show
+		"flai doc save design/a.md < /tmp/a.md; xargs -a /tmp/t -I design/a.md flai doc save design/a.md < /tmp/a.md": whole,
+		"flai doc save design/a.md < /tmp/a.md; xargs -a /tmp/t scripts/flai.sh doc save design/a.md":                 whole,
+		"scripts/flai.sh doc save design/a.md < /tmp/a.md; echo --story S-0007 | xargs flai doc save design/a.md":     whole,
+		"flai adr accept 7 --autocommit; echo --commit | xargs flai adr accept 7 --autocommit":                        whole,
+		"flai doc save design/a.md < /tmp/a.md; find . -exec flai doc save design/a.md \\;":                           whole,
 	} {
 		for name, g := range map[string]Guard{"on": assisting(manifest.Permissions{EditDocuments: true}), "off": assisting(manifest.Permissions{})} {
 			if v := assistantRuns(g, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, want) || strings.Contains(v.Reason, editDocuments) {
@@ -253,7 +262,7 @@ func TestTheAssistantSavesNothingWithoutItsProjectOrItsRoleFile(t *testing.T) {
 		"an old role file": {change(func(g *Guard) { g.RoleFile = &file }), noSuchCall},
 		"no role file":     {change(func(g *Guard) { g.RoleProblem = "x does not parse" }), "x does not parse"},
 	} {
-		for _, line := range []string{savesOverview, "flai file save design/a.json < /tmp/a.json", "flai adr accept 7"} {
+		for _, line := range []string{savesOverview, "flai file save design/a.json < /tmp/a.json", "flai adr accept 7 --autocommit"} {
 			if v := assistantRuns(c.g, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, c.want) || strings.Contains(v.Reason, "edit_documents") {
 				t.Errorf("%s: %s: %+v, want %q", name, line, v, c.want)
 			}

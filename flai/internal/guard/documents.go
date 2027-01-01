@@ -24,23 +24,25 @@ import (
 
 // saveFlags are the flags the assistant may give flai doc save and flai file
 // save, each true for one that takes a value. Those left out, --story and
-// --config, have flai save somewhere else or read another configuration.
-var saveFlags = map[string]bool{"--hash": true, "--json": false, "--message": true, "--no-commit": false, "--trailer": true, "--verbose": false, "-v": false, "--yes": false, "-y": false}
+// --config, have flai save somewhere else or read another configuration, and
+// --no-commit leaves what it saves for somebody else to commit.
+var saveFlags = map[string]bool{"--hash": true, "--json": false, "--message": true, "--trailer": true, "--verbose": false, "-v": false, "--yes": false, "-y": false}
 
 // The forms of a save and of a decision's command the guard reads, as a
 // refusal says them, given doc or file, and the subcommand.
 const (
-	saveForm = "write it as flai %s save <path> --hash <hash> --message <message> < <a file under /tmp>, a command of its own, each word written out, the path from the project's root, and no flag but --hash, --json, --message, --no-commit, --trailer, --verbose, and --yes"
-	adrForm  = "write it as flai adr %s, a command of its own, each word written out"
+	saveForm = "write it as flai %s save <path> --hash <hash> --message <message> < <a file under /tmp>, a command of its own, each word written out, the path from the project's root, and no flag but --hash, --json, --message, --trailer, --verbose, and --yes"
+	adrForm  = "write it as flai adr %s with --autocommit, a command of its own, each word written out"
 )
 
 // elsewhereFlags are the flags that have flai write a document other than on
-// the main checkout, or read another configuration, each with why the
-// assistant may not give it.
+// the main checkout, leave it uncommitted there, or read another
+// configuration, each with why the assistant may not give it.
 var elsewhereFlags = map[string]string{
-	"--commit": "--commit commits the decision on a story's branch, which is its agent's; leave it out, and give --autocommit to commit on the main branch",
-	"--config": "--config has flai read another host configuration than the operator's; leave it out",
-	"--story":  "--story writes in a story's worktree, which is its agent's; leave it out to write on the main checkout",
+	"--commit":    "--commit commits the decision on a story's branch, which is its agent's; leave it out, and give --autocommit to commit on the main branch",
+	"--config":    "--config has flai read another host configuration than the operator's; leave it out",
+	"--no-commit": "--no-commit leaves the document on the main checkout uncommitted, for somebody else to find; leave it out, and flai commits it",
+	"--story":     "--story writes in a story's worktree, which is its agent's; leave it out to write on the main checkout",
 }
 
 // documentSettings matches the variables that tell flai who runs it and on
@@ -158,7 +160,7 @@ func (h held) offMain() string {
 // givesElsewhere says why rest gives one of elsewhereFlags, "" when it gives
 // none.
 func givesElsewhere(rest []string) string {
-	for _, flag := range []string{"--commit", "--config", "--story"} {
+	for _, flag := range []string{"--commit", "--config", "--no-commit", "--story"} {
 		if named(rest, flag) {
 			return elsewhereFlags[flag]
 		}
@@ -209,8 +211,9 @@ func (h held) saves(cmd string, rest []string, form, whole string) string {
 
 // records says why flai adr new, accept, or topics, with the words after
 // flai, is not one on-main allows, or "" when it is: it gives none of
-// elsewhereFlags. A word that holds a [, a ?, or a {, as a title may, passes
-// only in quotes, as a commit's message does (messaged).
+// elsewhereFlags, and --autocommit unless it only prints a template. A word
+// that holds a [, a ?, or a {, as a title may, passes only in quotes, as a
+// commit's message does (messaged).
 func (h held) records(rest []string) string {
 	if why := givesElsewhere(rest); why != "" {
 		return why
@@ -222,6 +225,10 @@ func (h held) records(rest []string) string {
 		if strings.ContainsAny(w, expands+globs) && !strings.Contains(h.line, `"`+w+`"`) && !strings.Contains(h.line, "'"+w+"'") {
 			return fmt.Sprintf("the shell may make other words of %q; give it whole in one pair of quotes", w)
 		}
+	}
+	turnedOff := slices.ContainsFunc(rest, func(w string) bool { return strings.HasPrefix(w, "--autocommit=") })
+	if (turnedOff || !slices.Contains(rest, "--autocommit")) && !slices.Contains(rest, "--print-body") {
+		return "without --autocommit it leaves the decision on the main checkout uncommitted, for somebody else to find; give --autocommit"
 	}
 	return ""
 }

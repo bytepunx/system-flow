@@ -150,6 +150,9 @@ func TestTheAssistantsCommitsAreReadWhole(t *testing.T) {
 		"git -C /srv/other checkout -- lib/a.js":                     "checks out paths",
 		"git -C /srv/other commit-tree x":                            "it runs only git's reads",
 		"git -C /srv/other commit -m x && git -C /srv/other rebase":  "it runs only git's reads",
+		// S-1131: xargs runs the same words with --amend from its input
+		"git -C /srv/other commit -m x; echo --amend | xargs git -C /srv/other commit -m x": which,
+		"git -C /srv/other tag v1; xargs -a /tmp/t -I v1 git -C /srv/other tag v1":          which,
 	} {
 		if v := assistantRuns(on, line); v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, want) {
 			t.Errorf("%s: %+v, want %q", line, v, want)

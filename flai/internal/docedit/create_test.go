@@ -182,6 +182,11 @@ func TestSaveRefusedCreateLeavesNothing(t *testing.T) {
 	repo, root, _ := project(t)
 	link(t, outside, filepath.Join(root, "docs/away"))
 	link(t, filepath.Join(outside, "gone.md"), filepath.Join(root, "design/system/dangling.md"))
+	if err := os.MkdirAll(filepath.Join(root, "design/adrs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link(t, filepath.Join(root, "design/adrs"), filepath.Join(root, "design/system/decisions"))
+	link(t, root, filepath.Join(root, "docs/top"))
 	dirs := append(folders(root), outside)
 	before := contents(t, dirs...)
 	untitled := strings.Replace(newDoc, "title: New\n", "", 1)
@@ -206,6 +211,8 @@ func TestSaveRefusedCreateLeavesNothing(t *testing.T) {
 		{"a path out of the repository", "../new.md", newDoc, "", false, "is not a markdown path inside the repository"},
 		{"a file that is not markdown", "design/system/new.txt", newDoc, "", false, "is not a markdown path inside the repository"},
 		{"a folder linked out", "docs/away/drafts/new.md", newDoc, "", false, "leads outside the repository through a link"},
+		{"an ADR through a folder link", "design/system/decisions/0001-new.md", newDoc, "", true, "it leads through a link to design/adrs/0001-new.md, and"},
+		{"a new folder through a link", "docs/top/src/new.md", newDoc, "", false, "leads through a link to a folder outside the design and docs folders"},
 		{"a link that leads nowhere", "design/system/dangling.md", newDoc, "", false, "is a link that leads nowhere"},
 		{"a folder that is a file", planPath + "/new.md", newDoc, "", false, "resolve " + planPath + "/new.md"},
 		{"a hash on an absent document", newPath, newDoc, Hash(newDoc), false, newPath + " does not exist"},

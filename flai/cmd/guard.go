@@ -404,12 +404,12 @@ a command of its own with the folder's full path; npm --prefix is refused,
 since npm publishes the working directory under it. A save passes only as
 flai doc save <path> or flai file save <path>, a command of its own with the
 path from the project's root, each word written out, no flag but --hash,
---json, --message, --no-commit, --trailer, --verbose, and --yes, and no other
+--json, --message, --trailer, --verbose, and --yes, and no other
 file written on the line but a temporary one, such as the content's. The path
 must lie under the manifest's design or docs folder as written and with ..
 and symbolic links followed. The content, from a file or a heredoc whose
 delimiter is in quotes, is not judged. flai adr new, accept, and topics pass
-without --commit, --story, and --config. Each runs at the root of the main
+with --autocommit, and without --commit, --story, and --config. Each runs at the root of the main
 checkout, on a line that changes no folder but begins with cd <the project's
 root> &&. It writes through flai in its
 own project alone, the one Claude Code names to the hook in CLAUDE_PROJECT_DIR

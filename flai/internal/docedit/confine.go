@@ -21,20 +21,9 @@ func confine(root, abs, clean string) error {
 	if err != nil {
 		return fmt.Errorf("resolve the checkout %s to reach %s: %w", root, clean, err)
 	}
-	at := abs
-	for {
-		_, err := os.Lstat(at)
-		if err == nil {
-			break
-		}
-		if !errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("resolve %s: %w", clean, err)
-		}
-		up := filepath.Dir(at)
-		if up == at {
-			break
-		}
-		at = up
+	at, err := deepest(abs)
+	if err != nil {
+		return fmt.Errorf("resolve %s: %w", clean, err)
 	}
 	resolved, err := filepath.EvalSymlinks(at)
 	if err != nil {
@@ -46,4 +35,33 @@ func confine(root, abs, clean string) error {
 		return fmt.Errorf("%s leads outside the repository through a link; flai reaches only files inside the checkout, so replace the link with the file", clean)
 	}
 	return nil
+}
+
+// deepest is the deepest part of the path abs that is there, a link that
+// leads nowhere among them.
+func deepest(abs string) (string, error) {
+	for at := abs; ; at = filepath.Dir(at) {
+		_, err := os.Lstat(at)
+		if err == nil || errors.Is(err, fs.ErrNotExist) && at == filepath.Dir(at) {
+			return at, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+	}
+}
+
+// leads is where the path abs leads with every link on the way followed, its
+// part that is not there joined on as it stands.
+func leads(abs string) (string, error) {
+	at, err := deepest(abs)
+	if err != nil {
+		return "", err
+	}
+	rest, err := filepath.Rel(at, abs)
+	if err != nil {
+		return "", err
+	}
+	to, err := filepath.EvalSymlinks(at)
+	return filepath.Join(to, rest), err
 }
