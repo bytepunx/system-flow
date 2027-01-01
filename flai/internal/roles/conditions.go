@@ -31,11 +31,12 @@ const (
 	PublishRepos      = manifest.PermitPublishRepos
 	CommitRepos       = manifest.PermitCommitRepos
 	PublishPackages   = manifest.PermitPublishPackages
+	EditDocuments     = manifest.PermitEditDocuments
 )
 
 // Permissions are every permission a role file's setting may name, in the
 // Settings page's order (ADR-0207 §5).
-var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, RunCommands, ImportProjects, PublishRepos, CommitRepos, PublishPackages}
+var Permissions = []string{PlanBacklogEpics, PlanBacklogStories, SetCostOfDelay, FinalizeDrafts, PromoteToReady, OrderReady, AnswerThreads, AcceptReviews, Publish, EditSubprojects, UseKluster, ManageDeployments, RunScripts, RunCommands, ImportProjects, PublishRepos, CommitRepos, PublishPackages, EditDocuments}
 
 // Cond is a named condition flai implements, which a role file names on a
 // call entry, a trigger entry, or, for under-folder, each files entry
@@ -355,6 +356,8 @@ var Conditions = []Cond{
 	{Name: CondUnderImportRoot, Calls: []string{GitClone, "flai import"}, Allows: "git clone into, or flai import of, a folder below one of the host's import folders, after .. and symbolic links are followed, the folder named by its full path (S-0973)", Permission: ImportProjects},
 	{Name: CondPendingOnly, Calls: []string{"flai release"}, Allows: "flai release --pending, a command of its own with no flag but --dry-run, --json, and --require-pending, which the push host action still holds (S-0974)", Permission: PublishRepos},
 	{Name: CondOutsideProject, Calls: []string{GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag, GitFetch, GitLsRemote, GitSwitch, GitCheckout, GitMerge, GitPull, NpmPublish, PnpmPublish, YarnPublish}, Allows: "git push, git remote add, git add, git commit, and git tag in a repository other than this project's, its main checkout and every story's worktree, named with git -C and its full path; never a push that forces or deletes a ref (S-0974), a commit that amends or skips a hook, or a tag moved or deleted (S-0976); there too git fetch, ls-remote, switch, checkout of a new or detached branch, and fast-forward merge and pull to bring the clone up to date, never forcing, pruning, discarding local changes, or resetting a branch (S-0981); and npm publish, pnpm publish, and yarn publish of the package in a folder outside them, named by its full path (S-0976)", Permission: PublishRepos, Also: []string{CommitRepos, PublishPackages}},
+	{Name: CondUnderDocuments, Calls: []string{"flai doc save", "flai file save"}, Allows: "flai doc save or flai file save of one file under the design or docs folder on the main checkout, after .. and symbolic links are followed, never one under the design folder's workflows, and never with --story (S-1131)", Permission: EditDocuments},
+	{Name: CondOnMain, Calls: []string{"flai adr new", "flai adr accept", "flai adr topics"}, Allows: "recording, accepting, or setting the topics of a decision on the main checkout, never with --commit, which writes in a story's worktree (S-1131)", Permission: EditDocuments},
 	{Name: "stale-figures", Events: []string{"edited"}, Allows: "only an edit of a backlog or ready story's goal, criteria, or touches when its forecast or cost of delay value is older than the edit, or of its cost of delay's inputs after its value, by someone other than a planner or the story's own agent (ADR-0250 §5)"},
 	{Name: "replan-agent", Events: []string{"accepted", "cancelled", "reordered"}, Allows: "only while planning.replan is agent, for each story whose delivery moved, in the order the replay moved them"},
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
@@ -375,6 +378,14 @@ const CondUnderImportRoot = "under-import-root"
 const (
 	CondPendingOnly    = "pending-only"
 	CondOutsideProject = "outside-project"
+)
+
+// CondUnderDocuments is the condition that holds a save to the documents
+// under the design and docs folders, and CondOnMain the one that holds a
+// decision's record to the main checkout (S-1131, ADR-0434).
+const (
+	CondUnderDocuments = "under-documents"
+	CondOnMain         = "on-main"
 )
 
 // The git commands a role file may name: GitClone under CondUnderImportRoot
@@ -534,6 +545,11 @@ var Gated = []Gate{
 	{NpmPublish, PublishPackages, CondOutsideProject},
 	{PnpmPublish, PublishPackages, CondOutsideProject},
 	{YarnPublish, PublishPackages, CondOutsideProject},
+	{"flai doc save", EditDocuments, CondUnderDocuments},
+	{"flai file save", EditDocuments, CondUnderDocuments},
+	{"flai adr new", EditDocuments, CondOnMain},
+	{"flai adr accept", EditDocuments, CondOnMain},
+	{"flai adr topics", EditDocuments, CondOnMain},
 }
 
 // PlainGated are the calls that, named plainly, would allow a gated call,
@@ -550,7 +566,14 @@ var PlainGated = []string{
 	GitClone, "flai import", GitPush, GitRemoteAdd, GitAdd, GitCommit, GitTag,
 	GitFetch, GitLsRemote, GitSwitch, GitCheckout, GitMerge, GitPull,
 	NpmPublish, PnpmPublish, YarnPublish,
+	"flai doc save", "flai file save", "flai adr new", "flai adr accept", "flai adr topics",
 }
+
+// AssistantGated are the PlainGated calls that only the assistant's file
+// names under their permission: no setting gates them for another role, whose
+// file may name each plainly, as it could before the permission was there
+// (S-1131, ADR-0434).
+var AssistantGated = []string{"flai doc save", "flai file save", "flai adr new", "flai adr accept", "flai adr topics"}
 
 // GrantsPlain reports whether a role file may name call plainly inside a
 // permission entry for p: call is not plain-gated, or a Gated row grants it

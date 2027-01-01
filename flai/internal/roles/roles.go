@@ -1012,6 +1012,9 @@ func (c *checker) grant(r Role, e Call, p string) {
 		}
 	} else {
 		for _, t := range PlainGated {
+			if r.Name != Assistant && slices.Contains(AssistantGated, t) {
+				continue
+			}
 			if covers(e.Call, t) && !GrantsPlain(t, p) {
 				at("%s named plainly allows %s, which only the operator's settings allow; %s", e.Call, t, howToGrant(r, t, c.initial()))
 				return

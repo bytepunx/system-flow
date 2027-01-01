@@ -377,6 +377,8 @@ func TestGrantsPlain(t *testing.T) {
 		{"flai queue add", AcceptReviews, false},
 		{"release_publish", Publish, true},
 		{"flai subproject set", EditSubprojects, true},
+		{"flai doc save", EditDocuments, false},
+		{"flai adr new", "", false},
 	}
 	for _, tc := range cases {
 		if got := GrantsPlain(tc.call, tc.perm); got != tc.want {

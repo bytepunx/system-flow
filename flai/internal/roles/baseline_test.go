@@ -135,7 +135,8 @@ func TestAssistantIsABuiltinRole(t *testing.T) {
 	assisting := vocab
 	assisting.Reads = []string{"board", "doc_get", "doc_search", "item_get", "order_by_policy", "prime", "promote_candidates", "thread_get", "who_touches"}
 	assisting.Commands = append(slices.Clone(vocab.Commands), "block", "unblock", "touches", "thread resolve", "order", "plan", "checks run",
-		"kluster up", "kluster down", "kluster env", "kluster exec", "kluster log", "kluster deploy", "kluster promote", "kluster teardown", "import", "release")
+		"kluster up", "kluster down", "kluster env", "kluster exec", "kluster log", "kluster deploy", "kluster promote", "kluster teardown", "import", "release",
+		"doc save", "file save", "adr new", "adr accept", "adr topics")
 	assisting.Tools = append(slices.Clone(vocab.Tools), "thread_resolve", "issue_new", "issue_bump", "plan", "kluster_deploy", "kluster_checks", "kluster_teardown", "release_publish")
 	if problems := Validate([]Role{r}, "plans", assisting); len(problems) != 0 {
 		t.Errorf("the baseline assistant against flai's names: %v", problems)
@@ -187,7 +188,8 @@ func TestAssistantIsABuiltinRole(t *testing.T) {
 // S-0976: the assistant's role file grants git add, commit, and tag outside
 // the project under commit_repos, with git fetch, ls-remote, switch,
 // checkout, merge, and pull (S-0981), and npm, pnpm, and yarn publish there under
-// publish_packages, and this project's own copy is the template's, as flai's
+// publish_packages, flai doc save, flai file save, and flai adr under
+// edit_documents (S-1131), and this project's own copy is the template's, as flai's
 // is (TestBaselineIsTheTemplatesRoles), but for its additions below the
 // marker.
 func TestTheAssistantsCopiesGrantCommitsAndPackagesOutsideTheProject(t *testing.T) {
@@ -202,6 +204,10 @@ func TestTheAssistantsCopiesGrantCommitsAndPackagesOutsideTheProject(t *testing.
 			"git checkout when outside-project", "git merge when outside-project", "git pull when outside-project",
 		},
 		PublishPackages: {"npm publish when outside-project", "pnpm publish when outside-project", "yarn publish when outside-project"},
+		EditDocuments: {
+			"flai doc save when under-documents", "flai file save when under-documents",
+			"flai adr new when on-main", "flai adr accept when on-main", "flai adr topics when on-main",
+		},
 	} {
 		var got []string
 		for _, p := range r.Permissions {
@@ -255,6 +261,26 @@ func TestTheAssistantsCopiesFileAGapInSystemFlow(t *testing.T) {
 	for _, call := range []string{"flai issue new", "flai issue bump"} {
 		if !slices.ContainsFunc(r.Commands, func(c Call) bool { return c.Call == call && c.WhenText() == "" }) {
 			t.Errorf("the assistant's file does not grant %s without a condition", call)
+		}
+	}
+}
+
+// S-1131 (ADR-0434): each copy of the assistant's role file says how it
+// writes a document, that it stays below a convention's marker, and that what
+// is under workflows changes through a story; and the one marker each holds
+// is its own, since flai reads a role file's baseline up to the first.
+func TestTheAssistantsCopiesSayHowToWriteADocument(t *testing.T) {
+	for i, text := range assistantCopies(t) {
+		for _, want := range []string{
+			"`flai doc show <path> --json`", "`flai file show <path>`", "`flai doc save <path> --hash <hash> --message ", "save it without `--hash`",
+			"--body-stdin --autocommit", "never from the shell under `run_commands`",
+			"write only below the comment `system-flow:end-of-baseline`",
+			"under `design/workflows/`, change through a story, whatever the permission",
+			"\n16. The conversation goes on",
+		} {
+			if !strings.Contains(text, want) {
+				t.Errorf("copy %d of assistant.md does not say %s above its marker", i+1, want)
+			}
 		}
 	}
 }
