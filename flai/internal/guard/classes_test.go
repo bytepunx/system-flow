@@ -228,6 +228,8 @@ func TestAClassesKeyIsFoundHoweverTheLineGivesIt(t *testing.T) {
 		"flai manifest ${SUB:-set} " + spend, "flai manifest $(echo set) " + spend, "flai manifest {set," + spend + "}", `flai manifest "$@"`,
 		// another program gives them
 		"echo set | xargs -I{} flai manifest {} " + spend, "echo set | xargs -I X flai manifest X " + spend, "echo settings.manifest | xargs -I X flai hostapi X",
+		"echo manifest | xargs -I X flai hostapi settings.X", "echo manifest | xargs -IX flai hostapi settings.X", "echo manifest | xargs --replace=X flai hostapi settings.X",
+		"echo settings.manifest | xargs -i flai hostapi {}", "echo manifest | xargs -I board flai board set " + spend, "echo set | xargs -I X sh -c 'flai manifest X " + spend + "'",
 		"echo " + spend + " | xargs flai manifest set", "xargs -I{} flai manifest set {} < keys", "xargs -n1 scripts/flai.sh manifest < keys",
 		"echo manifest set " + spend + " | xargs flai", "bash -c 'xargs flai manifest set planning.replan=agent'",
 		// another shell reads what this one made
@@ -267,7 +269,7 @@ func TestAStorysAgentSetsEveryOtherKey(t *testing.T) {
 		"scripts/demo.sh", // the project tracks it
 		"grep -rn '" + spendKey + "=true' docs", "git grep --unset " + spendKey, "echo " + spendKey + "=true",
 		"flai hostapi settings.get", `flai hostapi --timing board.get "$BODY"`, "flai hostapi", "flai hostapi 2>&1 | head",
-		"for c in board check; do flai $c; done", "echo S-0001 | xargs flai show", "echo '{}' | xargs -0 flai hostapi settings.get", "find . -name '*.go' | xargs grep manifest",
+		"for c in board check; do flai $c; done", "echo S-0001 | xargs flai show", "echo S-0001 | xargs -I{} flai show {}", "echo 1 | xargs -I N flai hostapi settings.get N", "echo '{}' | xargs -0 flai hostapi settings.get", "find . -name '*.go' | xargs grep manifest",
 		"cd $PWD/flai && go test ./internal/manifest", `bash -c "cd $PWD && cat flai/manifest/set"`,
 	} {
 		if v := Decide(sg, Call{Story: "S-0001", Kind: Shell, Command: line}); v.Outcome != Allow {

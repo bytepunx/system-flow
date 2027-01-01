@@ -225,9 +225,9 @@ read as YAML before the edit or after it, the edit is refused when it changes
 the roles block, and when the file cannot be opened, when the edit mentions the
 delegate's settings. An edit whose old text does not stand in the file is
 refused too, since OpenCode then changes text that is like it. The template's
-hook runs the guard before an edit only in a session with FLAI_ROLE or
-FLAI_STORY set, so a sub-agent of the operator's own session is held to this in
-its commands and not in its edits. Every other setting and every other edit of the file is
+Claude Code hook runs the guard before an edit only in a session with FLAI_ROLE
+or FLAI_STORY set, so there a sub-agent of the operator's own session is held to
+this in its commands and not in its edits. Every other setting and every other edit of the file is
 left to the other rules. The refusal names the keys and says where the operator
 changes them: the delegate's settings page on the dashboard, or flai manifest
 set in their own shell, which no rule here holds.

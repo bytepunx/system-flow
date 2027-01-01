@@ -188,11 +188,12 @@ func (l *classLine) changes(cmd, sub string, rest []string) (why, needs string) 
 		}
 	case cmd == "manifest" && strings.ContainsAny(sub, made+spreads):
 		return fmt.Sprintf("the shell may make another subcommand of %q, such as set, so the guard cannot tell whether it changes one of %s; write the subcommand out", shown.Replace(sub), classesKey), ""
-	case cmd == "manifest" && sub == "set":
+	case cmd == "manifest":
+		// with a key there, a word that is not set may be made one by xargs -I
 		if keys := classKeys(rest); len(keys) > 0 {
 			return changesKeys(keys), ""
 		}
-		if w := l.unread(rest); w != "" {
+		if w := l.unread(rest); sub == "set" && w != "" {
 			return fmt.Sprintf("the shell may make another key, or more words, of %q, so the guard cannot tell whether it changes one of %s; write each key out, and give a value the shell would expand in one pair of quotes", shown.Replace(w), classesKey), ""
 		}
 	}
@@ -271,9 +272,11 @@ func (l *classLine) around(text string, args []string) string {
 		}
 		cmd, _, rest := l.g.flaiWords(args[i+1:])
 		known = known || slices.Contains(l.g.Commands, cmd)
-		// xargs -I puts its input for any word, so a word that is no method of
-		// the host API, which has a dot, may become one; manifest has set alone
-		open := cmd == "" || cmd == "manifest" || cmd == "hostapi" && !strings.Contains(hostAPIMethod(rest), ".")
+		method := hostAPIMethod(rest)
+		open := cmd == "" || cmd == "manifest" || cmd == "hostapi" && method == ""
+		if r := replaced(args[:i]); r != "" {
+			open = open || strings.Contains(cmd, r) || cmd == "hostapi" && strings.Contains(method, r)
+		}
 		fed = fed || open && slices.ContainsFunc(args[:i], func(w string) bool { return slices.Contains(appending, path.Base(w)) })
 	}
 	p := programAt(args)
@@ -301,6 +304,26 @@ func (l *classLine) around(text string, args []string) string {
 			if why := l.around(script, inner); why != "" {
 				return why
 			}
+		}
+	}
+	return ""
+}
+
+// replaced is the text that the xargs or parallel among the words before flai
+// puts its input in place of, wherever it stands in a word: what -I, -i, or
+// --replace gives, {} when it gives none, and "" without such a flag.
+func replaced(feeder []string) string {
+	for i, w := range feeder {
+		flag, text, joined := strings.Cut(w, "=")
+		switch {
+		case flag == "--replace" && joined:
+			return text
+		case w == "-I" && i+1 < len(feeder):
+			return feeder[i+1]
+		case w == "-i" || w == "--replace":
+			return "{}"
+		case strings.HasPrefix(w, "-I") || strings.HasPrefix(w, "-i"):
+			return w[2:]
 		}
 	}
 	return ""
