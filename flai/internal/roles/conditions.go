@@ -64,6 +64,9 @@ type Cond struct {
 	// names the call under the condition, its rows say which of them allow
 	// that call, as commit_repos allows git commit and not git push (S-0976).
 	Also []string `json:"also,omitempty"`
+	// Role is the one role whose file may name it, whose launcher alone reads
+	// what it judges; empty for any role.
+	Role string `json:"role,omitempty"`
 }
 
 // GatedBy reports whether the condition may stand under permission p: p is
@@ -128,6 +131,9 @@ type Occurrence struct {
 	// the orchestrator may answer; a thread that awaits the operator matches
 	// awaits-orchestrator only then (ADR-0350).
 	ByAgent bool
+	// Thread is what awaits-delegate reads of a thread event's thread; nil
+	// when it was not read, as for every role but the delegate.
+	Thread *ThreadState
 	// Item is the item an edited event is on, as read after the edit; nil
 	// when it is not known.
 	Item *workitem.Item
@@ -146,6 +152,59 @@ type Occurrence struct {
 	// looks, in a state of the workflow's waiting kind other than a
 	// validating lane's, review on the baseline (ADR-0394 choice 4).
 	InReview bool
+}
+
+// ThreadState is a thread as awaits-delegate judges it, with the settings it
+// is judged under (ADR-0433 §2).
+type ThreadState struct {
+	// RecommendedBy is the author of the recommendation pending on it, empty
+	// when none is.
+	RecommendedBy string
+	// PermissionPrompt is whether it asks to allow an agent's write.
+	PermissionPrompt bool
+	// WaiverAsk is whether it asks for a criterion's waiver.
+	WaiverAsk bool
+	// ByOrchestrator is whether the orchestrator opened it.
+	ByOrchestrator bool
+	// OrchestratorOn is whether the orchestrator's host action is on.
+	OrchestratorOn bool
+	// AnswerThreads is orchestration.permissions.answer_threads, one of
+	// manifest.AnswerModes; empty is off.
+	AnswerThreads string
+	// Waited is how long its question has waited for the operator.
+	Waited time.Duration
+	// After is roles.delegate.after, how long the orchestrator has to answer
+	// first; 0 is no wait.
+	After time.Duration
+}
+
+// orchestratorAnswers reports whether the orchestrator may answer threads:
+// its host action is on, and answer_threads is recommend or autonomous.
+func (s ThreadState) orchestratorAnswers() bool {
+	return s.OrchestratorOn && (s.AnswerThreads == manifest.AnswerRecommend || s.AnswerThreads == manifest.AnswerAutonomous)
+}
+
+// DelegateDue reports whether the delegate is due on o's thread now, and,
+// when it is not, how long until it is if nothing else changes: 0 for a
+// thread that waiting alone does not make due (ADR-0433 §2). It is due only
+// on a thread that awaits the operator and was read: at once on one with
+// another author's recommendation, a permission prompt, one that asks for a
+// waiver, one the orchestrator opened, and any other while the orchestrator
+// may not answer threads; else once After has passed. The delegate's own
+// recommendation counts as none. It does not look at o's event.
+func DelegateDue(o Occurrence) (holds bool, in time.Duration) {
+	if o.Awaits != "operator" || o.Thread == nil {
+		return false, 0
+	}
+	th := *o.Thread
+	switch {
+	case th.RecommendedBy != "" && th.RecommendedBy != Delegate,
+		th.PermissionPrompt, th.WaiverAsk, th.ByOrchestrator,
+		!th.orchestratorAnswers(),
+		th.After <= 0, th.Waited >= th.After:
+		return true, 0
+	}
+	return false, th.After - th.Waited
 }
 
 // Edit is an edit of an item, as stale-figures judges it (ADR-0084).
@@ -263,6 +322,7 @@ func once(ids []string) []string {
 var matches = map[string]func(Occurrence) bool{
 	"draft-changed":       func(o Occurrence) bool { return o.Draft },
 	"awaits-orchestrator": func(o Occurrence) bool { return o.Awaits == "you" || o.Awaits == "operator" && o.ByAgent },
+	"awaits-delegate":     func(o Occurrence) bool { holds, _ := DelegateDue(o); return holds },
 	"stale-figures":       func(o Occurrence) bool { return len(StaleFigures(o.Item, o.Edit)) > 0 },
 	"replan-agent":        func(o Occurrence) bool { return o.Replan == manifest.ReplanAgent },
 	"each-ready-story":    func(Occurrence) bool { return true },
@@ -280,11 +340,12 @@ const VerdictPassed = "passed"
 // and to, whose argument only Trigger.Holds sees. awaits-orchestrator reads
 // the orchestrator as the reader, so a thread that awaits it ("you") holds,
 // and one that awaits the operator holds only when its newest entry is by a
-// story's agent or a planner, o.ByAgent (ADR-0350). stale-figures holds
-// when StaleFigures names a field of o.Edit on o.Item. replan-agent and each-ready-story say only whether the
-// trigger applies, not on what: a run under replan-agent is on each story
-// ReplanAgent gives, not the event's item, and one under each-ready-story on
-// each story EachReadyStory gives.
+// story's agent or a planner, o.ByAgent (ADR-0350). awaits-delegate holds
+// when DelegateDue says the delegate is due now. stale-figures holds when
+// StaleFigures names a field of o.Edit on o.Item. replan-agent and
+// each-ready-story say only whether the trigger applies, not on what: a run
+// under replan-agent is on each story ReplanAgent gives, not the event's
+// item, and one under each-ready-story on each story EachReadyStory gives.
 func (c Cond) Matches(o Occurrence) (holds, implemented bool) {
 	match, ok := matches[c.Name]
 	if !ok {
@@ -363,6 +424,7 @@ var Conditions = []Cond{
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
 	{Name: "draft-changed", Events: []string{"edited"}, Allows: "only an edit of a story that is a draft after the edit"},
 	{Name: "awaits-orchestrator", Events: []string{"thread"}, Allows: "only a thread that awaits the orchestrator, or the operator when its newest entry is by a story's agent or a planner (ADR-0181, ADR-0350)"},
+	{Name: "awaits-delegate", Events: []string{"thread"}, Role: Delegate, Allows: "only a thread that awaits the operator: at once when it has another author's recommendation, is a permission prompt, asks for a waiver, was opened by the orchestrator, or the orchestrator may not answer threads, and else once roles.delegate.after has passed (ADR-0433)"},
 	{Name: "passed-in-review", Events: []string{"verified"}, Allows: "only a job flai serve ran that passed, not a verdict answered from the verify record, on a story in a state of the workflow's waiting kind, other than a validating lane's, when flai serve looks (ADR-0329, ADR-0394)"},
 }
 

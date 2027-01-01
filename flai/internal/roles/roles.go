@@ -67,6 +67,11 @@ const Assistant = "assistant"
 // rebase merge in the story's worktree (ADR-0400 §3).
 const Merger = "merger"
 
+// Delegate is the role name of the delegate, which stands in for the operator
+// on the threads that await them (ADR-0433): the one role whose file may name
+// awaits-delegate.
+const Delegate = manifest.DelegateRole
+
 var (
 	// Statuses are a role file's documentation statuses.
 	Statuses = []string{"draft", "active", "deprecated"}
@@ -782,6 +787,8 @@ func (c *checker) triggers(r Role) {
 				at("condition %q is not one flai implements; use one of %s, or ask for a new one", t.When, strings.Join(ConditionNames(), ", "))
 			case !cond.OnTrigger():
 				at("condition %s qualifies a call, not a trigger; remove it from the trigger", t.WhenText())
+			case cond.Role != "" && cond.Role != r.Name:
+				at("condition %s is for the role %s alone, whose launcher reads what it judges, and never holds for another; remove the entry", t.WhenText(), cond.Role)
 			case !cond.QualifiesTrigger(t):
 				at("condition %s does not qualify this trigger; %s", t.WhenText(), triggerTargets(cond))
 			case cond.Argument != "":

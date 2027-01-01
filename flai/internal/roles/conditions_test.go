@@ -3,7 +3,9 @@ package roles
 import (
 	"slices"
 	"testing"
+	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -115,7 +117,7 @@ func TestCondition(t *testing.T) {
 	if got := ConditionAliases["to-backlog"].String(); got != "{to: backlog}" {
 		t.Errorf("to-backlog is read as %s, want {to: backlog}", got)
 	}
-	for name, event := range map[string]string{"draft-changed": "edited", "awaits-orchestrator": "thread", "passed-in-review": "verified"} {
+	for name, event := range map[string]string{"draft-changed": "edited", "awaits-orchestrator": "thread", "awaits-delegate": "thread", "passed-in-review": "verified"} {
 		c, ok := Condition(name)
 		if !ok || c.OnCall() || !c.OnTrigger() || !c.QualifiesTrigger(Trigger{Kind: TriggerEvent, Event: event}) || c.Allows == "" {
 			t.Errorf("Condition(%s) = %+v, %v; want a trigger condition on {event: %s}", name, c, ok, event)
@@ -149,6 +151,9 @@ func TestQualifiesTrigger(t *testing.T) {
 		{cond(t, "draft-changed"), Trigger{Kind: TriggerEvent, Event: "moved"}, false},
 		{cond(t, "awaits-orchestrator"), Trigger{Kind: TriggerEvent, Event: "thread"}, true},
 		{cond(t, "awaits-orchestrator"), Trigger{Kind: TriggerEvent, Event: "thread-opened"}, false},
+		{cond(t, "awaits-delegate"), Trigger{Kind: TriggerEvent, Event: "thread"}, true},
+		{cond(t, "awaits-delegate"), Trigger{Kind: TriggerEvent, Event: "thread-opened"}, false},
+		{cond(t, "awaits-delegate"), Trigger{Kind: TriggerSchedule, Schedule: "roles.delegate.schedule"}, false},
 		{cond(t, "passed-in-review"), Trigger{Kind: TriggerEvent, Event: "verified"}, true},
 		{cond(t, "passed-in-review"), Trigger{Kind: TriggerEvent, Event: "moved"}, false},
 	}
@@ -208,6 +213,75 @@ func TestMatches(t *testing.T) {
 	for _, name := range []string{"draft-only", "under-folder", "cost-inputs", CondTo} {
 		if holds, implemented := cond(t, name).Matches(Occurrence{Event: "edited", Draft: true}); holds || implemented {
 			t.Errorf("%s.Matches = %v, %v; want no match implemented", name, holds, implemented)
+		}
+	}
+}
+
+// ADR-0433 §2: awaits-delegate holds at once or once after has passed, by the
+// thread and by whether the orchestrator may answer it, and DelegateDue says
+// how long is left of a wait.
+func TestAwaitsDelegate(t *testing.T) {
+	const after = 30 * time.Minute
+	// state is a thread just asked that the orchestrator may answer, changed
+	// by change when it is not nil.
+	state := func(change func(*ThreadState)) *ThreadState {
+		s := &ThreadState{OrchestratorOn: true, AnswerThreads: manifest.AnswerRecommend, After: after}
+		if change != nil {
+			change(s)
+		}
+		return s
+	}
+	recommended := state(func(s *ThreadState) { s.RecommendedBy = Orchestrator })
+	cases := []struct {
+		name   string
+		awaits string
+		thread *ThreadState
+		want   bool
+		in     time.Duration
+	}{
+		{"another author's recommendation", "operator", recommended, true, 0},
+		{"a permission prompt", "operator", state(func(s *ThreadState) { s.PermissionPrompt = true }), true, 0},
+		{"a waiver asked for", "operator", state(func(s *ThreadState) { s.WaiverAsk = true }), true, 0},
+		{"opened by the orchestrator", "operator", state(func(s *ThreadState) { s.ByOrchestrator = true }), true, 0},
+		{"any other, just asked", "operator", state(nil), false, after},
+		{"any other, just asked, the orchestrator autonomous", "operator", state(func(s *ThreadState) { s.AnswerThreads = manifest.AnswerAutonomous }), false, after},
+		{"any other, one second short of after", "operator", state(func(s *ThreadState) { s.Waited = after - time.Second }), false, time.Second},
+		{"any other, exactly at after", "operator", state(func(s *ThreadState) { s.Waited = after }), true, 0},
+		{"any other, past after", "operator", state(func(s *ThreadState) { s.Waited = after + time.Hour }), true, 0},
+		{"any other, with no wait set", "operator", state(func(s *ThreadState) { s.After = 0 }), true, 0},
+		{"the orchestrator's host action off", "operator", state(func(s *ThreadState) { s.OrchestratorOn = false }), true, 0},
+		{"answer_threads off", "operator", state(func(s *ThreadState) { s.AnswerThreads = manifest.AnswerOff }), true, 0},
+		{"answer_threads not set", "operator", state(func(s *ThreadState) { s.AnswerThreads = "" }), true, 0},
+		{"the delegate's own recommendation", "operator", state(func(s *ThreadState) { s.RecommendedBy = Delegate }), false, after},
+		{"the delegate's own recommendation, past after", "operator", state(func(s *ThreadState) { s.RecommendedBy, s.Waited = Delegate, after }), true, 0},
+		{"the delegate's own recommendation on a permission prompt", "operator", state(func(s *ThreadState) { s.RecommendedBy, s.PermissionPrompt = Delegate, true }), true, 0},
+		{"awaiting a story's agent", "agent-S-0001", recommended, false, 0},
+		{"awaiting the reader", "you", recommended, false, 0},
+		{"answered by the operator, awaiting no one", "", recommended, false, 0},
+		{"answered by the operator during the wait", "", state(func(s *ThreadState) { s.Waited = after - time.Second }), false, 0},
+		{"a thread not read", "operator", nil, false, 0},
+	}
+	c := cond(t, "awaits-delegate")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			o := Occurrence{Event: "thread", Awaits: tc.awaits, Thread: tc.thread}
+			if holds, in := DelegateDue(o); holds != tc.want || in != tc.in {
+				t.Errorf("DelegateDue = %v, %v; want %v, %v", holds, in, tc.want, tc.in)
+			}
+			if holds, implemented := c.Matches(o); !implemented || holds != tc.want {
+				t.Errorf("Matches = %v, %v; want %v, true", holds, implemented, tc.want)
+			}
+			entry := Trigger{Kind: TriggerEvent, Event: "thread", When: "awaits-delegate"}
+			if holds, implemented := entry.Holds(o); !implemented || holds != tc.want {
+				t.Errorf("%s.Holds = %v, %v; want %v, true", entry, holds, implemented, tc.want)
+			}
+		})
+	}
+	// only on a thread event
+	for _, o := range []Occurrence{{Event: "thread-opened"}, {Event: "edited"}, {Schedule: "roles.delegate.schedule"}} {
+		o.Awaits, o.Thread = "operator", recommended
+		if holds, implemented := c.Matches(o); holds || !implemented {
+			t.Errorf("awaits-delegate.Matches on event %q, schedule %q = %v, %v; want false, true", o.Event, o.Schedule, holds, implemented)
 		}
 	}
 }

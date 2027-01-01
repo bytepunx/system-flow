@@ -405,6 +405,10 @@ func TestValidateReportsEachProblem(t *testing.T) {
 		{"a trigger's to on a state the workflow lacks", "planner.md", plannerFile, "{event: edited, when: stale-figures}", "{event: moved, when: {to: verifying}}", CodeFile, 13, `{event: moved, when: {to: verifying}}: state "verifying" is none of the workflow's states, backlog, ready, in-progress, review, done, cancelled; name one of them (ADR-0304 §2)`},
 		{"draft-changed on another event", "planner.md", plannerFile, "{event: edited, when: stale-figures}", "{event: moved, when: draft-changed}", CodeFile, 13, "does not qualify this trigger; it qualifies an {event} entry for edited"},
 		{"awaits-orchestrator on another event", "planner.md", plannerFile, "{event: edited, when: stale-figures}", "{event: thread-opened, when: awaits-orchestrator}", CodeFile, 13, "does not qualify this trigger; it qualifies an {event} entry for thread"},
+		{"awaits-delegate on another role", "planner.md", plannerFile, "{event: edited, when: stale-figures}", "{event: thread, when: awaits-delegate}", CodeFile, 13, "condition awaits-delegate is for the role delegate alone"},
+		{"awaits-delegate on the orchestrator", "orchestrator.md", orchestratorFile, orchestratorTrigger, "trigger: [{event: thread, when: awaits-delegate}]", CodeFile, 12, "condition awaits-delegate is for the role delegate alone"},
+		{"awaits-delegate on a defined role", "reviewer.md", asDefined(t, plannerFile), "{event: edited, when: stale-figures}", "{event: thread, when: awaits-delegate}", CodeFile, 13, "condition awaits-delegate is for the role delegate alone"},
+		{"awaits-delegate on another event", "delegate.md", delegateFile(t), "{event: thread, when: awaits-delegate}", "{event: thread-opened, when: awaits-delegate}", CodeFile, 11, "does not qualify this trigger; it qualifies an {event} entry for thread"},
 		{"passed-in-review on another event", "planner.md", plannerFile, "{event: edited, when: stale-figures}", "{event: moved, when: passed-in-review}", CodeFile, 13, "does not qualify this trigger; it qualifies an {event} entry for verified"},
 		{"unknown item kind", "planner.md", plannerFile, "item: [epic, story]", "item: [epic, task]", CodeFile, 18, "item kind \"task\""},
 		{"bad topic", "planner.md", plannerFile, "topics: [planning]", "topics: [\"two words\"]", CodeFile, 19, "not a word"},
@@ -533,6 +537,17 @@ func asDefined(t *testing.T, f string) string {
 	return edit(t, f, "action: plan", "action: review")
 }
 
+// delegateFile is a delegate's file on the analyzer fixture, triggered as
+// ADR-0433 §2 says.
+func delegateFile(t *testing.T) string {
+	t.Helper()
+	f := edit(t, analyzerFile, "title: Analyzer", "title: Delegate")
+	f = edit(t, f, "name: analyzer", "name: delegate")
+	f = edit(t, f, "role: analyze", "role: decide")
+	f = edit(t, f, "action: analyze", "action: delegate")
+	return edit(t, f, "trigger: [asked, {schedule: analysis.schedule}]", "trigger: [asked, {event: thread, when: awaits-delegate}, {schedule: roles.delegate.schedule}]")
+}
+
 // curatorFile is the curator's file as the baseline's triggers have it, on
 // the analyzer fixture.
 func curatorFile(t *testing.T) string {
@@ -567,6 +582,7 @@ func TestValidateReportsTriggersNoLauncherServes(t *testing.T) {
 		{"curator as shipped", "curator.md", curatorFile(t), ""},
 		{"curator on a cancellation", "curator.md", edit(t, curatorFile(t), "{event: accepted}", "{event: cancelled}"), "the curator's launcher in flai serve does not serve {event: cancelled}, so nothing would start the role on it; it serves asked, {event: accepted}, and {schedule: <setting>}"},
 		{"curator on replan-agent", "curator.md", edit(t, curatorFile(t), "{event: accepted}", "{event: accepted, when: replan-agent}"), "does not serve {event: accepted, when: replan-agent}"},
+		{"delegate on the threads that await it", "delegate.md", delegateFile(t), ""},
 		{"orchestrator on what it reads", "orchestrator.md", orchestratorFile, ""},
 		{"defined role on each ready story", "reviewer.md", asDefined(t, plannerFile), ""},
 		{"defined role taking items on a schedule", "reviewer.md", asDefined(t, edit(t, plannerFile, "{schedule: planning.schedule, when: each-ready-story}", "{schedule: roles.reviewer.schedule}")),
