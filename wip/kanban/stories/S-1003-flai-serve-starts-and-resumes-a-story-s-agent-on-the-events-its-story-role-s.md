@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:27Z
-updated: 2027-01-01T10:25:11Z
+updated: 2027-01-01T13:37:04Z
 transitions: []
 tags: [cli, template, dashboard]
 topics: [cli, template, go, dashboard]
@@ -63,10 +63,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h33m
-  delivery: 2027-01-02T10:28:00Z
-  basis: "Its own forecast of 1h33m; 17th in the pull order with an in-progress limit of 2, behind S-1136, S-1138, S-1139, S-1137, S-1140, S-1141, S-1142, S-1143, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001 and S-1002."
+  delivery: 2027-01-02T10:49:00Z
+  basis: "Its own forecast of 1h33m; 16th in the pull order with an in-progress limit of 2, behind S-1138, S-1139, S-1137, S-1140, S-1141, S-1142, S-1143, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001 and S-1002."
   by: flai
-  at: 2027-01-01T10:25:11Z
+  at: 2027-01-01T13:37:04Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:53Z
