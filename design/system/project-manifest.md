@@ -1,6 +1,6 @@
 ---
 title: Project manifest
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 topics: [cli, template]
 ---
@@ -142,7 +142,7 @@ roles:                                       # optional (S-0416): the settings o
     permissions:                             # optional (S-0416): what it may do without the operator, as orchestration.permissions; each off when unset
       promote_to_ready: true
   assistant:                                 # optional (S-0970): the operator's assistant's permissions; its agent is assistant.agent
-    permissions:                             # what it may always do for the operator; each off when unset. use_kluster, manage_deployments, run_scripts, run_commands, import_projects, publish_repos, commit_repos, and publish_packages are its alone
+    permissions:                             # what it may always do for the operator; each off when unset. use_kluster, manage_deployments, run_scripts, run_commands, import_projects, publish_repos, commit_repos, publish_packages, and edit_documents are its alone
       use_kluster: true
       manage_deployments: true
       run_scripts: true
@@ -151,6 +151,7 @@ roles:                                       # optional (S-0416): the settings o
       publish_repos: true                    # optional (S-0974): publishing this project's accepted work, and pushing other repositories on the host
       commit_repos: true                     # optional (S-0976): committing and tagging in other repositories on the host, and (S-0981) bringing their clones up to date with fetch, switch, and fast-forward merge and pull
       publish_packages: true                 # optional (S-0976): publishing an npm package from a folder outside this project
+      edit_documents: true                   # optional (S-1131): saving documents under the design and docs folders with flai doc save and flai file save, and recording decisions with flai adr
       promote_to_ready: true
 threads:                                     # optional (S-0498): when flai serve reminds the operator of a thread that awaits them
   remind_after: 4h                           # how long a thread may await the operator before they are reminded, a Go duration; default unset, no reminders
