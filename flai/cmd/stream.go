@@ -269,7 +269,16 @@ others are resolved, flai issue summary and flai adr index run in the
 worktree write them. flai accept syncs the same way, but refuses a rebase
 already in progress rather than continue it.
 
-Once the rebase is clean, each open issue the branch added whose title an open
+Once the rebase is clean, an import that the main branch and the branch both
+added once with the same text, in the same script of a .ts, .js, or .svelte
+file, is taken out where the branch put it, and that is committed on the branch
+as "fix: [S-nnnn] take out the import main added too" (ADR-0437). flai accept
+does the same. An import whose text differs, or that either side held already,
+is left alone. A file it could not settle is left as the rebase made it, which
+is logged, and the sync stands. The report names each file changed; with
+--json, imports lists them.
+
+Then each open issue the branch added whose title an open
 issue on the main branch has too is folded into that issue: its instances,
 count, and cost move into it, the branch's file is deleted, summary.md is
 written again, and the fold is committed on the branch as
@@ -362,7 +371,7 @@ so does the MCP tool verify's close-out.`,
 			}
 			if a.jsonOut {
 				return a.printJSON(map[string]any{"story": it.ID, "branch": res.Branch, "base": res.Base, "conflicts": nil, "ok": true, "resumed": res.Resumed, "merge_finished": res.MergeFinished,
-					"merged": res.Merged, "regenerated_at_head": res.RegeneratedAtHead, "changelogs": res.Changelogs, "folded": res.Folded, "fixed": res.Fixed, "installs": res.Installs,
+					"merged": res.Merged, "regenerated_at_head": res.RegeneratedAtHead, "changelogs": res.Changelogs, "imports": res.Imports, "folded": res.Folded, "fixed": res.Fixed, "installs": res.Installs,
 					"branches": res.Branches, "trial_merge_skipped": res.TrialMergeSkipped, "trial_merge_failed": res.TrialMergeFailed, "outside_touches": res.Outside})
 			}
 			fmt.Fprintln(a.out, rebasedLine(res))

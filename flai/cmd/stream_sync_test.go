@@ -124,6 +124,7 @@ func TestAsTester(t *testing.T) {
 		testSyncMergesTwoStoriesChangelogLinesByUnion,
 		testSyncTrialMergeReadsMergeUnionFromTheMainCheckout,
 		testSyncPutsTheBranchsChangelogLinesBackUnderUnreleased,
+		testSyncTakesOutTheImportAnotherStoryAddedToo,
 		testAcceptMergesAnIssueBothSidesBumped,
 		testSyncMergesABumpIntoTheIssueMainClosed,
 		testSyncContinuesOverAnIssueTheAgentMergedByHand,
@@ -2486,6 +2487,79 @@ func testSyncMergesTwoStoriesChangelogLinesByUnion(t *testing.T) {
 		t.Fatal(err)
 	}
 	hasBothLines(t, "the rebased worktree", string(got))
+}
+
+// I-0599, ADR-0437: two stories add one import to a component at different
+// places. Once the first is on main, flai stream sync takes the second's copy
+// out and names the file, in its report and under --json; a stopped sync lists
+// no imports, and one that finds nothing doubled lists none.
+func testSyncTakesOutTheImportAnotherStoryAddedToo(t *testing.T) {
+	const file, link = "src/Review.svelte", "\timport IdLink from './IdLink.svelte';\n"
+	source := func(early, late string) string {
+		return "<script>\n" + early + "\timport a from './a';\n\timport b from './b';\n\timport c from './c';\n\timport d from './d';\n" + late + "\tlet x = a + b + c + d;\n</script>\n"
+	}
+	root := syncProject(t)
+	commitIn(t, root, file, source("", ""))
+	wt := openSyncStory(t, root, 1, "src,docs")
+	commitIn(t, wt, file, source("", link))
+	syncJSON := func(wantCode int) (imports []string, listed bool) {
+		t.Helper()
+		out, errOut, code := runIn(t, wt, "stream", "sync", "S-0001", "--json")
+		if code != wantCode {
+			t.Fatalf("sync --json: %d, want %d: %s %s", code, wantCode, out, errOut)
+		}
+		var res map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(out), &res); err != nil {
+			t.Fatalf("sync --json: %v\n%s", err, out)
+		}
+		raw, listed := res["imports"]
+		if listed {
+			if err := json.Unmarshal(raw, &imports); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return imports, listed
+	}
+	if imports, _ := syncJSON(0); imports == nil || len(imports) != 0 {
+		t.Errorf("imports with nothing doubled: %#v, want an empty list", imports)
+	}
+
+	commitIn(t, root, file, source(link, ""))
+	out, errOut, code := runIn(t, wt, "stream", "sync", "S-0001")
+	if code != 0 {
+		t.Fatalf("sync: %d %s %s", code, out, errOut)
+	}
+	line := "took the branch's copy of an import main has too out of src/Review.svelte and committed it (ADR-0437)\n"
+	if !strings.Contains(out, line) {
+		t.Errorf("sync output:\n%s", out)
+	}
+	if got, err := os.ReadFile(filepath.Join(wt, file)); err != nil || string(got) != source(link, "") {
+		t.Errorf("the component: %v\n%s", err, got)
+	}
+	if subject := gitIn(t, wt, "log", "-1", "--format=%s"); subject != "fix: [S-0001] take out the import main added too" {
+		t.Errorf("head: %q", subject)
+	}
+	if out, errOut, code = runIn(t, wt, "stream", "sync", "S-0001"); code != 0 || strings.Contains(out, "import") {
+		t.Errorf("a sync with nothing doubled: %d %s %s", code, out, errOut)
+	}
+
+	// another import on both sides, beside a conflict: the stop lists none, and
+	// the sync that continues the rebase takes it out
+	other := strings.ReplaceAll(link, "IdLink", "Other")
+	commitIn(t, wt, file, source(link, other))
+	commitIn(t, wt, "docs/guide.md", "the story's line\n")
+	commitIn(t, root, file, source(other+link, ""))
+	commitIn(t, root, "docs/guide.md", "main's line\n")
+	if _, listed := syncJSON(1); listed {
+		t.Error("a stopped sync lists imports")
+	}
+	if err := os.WriteFile(filepath.Join(wt, "docs/guide.md"), []byte("both lines\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, wt, "add", "docs/guide.md")
+	if imports, _ := syncJSON(0); !slices.Equal(imports, []string{file}) {
+		t.Errorf("imports: %v, want %s", imports, file)
+	}
 }
 
 // I-0251, ADR-0257: a release on main between two syncs names the

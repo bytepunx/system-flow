@@ -78,7 +78,8 @@ func mergedWhat(p string) string {
 // files by their instances and the shared markdown files by their sections
 // (ADR-0175), the generated files it wrote again at the branch's head
 // (ADR-0286), the changelogs whose lines it put back under "## Unreleased"
-// (ADR-0257), the issues it folded (ADR-0126), the files whose lint it fixed (S-0367),
+// (ADR-0257), the files it took the branch's copy of an import out of
+// (ADR-0437), the issues it folded (ADR-0126), the files whose lint it fixed (S-0367),
 // each sub-project install it ran in the worktree, with the command to run by
 // hand for one that failed (ADR-0354),
 // why the trial merge did not run or did not run to its end (I-0272),
@@ -106,6 +107,9 @@ func printSyncChecksOn(w io.Writer, wf workflow.Workflow, story *workitem.Item, 
 	}
 	for _, p := range res.Changelogs {
 		fmt.Fprintf(w, "put the branch's changelog lines under ## Unreleased in %s and committed it\n", p)
+	}
+	for _, p := range res.Imports {
+		fmt.Fprintf(w, "took the branch's copy of an import %s has too out of %s and committed it (ADR-0437)\n", res.Base, p)
 	}
 	for _, f := range res.Folded {
 		fmt.Fprintf(w, "folded %s into %s\n", f.From, f.Into)
