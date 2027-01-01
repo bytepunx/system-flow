@@ -3,15 +3,18 @@ id: S-1138
 type: story
 nature: feature
 title: A question that needs a credential goes to the operator, an act only they can carry out waits for them, and no timeout confirms while the delegate is on
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:56Z
-updated: 2027-01-01T13:37:04Z
+updated: 2027-01-01T13:37:23Z
 transitions:
   - to: ready
     at: 2027-01-01T02:59:52Z
     by: alex
+  - to: in-progress
+    at: 2027-01-01T13:37:23Z
+    by: agent-S-1138
 tags: [cli, dashboard, template]
 topics: [threads, orchestration, permissions, mcp, roles, metrics]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/cmd/thread.go, flai/cmd/thread_decide.go, flai/internal/threads/threads.go, flai/internal/mcpserver/server.go, flai/internal/serve/confirm.go, flai/internal/check/check_roles.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/operators/settings.md, template/CHANGELOG.md, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/threads/owner.go, flai/internal/threads/owner_test.go, flai/cmd/thread_test.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, docs/users/flai-reference.md, flai/internal/serve/confirm_test.go, flai/internal/serve/orchestrate_confirm_test.go, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/cmd/check.go, flai/internal/manifest/settings.go, flai/internal/manifest/settings_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/inbox/threadevents_test.go, flai/internal/hostapi/people.go, flai/internal/hostapi/people_test.go, flai/internal/context/strategic.go, flai/internal/context/strategic_test.go, flai/internal/metrics/waiting.go, flai/internal/metrics/waiting_test.go, design/system/metrics.md, design/adrs/README.md, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline_test.go, flai/internal/harness/harness_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, docs/users/flai.md, docs/operators/index.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]

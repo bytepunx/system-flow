@@ -3,15 +3,18 @@ id: S-1139
 type: story
 nature: feature
 title: The operator's standing preferences are one document that the delegate reads on every run and cites
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:57Z
-updated: 2027-01-01T13:37:04Z
+updated: 2027-01-01T13:37:30Z
 transitions:
   - to: ready
     at: 2027-01-01T03:00:09Z
     by: alex
+  - to: in-progress
+    at: 2027-01-01T13:37:30Z
+    by: agent-S-1139
 tags: [cli, template]
 topics: [orchestration, digest, threads, roles, permissions, mcp]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, design/system/operator-preferences.md, flai/cmd/preference.go, flai/internal/preferences/preferences.go, flai/internal/context/strategic.go, flai/internal/check/check_records.go, flai/internal/guard/guard_rules.go, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/preferences/preferences_test.go, design/system/README.md, flai/internal/preferences/record_test.go, flai/internal/check/check.go, flai/internal/check/preferences_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/cmd/thread_decide.go, flai/cmd/thread_decide_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, docs/users/flai-reference.md, flai/internal/context/strategic_test.go, flai/cmd/preference_test.go, flai/cmd/root.go, docs/operators/settings.md, flai/internal/digest/decay.go, flai/internal/digest/decay_test.go, flai/internal/roles/baseline/curator.md, template/root/design/workflows/roles/curator.md, design/workflows/roles/curator.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/guard/preferences.go, flai/internal/guard/preferences_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, design/system/agent-context.md, design/system/repository-layout.md, docs/operators/index.md, docs/users/conventions.md, template/CHANGELOG.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]

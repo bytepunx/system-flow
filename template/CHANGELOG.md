@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.109 - 2027-01-01
+
+- S-1136 The delegate decides a thread with flai thread decide, which records the class, the choice, the reason, and the source as its own (patch).
 - S-1136 `design/workflows/roles/delegate.md`: the delegate decides the threads that await the operator (ADR-0433). Its role file grants it the MCP tool `thread_decide` and the command `flai thread decide`, and no other write on a thread. It says how to confirm a recommendation, overrule one, or answer a thread that has none, what each field of a decision is for, and which threads to leave to the operator. Keep a kind of decision to yourself by turning its class off on the Settings tab of the delegate's page. A `delegate.md` of your own without the two calls lets it decide nothing. The calls need the flai release that carries S-1136: an older one reports them as `roles.file`.
 - S-1136 `design/conventions/work-management.md` and `design/conventions/strategic-agents.md`: a decision by the delegate on a thread, an entry headed `delegate (decision)`, is the operator's answer, and the agent that asked carries it out.
 
