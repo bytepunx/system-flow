@@ -1778,7 +1778,25 @@ The overrule is decided there too, and no code does it yet. It is to be the oper
 
 ### The summary rules
 
-ADR-0433 sets the rules for the text of a decision, and no code checks them yet. A decision's verdict is to come first, in one line of at most 25 words with no ID in it. The reason is to have at most 120 words, and an ID there is to stand beside words that say what it is. Nothing is to tell how the delegate got there. flai is to refuse a decision that breaks what can be counted, and `flai check` is to report one.
+The operator reads a decision as one line, without the thread. ADR-0433 § 11 sets the rules for its text, and [`Decision summaries`](../conventions/communication.md#decision-summaries) in the communication convention gives each with its reason. The delegate's role file shows one good summary and one bad one, and says to leave out how it got there. flai holds a decision to what can be counted, in `flai/internal/threads/summary.go`, which the refusal and the check both call:
+
+| Rule | On writing | `flai check` |
+|------|------------|--------------|
+| There is a verdict, in one line | Refused | Reported |
+| The verdict has at most 25 words | Refused | Reported |
+| No ID stands in the verdict | Refused | Reported |
+| The reason has at most 120 words | Refused | Reported |
+| No ID stands alone in the choice, the act, an option passed over, or the reason | Written | Reported |
+| Nothing tells how the delegate got there | Written | Not seen: the role file and the convention alone ask for it |
+
+- **A word** is a run of characters between spaces with a letter or a digit in it, so a dash alone is none.
+- **An ID** is that of an epic, a story, a task, an issue, a thread, a conversation, an ADR, a digest entry, or a preference, by its prefix and number. `UTF-8` is none.
+- **An ID stands alone** when its sentence, or its list entry, holds nothing else but other IDs, the names of their kinds, and words that only join, such as "see" or "per". "Per ADR-0433." is one. What a fenced block holds is not looked at.
+- **flai's own words are not judged**: the class, the source, and the choice of a confirmation.
+
+A refusal names every rule broken and by how much, and quotes nothing but the IDs, so that the delegate can shorten the text and call again. It comes before anything is written.
+
+`flai check` reports `threads.decision-summary` for what a refusal does not stop: an ID that stands alone, and an entry written by an older flai or changed by hand. It is a warning that `--strict` passes over, and a check scoped to another story leaves it out. An entry on a thread is not rewritten, so no agent could clear it, and it would otherwise stop every close-out.
 
 ### The overrule rate
 
