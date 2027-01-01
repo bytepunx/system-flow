@@ -241,7 +241,7 @@ func runActivity(repo *workitem.Repo, st AgentState, convs *conversations) map[s
 			if !th.Open() || !run.live() {
 				continue
 			}
-			if awaitsAnswer(th, run.Agent) {
+			if awaitsAnswer(repo, th, run.Agent) {
 				asked[story] = th
 			}
 		}
@@ -338,7 +338,7 @@ func asking(repo *workitem.Repo, story, agent string) *threads.Thread {
 		return nil
 	}
 	for _, th := range all {
-		if awaitsAnswer(th, agent) && threads.StoryOf(repo, th) == story {
+		if awaitsAnswer(repo, th, agent) && threads.StoryOf(repo, th) == story {
 			return th
 		}
 	}
@@ -347,7 +347,9 @@ func asking(repo *workitem.Repo, story, agent string) *threads.Thread {
 
 // awaitsAnswer says whether th is open and awaits an answer to agent's
 // question, as threads.Thread.AwaitsAnswerTo reads it.
-func awaitsAnswer(th *threads.Thread, agent string) bool { return th.AwaitsAnswerTo(agent) }
+func awaitsAnswer(repo *workitem.Repo, th *threads.Thread, agent string) bool {
+	return th.AwaitsAnswerTo(repo, agent)
+}
 
 // pendingRecommendationOn is the open thread on story, a task of it, or its
 // narrative on which a recommendation awaits the operator's confirmation,
@@ -392,7 +394,7 @@ func askedAnswered(repo *workitem.Repo, run *AgentRun) *threads.Thread {
 	}
 	for _, th := range all {
 		e := th.Entries()
-		if len(e) == 0 || e[len(e)-1].Author == run.Agent || !answeredFor(th, run.Agent) {
+		if len(e) == 0 || e[len(e)-1].Author == run.Agent || !answeredFor(repo, th, run.Agent) {
 			continue
 		}
 		if slices.ContainsFunc(e, wrote) && threads.StoryOf(repo, th) == run.Story {
@@ -523,17 +525,18 @@ func onlyNoticesSinceEnd(c *messages.Conversation, run *AgentRun) bool {
 // waiting on has an answer (answeredFor).
 func threadAnswered(repo *workitem.Repo, run *AgentRun) bool {
 	th, err := threads.Get(repo, run.Thread)
-	return err == nil && answeredFor(th, run.Agent)
+	return err == nil && answeredFor(repo, th, run.Agent)
 }
 
 // answeredFor says whether agent's question on th has an answer: the thread
 // is resolved, or no recommendation on it awaits confirmation and it awaits no
 // answer to agent (awaitsAnswer), since someone else wrote after it,
 // confirmed the recommendation, or, as the delegate, decided the thread in the
-// operator's place. An entry by an author named delegate that flai did not
+// operator's place. A decision whose act waits for the operator is none until
+// they write (ADR-0433 § 7), and an entry by an author named delegate that flai did not
 // write as a decision is no answer (ADR-0433 §5).
-func answeredFor(th *threads.Thread, agent string) bool {
-	return !th.Open() || th.PendingRecommendation() == nil && !awaitsAnswer(th, agent)
+func answeredFor(repo *workitem.Repo, th *threads.Thread, agent string) bool {
+	return !th.Open() || th.PendingRecommendation() == nil && !awaitsAnswer(repo, th, agent)
 }
 
 // newSession is a random UUID, the form Claude Code's sessions take.
