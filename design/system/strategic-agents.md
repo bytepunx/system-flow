@@ -7,7 +7,7 @@ topics: [planning, orchestration, analysis, assistant, template]
 
 # Strategic agents
 
-The planner, the orchestrator, the analyzer, and the curator are agents that work above a story (E-0016). What each does and never does is the convention [strategic-agents.md](../conventions/strategic-agents.md). This document is how flai runs them. The planner runs when the operator asks for it and, behind the `plan` host action, on its own. The orchestrator runs, one run per project at a time, while the `orchestrate` host action is on, for the reasons the project's events give, and ends ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)). The analyzer runs, one per project at a time, behind the `analyze` host action, when the operator asks for it and on a schedule, and writes one report under `design/analysis/`. The curator runs, one per project at a time, behind the `curate` host action, when the operator asks for it, after each acceptance, and on a schedule, and keeps the digest through `flai digest` alone. A role a project defines in a role file of its own runs, one run per item at a time, behind the host action its file names, when the operator asks for it and on the events and schedules its trigger names (S-0418) ([A role a project defines](#a-role-a-project-defines-s-0417)). The operator's assistant, a fifth built-in role, runs one turn of a conversation for each message the operator sends, behind the `assistant` host action, as a child of the process that takes the message; it answers the operator and works no story ([The assistant](#the-assistant-s-0953)). The merger, a sixth, runs once for each template upgrade session `flai upgrade start` opens, behind the `template-upgrade` host action, and carries the project's own changes over the new template in the session's worktree ([The merger](#the-merger-s-1018)). The delegate, a seventh, runs, one run per project at a time, behind the `delegate` host action, for the threads that await the operator and on a schedule for those it missed; it reads them, logs what it found, and decides nothing ([The delegate](#the-delegate-e-0046)).
+The planner, the orchestrator, the analyzer, and the curator are agents that work above a story (E-0016). What each does and never does is the convention [strategic-agents.md](../conventions/strategic-agents.md). This document is how flai runs them. The planner runs when the operator asks for it and, behind the `plan` host action, on its own. The orchestrator runs, one run per project at a time, while the `orchestrate` host action is on, for the reasons the project's events give, and ends ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)). The analyzer runs, one per project at a time, behind the `analyze` host action, when the operator asks for it and on a schedule, and writes one report under `design/analysis/`. The curator runs, one per project at a time, behind the `curate` host action, when the operator asks for it, after each acceptance, and on a schedule, and keeps the digest through `flai digest` alone. A role a project defines in a role file of its own runs, one run per item at a time, behind the host action its file names, when the operator asks for it and on the events and schedules its trigger names (S-0418) ([A role a project defines](#a-role-a-project-defines-s-0417)). The operator's assistant, a fifth built-in role, runs one turn of a conversation for each message the operator sends, behind the `assistant` host action, as a child of the process that takes the message; it answers the operator and works no story ([The assistant](#the-assistant-s-0953)). The merger, a sixth, runs once for each template upgrade session `flai upgrade start` opens, behind the `template-upgrade` host action, and carries the project's own changes over the new template in the session's worktree ([The merger](#the-merger-s-1018)). The delegate, a seventh, runs, one run per project at a time, behind the `delegate` host action, for the threads that await the operator and on a schedule for those it missed; it decides them in the operator's place, or leaves them and logs why ([The delegate](#the-delegate-e-0046)).
 
 | Part | Planner | Orchestrator | Analyzer | Curator | Assistant | Delegate |
 |------|---------|--------------|----------|---------|-----------|----------|
@@ -1552,7 +1552,7 @@ flai serve hands a stalled merge to the story's agent ([flai-cli.md](flai-cli.md
 
 [ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) has the whole decision, with its reasons and alternatives, and its table [The stories that build it](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md#the-stories-that-build-it) says which story builds each part.
 
-The delegate is the seventh built-in role. It reads the threads that await the operator, logs what it found, and files issues. Its goal is the operator's: act on their behalf, and find ways to make the agentic system more reliable, predictable, and efficient over time.
+The delegate is the seventh built-in role. It decides the threads that await the operator in their place, or leaves them and logs why, and files issues. Its goal is the operator's: act on their behalf, and find ways to make the agentic system more reliable, predictable, and efficient over time.
 
 ### How the delegate starts
 
@@ -1565,8 +1565,8 @@ Its role file is `design/workflows/roles/delegate.md`. flai carries its baseline
 | `trigger` | `{event: thread, when: awaits-delegate}` and `{schedule: roles.delegate.schedule}`, with no `asked` |
 | `item`, `works_story`, `charge` | `none`, `false`, `named` |
 | `topics` | `[orchestration, threads]` |
-| `tools` | `activity_log`, `issue_new`, `issue_bump`, `issue_story` |
-| `commands` | `flai issue new`, `flai issue bump`, `flai issue story` |
+| `tools` | `thread_decide`, `activity_log`, `issue_new`, `issue_bump`, `issue_story` |
+| `commands` | `flai thread decide`, `flai issue new`, `flai issue bump`, `flai issue story` |
 | `files`, `permissions` | none |
 
 No convention lists the role in its `roles`. `flai prime --role decide` takes it from its role file, or from the baseline in a project that has none.
@@ -1609,7 +1609,7 @@ The launcher starts it as it starts a defined role (`roleRunFor`), with its role
 - **Its reasons.** Each thread is one line, such as `thread TH-0042 awaits the operator: <title>`, the one queued first at the top. The threads given back are among them. The session reads the lines in `FLAI_REASONS` and in its start prompt.
 - **On which harness.** On `claude-code` it runs with `--agent delegate`, over the definition flai generates from its role file. The `container` harness refuses it, as it refuses the merger, and so does `opencode`.
 
-One run takes every reason it was given. It primes with role `decide`, reads each thread and what the thread is about, and logs what it found with `activity_log`. When a question keeps coming back, or a role, a convention, or a setting causes it, it files an issue or counts one more occurrence of the open one. It may make a draft story of an issue, but none about itself. It leaves every thread with the operator, and ends.
+One run takes every reason it was given. It primes with role `decide`, and reads each thread, what the thread is about, and the sources that bear on it. It [decides the thread](#what-the-delegate-decides) or leaves it to the operator, and logs which with `activity_log`. When a question keeps coming back, or a role, a convention, or a setting causes it, it files an issue or counts one more occurrence of the open one. It may make a draft story of an issue, but none about itself. Then it ends.
 
 The run is recorded in `serve/agents.json` under `roles`, as `delegate`, on no item, and settled and judged as a defined role's run is ([A defined role's run and how it ended](#a-defined-roles-run-and-how-it-ended)). Its trigger names what queued its threads, such as `thread TH-0042; schedule 0 * * * *`. Its log is `serve/agents/<key>-delegate-<start>.log`. Each start, failure to start, and end is a journal entry under the action `delegate`.
 
@@ -1622,12 +1622,13 @@ With `FLAI_ROLE=decide`, `flai guard` holds the session's own calls to the role 
 | Kind | Passes | Refused |
 |------|--------|---------|
 | File tools | none | every file |
-| flai MCP tools | the reads every agent has but `test`, `activity_log`, `issue_new`, `issue_bump`, and `issue_story`, the last three without `story` and `commit` | every other tool, `thread_open`, `thread_reply`, and `item_edit` among them |
-| flai commands | flai's reads, and `flai issue new`, `bump`, and `story`, without `--story`, `--commit`, `--autocommit`, and `--upstream`, on a line that runs in the main checkout's root | every other command that writes, on a thread, an item, a criterion, an acceptance, a release, or a setting |
+| flai MCP tools | the reads every agent has but `test`, `thread_decide`, `activity_log`, `issue_new`, `issue_bump`, and `issue_story`, the last three without `story` and `commit` | every other tool, `thread_open`, `thread_reply`, and `item_edit` among them |
+| flai commands | flai's reads, and, on a line that runs in the main checkout's root, `flai thread decide`, and `flai issue new`, `bump`, and `story` without `--story`, `--commit`, `--autocommit`, and `--upstream` | every other command that writes, on a thread, an item, a criterion, an acceptance, a release, or a setting |
 | git | the reads | every write |
 
+- **Deciding is its own, and confirming the operator's.** One rule judges every caller before any role file (`Guard.threadAnswers`, `internal/guard/decides.go`). It refuses `thread_decide` and `flai thread decide` to every sub-agent, the delegate's included, and to every other session `flai serve` starts. It refuses `flai thread confirm`, and `flai hostapi thread.confirm`, which confirms in the operator's name, to all of them and to the delegate. It refuses a `flai thread` command whose subcommand the shell or `xargs` makes, since it cannot tell which one runs. The refusal says to recommend on the thread or ask there. `flai check` reports `roles.grant` on a role file that names a confirmation, and on any but the delegate's that names a decision.
 - **Its issues stay in the main checkout.** With a story, an issue call would commit on that story's branch and widen its touches, which are its agent's (`mainIssues`).
-- **Its issue commands run in the root.** flai writes in the project of the folder it runs in. So the guard refuses an issue command on a line that may run it in another folder, such as a story's worktree or another project, and says to begin the line with `cd <root> &&` (`offMainIssue`). When it cannot read the project, it refuses them all, and names the MCP tools.
+- **Its commands that write run in the root.** flai writes in the project of the folder it runs in. So the guard refuses a decision or an issue command on a line that may run it in another folder, such as a story's worktree or another project, and says to begin the line with `cd <root> &&` (`inMain`). When it cannot read the project, it refuses them all, and names the MCP tools.
 - **The line shows what it runs.** A word the shell makes as it runs may be a command that writes, or a flag that has a read write. So the guard refuses the delegate and its sub-agents a line that substitutes a command's output, one whose program is a word the shell makes, and a flai command with such a word or with words from `xargs`. It refuses any program a word a brace expansion may make a flag of, as in `git log {--output=x,}`, and git a word that begins with a variable outside quotes or holds one in a flag's name. It refuses a line with a `$'` quote, which it does not read as the shell does. It judges a script the line gives a shell with `-c` or a heredoc the same way (`madeWords`). It refuses them every script file but the project's own `scripts/flai.sh`, whose words it judges as flai's (`delegatesScript`). A title or a note in one pair of quotes passes, and one that holds a backtick passes in single quotes.
 - **A read that writes is refused.** The guard takes some calls for reads that run or write something. It refuses these to the delegate and its sub-agents: `flai check` with `--fix` or `--record-issues`, `flai verify` without `--last`, `flai test` without `--manual`, and the MCP tool `test`. `verify` and `test` take no other flag but `--json` then. A command that reads only with one of its flags, such as `flai release --evaluate`, is refused where another flag may take that one for its value, after `--`, and with a word the shell expands (`hidesFlag`). So is every flai command with `--config`, or on a line that sets or clears `HOME` or a `FLAI_` variable, since flai makes a configuration file that is not there and writes as the agent it is told (`writesAsRead`).
 - **No permission widens it.** Its role file names none, so no setting of the project opens a call to it.
@@ -1654,13 +1655,31 @@ The next run takes the threads given back with its own, and the schedule queues 
 
 ### What the delegate decides
 
-The delegate is there to decide the threads, so that the work does not stop for an answer. ADR-0433 settles how, and no code does it yet.
+The delegate decides a thread in the operator's place, so that the work does not stop for an answer. It makes each decision with one call, the MCP tool `thread_decide` or the command `flai thread decide`, in one of three ways:
 
-It is to confirm or overrule a recommendation, answer a thread that has none, waive a criterion, and answer a permission prompt for a protected path. It is to agree to the acceptance of a story that changes such a path, and the orchestrator is then to accept the story.
+| The thread | The delegate | The call |
+|------------|--------------|----------|
+| Has a recommendation it would stand behind | Confirms it | `confirm` |
+| Has one it would not stand behind | Overrules it with an answer of its own | `answer` |
+| Has none | Answers it | `answer` |
 
-- **Two parties stay on each decision.** One is to ask or recommend, and the delegate is to decide. It is never to recommend, nor to decide on an entry of its own.
-- **The decision is its own.** Each is to be made with a command of its own, `flai thread decide`, and recorded as the delegate's, never under the operator's name, with the source it rests on.
-- **Deciding is not doing.** It is to decide about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator is to carry them out. An act only the operator can carry out is to wait for them as something to do.
+- **Two parties stay on each decision.** One asks or recommends, and the delegate decides. It never recommends. flai refuses it a thread it opened, and one where a recommendation of its own is pending.
+- **The decision is its own.** The entry is headed `delegate (decision)`, whoever the session's environment names, and the operator's name is on none of it. Its paragraphs give the verdict in one line, the classes, the choice, the recommendation it overrules, the options passed over, the reason, and the source. A decision that rests on no source says so. [A decision by the delegate](flai-cli.md#a-decision-by-the-delegate-s-1136) has the entry's form and each refusal.
+- **Each class has to be on.** The delegate names every class the decision is of, and flai reads [the switches](#the-delegates-settings) as it decides. flai sets the class itself where the thread's kind gives it: `waivers` on a thread that asks for a waiver, and `protected_paths` on a permission prompt. When one of them is off, flai refuses the decision and the thread stays with the operator.
+- **A decision is the answer.** The thread becomes `answered` and leaves the operator's list. `flai serve` starts the agent that asked, as it does on the operator's answer, and sends a story in review back to it. An entry by an author named `delegate` that flai did not write as a decision does neither.
+- **The operator's word stands.** flai refuses a decision on a thread the operator answered since an agent last asked on it. When the operator replies on a decided thread, their reply is the newest answer, and `flai serve` starts the agent on it.
+- **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator carries them out. An act only the operator can carry out is to wait for them as something to do.
+
+**What it leaves.** Its role file has it leave these to the operator, and log why:
+
+- a question that needs a credential, and one about the delegate itself;
+- a permission prompt, on which flai refuses every decision, since an entry neither allows nor refuses the write its agent is held on;
+- a thread its opener marked for the operator alone, and one whose pending recommendation has that mark, `operator_only`, unless the thread asks for a waiver;
+- a thread in a class that is off.
+
+On a thread that asks for a waiver flai refuses a confirmation while a criterion is neither ticked nor waived, since it would read as a waiver and waive nothing. The delegate may answer there with what the agent is to do instead.
+
+ADR-0433 settles three decisions more, and no code does them yet. The delegate is to waive a criterion, and answer a permission prompt for a protected path. It is to agree to the acceptance of a story that changes such a path, and the orchestrator is then to accept the story.
 
 While the host action is on, `flai serve` is to confirm no recommendation by timeout, whatever `orchestration.permissions.confirm_after` says. No code holds it back yet.
 
@@ -1678,7 +1697,7 @@ It has agent settings of its own, so it can run on another model than the other 
 | `roles.delegate.schedule` | `0 * * * *`, every hour | When its schedule comes round, a five-field cron expression in UTC or `daily`. It is the one role whose schedule has a default |
 | `roles.delegate.after` | `30m` | How long a thread waits for the orchestrator before the delegate takes it, a Go duration. `0` is no wait. One that does not parse is a `manifest.roles` error, and `flai serve` warns of it and reads it as `30m` |
 
-**The classes of decision.** Each kind of decision is a class, with a switch of its own, `roles.delegate.permissions.<class>`: `design`, `scope`, `waivers`, `protected_paths`, `figures`, `spend`, `host`, `outside`, and `routine`. The delegate's [role file](../workflows/roles/delegate.md) has the table of what each covers. A class says whether a thread is the delegate's or stays with the operator. A thread may fit several, and all of them have to be on. No code reads a class to decide a thread, so each thread still waits for the operator.
+**The classes of decision.** Each kind of decision is a class, with a switch of its own, `roles.delegate.permissions.<class>`: `design`, `scope`, `waivers`, `protected_paths`, `figures`, `spend`, `host`, `outside`, and `routine`. The delegate's [role file](../workflows/roles/delegate.md) has the table of what each covers. A class says whether a thread is the delegate's or stays with the operator. A thread may fit several, and all of them have to be on. flai reads them from the main checkout's manifest at each decision (`classesOf`, `flai/internal/threads/decide.go`), and refuses one that names a class that is off.
 
 - **On unless it is off.** An absent class is on, for this role alone. The list is flai's own, `manifest.DelegateClasses`, and `Manifest.DelegateDecides` answers for one class. Every other permission of every role is off when absent, and no role file can say otherwise: a `default` key on a `permissions` entry is a `roles.file` error.
 - **A value flai cannot read is off.** Anything but `true` or `false`, an empty value included, leaves the class with the operator, and `flai check` reports it as `manifest.roles` on its line. So is a key there that is no class.

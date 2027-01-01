@@ -16,7 +16,7 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 | [curator.md](curator.md) | `curate` | `curate` | Asked; an acceptance; `digest.schedule` |
 | [assistant.md](assistant.md) | `assist` | `assistant` | Asked: each message the operator sends runs one turn ([ADR-0373](../../adrs/0373-the-operator-s-assistant-is-a-built-in-role-behind-the-assistant-host-action.md)). It has no `start`: a turn's prompt is the message |
 | [merger.md](merger.md) | `merge` | `template-upgrade` | Asked: a template upgrade session starts it on the session's worktree, `.flai-cache/upgrade/worktree/`, its one `files` entry ([ADR-0398](../../adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)), and a message on a block's conversation starts it again. It records each block with `flai upgrade resolve`, and answers a block's conversation with `flai upgrade block --say` |
-| [delegate.md](delegate.md) | `decide` | `delegate` | A thread that awaits the operator, at once or after `roles.delegate.after`; `roles.delegate.schedule`, every hour when unset, for the threads it missed ([ADR-0433](../../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). Each run reads its threads, logs what it found, and ends. It has no `asked` |
+| [delegate.md](delegate.md) | `decide` | `delegate` | A thread that awaits the operator, at once or after `roles.delegate.after`; `roles.delegate.schedule`, every hour when unset, for the threads it missed ([ADR-0433](../../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). Each run decides its threads or leaves them to the operator, logs which, and ends. It has no `asked` |
 
 ## The indicator
 
