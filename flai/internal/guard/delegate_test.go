@@ -14,8 +14,18 @@ import (
 // delegating is a guard in the delegate's session in a project at root that
 // has no delegate.md, so that flai's baseline file holds it.
 func delegating(root string) Guard {
-	return Guard{Commands: append(slices.Clone(g.Commands), "activity", "config", "digest", "hostapi", "manifest", "plan", "queue", "serve", "shared", "subproject"),
-		Role: RoleDecide, Root: root, Design: "design", Agent: "delegate"}
+	return withFlaiScript(Guard{Commands: append(slices.Clone(g.Commands), "activity", "config", "digest", "hostapi", "manifest", "plan", "queue", "serve", "shared", "subproject"),
+		Role: RoleDecide, Root: root, Design: "design", Agent: "delegate"})
+}
+
+// withFlaiScript is gr in a checkout that tracks scripts/flai.sh, which reads
+// as this repository's does.
+func withFlaiScript(gr Guard) Guard {
+	text, err := readScriptFile(filepath.Join("..", "..", "..", "scripts", "flai.sh"))
+	if err != nil {
+		panic(err)
+	}
+	return withScripts(gr, map[string]string{"scripts/flai.sh": string(text)}, "scripts/flai.sh")
 }
 
 // delegateTool, delegateShell, and delegateWrite are the delegate's own call
@@ -162,6 +172,12 @@ func delegateRefusals() []delegateRefusal {
 		{"commit by a variable", delegateShell("git $X -m x"), false},
 		{"commit by a substitution", delegateShell("git $(echo commit) -m x"), false},
 		{"write a file by git", delegateShell("git diff --output=README.md"), false},
+		{"write a file by git and a brace expansion", delegateShell("git log {--output=README.md,}"), false},
+		{"write a file by git and a variable", delegateShell("X='-1 --output=README.md'; git log $X"), false},
+		{"write a file by sort and a brace expansion", delegateShell("sort {-o,README.md} x"), false},
+		{"rewrite the generated files between two comments", delegateShell("flai board #'\nflai check `echo --fix` #'"), false},
+		{"rewrite the generated files after an escaping quote", delegateShell("echo $'a'; flai check `echo --fix`; echo 'b'"), false},
+		{"rewrite the generated files after a heredoc's quote", delegateShell("sh <<EOF\necho \"it's\"\nEOF\nflai check `echo --fix` '' #'"), false},
 		{"read in no home, joined", delegateShell("env -uHOME flai board"), false},
 		{"publish with the read's flag after an unset variable", delegateShell("flai release --pending --deliver $UNSET --evaluate"), false},
 		{"publish with the read's flag after a brace expansion", delegateShell("flai release {--pending,--deliver} --evaluate"), false},
@@ -412,26 +428,40 @@ func TestTheDelegatesIssueCommandsRunInTheMainCheckoutsRoot(t *testing.T) {
 	}
 }
 
-// S-1134: a script file the delegate's line, or its sub-agent's, gives a shell
-// is judged as the line is, so that a word the shell makes in it, or a
-// variable it sets, hides no flag.
-func TestTheDelegatesScriptFilesHideNoFlag(t *testing.T) {
+// S-1134: the delegate and its sub-agents run no script file, whatever it
+// holds, but the project's own scripts/flai.sh, whose words are judged as
+// flai's.
+func TestTheDelegateRunsNoScriptFileButTheProjectsFlai(t *testing.T) {
 	root := t.TempDir()
-	gr := withScripts(delegating(root), map[string]string{
-		"/tmp/reads.sh":  "cd " + root + " && flai board --json\nflai thread show TH-0001\n",
-		"/tmp/braces.sh": "flai check {--fix,}\n",
-		"/tmp/words.sh":  "X='S-0001 --fix'\nflai check --story $X\n",
-		"/tmp/args.sh":   "flai check \"$@\"\n",
-		"/tmp/config.sh": "export FLAI_CONFIG=/tmp/new.json\nflai board\n",
-		"/tmp/home.sh":   "HOME=/tmp/home\nflai board\n",
-	})
-	for name, want := range map[string]Outcome{"reads": Allow, "braces": Deny, "words": Deny, "args": Deny, "config": Deny, "home": Deny} {
-		c := delegateShell("bash /tmp/" + name + ".sh --fix")
+	gr := delegating(root)
+	flai, _ := gr.ReadScript("scripts/flai.sh")
+	gr = withScripts(gr, map[string]string{
+		"scripts/flai.sh": string(flai), "/tmp/flai.sh": "#!/bin/sh\nflai board\n", "/tmp/bare": "flai board\n",
+		"/tmp/reads.sh": "#!/bin/sh\nflai board --json\n", "scripts/close-out.sh": "#!/bin/sh\nflai board\n", "/tmp/reads.py": "print(1)\n",
+	}, "scripts/flai.sh", "scripts/close-out.sh")
+	for line, want := range map[string]Outcome{
+		"scripts/flai.sh board --json":           Allow,
+		"scripts/flai.sh --json show S-0001":     Allow,
+		"sh scripts/flai.sh board":               Allow,
+		"scripts/flai.sh thread resolve TH-0001": Deny,
+		"scripts/flai.sh check {--fix,}":         Deny,
+		"bash /tmp/reads.sh":                     Deny,
+		"/tmp/reads.sh":                          Deny,
+		"/tmp/bare":                              Deny,
+		". /tmp/reads.sh":                        Deny,
+		"/tmp/flai.sh board":                     Deny,
+		"python3 /tmp/reads.py":                  Deny,
+		"scripts/close-out.sh S-0001":            Deny,
+		"bash -c 'flai board'":                   Allow,
+		"sh <<'EOF'\nflai board\nEOF":            Allow,
+		"sh <<'EOF'\nflai check {--fix,}\nEOF":   Deny,
+	} {
+		c := delegateShell(line)
 		by := c
 		by.Subagent, by.Agent = true, "general-purpose"
 		for who, c := range map[string]Call{"the delegate": c, "its sub-agent": by} {
 			if v := Decide(gr, c); v.Outcome != want {
-				t.Errorf("%s, %s.sh: %+v, want %v", who, name, v, want)
+				t.Errorf("%s: %s: %+v, want %v", who, line, v, want)
 			}
 		}
 	}
@@ -441,7 +471,7 @@ func TestTheDelegatesScriptFilesHideNoFlag(t *testing.T) {
 // file holds the delegate: it reads, and files an issue with flai's MCP tools
 // alone, since the guard cannot tell where a command runs. It edits no file.
 func TestTheDelegateWithNoProjectIsHeldToTheBaselineFile(t *testing.T) {
-	gr := Guard{Commands: g.Commands, Role: RoleDecide}
+	gr := withFlaiScript(Guard{Commands: g.Commands, Role: RoleDecide})
 	for _, c := range append(delegateReads(), delegateWrites()...) {
 		v := Decide(gr, c)
 		if c.Kind == Shell && slices.Contains(delegateIssueLines, c.Command) {

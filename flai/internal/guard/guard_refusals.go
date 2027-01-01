@@ -528,6 +528,9 @@ func (g Guard) runScript(name string, r rules, depth int) (why, needs string) {
 // judgeScript judges the script file name, as fileScript describes, given
 // what reading it gave: its first bytes, up to one past scriptLimit, or err.
 func (g Guard) judgeScript(name string, data []byte, err error, r rules, depth int) (why, needs string) {
+	if g.flaiScript(name) {
+		return "", "" // the words after it are judged as flai's
+	}
 	reason := unreadable(data, err)
 	switch {
 	case reason != "":

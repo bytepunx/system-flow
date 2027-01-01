@@ -370,10 +370,10 @@ shell expands, and every flai command with --config or on a line that sets or
 clears HOME or a FLAI_ variable. So are a line that substitutes a command's
 output, a program whose name the shell makes as it runs, and a flai command with
 a word the shell makes or with words from xargs; a title or a note in one pair
-of quotes passes, one that holds a backtick in single quotes. The file is the
-main checkout's, whichever worktree the session stands in. The delegate's
-sub-agents only read: they write no file but under the temporary folder, and no
-ADR.
+of quotes passes, one that holds a backtick in single quotes. So is every script
+file but the project's scripts/flai.sh. Its role file is the main checkout's,
+whichever worktree the session stands in. The delegate's sub-agents only read:
+they write no file but under the temporary folder, and no ADR.
 
 In an assistant turn, one flai starts with FLAI_ROLE=assist, the session's
 own calls are held to assistant.md (ADR-0373, S-0970): besides what a

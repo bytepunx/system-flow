@@ -3,6 +3,7 @@ package guard
 import (
 	"fmt"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,7 +13,8 @@ import (
 // The guard judges a command by its words, and a word the shell makes as it
 // runs, by a substitution, an expansion, or xargs, may be the command that
 // writes, or a flag that has a read write or publish. The line and each script
-// it gives a shell are judged, a script file's text among them.
+// it gives a shell, by -c, a heredoc, or a pipe, are judged. They run no script
+// file but the project's own scripts/flai.sh (delegatesScript).
 
 // unset stands for a $ the line holds, so that parse leaves a variable as it
 // is written rather than put the value the line gave it in its place.
@@ -23,19 +25,34 @@ const unset = "\x00"
 // which the guard refuses.
 var textPrograms = []string{"awk", "cat", "du", "echo", "file", "find", "git", "grep", "head", "jq", "ls", "printf", "rg", "sed", "sort", "stat", "tail", "tree", "type", "wc", "which"}
 
+// runsFile is why they run no script file.
+const runsFile = "it runs a script from a file, and the delegate and its sub-agents run none but the project's scripts/flai.sh; write its commands on the line"
+
+// delegatesScript refuses them every script file, as rules's script does.
+func delegatesScript() (why, needs string) { return runsFile, "" }
+
+// braceFlag matches a word that a brace expansion begins, which may make a
+// flag of it, as in sort {-o,x} or git log {--output=x,}.
+var braceFlag = regexp.MustCompile(`^-*\{[^{}]*,`)
+
 // valued matches a long flag joined to its value, the flag in its group.
 var valued = regexp.MustCompile(`^(--[a-z][a-z-]*=)`)
 
 // madeWords says why the shell may run something other than what line, or a
 // script's text, shows, or "" when it may not: it holds a command or process
 // substitution outside single quotes; a program's name is a word the shell
-// makes; or one of flai's words is. A word of flai's in one pair of quotes
+// makes, or a file below the working or the temporary folder; a brace
+// expansion may make a flag; or one of flai's words is one the shell makes. A word of flai's in one pair of quotes
 // stays one word, and passes when it begins with neither a variable nor a
 // flag, as a title or a note does, alone or after --note=.
-func madeWords(line string) string {
+func (g Guard) madeWords(line string) string {
 	const writeOut = "; write each word out, and a title or a note in one pair of quotes, or call the flai MCP tool"
 	text := withoutBodies(line)
-	if substitutes.MatchString(withoutSingles(text)) {
+	bare := withoutSingles(text)
+	if text == line && strings.Contains(line, "<<") {
+		bare = text // a heredoc's body may hold a quote that opens none
+	}
+	if substitutes.MatchString(bare) {
 		return "the line substitutes a command's output, with $(, a backtick, or <(, so the guard cannot tell what it runs; run that command on a line of its own and write out what it gives, and put a note that holds a backtick in single quotes"
 	}
 	text = strings.ReplaceAll(text, "$", unset)
@@ -58,6 +75,15 @@ func madeWords(line string) string {
 		}
 		if made := strings.ContainsAny(c[p], "{*?[") && !slices.Contains([]string{"{", "[", "[["}, c[p]); made {
 			return fmt.Sprintf("its program, %s, is a word the shell makes as it runs, so the guard cannot tell what it runs; write the program out by its name or path", strings.ReplaceAll(c[p], unset, "$"))
+		}
+		if temporary(c[p]) && !g.flaiScript(c[p]) || strings.Contains(c[p], "/") && !filepath.IsAbs(c[p]) && !isFlai(c[p]) {
+			return runsFile
+		}
+		git := path.Base(c[p]) == "git"
+		for _, w := range c[p+1:] {
+			if (braceFlag.MatchString(w) || git && strings.HasPrefix(w, unset)) && inQuotes("", w) == 0 {
+				return fmt.Sprintf("the shell may make a flag of %q, so the guard cannot tell what %s is run with; write the word out", strings.ReplaceAll(w, unset, "$"), path.Base(c[p]))
+			}
 		}
 		if f := slices.IndexFunc(c, func(w string) bool { return slices.Contains(feeders, path.Base(w)) }); f >= 0 && strings.Contains(text, "flai") &&
 			slices.ContainsFunc(c[f+1:], func(w string) bool { return isFlai(w) || isVariable(w) || runsShell([]string{w}) }) {
@@ -83,17 +109,17 @@ func madeWords(line string) string {
 }
 
 // madeIn is the first of texts that madeWords refuses, and why.
-func madeIn(texts []string) (text, why string) {
+func (g Guard) madeIn(texts []string) (text, why string) {
 	for _, text := range texts {
-		if why := madeWords(text); why != "" {
+		if why := g.madeWords(text); why != "" {
 			return text, why
 		}
 	}
 	return "", ""
 }
 
-// withoutSingles is text without what stands in single quotes, where the
-// shell substitutes nothing. A $' quote, which ends elsewhere, stays.
+// withoutSingles is text without its comments and what stands in single
+// quotes, $'…' too, where the shell substitutes nothing.
 func withoutSingles(text string) string {
 	var out strings.Builder
 	double := false
@@ -105,9 +131,22 @@ func withoutSingles(text string) string {
 			continue
 		case c == '"':
 			double = !double
-		case c == '\'' && !double && (i == 0 || text[i-1] != '$'):
-			if end := strings.IndexByte(text[i+1:], '\''); end >= 0 {
-				i += end + 1
+		case c == '#' && !double && (i == 0 || strings.IndexByte(" \t\n;&|()", text[i-1]) >= 0):
+			end := strings.IndexByte(text[i:], '\n')
+			if end < 0 {
+				return out.String()
+			}
+			i += end
+		case c == '\'' && !double:
+			escapes, end := i > 0 && text[i-1] == '$', i+1
+			for end < len(text) && text[end] != '\'' {
+				if escapes && text[end] == '\\' {
+					end++
+				}
+				end++
+			}
+			if end < len(text) {
+				i = end
 				continue
 			}
 		}

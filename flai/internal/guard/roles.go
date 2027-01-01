@@ -233,7 +233,7 @@ func (g Guard) asRole(c Call) Verdict {
 			}
 		}
 		if why == "" && h.file.Role == RoleDecide {
-			if _, why = madeIn(*h.texts); why != "" {
+			if _, why = g.madeIn(*h.texts); why != "" {
 				call = c.Command
 				what = fmt.Sprintf("run %q", call)
 			}
@@ -635,6 +635,9 @@ func (h held) rules() rules {
 			*h.texts = append(*h.texts, text)
 			h.away.enter(text)
 		}
+	}
+	if h.file.Role == RoleDecide {
+		script = delegatesScript
 	}
 	if h.file.Role == RoleAssist {
 		script = h.script

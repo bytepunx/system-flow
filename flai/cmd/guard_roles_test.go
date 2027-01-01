@@ -257,6 +257,44 @@ func TestGuardHoldsTheDelegateToItsFile(t *testing.T) {
 	}
 }
 
+// S-1134: in a checkout that tracks this repository's own scripts/flai.sh, the
+// delegate and its sub-agents run flai by it, and no other script of it.
+func TestGuardLetsTheDelegateRunFlaiByTheProjectsScript(t *testing.T) {
+	t.Setenv("FLAI_ROLE", guard.RoleDecide)
+	t.Setenv("FLAI_AGENT", "delegate")
+	script, err := os.ReadFile(filepath.Join("..", "..", "scripts", "flai.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := guardedProject(t, map[string]string{"delegate.md": baselineDelegate(t)}, "")
+	if err := os.MkdirAll(filepath.Join(root, "scripts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{"flai.sh": string(script), "other.sh": "#!/bin/sh\nflai board\n"} {
+		if err := os.WriteFile(filepath.Join(root, "scripts", name), []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitIn(t, root, "init", "-q", "-b", "main")
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "x")
+	t.Chdir(root)
+	for line, want := range map[string][2]int{
+		"scripts/flai.sh board --json":                           {0, 0},
+		"./scripts/flai.sh thread show TH-1":                     {0, 0},
+		root + "/scripts/flai.sh board":                          {0, 0},
+		"scripts/flai.sh issue new x --class defect --note TH-1": {0, 2},
+		"scripts/flai.sh thread resolve TH-1":                    {2, 2},
+		"scripts/other.sh":                                       {2, 2},
+	} {
+		for i, who := range []string{"", "explorer"} {
+			if _, said, code := runStdin(t, root, hookedCall(t, "Bash", map[string]any{"command": line}, who), "guard"); code != want[i] {
+				t.Errorf("%q runs %s: code %d, want %d, %s", who, line, code, want[i], said)
+			}
+		}
+	}
+}
+
 // ADR-0433 §7: the delegate is held to the main checkout's delegate.md even
 // once its session stands in a story's worktree whose copy lists more, so
 // that a story's branch gives it nothing before the story is accepted.
