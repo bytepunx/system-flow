@@ -36,7 +36,7 @@ func newQueueCmd(a *app) *cobra.Command {
 		Short: "List the stories in review the merge queue would batch, and why each other would not",
 		Long: `List the stories in review that the merge queue would batch, in the order
 they last entered review: the last flai verify passed at the head of the
-story's branch, every acceptance criterion is ticked or waived by the operator
+story's branch, every acceptance criterion is ticked or waived
 (ADR-0406), and no thread on the story or its tasks is open. Each other story
 in review follows, with every reason it is not eligible. Then the batch under
 verification, its step, the suites it and its bisection run (all, those
@@ -108,7 +108,7 @@ criterion the operator waived needs none (ADR-0406). Both are recorded with the
 story, and the queue lands it as the orchestrator with that evidence. The enqueue is refused as flai accept --by orchestrator refuses the
 orchestrator's acceptance: while accept_reviews is off, without either, with
 evidence that cannot be read, and unless --verified is the head of the
-story's branch, every criterion is ticked or waived by the operator, every
+story's branch, every criterion is ticked or waived, every
 changed file is under the story's touches, no thread on the story or its
 tasks is open, the evidence names a changed file for every ticked
 criterion, and the branch changes no path Claude Code protects, unless the

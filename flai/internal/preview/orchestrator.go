@@ -23,7 +23,7 @@ import (
 // An acceptance by the orchestrator (ADR-0093, S-0221) is refused unless the
 // verifier passed at the story branch's head, or, as the merge queue's
 // landing, the batch it lands from verified the story's rebased head
-// (ADR-0176), every acceptance criterion is ticked or waived by the operator
+// (ADR-0176), every acceptance criterion is ticked or waived
 // (ADR-0406), every file the branch changes is under the story's touches, no
 // thread on the story or its tasks is open, and the orchestrator's evidence,
 // when given, names for each criterion not waived a file the branch changes,
@@ -277,7 +277,7 @@ func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 	// close-out's commit is on main, which verifiedHead checked (ADR-0271 §4)
 	branchless := it.Formula != "" && opts.Batch == "" && !storygit.BranchExists(r, repo.MainRoot, branch)
 
-	// 2. every criterion is ticked, or waived by the operator (ADR-0406)
+	// 2. every criterion is ticked, or waived (ADR-0406)
 	for _, b := range workitem.Unsatisfied(it.Body, it.Waivers) {
 		add(BlockCriterionUnticked, "acceptance criterion %d of %s is unticked: %s", b.N, it.ID, b.Text)
 	}

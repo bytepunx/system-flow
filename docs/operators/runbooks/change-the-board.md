@@ -1,6 +1,6 @@
 ---
 title: "Runbook: change the board"
-updated: 2026-12-31
+updated: 2027-01-01
 status: active
 ---
 
@@ -70,7 +70,7 @@ Add the rule's name to the move's `rules`. A rule is a check flai implements; th
 
 Each rule refuses or warns by default. Set `severity` to change it for one move: `refuse` stops the move, `warn` lets it through and says why.
 
-For example, the baseline's move to review refuses a story with a criterion neither ticked nor waived by you ([Waiving a criterion](../../users/flai.md#waiving-a-criterion)). To let such a story into review with a warning, give `{rule: criteria-ticked, severity: warn}` in that move's `rules`.
+For example, the baseline's move to review refuses a story with a criterion neither ticked nor waived ([Waiving a criterion](../../users/flai.md#waiving-a-criterion)). To let such a story into review with a warning, give `{rule: criteria-ticked, severity: warn}` in that move's `rules`.
 
 The rule `no-open-question` refuses a story whose narrative has an open question under `## Open questions`. It also refuses while a thread on the story, on one of its tasks, or on its narrative is open, or answered and not resolved ([ADR-0410](../../../design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md)). It passes over the threads the move to review resolves itself: the answered threads the story's agent opened, and flai's send-backs to the agent ([Moving work](../../users/flai.md#moving-work)). A thread file flai cannot read refuses the move too. Give it `{rule: no-open-question, severity: warn}` to let the story into review with its threads named.
 

@@ -73,7 +73,7 @@ design/conventions/work-management.md and git.md:
 
   0. rebase the story branch and fast-forward it into the main branch
   1. move the item to done (its rules apply: children closed, criteria
-     ticked or waived by the operator); a story's epic follows it, to done
+     ticked or waived); a story's epic follows it, to done
      when it was the epic's last open story
   2. flai archive for the item and its children and narrative, and for an
      epic that followed its story to done, the epic and its cancelled stories;
@@ -187,7 +187,7 @@ message, as markdownlint-cli2 gives them (S-0378).
 orchestration.permissions.accept_reviews is on; under FLAI_ROLE=orchestrate no
 other acceptance is allowed. It is refused, before anything is merged, unless
 --verified names the story branch's head, every acceptance criterion is
-ticked or waived by the operator (ADR-0406), every file the branch changes is
+ticked or waived (ADR-0406), every file the branch changes is
 under the story's touches and on no path Claude Code protects, unless the
 delegate's agreement stands (above), no delegate's setting changes, no thread on
 the story or its tasks is open, and --evidence, a Verdict: line and one item

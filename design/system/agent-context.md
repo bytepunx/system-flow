@@ -296,7 +296,7 @@ The reviews and the close-outs run in this order ([ADR-0416](../adrs/0416-a-stor
 - **The review of a fix.** The agent asks for the close-out again and, while it runs, hands a fresh verifier the reviewed commit, the new one, and the fix's diff between them. It adds each criterion found unmet, each other finding, the close-out's among them, and each criterion found met whose named files the fix changed. The verifier answers for each whether it is now met or settled, and names anything the fix broke.
 - **The whole diff again.** It is reviewed again only when the fix changed a file that no finding named or asked for. The files flai writes itself do not count.
 - **A stop the branch did not cause.** The agent asks for the close-out again, and for no review.
-- **The move to review.** It needs a close-out passed at the branch's head, every criterion found met by a review or waived by the operator, and reviews that together cover the branch's own change at the head. The agent ticks each criterion again at the head with the files the review that found it met named.
+- **The move to review.** It needs a close-out passed at the branch's head, every criterion found met by a review or waived, and reviews that together cover the branch's own change at the head. The agent ticks each criterion again at the head with the files the review that found it met named.
 - **Without flai serve.** The agent runs the close-out itself, launched in one message with the verifier where the harness runs them at once, and one after the other where it does not.
 - **Without a verifier.** The agent reviews the diff itself while the close-out runs, and a fix in the same way.
 

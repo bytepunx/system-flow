@@ -764,7 +764,7 @@ With `orchestration.permissions.accept_reviews` on, the orchestrator accepts a s
 1. Reads the story's last `flai verify` result, and asks for the close-out with the MCP tool `verify` when it did not pass or its commit is not the branch's head, then reads the verdict with `flai verify <S-nnnn> --last`; a run that did not pass is a blocker. The close-out runs on the host, in flai serve, wherever the orchestrator runs ([ADR-0278](../adrs/0278-the-orchestrator-accepts-through-an-mcp-tool-that-runs-flai-accept-on-the-host.md)). A `flai verify` the orchestrator runs on the host runs the tiers under `FLAI_ROLE=verify`, not `orchestrate`, so a story whose tests run flai's writes is not refused by the orchestrator's own checks (S-0311, TH-0260); in its container that run refuses ([In a container](#in-a-container-s-0509)). Then hands the story's worktree and that result to its verifier, which reads the result rather than running the suite, and matches each ticked acceptance criterion to the files the branch changes that meet it (S-0270, [ADR-0110](../adrs/0110-a-story-s-agent-runs-the-close-out-which-runs-flai-verify-itself-before-review.md)).
 2. Calls the MCP tool `accept` with the story, `verified`, the commit the verifier checked, and `dry_run`, which runs `flai accept <S-nnnn> --by orchestrator --dry-run` on the host, and reads the blockers.
 3. With no blocker and every ticked criterion matched, calls `accept` with the story, `verified`, and `evidence`, which runs `flai accept <S-nnnn> --by orchestrator --verified <commit> --evidence -` on the host with the host's configuration, and logs the acceptance with `activity_log`, naming the story and the commit.
-4. Otherwise leaves the story in review, opens a thread on it saying what is missing, each blocker and each ticked criterion it could not check against the diff, and logs that decision. The verifier's match of each criterion to its files includes the tests of its failure paths, as [code-quality.md](../conventions/code-quality.md) lists them, and the orchestrator reports a missing failure-path test as a finding against the criterion it bears on (S-1065). It opens a thread on a story in review only for a reason not to accept it, and resolves that thread with a reason once the reason is gone ([ADR-0189](../adrs/0189-the-orchestrator-s-acceptance-lands-on-a-dirty-main-as-the-merge-queue-s-does.md)).
+4. Otherwise leaves the story in review, opens a thread on it saying what is missing, each blocker and each ticked criterion it could not check against the diff, and logs that decision. The verifier's match of each criterion to its files includes the tests of its failure paths, as [code-quality.md](../conventions/code-quality.md) lists them, and the orchestrator reports a missing failure-path test as a finding against the criterion it bears on (S-1065). It opens a thread on a story in review only for a reason not to accept it, or to [ask the delegate](#asking-the-delegate-for-an-acceptance), and resolves that thread with a reason once the reason is gone ([ADR-0189](../adrs/0189-the-orchestrator-s-acceptance-lands-on-a-dirty-main-as-the-merge-queue-s-does.md)).
 
 A verify that does not pass is the exception to step 4 ([ADR-0331](../adrs/0331-under-accept-reviews-the-orchestrator-asks-flai-serve-for-rebase-and-resolve-of.md)). When the close-out it asked for with `verify` in step 1 does not pass, or the preview lists `verify_behind_main`, the orchestrator opens no thread asking the operator to send the story back. It calls the MCP tool `resolve` with the story, which runs `flai accept <S-nnnn> --resolve --by orchestrator --json` on the host and asks flai serve for [ADR-0313](../adrs/0313-rebase-and-resolve-runs-as-a-flai-serve-job-that-rebases-a-review-story-s.md)'s rebase and resolve job, the same job the operator's request starts. It logs the call with `activity_log`. The tool answers the job, whether it started or one was running, its log, or the refusal.
 
@@ -787,9 +787,12 @@ The acceptance preview adds these blockers for an acceptance by the orchestrator
 | Condition | Blocker when |
 |-----------|--------------|
 | The verifier passed at the branch head | `--verified` is missing, or names a commit that is not the story branch's head. In the merge queue's landing, `--batch` takes its place: each reason the queue does not let the story land from that batch now (below) |
-| Every criterion is ticked or waived | A criterion under `## Acceptance criteria` is neither ticked nor waived by the operator; each is named ([ADR-0406](../adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md)) |
+| Every criterion is ticked or waived | A criterion under `## Acceptance criteria` is neither ticked nor waived; each is named ([ADR-0406](../adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md)) |
 | The diff stays within the touches | A file the branch changes is under none of the story's touches, read as a claim reads them; each is named. The workflow's own records are the story's whatever it touches: the `wip` folder, the issues under `design/issues`, and an experiment's results |
 | No thread is open | A thread on the story or one of its tasks is not resolved; each is named. A thread the orchestrator opened that nobody else wrote on is `own_thread_open`, which says the orchestrator resolves it; every other is `thread_open` ([ADR-0189](../adrs/0189-the-orchestrator-s-acceptance-lands-on-a-dirty-main-as-the-merge-queue-s-does.md)) |
+| The delegate agreed to each protected path | The branch changes a path Claude Code protects and no agreement of the delegate's stands for the commit that is to land: `protected_paths`, naming the files, why none stands, and what to do next. With the delegate off, or its class, it says that only the operator accepts the story ([ADR-0106](../adrs/0106-a-story-whose-branch-changes-a-path-claude-code-protects-is-accepted-by-the.md), [below](#asking-the-delegate-for-an-acceptance)) |
+| The workflow file stays as it is | The branch changes the board's workflow file: `workflow_file`, whatever anyone agreed to ([ADR-0301](../adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md) §7) |
+| The delegate's settings stay as they are | The branch changes a key under `roles.delegate` in `system-flow.yaml`, or nobody can tell: `delegate_settings`, naming the keys or why, whatever anyone agreed to ([What stays the operator's](#what-stays-the-operators)) |
 | Main's uncommitted files are safe | The story's change, `main...story/S-nnnn`, would overwrite an uncommitted or untracked file of the main checkout outside the shared set, the files under `wip`, `design`, and `claims.shared`, which every acceptance commits: `dirty_main`, naming the files and the command that sets them aside. The checkout's other uncommitted files stop nothing. Since S-0566 this blocker is every acceptance's but the merge queue's landing, not the orchestrator's alone ([ADR-0189](../adrs/0189-the-orchestrator-s-acceptance-lands-on-a-dirty-main-as-the-merge-queue-s-does.md), [ADR-0248](../adrs/0248-every-acceptance-commits-the-main-checkout-s-uncommitted-files-under-wip-design.md)) |
 | The cluster ran the change | While the `kluster` host action is on and the manifest has a `kluster:` block, the story's namespace was not deployed at its branch's head or, while `checks` is on, the checks run against it did not pass there: `kluster`, naming the namespace's last job, its commit, and its outcome. It is every acceptance's blocker, among `orchestrator_blockers` for the orchestrator's, which never passes `--without-kluster`, the operator's alone. The enqueue is not refused for it: the queue waits for the gate (S-0694, [ADR-0254](../adrs/0254-flai-runs-one-kluster-per-project-from-the-config-its-manifest-s-kluster-block.md)) |
 
@@ -819,7 +822,27 @@ A story the orchestrator enqueued in the merge queue is accepted as the orchestr
 | The evidence | None is needed: the queue's eligibility checked the story's verify, its criteria, and its threads before the batch was built. Evidence given is checked and written as above. With none given, the evidence the orchestrator enqueued the story with is taken; a story enqueued without it lands on the batch's verification alone |
 | The notes | `### Accepted by the orchestrator` names the verified commit, then `- Batch: <id>`, `- Enqueued verified: <commit>`, the commit its verifier checked when it enqueued the story, the time, and the evidence given or enqueued |
 
-The other blockers stand: every criterion ticked or waived, the diff within the touches, no thread open, and no protected path.
+The other blockers stand: every criterion ticked or waived, the diff within the touches, no thread open, an agreement to each protected path, and no change of the workflow file or the delegate's settings. The landing reads the agreement and the settings again, for the commit that lands.
+
+#### Asking the delegate for an acceptance
+
+A story whose branch changes a path Claude Code protects needs the delegate's agreement before the orchestrator accepts it ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) §7). The orchestrator asks for it on a thread of its own:
+
+1. It settles every other blocker first, so that the delegate reads only a story that would otherwise be accepted.
+2. It opens one thread on the story with `ask_acceptance` of `thread_open`. The thread names the protected files, the commit verified, what the change does, and anything that speaks against it. It gives no recommendation.
+3. It leaves the story in review. The delegate's decision starts it again, and [the delegate's section](#what-the-delegate-decides) says what the delegate reads.
+4. Once the preview holds `agreement`, it resolves the thread with a reason, since an open one blocks, and accepts or enqueues the story. Its `### Accepted by the orchestrator` note then has a line `- Protected paths:` that names who agreed, on which thread, and the commit they read.
+
+| The delegate | What the orchestrator does |
+|--------------|----------------------------|
+| Answered without agreeing | Nothing more: `flai serve` sends the story back to its agent on that thread. It asks again on a new thread once the story is back in review |
+| Agreed, and a protected file changed since | Asks again on a new thread |
+| Has not decided | Waits, and opens no other thread |
+
+flai refuses the request, opening nothing, in these cases, and the orchestrator then asks the operator:
+
+- the `delegate` host action, its class `protected_paths`, or `accept_reviews` is off;
+- the branch changes the workflow file, what defines the delegate, or a key under `roles.delegate`.
 
 flai holds the permission itself, as well as the guard: `flai accept --by orchestrator`, and `accept.run` given `by: orchestrator`, are refused while `accept_reviews` is off, naming it, and under `FLAI_ROLE=orchestrate` an acceptance with any other `--by` is refused. While the merge queue runs, `flai accept --by orchestrator` is refused but as the queue's landing or a dry run, naming `flai queue add` and `queue_add`. Under `FLAI_ROLE=orchestrate`, `--batch` is refused outright: the landing is `flai serve`'s. `item_move` refuses the orchestrator a move to done as it refuses every agent, and names `flai accept --by orchestrator` and the permission.
 
@@ -1657,26 +1680,34 @@ The next run takes the threads given back with its own, and the schedule queues 
 
 ### What the delegate decides
 
-The delegate decides a thread in the operator's place, so that the work does not stop for an answer. It makes each decision with one call, the MCP tool `thread_decide` or the command `flai thread decide`, in one of three ways:
+The delegate decides a thread in the operator's place, so that the work does not stop for an answer. It makes each decision with one call, the MCP tool `thread_decide` or the command `flai thread decide`, in one of these ways:
 
 | The thread | The delegate | The call |
 |------------|--------------|----------|
 | Has a recommendation it would stand behind | Confirms it | `confirm` |
 | Has one it would not stand behind | Overrules it with an answer of its own | `answer` |
 | Has none | Answers it | `answer` |
+| Is a permission prompt | Allows or denies the write | `allow` or `deny` |
+| Asks for a waiver | Waives criteria the thread names, or answers with what the agent is to do | `waive` or `answer` |
+| Asks for the acceptance of a story | Agrees to it, or answers with what is to change | `accept` with `commit`, or `answer` |
 
 - **Two parties stay on each decision.** One asks or recommends, and the delegate decides. It never recommends. flai refuses it a thread it opened, and one where a recommendation of its own is pending.
 - **The decision is its own.** The entry is headed `delegate (decision)`, whoever the session's environment names, and the operator's name is on none of it. Its paragraphs give the verdict in one line, the classes, the choice, the recommendation it overrules, the options passed over, the reason, and the source. A decision that rests on no source says so. [A decision by the delegate](flai-cli.md#a-decision-by-the-delegate-s-1136) has the entry's form and each refusal.
-- **Each class has to be on.** The delegate names every class the decision is of, and flai reads [the switches](#the-delegates-settings) as it decides. flai sets the class itself where the thread's kind gives it: `waivers` on a thread that asks for a waiver, and `protected_paths` on a permission prompt. When one of them is off, flai refuses the decision and the thread stays with the operator.
+- **Each class has to be on.** The delegate names every class the decision is of, and flai reads [the switches](#the-delegates-settings) as it decides. flai sets the class itself where the thread's kind gives it: `waivers` on a thread that asks for a waiver, and `protected_paths` on a permission prompt and on a request for an acceptance. When one of them is off, flai refuses the decision and the thread stays with the operator.
 - **A decision is the answer.** Unless it names an act for the operator, the thread becomes `answered` and leaves the operator's list. `flai serve` starts the agent that asked, as it does on the operator's answer, and sends a story in review back to it. An entry by an author named `delegate` that flai did not write as a decision does neither.
 - **The operator's word stands.** flai refuses a decision on a thread the operator answered since the agent that asked last wrote on it, whatever another agent added. When the operator replies on a decided thread, their reply is the newest answer, and `flai serve` starts the agent on it.
 - **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator carries them out. An act only the operator can carry out [waits for them](#threads-the-operator-answers-or-acts-on) as something to do.
 
-**A permission prompt** is the operator's to answer. flai refuses every decision there, since an entry neither allows nor refuses the write its agent is held on. It takes a leave there when the class `protected_paths` is off, the prompt is about the delegate, or it needs a credential. Otherwise the delegate writes nothing on it, and logs that it passed it over.
+**A permission prompt** holds an agent that asked to write a path Claude Code protects. The decision answers that agent, for the one path and call, and a denial's reason is what the agent is told. The first answer wins, the operator's or the delegate's. flai refuses the delegate a prompt to write what defines it, and the prompt stays with the operator. Where `auto-approve` is on no prompt is opened, so the delegate is not asked either.
 
-On a thread that asks for a waiver flai refuses a confirmation while a criterion is neither ticked nor waived, since it would read as a waiver and waive nothing. The delegate may answer there with what the agent is to do instead.
+**A waiver** is written on the story with `by: delegate`, the reason, and the thread, and counts as the operator's does ([workflow.md](workflow.md#a-criterion-the-operator-waives-s-0969)). The delegate waives only criteria the thread names, and may waive some and leave the rest to the agent. flai refuses a confirmation there while a criterion is neither ticked nor waived, since it would read as a waiver and waive nothing.
 
-Waiving a criterion, answering a permission prompt, and agreeing to the acceptance of a story that changes a protected path are the operator's.
+**An acceptance** is asked for by [the orchestrator](#asking-the-delegate-for-an-acceptance), for a story whose branch changes a protected path. The delegate reads the branch's whole change to those files and agrees at the commit it read. It accepts no story itself.
+
+- **The agreement is to the content.** flai reads the files at that commit itself and keeps the fingerprint of each in the entry. The agreement stands while every protected file the landing commit changes has that content, so a rebase that leaves them alone keeps it, and a file changed since ends it.
+- **It is read again at each gate**: the dry run, the acceptance, the enqueue, and the landing from the merge queue or the validating lane.
+- **What ends it.** A changed file, a newer decision on the story's acceptance, an entry by the operator after it on its thread, and the class or the host action turned off.
+- **It lifts one blocker alone.** An agent that accepts under its own name stays refused, and the operator accepts as before, with an agreement or without.
 
 While the delegate's host action is on, `flai serve` confirms no recommendation by timeout ([Answering threads](#answering-threads-s-0220)). flai refuses a decision over a confirmation it made before.
 
@@ -1730,16 +1761,17 @@ It has agent settings of its own, so it can run on another model than the other 
 | `flai hostapi settings.manifest` | Always. It is the dashboard's way to the same command. So is any `flai hostapi` whose method the shell makes, or that `xargs` gives words |
 | An edit, a patch, or a whole write of `system-flow.yaml`, in the main checkout or a story's worktree | A class would read otherwise after it. When the file does not read as YAML before or after, the edit is refused if it changes the `roles` block. Or the text it replaces does not stand in the file: OpenCode then changes text that is like it, and the guard cannot tell which |
 
-The guard does not see what a program writes. A shell command that rewrites `system-flow.yaml` itself, such as `sed -i` or a script, passes this rule. A story's agent can still change a class on its branch that way, and the change is then in the story's diff for whoever accepts it.
+The guard does not see what a program writes. A shell command that rewrites `system-flow.yaml` itself, such as `sed -i` or a script, passes this rule. A story's agent can still change a class on its branch that way. Only the operator [accepts such a story](#what-stays-the-operators).
 
 ### What stays the operator's
 
 ADR-0433 keeps these decisions with the operator.
 
 - **Credentials.** The delegate decides no question that needs one. The agent that asks marks the thread, or the delegate when it finds one unmarked ([Threads the operator answers or acts on](#threads-the-operator-answers-or-acts-on)). flai cannot tell such a question from its words, so an unmarked one rests on the delegate's reading.
-- **The delegate itself.** It leaves a question about its own role file, settings, or powers. That too is its role file's rule, and flai judges only the class it names.
+- **The delegate itself.** It leaves a question about its own role file, settings, or powers. That is its role file's rule. flai holds it to part of it: it refuses the delegate a prompt to write what defines it, and an agreement to a story that changes that or its settings.
 - **An act only they can carry out.** The delegate may decide it, and the act waits for the operator.
-- **The board's workflow file.** The operator alone is to accept a story that changes it.
+- **The board's workflow file.** The operator alone accepts a story that changes it, whatever the delegate agreed to.
+- **The delegate's settings.** The operator alone accepts a story whose branch changes, adds, or removes a key under `roles.delegate` in `system-flow.yaml`. They decided that on TH-1835. The file is no protected path, since every story may change other parts of it, so no prompt and no agreement guards it. Without a rule of its own, a story could widen on its branch what the delegate may decide, and the orchestrator could land it. The blocker `delegate_settings` names the keys. It holds with the delegate on or off, and when flai cannot read the file on the branch. A story that changes only other settings is not held by it.
 
 ### The standing preferences
 

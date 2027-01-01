@@ -59,7 +59,8 @@ The MCP tool criteria_tick and the dashboard tick and untick criteria the
 same way.
 
 A story goes to review, and is accepted, only with every criterion ticked or
-waived by the operator (ADR-0379, ADR-0406). waive records that approval in
+waived, by the operator or by the delegate for them (ADR-0379, ADR-0406,
+ADR-0433). waive records that approval in
 the story's waivers, with its reason, who gave it, and when, and ticks
 nothing: the box stays unticked, in the archive too, and a tick still says the
 criterion was verified. unwaive ends it, and so does rewording the criterion,
