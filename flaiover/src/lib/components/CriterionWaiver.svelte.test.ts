@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import { localTime } from '$lib/localtime';
 import CriterionWaiver from './CriterionWaiver.svelte';
 
 const api = vi.fn();
@@ -84,6 +85,21 @@ describe('CriterionWaiver (S-0969)', () => {
 		button('End waiver')!.click();
 		await settle();
 		expect(posts()).toEqual([['/api/items/S-0007/criteria', { hash: 'h1', unwaive: [2] }]]);
+	});
+
+	// ADR-0433 §5: the delegate's waiver names the thread it was decided on
+	it('links the thread a waiver was given on, and names none for one without', () => {
+		const said = () =>
+			document.querySelector('[data-testid="criterion-waiver"] p')!.textContent!.trim();
+		const given = { ...waiver, by: 'delegate', thread: 'TH-1901' };
+		show({ criterion: { n: 2, text: 'two', waiver: given } });
+		expect(said()).toBe(`Waived by delegate on ${localTime(waiver.at)}, on TH-1901: on the host`);
+		const links = document.querySelectorAll('a');
+		expect([...links].map((a) => a.getAttribute('href'))).toEqual(['/threads?thread=TH-1901']);
+		unmount(c!);
+		show({ criterion: { n: 2, text: 'two', waiver } });
+		expect(said()).toBe(`Waived by alex on ${localTime(waiver.at)}: on the host`);
+		expect(document.querySelector('a')).toBeNull();
 	});
 
 	// S-1082: a waiver's reason and flai's refusal link the IDs they name

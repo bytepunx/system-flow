@@ -288,7 +288,7 @@ describe('the item page (S-0154)', () => {
 			expect(section!.querySelector('li a')).toBeNull();
 			// a waiver holds for the acceptance too (ADR-0406)
 			expect(section!.textContent!.replace(/\s+/g, ' ')).toContain(
-				'The story goes to review, and is accepted, only once each is ticked below or waived by you.'
+				'The story goes to review, and is accepted, only once each is ticked below or waived.'
 			);
 		});
 

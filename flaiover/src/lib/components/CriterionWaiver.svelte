@@ -1,13 +1,15 @@
 <script lang="ts">
 	// The waiver of one unticked criterion (S-0969, ADR-0379): a criterion left unticked holds a
-	// story's move to review and its acceptance unless the operator waived it (ADR-0406). It says who
-	// waived it, when, and why, or that nobody has, and where the story can be written, waives it for a
-	// reason given here or ends the waiver. flai records it as the operator's and commits it. onchange
+	// story's move to review and its acceptance unless it was waived (ADR-0406). It says who waived
+	// it, when, on which thread when the delegate did (ADR-0433 §5), and why, or that nobody has, and
+	// where the story can be written, waives it for a reason given here or ends the waiver. flai
+	// records what is written here as the operator's and commits it. onchange
 	// has the page read the story again, told whether flai wrote the change; a refusal stays here.
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
 	import { criteriaOf } from '$lib/review';
 	import type { OpenCriterion } from '$lib/waivers';
+	import IdLink from './IdLink.svelte';
 	import LogText from './LogText.svelte';
 
 	let {
@@ -67,7 +69,10 @@
 <div class="text-xs" data-testid="criterion-waiver">
 	{#if waiver}
 		<p>
-			<span class="text-warn">Waived</span> by {waiver.by} on {localTime(waiver.at)}:
+			<span class="text-warn">Waived</span> by {waiver.by} on {localTime(
+				waiver.at
+			)}{#if waiver.thread}, on
+				<IdLink id={waiver.thread} />{/if}:
 			<span class="break-words"><LogText text={waiver.reason} /></span>
 		</p>
 	{:else}

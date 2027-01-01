@@ -2262,6 +2262,100 @@ describe('Review', () => {
 		]);
 	});
 
+	// ADR-0433 §7: the delegate's agreement to the protected files is a note, and its settings are
+	// the operator's alone.
+	describe('who may accept a story the delegate may agree to (S-1137)', () => {
+		const at = '2027-01-01T12:00:00Z';
+		const agreement = {
+			state: 'stands',
+			story: 'S-0041',
+			thread: 'TH-1901',
+			by: 'delegate',
+			at,
+			commit: 'abc',
+			files: [{ path: '.mcp.json', mode: '100644', blob: 'def' }]
+		};
+		const files = { protected: ['.mcp.json'] };
+		const KEY = 'roles.delegate.permissions.spend';
+		const settingsOnly = `only the operator (alex) accepts S-0041: its branch changes the delegate's settings ${KEY} in system-flow.yaml (ADR-0433 §7)`;
+		const box = (name: string) => document.querySelector(`[data-testid="${name}"]`);
+		const listed = (name: string) =>
+			[...box(name)!.querySelectorAll('li')].map((li) => li.textContent);
+		const open = async (preview: Record<string, unknown>) => {
+			backend({ preview: { branch: 'story/S-0041', plan: null, ...preview } });
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			// the operator's own Accept works the same in every state
+			expect(button('Accept').disabled).toBe(false);
+		};
+
+		it('notes who agreed and when, links the thread, and warns of nothing', async () => {
+			await open({ ...files, agreement });
+			expect(box('accept-protected')).toBeNull();
+			expect(box('accept-agreed')!.querySelector('p')!.textContent).toBe(
+				`The delegate agreed to this story's change of paths Claude Code protects, on ${localTime(at)}, on TH-1901`
+			);
+			expect(box('accept-agreed')!.querySelector('a')!.getAttribute('href')).toBe(
+				'/threads?thread=TH-1901'
+			);
+			expect(listed('accept-agreed')).toEqual(['.mcp.json']);
+			expect(box('accept-agreed')!.className).not.toContain('warn');
+		});
+
+		it('says the orchestrator accepts it too once the delegate agreed', async () => {
+			const sentence =
+				'the operator (alex) accepts S-0041, or the orchestrator once the delegate agreed: its branch changes paths Claude Code protects';
+			await open({ ...files, operator_only: sentence });
+			expect(box('accept-agreed')).toBeNull();
+			expect(box('accept-protected')!.querySelector('p')!.textContent).toBe(sentence);
+			expect(listed('accept-protected')).toEqual(['.mcp.json']);
+		});
+
+		it('keeps the workflow file’s warning beside the agreement, naming each file once', async () => {
+			await open({
+				...files,
+				agreement,
+				workflow_file: 'design/workflows/board.md',
+				operator_only:
+					'only the operator (alex) accepts S-0041: its branch changes the workflow file design/workflows/board.md (ADR-0301 §7)'
+			});
+			expect(listed('accept-protected')).toEqual(['design/workflows/board.md']);
+			expect(listed('accept-agreed')).toEqual(['.mcp.json']);
+		});
+
+		it.each([
+			['alone', {}, [KEY], null],
+			['with a protected path', files, [KEY, '.mcp.json'], null],
+			['with an agreement beside it', { ...files, agreement }, [KEY], ['.mcp.json']]
+		])('warns of the delegate’s settings by key, %s', async (_, more, warned, agreed) => {
+			await open({ ...more, delegate_settings: [KEY], operator_only: settingsOnly });
+			expect(box('accept-protected')!.querySelector('p')!.textContent).toBe(settingsOnly);
+			expect(listed('accept-protected')).toEqual(warned);
+			if (agreed) expect(listed('accept-agreed')).toEqual(agreed);
+			else expect(box('accept-agreed')).toBeNull();
+		});
+
+		it('draws no empty list for settings flai cannot read', async () => {
+			await open({
+				operator_only:
+					"only the operator (alex) accepts S-0041: flai cannot tell whether its branch changes the delegate's settings (ADR-0433 §7)"
+			});
+			expect(box('accept-protected')!.textContent).toContain('flai cannot tell');
+			expect(box('accept-protected')!.querySelector('ul')).toBeNull();
+		});
+
+		it('shows an agreement with a thread and no files, or with no thread, as it is', async () => {
+			await open({ agreement: { state: 'stands', thread: 'TH-1901' } });
+			expect(box('accept-agreed')!.querySelector('a')!.textContent).toBe('TH-1901');
+			expect(box('accept-agreed')!.querySelector('ul')).toBeNull();
+			unmount(c!);
+			document.body.innerHTML = '';
+			await open({ ...files, agreement: { state: 'stands', by: 'delegate', at } });
+			expect(box('accept-agreed')!.textContent).toContain(`on ${localTime(at)}`);
+			expect(box('accept-agreed')!.querySelector('a')).toBeNull();
+		});
+	});
+
 	it('says nothing of protected paths when the branch changes none', async () => {
 		backend({});
 		c = mount(Review, { target: document.body, props: { id: 'S-0041' } });

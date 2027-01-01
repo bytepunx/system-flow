@@ -1301,6 +1301,60 @@ export function acceptHolds(s: AcceptState): string[] {
 	return holds;
 }
 
+/**
+ * What the acceptance preview says of who may accept the story, as flai's preview.Acceptance has it.
+ * An older flai sends neither agreement nor delegate_settings.
+ */
+export type WhoAccepts = {
+	/** Files the branch changes on a path Claude Code protects (ADR-0106). */
+	protected?: string[] | null;
+	/** The project's workflow file, when the branch changes it (ADR-0301 §7). */
+	workflow_file?: string;
+	/** The keys under roles.delegate the branch changes in system-flow.yaml (ADR-0433 §7). */
+	delegate_settings?: string[] | null;
+	/** Who accepts the story and why, absent when the orchestrator may too as it stands. */
+	operator_only?: string;
+	/** The delegate's agreement to the protected files, present only while it stands (ADR-0433 §7). */
+	agreement?: { state: string; by?: string; at?: string; thread?: string };
+};
+
+/** A box of the review page: a sentence, and the files or keys listed under it. */
+export type ListedNote = { text: string; list: string[] };
+
+/**
+ * The review page's two boxes on who accepts the story: agreed, a note of the agreement that stands
+ * over its protected files, and warning, flai's sentence over the rest, the workflow file, the
+ * delegate's settings, and the protected files nobody agreed to. Each is null when there is none.
+ */
+export function whoAccepts(p: WhoAccepts): {
+	agreed: ListedNote | null;
+	warning: ListedNote | null;
+} {
+	const files = p.protected ?? [];
+	const agreement = p.agreement?.state === 'stands' ? p.agreement : undefined;
+	let agreed: ListedNote | null = null;
+	if (agreement) {
+		const { by, at, thread } = agreement;
+		const who = !by || by === 'delegate' ? 'The delegate' : by;
+		const given = [at && localTime(at), thread].filter(Boolean).map((x) => `, on ${x}`);
+		agreed = {
+			text: `${who} agreed to this story's change of paths Claude Code protects${given.join('')}`,
+			list: files
+		};
+	}
+	const warning = p.operator_only
+		? {
+				text: p.operator_only,
+				list: [
+					...(p.workflow_file ? [p.workflow_file] : []),
+					...(p.delegate_settings ?? []),
+					...(agreement ? [] : files)
+				]
+			}
+		: null;
+	return { agreed, warning };
+}
+
 /** What each code of the preview's resolves clears, in words (I-0438). */
 const RESOLVE_CLEARS: Record<string, string> = {
 	unverified: "its last verify did not pass at the branch's head",

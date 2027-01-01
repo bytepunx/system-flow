@@ -1,11 +1,19 @@
-// A story's waivers: the operator's approvals of it with a criterion unticked, which then holds
-// neither its move to review nor its acceptance (S-0969, ADR-0379, ADR-0406).
+// A story's waivers: the approvals of it with a criterion unticked, the operator's or, on a thread
+// that asks, the delegate's. The criterion then holds neither its move to review nor its acceptance
+// (S-0969, ADR-0379, ADR-0406, ADR-0433 §5).
 
 import { criteriaOf } from './review';
 
-export type Waiver = { criterion: string; reason: string; by: string; at: string };
+export type Waiver = {
+	criterion: string;
+	reason: string;
+	by: string;
+	at: string;
+	/** The thread it was decided on, for one the delegate gives (ADR-0433 §5); absent for the operator's. */
+	thread?: string;
+};
 
-/** An unticked criterion of a story, by its number, with its waiver when the operator waived it. */
+/** An unticked criterion of a story, by its number, with its waiver when it was waived. */
 export type OpenCriterion = { n: number; text: string; waiver?: Waiver };
 
 /**

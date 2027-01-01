@@ -29,6 +29,24 @@
       }
     },
     {
+      "name": "Waived by the delegate, on a thread",
+      "props": {
+        "story": "S-0969",
+        "criterion": {
+          "n": 2,
+          "text": "The chart draws on the real cluster",
+          "waiver": {
+            "criterion": "The chart draws on the real cluster",
+            "reason": "The cluster is down until Friday, and the chart is tested against a recorded answer.",
+            "by": "delegate",
+            "at": "2027-01-01T12:00:00Z",
+            "thread": "TH-1901"
+          }
+        },
+        "writable": true
+      }
+    },
+    {
       "name": "Waived, read only",
       "props": {
         "story": "S-0969",

@@ -769,7 +769,7 @@
 									<h2 class="font-medium">Unticked criteria</h2>
 									<p class="mb-2 text-xs text-muted">
 										The story goes to review, and is accepted, only once each is ticked below or
-										waived by you.
+										waived.
 									</p>
 									<ol class="space-y-2">
 										{#each unticked as c (c.n)}

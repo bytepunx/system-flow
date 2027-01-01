@@ -25,6 +25,7 @@
 		runState,
 		sectionOf,
 		verifyView,
+		whoAccepts,
 		type ChecksStatus,
 		type KlusterEvidence,
 		type KlusterRunView,
@@ -38,7 +39,8 @@
 		type ResolveStarted,
 		type ResolveStatus,
 		type VerifyStatus,
-		type VerifyView
+		type VerifyView,
+		type WhoAccepts
 	} from '$lib/review';
 	import LogFeed, { type LogPart } from './LogFeed.svelte';
 	import LogLink from './LogLink.svelte';
@@ -106,7 +108,7 @@
 		to: Version;
 		files: string[];
 	};
-	type Preview = {
+	type Preview = WhoAccepts & {
 		branch?: string;
 		blockers?: string[];
 		/** The main checkout's uncommitted files outside the shared set: the acceptance leaves them as they are (ADR-0248). */
@@ -115,12 +117,6 @@
 		shared_uncommitted?: string[];
 		/** Uncommitted paths in the story's worktree: they block acceptance (S-0140). */
 		worktree_uncommitted?: string[];
-		/** Files the branch changes on a path Claude Code protects: only the operator accepts it (ADR-0106). */
-		protected?: string[];
-		/** The project's workflow file, when the branch changes it: only the operator accepts it (ADR-0301 §7). */
-		workflow_file?: string;
-		/** The sentence saying only the operator accepts the story, present exactly when protected or workflow_file is. */
-		operator_only?: string;
 		/** What the pull request holds acceptance on, under pull-request acceptance, each also in blockers (ADR-0169). */
 		forge_blockers?: ForgeBlocker[];
 		/** The story's pull request's URL, when flai serve kept one. */
@@ -489,11 +485,8 @@
 	};
 	const forgeLink = (code: string) =>
 		code.startsWith('check_') ? 'log' : code === 'changes_requested' ? 'review' : 'pull request';
-	// The files that make only the operator's acceptance count: the workflow file, then the protected paths.
-	const operatorOnlyPaths = (p: Preview): string[] => [
-		...(p.workflow_file ? [p.workflow_file] : []),
-		...(p.protected ?? [])
-	];
+	// who may accept the story, and the delegate's agreement (ADR-0433 §7)
+	const accepts = $derived(whoAccepts(preview ?? {}));
 	// The catalogue's components the branch changes, from the diff the page already holds.
 	const changedList = $derived.by((): Component[] => {
 		if (!catalogue || !diff) return [];
@@ -1546,6 +1539,15 @@
 	</div>
 {/snippet}
 
+<!-- The files or settings a box names; nothing when it names none. -->
+{#snippet pathList(list: string[])}
+	{#if list.length}
+		<ul class="mt-1 ml-4 list-disc font-mono text-xs break-words">
+			{#each list as p (p)}<li>{p}</li>{/each}
+		</ul>
+	{/if}
+{/snippet}
+
 <!-- Rebase and resolve (ADR-0302), beside what holds the acceptance. -->
 {#snippet resolveOffer(storyId: string)}
 	<div class="mt-2" data-testid="resolve-offer">
@@ -2452,17 +2454,26 @@
 						/>
 					</div>
 				{/if}
-				<!-- Only the operator accepts a branch that changes a protected path (ADR-0106) or
-				     the workflow file (ADR-0301 §7): the box lists both, the workflow file first. -->
-				{#if preview.operator_only}
+				<!-- Who accepts a branch that changes a protected path (ADR-0106), the workflow file
+				     (ADR-0301 §7), or the delegate's settings (ADR-0433 §7), then the delegate's
+				     agreement to the protected paths, a note, while it stands. -->
+				{#if accepts.warning}
 					<div
 						class="mb-2 rounded border border-warn bg-warn-soft p-2 text-warn"
 						data-testid="accept-protected"
 					>
-						<p class="font-medium"><LogText text={preview.operator_only} /></p>
-						<ul class="mt-1 ml-4 list-disc font-mono text-xs">
-							{#each operatorOnlyPaths(preview) as p (p)}<li>{p}</li>{/each}
-						</ul>
+						<p class="font-medium"><LogText text={accepts.warning.text} /></p>
+						{@render pathList(accepts.warning.list)}
+					</div>
+				{/if}
+				{#if accepts.agreed}
+					<div
+						class="mb-2 rounded border border-line bg-surface p-2"
+						role="status"
+						data-testid="accept-agreed"
+					>
+						<p class="font-medium"><LogText text={accepts.agreed.text} /></p>
+						{@render pathList(accepts.agreed.list)}
 					</div>
 				{/if}
 				<!-- The main checkout's uncommitted files outside the shared set stay as they are

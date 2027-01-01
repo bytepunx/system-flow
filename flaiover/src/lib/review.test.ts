@@ -24,6 +24,7 @@ import {
 	sectionOf,
 	toggleCriterion,
 	verifyView,
+	whoAccepts,
 	type AcceptState,
 	type Evidence,
 	type JobStep,
@@ -1555,6 +1556,81 @@ describe('acceptHolds (S-0866)', () => {
 			'the worktree has uncommitted changes: a.go, b.go',
 			'files the lint refusal names are not saved: flai/x.go'
 		]);
+	});
+});
+
+describe('whoAccepts (S-1137)', () => {
+	const at = '2027-01-01T12:00:00Z';
+	const agreement = { state: 'stands', by: 'delegate', at, thread: 'TH-1901' };
+	const files = ['.claude/settings.json', '.mcp.json'];
+	const settings = ['roles.delegate.permissions.spend', 'roles.delegate.after'];
+	const AGREED = `The delegate agreed to this story's change of paths Claude Code protects`;
+
+	it('has no box for a story anyone may accept, or a null list', () => {
+		expect(whoAccepts({})).toEqual({ agreed: null, warning: null });
+		expect(whoAccepts({ protected: null, delegate_settings: null })).toEqual({
+			agreed: null,
+			warning: null
+		});
+	});
+
+	it('warns in flai’s words while no agreement stands, as from a flai that sends none', () => {
+		for (const text of [
+			'the operator (alex) accepts S-0041, or the orchestrator once the delegate agreed: its branch changes paths Claude Code protects',
+			'only the operator (alex) accepts S-0041: its branch changes paths Claude Code protects'
+		])
+			expect(whoAccepts({ protected: files, operator_only: text })).toEqual({
+				agreed: null,
+				warning: { text, list: files }
+			});
+	});
+
+	it('notes who agreed, when, and where, over the files, with no warning', () => {
+		expect(whoAccepts({ protected: files, agreement })).toEqual({
+			agreed: { text: `${AGREED}, on ${localTime(at)}, on TH-1901`, list: files },
+			warning: null
+		});
+	});
+
+	it('warns of the workflow file, then the settings, then the files nobody agreed to', () => {
+		const all = {
+			protected: files,
+			workflow_file: 'design/workflows/board.md',
+			delegate_settings: settings,
+			operator_only: 'only the operator'
+		};
+		expect(whoAccepts(all).warning!.list).toEqual([
+			'design/workflows/board.md',
+			...settings,
+			...files
+		]);
+		const beside = whoAccepts({ ...all, agreement });
+		expect(beside.warning!.list).toEqual(['design/workflows/board.md', ...settings]);
+		expect(beside.agreed!.list).toEqual(files);
+	});
+
+	it('warns with no list when flai cannot read the settings', () => {
+		const text = 'only the operator (alex) accepts S-0041: flai cannot tell';
+		expect(whoAccepts({ operator_only: text }).warning).toEqual({ text, list: [] });
+	});
+
+	it('says what an agreement with parts missing has', () => {
+		expect(whoAccepts({ agreement: { state: 'stands', thread: 'TH-1901' } }).agreed).toEqual({
+			text: `${AGREED}, on TH-1901`,
+			list: []
+		});
+		expect(whoAccepts({ agreement: { state: 'stands' } }).agreed!.text).toBe(AGREED);
+	});
+
+	it('takes no agreement that does not stand', () => {
+		const text = 'only the operator';
+		expect(
+			whoAccepts({
+				protected: files,
+				operator_only: text,
+				agreement: { ...agreement, state: 'fell' }
+			})
+		).toEqual({ agreed: null, warning: { text, list: files } });
 	});
 });
 
