@@ -9,7 +9,6 @@ wip_limits:
   validate: 1
 order:
   - S-1014
-  - S-1135
   - S-1137
   - S-1136
   - S-1138

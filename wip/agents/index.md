@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2027-01-01T08:32:30Z
+updated: 2027-01-01T08:32:52Z
 ---
 
 # Active streams
@@ -8,6 +8,7 @@ updated: 2027-01-01T08:32:30Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | ready | agent-S-1014 | 2026-12-21T04:37:26Z |
+| [S-1135](S-1135.md) | Each class of decision the delegate makes is a setting of its own, on by default, that the operator turns off on its settings page | in-progress | agent-S-1135 | 2027-01-01T08:32:52Z |
 
 ## Strategic agents
 

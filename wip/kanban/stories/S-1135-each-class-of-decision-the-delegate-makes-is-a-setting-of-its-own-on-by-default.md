@@ -3,15 +3,21 @@ id: S-1135
 type: story
 nature: feature
 title: Each class of decision the delegate makes is a setting of its own, on by default, that the operator turns off on its settings page
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:48Z
-updated: 2027-01-01T08:32:30Z
+updated: 2027-01-01T08:32:53Z
 transitions:
   - to: ready
     at: 2027-01-01T02:59:00Z
     by: alex
+  - to: in-progress
+    at: 2027-01-01T08:32:52Z
+    by: agent-S-1135
+blocked:
+  - from: 2027-01-01T08:32:53Z
+    reason: awaiting the operator on TH-1835
 tags: [cli, dashboard]
 topics: [orchestration, permissions]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/manifest/manifest_roles.go, flai/internal/manifest/settings.go, flai/internal/guard/roles.go, flai/cmd/manifest.go, flaiover/src/lib/roles.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/StrategicSettings.svelte, design/system/strategic-agents.md, design/system/project-manifest.md, docs/operators/settings.md, flai/internal/manifest/manifest_test.go, flai/internal/manifest/settings_test.go, flai/internal/check/roles_test.go, flai/cmd/manifest_test.go, docs/users/flai-reference.md, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/guard/classes.go, flai/internal/guard/classes_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/opencode.go, flai/internal/guard/opencode_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/roles.test.ts, "flaiover/src/routes/workflow/[role]/+page.svelte", "flaiover/src/routes/workflow/[role]/role.svelte.test.ts", flai/internal/hostapi/settings_roles_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, template/CHANGELOG.md]
