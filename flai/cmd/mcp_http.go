@@ -28,6 +28,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
@@ -310,20 +311,22 @@ func notServed(_, _, _ string) bool { return false }
 // mcpHTTPServer is the MCP server of a caller of the server over HTTP named
 // agent. A bound caller, one a run's credential names, gets the orchestrator's
 // role when its run is the orchestrator's (ADR-0278 §3), the assistant's when
-// its run is a turn of the operator's assistant (S-0974), and auto-approve
+// its run is a turn of the operator's assistant (S-0974), the delegate's with
+// flai serve's mark when its run is the delegate's, so that it alone decides a
+// thread here (ADR-0433 §5), and auto-approve
 // when its run is the story's agent (ADR-0243); an unbound caller, the
 // project token's, gets none of them, whatever name it claims (ADR-0348). A
 // bound caller's tool calls are judged as its run's role before they run
 // (mcpJudge, ADR-0413); an unbound caller's are not. No
-// caller takes either role from the server's own FLAI_ROLE. The
+// caller takes one of these roles from the server's own FLAI_ROLE. The
 // role goes by the run's name alone, not by whether that run
 // is alive as the server is built: every request of a bound caller is bound
 // again to a run that is alive (mcpBind), so a server kept for the name
-// answers only while an orchestrator's run runs, and a run that ended as it
+// answers only while such a run runs, and a run that ended as it
 // was built cannot leave the next one a server without the role.
 func (a *app) mcpHTTPServer(repo *workitem.Repo, agent string, bound bool, closing <-chan struct{}, installed string) *mcp.Server {
 	opt := a.mcpHTTPOptions(repo, agent, closing, installed)
-	if opt.Role == guard.RoleOrchestrate || opt.Role == guard.RoleAssist {
+	if slices.Contains([]string{guard.RoleOrchestrate, guard.RoleAssist, guard.RoleDecide}, opt.Role) {
 		opt.Role = ""
 	}
 	if bound && agent != "" {
@@ -334,6 +337,10 @@ func (a *app) mcpHTTPServer(repo *workitem.Repo, agent string, bound bool, closi
 			opt.Role = guard.RoleOrchestrate
 		case slices.ContainsFunc(slices.Collect(maps.Values(state.Assistant)), named):
 			opt.Role = guard.RoleAssist
+		case slices.ContainsFunc(slices.Collect(maps.Values(state.Roles[manifest.DelegateRole])), func(run *serve.AgentRun) bool {
+			return named(run) && run.GuardRole() == guard.RoleDecide
+		}):
+			opt.Role, opt.StartedBy = guard.RoleDecide, guard.StartedByServe
 		}
 	}
 	if bound {

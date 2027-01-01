@@ -6501,6 +6501,7 @@ Threads between the designer and agents, anchored to documents and items (wip/th
 Subcommands:
 
 - [confirm](#flai-thread-confirm): Make the pending recommendation the answer: an entry citing its source, and the thread answered
+- [decide](#flai-thread-decide): Answer a thread in the operator's place, as the delegate flai serve started and no other
 - [list](#flai-thread-list): List threads; unresolved by default
 - [new](#flai-thread-new): Open a thread on a document, a heading in it, or a work item
 - [reply](#flai-thread-reply): Add an entry; answered when someone other than the opener replies, unless it is a recommendation
@@ -6526,6 +6527,43 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--by` string | who confirms it (default: FLAI\_AGENT, then config author) |
+
+#### flai thread decide
+
+Answer a thread in the operator's place, as the delegate flai serve started and no other.
+
+```text
+flai thread decide <id> [flags]
+```
+
+Answers a thread in the operator's place (ADR-0433). Only the delegate runs it, in a session flai serve started as the delegate: FLAI\_ROLE is decide and FLAI\_STARTED\_BY is flai-serve. Every other session is refused before the thread is read. The operator answers with flai thread reply or flai thread confirm, and an agent asks or recommends on the thread.
+
+Give --confirm to make the pending recommendation the answer, or --answer to give one, which overrules the pending recommendation if there is one. Either way the thread is answered, as the operator's own answer makes it.
+
+The entry is written as "delegate (decision)", whoever FLAI\_AGENT names, with the verdict, the classes, the choice, the recommendation it overrules, the options passed over, the reason, and the source, or that it rests on none. With --json each entry carries them as decision. A decision writes no digest entry.
+
+--class names every class the decision is of: design, scope, waivers, protected\_paths, figures, spend, host, outside, routine. On a waiver ask flai sets the class itself. A class that is off under roles.delegate.permissions in system-flow.yaml, read at each decision, refuses it.
+
+Nothing is written when a decision is refused. That is so as well on a resolved thread, one the operator answered since an agent last asked on it, one the delegate opened, recommended on, or decided already, and a permission prompt, whose agent waits for a write to be allowed; for a source that does not exist; and for a text with the shape of a secret.
+
+Examples:
+
+```bash
+flai thread decide TH-0012 --confirm --verdict "Build the CLI first." --class scope --reason "The dashboard reads what it writes." --source "design/system/overview.md#Delivery sequence"
+flai thread decide TH-0013 --answer "Retry once, then file an issue." --verdict "One retry." --class routine --passed-over "Retry until it passes" --reason "A second failure is no longer chance."
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--answer` string | the delegate's own answer, in place of the pending recommendation if there is one; give this or --confirm |
+| `--class` stringArray | a class the decision is of; give it once for each that fits |
+| `--confirm` | make the pending recommendation the answer; give this or --answer |
+| `--passed-over` stringArray | an option not taken; give it once for each |
+| `--reason` string | why this and not another option |
+| `--source` string | what the decision rests on, &lt;path&gt;[#&lt;heading&gt;]: a file in the repository and a heading in it |
+| `--verdict` string | what was decided, in one line |
 
 #### flai thread list
 

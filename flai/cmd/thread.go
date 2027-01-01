@@ -35,7 +35,7 @@ func newThreadCmd(a *app) *cobra.Command {
 		Use:   "thread",
 		Short: "Threads between the designer and agents, anchored to documents and items (wip/threads)",
 	}
-	c.AddCommand(newThreadNewCmd(a), newThreadReplyCmd(a), newThreadConfirmCmd(a), newThreadResolveCmd(a), newThreadListCmd(a), newThreadShowCmd(a))
+	c.AddCommand(newThreadNewCmd(a), newThreadReplyCmd(a), newThreadConfirmCmd(a), newThreadDecideCmd(a), newThreadResolveCmd(a), newThreadListCmd(a), newThreadShowCmd(a))
 	return c
 }
 
@@ -455,8 +455,11 @@ waived. With --json, they are under waiver_ask.`,
 			a.printWaiverAsk(repo, th)
 			for _, e := range th.Entries() {
 				mark := ""
-				if e.Recommendation {
+				switch {
+				case e.Recommendation:
 					mark = " (recommendation)"
+				case e.Decision != nil:
+					mark = " (decision)"
 				}
 				fmt.Fprintf(a.out, "\n%s %s%s\n%s\n", e.At, e.Author, mark, e.Text)
 				// the steps the entry offers the operator, which the

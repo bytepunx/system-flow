@@ -254,6 +254,9 @@ type server struct {
 	agent  string
 	role   string // the caller's role, as Options.Role says it (S-0219)
 	served bool   // flai serve started the caller's session, which never changes the shared paths (ADR-0096)
+	// who started the caller's session, as Options.StartedBy says, which
+	// thread_decide asks for beside the role (ADR-0433 §5)
+	startedBy string
 	// flai serve started the caller's run for reasons, as Options.Reasons says,
 	// which are done once it holds wait_for_events (ADR-0209 §4)
 	reasons bool
@@ -342,7 +345,8 @@ func newServer(opt Options, repo *workitem.Repo) *server {
 	// flai serve starts a story's agent with FLAI_STORY, and starts it again
 	// when the question it ended on is answered (S-0272)
 	s.story = strings.TrimSpace(opt.Story)
-	s.served = servedSession(s.role, s.story, opt.StartedBy)
+	s.startedBy = opt.StartedBy
+	s.served = servedSession(s.role, s.story, s.startedBy)
 	s.reasons = strings.TrimSpace(opt.Reasons) != ""
 	s.session = opt.Session
 	if s.now == nil {
@@ -1530,7 +1534,7 @@ func (s *server) endWhy() string {
 	}
 	var open []string
 	for _, th := range all {
-		if awaitsAnswer(th, s.agent) && threads.StoryOf(s.repo, th) == s.story {
+		if th.AwaitsAnswerTo(s.agent) && threads.StoryOf(s.repo, th) == s.story {
 			open = append(open, th.ID)
 		}
 	}
@@ -1594,21 +1598,6 @@ func (s *server) awaitingReplies() (waiting []string, ok bool) {
 		waiting = append(waiting, fmt.Sprintf("%s awaiting %s's agent", c.ID, c.Other(s.story)))
 	}
 	return waiting, true
-}
-
-// awaitsAnswer says whether th is open and awaits an answer to agent's
-// question: its last entry is agent's, or agent opened it and a
-// recommendation on it awaits the operator's confirmation, which is no
-// answer yet (ADR-0090). It is a copy of serve's awaitsAnswer, which is
-// unexported; change the two together.
-func awaitsAnswer(th *threads.Thread, agent string) bool {
-	if !th.Open() {
-		return false
-	}
-	if e := th.Entries(); len(e) > 0 && e[len(e)-1].Author == agent {
-		return true
-	}
-	return th.PendingRecommendation() != nil && th.Opener() == agent
 }
 
 func (s *server) rel(p string) string {
