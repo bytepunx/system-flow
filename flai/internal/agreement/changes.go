@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -13,7 +12,6 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/protected"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
-	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -63,12 +61,6 @@ func readChanges(r execx.Runner, repo *workitem.Repo, rev string) (*changes, err
 	if !objectID.MatchString(base) {
 		return nil, fmt.Errorf("find where commit %s left %s: git merge-base answered %q", commit, main, base)
 	}
-	// Paths are from the repository's root, which the project may be a folder
-	// of, and the workflow file is the project's own.
-	folder, err := r.Run(root, "git", "rev-parse", "--show-prefix")
-	if err != nil {
-		return nil, fmt.Errorf("find the project's folder in the repository: %w", err)
-	}
 	// Without renames, a renamed file is one deleted and one added, so both
 	// names are judged.
 	out, err := r.Run(root, "git", "diff-tree", "-r", "-z", "--no-renames", "--ignore-submodules=none", base, commit)
@@ -90,10 +82,8 @@ func readChanges(r execx.Runner, repo *workitem.Repo, rev string) (*changes, err
 		if protected.Path(f.Path) {
 			c.guarded = append(c.guarded, f)
 		}
-		if f.Path == path.Join(folder, workflow.Rel(design)) {
-			c.workflowFile = f.Path
-		}
 	}
+	c.workflowFile = storygit.WorkflowFileIn(r, root, design, paths)
 	c.defining = protected.DefinesRole(threads.Delegate, design, paths)
 	return c, nil
 }
@@ -160,10 +150,25 @@ func fingerprints(r execx.Runner, root, commit string, paths []string) ([]thread
 	return files, nil
 }
 
+// Changed is what commit, one of a story's branch, changes against its merge
+// base with the main branch of what not everyone may accept: the paths a
+// harness protects, sorted, and the board's workflow file, "" when it does not.
+func Changed(r execx.Runner, repo *workitem.Repo, commit string) (guarded []string, workflowFile string, err error) {
+	c, err := readChanges(r, repo, commit)
+	if err != nil {
+		return nil, "", err
+	}
+	for _, f := range c.guarded {
+		guarded = append(guarded, f.Path)
+	}
+	return guarded, c.workflowFile, nil
+}
+
 // MovedOn are the files of s, an agreement to the acceptance of story, that
-// main, a commit of the main branch, has otherwise than the merge base of the
-// story's branch with it. A merge of the two made elsewhere, as on a forge,
-// could then land content the delegate did not read.
+// main, a commit of the main branch, changed since the story's branch left it,
+// and has otherwise than they were agreed to. A merge of the two made
+// elsewhere, as on a forge, could then land content the delegate did not read.
+// Main that has the content agreed to, as after that merge, changed nothing.
 func MovedOn(r execx.Runner, repo *workitem.Repo, s *Standing, main string) ([]string, error) {
 	head, err := headOf(r, repo, s.Story)
 	if err != nil {
@@ -185,7 +190,9 @@ func MovedOn(r execx.Runner, repo *workitem.Repo, s *Standing, main string) ([]s
 	if err != nil {
 		return nil, err
 	}
-	return differing(was, is), nil
+	return slices.DeleteFunc(differing(was, is), func(p string) bool {
+		return slices.ContainsFunc(is, func(f threads.AgreedFile) bool { return f.Path == p && slices.Contains(s.Files, f) })
+	}), nil
 }
 
 // commitOf is the full hash of the commit rev names.

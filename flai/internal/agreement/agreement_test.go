@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -650,7 +651,6 @@ func TestWhatCannotBeReadDoesNotStand(t *testing.T) {
 		"the story":         {func(l *lab) { l.story = "S-0999" }, "", "S-0999"},
 		"the comparison":    {func(l *lab) { l.git = failing{word: "diff-tree"} }, "", "git broke"},
 		"the merge base":    {func(l *lab) { l.git = failing{word: "merge-base"} }, "", "git broke"},
-		"the folder":        {func(l *lab) { l.git = failing{word: "--show-prefix"} }, "", "git broke"},
 		"the commit":        {func(*lab) {}, strings.Repeat("e", 40), "git finds no commit"},
 		"no commit":         {func(*lab) {}, "-", "no commit is named"},
 		"the main checkout": {func(l *lab) { run(l.t, l.repo.MainRoot, "checkout", "-q", "--detach") }, "", "find the main branch"},
@@ -782,6 +782,11 @@ func TestMainMovedOnInAFileAgreedTo(t *testing.T) {
 	if moved, err := MovedOn(l.git, l.repo, s, "main"); err != nil || !slices.Equal(moved, []string{agentFile}) {
 		t.Errorf("main changed the file: %v, %v", moved, err)
 	}
+	// the branch's change is on main, as a squash merge on the forge leaves it
+	l.onMain(agentFile, "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7, by the story\n")
+	if moved, err := MovedOn(l.git, l.repo, s, "main"); err != nil || len(moved) != 0 {
+		t.Errorf("main has the content agreed to: %v, %v", moved, err)
+	}
 	if _, err := MovedOn(l.git, l.repo, s, "no-such-branch"); err == nil {
 		t.Error("a main branch git does not know must be an error")
 	}
@@ -790,18 +795,20 @@ func TestMainMovedOnInAFileAgreedTo(t *testing.T) {
 	}
 }
 
-// A workflow file changed after the agreement is named, in a project that is a
-// folder of the repository too, for the caller to hold the story on.
-func TestTheWorkflowFileChangedSinceIsNamed(t *testing.T) {
+// What a commit changes of what not everyone may accept, in a project that is
+// a folder of the repository too.
+func TestChangedNamesTheProtectedPathsAndTheWorkflowFile(t *testing.T) {
 	for _, project := range []string{"", "sub"} {
 		l := newLabIn(t, project)
-		l.agree(l.ask().ID)
-		if s := l.of(); s.WorkflowFile != "" {
-			t.Errorf("project %q, before: %+v", project, s)
+		if guarded, wf, err := Changed(l.git, l.repo, l.head()); err != nil || wf != "" || !slices.Equal(guarded, []string{path.Join(project, agentFile)}) {
+			t.Errorf("project %q, before: %v, %q, %v", project, guarded, wf, err)
 		}
 		l.change("design/workflows/board.md", "another board\n")
-		if s := l.of(); !strings.HasSuffix(s.WorkflowFile, "design/workflows/board.md") {
-			t.Errorf("project %q: %+v", project, s)
+		if _, wf, err := Changed(l.git, l.repo, l.head()); err != nil || wf != path.Join(project, "design/workflows/board.md") {
+			t.Errorf("project %q: %q, %v", project, wf, err)
+		}
+		if _, _, err := Changed(l.git, l.repo, "no-such-commit"); err == nil {
+			t.Errorf("project %q: a commit git does not know must be an error", project)
 		}
 	}
 }

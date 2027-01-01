@@ -241,6 +241,7 @@ func TestWithTheForgesToken(t *testing.T) {
 		testAcceptRefusesWhileTheForgeHostActionIsOff,
 		testTheDryRunSaysItWouldMergeThroughTheRemote,
 		testAnAcceptanceThroughTheRemoteCommitsAsALocalOneDoes,
+		testTheForgeMergesWhatTheDelegateAgreedTo,
 	)
 }
 

@@ -549,9 +549,7 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		} else {
 			changed := changedPaths(diff)
 			res.Protected = protected.Changed(changed)
-			if wf := workflow.Rel(repo.Manifest.Layout["design"]); slices.Contains(changed, wf) {
-				res.WorkflowFile = wf
-			}
+			res.WorkflowFile = storygit.WorkflowFileIn(r, repo.MainRoot, repo.Manifest.Layout["design"], changed)
 			held = readOperatorsOnly(r, repo, it, opts, res.Protected, res.WorkflowFile, landingCommit(it, opts, res), log)
 			held.fill(repo, it, by, opts, res)
 		}

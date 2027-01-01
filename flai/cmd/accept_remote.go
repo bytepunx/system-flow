@@ -74,7 +74,8 @@ func (a *app) acceptThroughRemote(ctx context.Context, repo *workitem.Repo, it *
 	if err := a.remotePreflight(repo, id, main, route); err != nil {
 		return nil, err
 	}
-	if res.Orchestrator {
+	// one merged already landed what it landed, and is only brought here
+	if res.Orchestrator && !plan.AlreadyMerged {
 		if err := a.refuseMovedOn(repo, id, main, res.Agreement); err != nil {
 			return nil, err
 		}

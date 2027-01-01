@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -152,9 +153,24 @@ func TestTheWorkflowFileHoldsAProjectInAFolder(t *testing.T) {
 	if err := RefuseLanding(execx.System{}, repo, s, "orchestrator", opts, git("rev-parse", branch), log); err != nil {
 		t.Errorf("with the agreement: %v", err)
 	}
+	agreed := git("rev-parse", branch)
 	change("design/workflows/board.md", "another board\n")
+	// it is the commit given that is judged, and not the branch's head
+	if err := RefuseLanding(execx.System{}, repo, s, "orchestrator", opts, agreed, log); err != nil {
+		t.Errorf("the commit before the workflow file changed: %v", err)
+	}
 	if err := RefuseLanding(execx.System{}, repo, s, "orchestrator", opts, git("rev-parse", branch), log); err == nil || !strings.Contains(err.Error(), "changes the workflow file sub/design/workflows/board.md") {
 		t.Errorf("with the workflow file changed since: %v", err)
+	}
+	if !ChangesWorkflowFile(execx.System{}, repo, s.ID) {
+		t.Error("the operator's acceptance is told that the workflow file changes")
+	}
+	res, err := AcceptWith(execx.System{}, repo, s, "orchestrator", at.Add(time.Hour), log, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(res.OrchestratorBlockers, func(b Blocker) bool { return b.Code == BlockWorkflowFile }) || res.WorkflowFile != "sub/design/workflows/board.md" {
+		t.Errorf("the preview: %q, %+v", res.WorkflowFile, res.OrchestratorBlockers)
 	}
 	if err := RefuseLanding(execx.System{}, repo, s, "alex", AcceptOptions{}, branch, log); err != nil {
 		t.Errorf("the operator: %v", err)

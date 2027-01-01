@@ -401,7 +401,7 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 		// workflow file, and the lane lands it on that approval (ADR-0394
 		// §4); the orchestrator's approval of it is refused by its vouch.
 		if verifyReason == nil && q.Lane == "" {
-			if reason := changesWorkflowFile(repo, it.ID, reports[i]); reason != nil {
+			if reason := changesWorkflowFile(r, repo, it.ID, reports[i]); reason != nil {
 				e.Reasons = append(e.Reasons, *reason)
 			}
 		}
@@ -1044,11 +1044,11 @@ func klusterHolds(r execx.Runner, repo *workitem.Repo, act Actions, story, head 
 // does not: only the operator accepts such a story, by hand, so the queue
 // never batches it (ADR-0301 §7). It reads the verify result rather than
 // git, so that the queue's git does not grow with the stories in review
-// (S-0698); a story whose verify did not pass at its head is ineligible
+// (S-0698), and asks git where the project lies only for a file of that name; a story whose verify did not pass at its head is ineligible
 // already, and the acceptance itself reads the branch's diff.
-func changesWorkflowFile(repo *workitem.Repo, story string, last lastVerify) *Reason {
-	wf := workflow.Rel(repo.Manifest.Layout["design"])
-	if !slices.Contains(last.rep.Paths, wf) {
+func changesWorkflowFile(r execx.Runner, repo *workitem.Repo, story string, last lastVerify) *Reason {
+	wf := storygit.WorkflowFileIn(r, repo.MainRoot, repo.Manifest.Layout["design"], last.rep.Paths)
+	if wf == "" {
 		return nil
 	}
 	return &Reason{Kind: KindWorkflowFile, Paths: []string{wf}, Text: fmt.Sprintf("%s changes the workflow file %s, which is code the operator runs, so only the operator accepts %s, by hand, never the orchestrator or the merge queue, and the queue never batches it (ADR-0301 §7)", storygit.Branch(story), wf, story)}

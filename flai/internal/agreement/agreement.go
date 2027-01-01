@@ -232,9 +232,6 @@ type Standing struct {
 	Why string `json:"why,omitempty"`
 	// Over are the files an agreement fell over.
 	Over []string `json:"over,omitempty"`
-	// WorkflowFile is the board's workflow file when the commit judged changes
-	// it, which no agreement covers: only the operator accepts the story then.
-	WorkflowFile string `json:"-"`
 }
 
 // Stands reports whether the agreement stands. Only then may the orchestrator
@@ -383,7 +380,6 @@ func (s *Standing) unchangedIn(c *changes) []string {
 // changes, and with left, the files agreed to that it does not change, as it
 // has them, and names each file the agreement falls over.
 func (s *Standing) judge(c *changes, left []threads.AgreedFile) {
-	s.WorkflowFile = c.workflowFile
 	var over, why []string
 	fall := func(path, how string) {
 		over, why = append(over, path), append(why, names(path)+" "+how)

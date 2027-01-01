@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,12 +11,12 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
-	"io"
 )
 
 const (
@@ -465,7 +466,7 @@ func TestTheRebaseOfAnAcceptanceIsJudgedBeforeItLands(t *testing.T) {
 	commitOnMain(t, root, file, sevenLines("1, by main", "7"), "docs: main's notes")
 
 	_, errOut, code := orchestratorAccepts(t, root, head)
-	if code == 0 || !strings.Contains(errOut, "S-0001 is not merged, and its branch is rebased onto the main branch: ") || !strings.Contains(errOut, file+" has other content; ask again on a new thread") {
+	if code == 0 || !strings.Contains(errOut, "S-0001 is not merged, as its branch stands at commit "+gitIn(t, root, "rev-parse", "story/S-0001")+": ") || !strings.Contains(errOut, file+" has other content; ask again on a new thread") {
 		t.Errorf("main changed the same file: %d %s", code, errOut)
 	}
 	if got := gitIn(t, root, "show", "main:"+file); !strings.Contains(got, "1, by main") || strings.Contains(got, "by the story") {
@@ -561,5 +562,85 @@ func TestAForgesMergeIsRefusedWhileOriginChangedAFileAgreedTo(t *testing.T) {
 	gitIn(t, root, "remote", "set-url", "origin", filepath.Join(root, "nowhere"))
 	if err := a.refuseMovedOn(repo, "S-0001", "main", agreed); err == nil || !strings.Contains(err.Error(), "S-0001 is not merged: fetch origin's main") {
 		t.Errorf("an origin that cannot be read: %v", err)
+	}
+}
+
+// S-1137 criteria 3 and 4, under pull-request acceptance, where the forge
+// makes the merge: the orchestrator's acceptance merges nothing while origin's
+// main changed a file agreed to. A pull request the forge squashed in already
+// is finished with no second merge, whatever flai serve last read, and so is
+// one whose file was changed on main after that.
+func testTheForgeMergesWhatTheDelegateAgreedTo(t *testing.T) {
+	const file = ".claude/notes.md"
+	merged := func(t *testing.T, root string, f *mergeForge, head string, kept bool) {
+		t.Helper()
+		if _, err := mergeOnOrigin(f.remote, f.pr.Head, forge.MergeSquash, 7); err != nil {
+			t.Fatal(err)
+		}
+		f.mu.Lock()
+		f.pr.State = forge.PullRequestMerged
+		f.mu.Unlock()
+		if kept {
+			st := passingStatus(head)
+			st.State = forge.PullRequestMerged
+			keepStatus(t, root, st)
+		}
+	}
+	onOrigin := func(t *testing.T, f *mergeForge, text string) {
+		t.Helper()
+		other := filepath.Join(t.TempDir(), "other")
+		gitIn(t, filepath.Dir(f.remote), "clone", "-q", f.remote, other)
+		gitIn(t, other, "config", "user.email", "o@o")
+		gitIn(t, other, "config", "user.name", "o")
+		commitOnMain(t, other, file, text, "docs: another's notes")
+		gitIn(t, other, "push", "-q", "origin", "main")
+	}
+	for _, c := range []struct {
+		name   string
+		then   func(t *testing.T, root string, f *mergeForge, head string)
+		merges int
+		want   string // "" when the story is accepted
+	}{
+		{"origin as it was", func(*testing.T, string, *mergeForge, string) {}, 1, ""},
+		{"origin changed the file", func(t *testing.T, _ string, f *mergeForge, _ string) {
+			onOrigin(t, f, sevenLines("1, by another", "7"))
+		}, 0, "S-0001 is not merged: origin's main changed " + file + " since story/S-0001 left it"},
+		{"squashed in already, and not read yet", func(t *testing.T, root string, f *mergeForge, head string) { merged(t, root, f, head, false) }, 0, ""},
+		{"squashed in already, and the file changed since", func(t *testing.T, root string, f *mergeForge, head string) {
+			merged(t, root, f, head, true)
+			onOrigin(t, f, sevenLines("1, by another", "7, by the story"))
+		}, 0, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, remote, _, f := remoteProject(t, "squash")
+			setOwner(t, root, "alex")
+			actionsOn(t, root, "forge", "delegate")
+			commitOnMain(t, root, file, sevenLines("1", "7"), "docs: notes")
+			rebaseS0001(t, root)
+			head := onBranch(t, root, file, sevenLines("1", "7, by the story"))
+			gitIn(t, root, "push", "-q", "--force", "origin", "main", "story/S-0001")
+			f.pr.HeadSHA = head
+			keepStatus(t, root, passingStatus(head))
+			agrees(t, root, asks(t, root, 1))
+			c.then(t, root, f, head)
+			main := gitIn(t, root, "rev-parse", "main")
+			_, errOut, code := orchestratorAccepts(t, root, head)
+			if got := len(f.asked()); got != c.merges {
+				t.Errorf("the forge was asked for %d merges, want %d", got, c.merges)
+			}
+			if c.want != "" {
+				if code == 0 || !strings.Contains(errOut, c.want) {
+					t.Errorf("the acceptance must be refused, saying %q: %d %s", c.want, code, errOut)
+				}
+				assertNothingChangedHere(t, root, remote, main)
+				return
+			}
+			if code != 0 {
+				t.Fatalf("the acceptance: %d %s", code, errOut)
+			}
+			if story := acceptedS0001(t, root); story.Status != workitem.Done {
+				t.Errorf("the story is %s", story.Status)
+			}
+		})
 	}
 }

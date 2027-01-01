@@ -260,7 +260,11 @@ func (a *app) mergeStoryBranch(repo *workitem.Repo, id string, refuse func(commi
 	if _, err := a.runner.Run(repo.MainRoot, "git", "merge", "--ff-only", "--quiet", head); err != nil {
 		return false, fmt.Errorf("merge %s into the main branch: %w", branch, err)
 	}
-	if now, err := a.branchHead(repo.MainRoot, branch); err != nil || now != head {
+	now, err := a.branchHead(repo.MainRoot, branch)
+	if err != nil {
+		return false, acceptAgain(id, fmt.Errorf("%s is merged at %s, and kept with its worktree, since %w: accept %s again once git can read it, which finds the merge", branch, short(head), err, id))
+	}
+	if now != head {
 		return false, acceptAgain(id, fmt.Errorf("%s is merged at %s, and was changed meanwhile, so it and its worktree are kept: accept %s again, which judges and merges what was added", branch, short(head), id))
 	}
 	if hasWorktree {

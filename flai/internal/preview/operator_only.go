@@ -9,10 +9,8 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/agreement"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
-	"github.com/bytepunx/system-flow/flai/internal/protected"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
-	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -101,11 +99,6 @@ func (o *operatorsOnly) readAgreement(r execx.Runner, repo *workitem.Repo, story
 		return
 	case s.Stands():
 		o.agreed = s
-		if o.workflowFile == "" {
-			// the branch's diff has paths from the repository's root, which the
-			// project may be a folder of
-			o.workflowFile = s.WorkflowFile
-		}
 		return
 	}
 	off, err := agreement.RequestOff(repo, on)
@@ -209,16 +202,12 @@ func RefuseLanding(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by st
 		return nil
 	}
 	res := &Acceptance{ID: it.ID}
-	diff, err := storygit.StoryDiff(r, repo, it.ID)
+	// of the commit and not of the branch, which may have moved on
+	prot, wf, err := agreement.Changed(r, repo, commit)
 	if err != nil {
-		return fmt.Errorf("%s is not merged: cannot read what its rebased branch changes to check it for paths Claude Code protects: %w", it.ID, err)
+		return fmt.Errorf("%s is not merged: cannot read what commit %s changes to check it for paths Claude Code protects: %w", it.ID, commit, err)
 	}
-	changed := changedPaths(diff)
-	wf := workflow.Rel(repo.Manifest.Layout["design"])
-	if !slices.Contains(changed, wf) {
-		wf = ""
-	}
-	held := readOperatorsOnly(r, repo, it, opts, protected.Changed(changed), wf, commit, log)
+	held := readOperatorsOnly(r, repo, it, opts, prot, wf, commit, log)
 	held.fill(repo, it, by, opts, res)
 	if opts.Orchestrator {
 		for _, b := range held.orchestratorHeld(repo, it) {
@@ -226,7 +215,7 @@ func RefuseLanding(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by st
 		}
 	}
 	if len(res.Blockers) > 0 {
-		return fmt.Errorf("%s is not merged, and its branch is rebased onto the main branch: %s", it.ID, strings.Join(res.Blockers, "; "))
+		return fmt.Errorf("%s is not merged, as its branch stands at commit %s: %s", it.ID, commit, strings.Join(res.Blockers, "; "))
 	}
 	return nil
 }
@@ -314,5 +303,5 @@ func ChangesWorkflowFile(r execx.Runner, repo *workitem.Repo, id string) bool {
 	if err != nil {
 		return false
 	}
-	return slices.Contains(changedPaths(diff), workflow.Rel(repo.Manifest.Layout["design"]))
+	return storygit.WorkflowFileIn(r, repo.MainRoot, repo.Manifest.Layout["design"], changedPaths(diff)) != ""
 }
