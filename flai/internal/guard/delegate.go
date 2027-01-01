@@ -34,7 +34,11 @@ func delegatesScript() (why, needs string) { return runsFile, "" }
 // braceFlag matches a word a brace expansion may make a flag of, as in
 // sort {-o,x}, git log {--output=x,}, or git log --outpu{t,t}=x; one in a
 // flag's value, as in --include=*.{go,md}, makes none.
-var braceFlag = regexp.MustCompile(`^(-[^={]*)?\{[^{}]*,`)
+var braceFlag = regexp.MustCompile(`^(-[^={]*)?\{.*(,|\.\.)`)
+
+// variableFlag matches a word a variable may make a flag of: it begins with
+// one, or holds one in a flag's name.
+var variableFlag = regexp.MustCompile(`^(-[^=]*)?` + unset)
 
 // valued matches a long flag joined to its value, the flag in its group.
 var valued = regexp.MustCompile(`^(--[a-z][a-z-]*=)`)
@@ -88,7 +92,7 @@ func (g Guard) madeWords(line string) string {
 		}
 		git := path.Base(c[p]) == "git"
 		for _, w := range c[p+1:] {
-			if (braceFlag.MatchString(w) || git && strings.HasPrefix(w, unset)) && inQuotes("", w) == 0 {
+			if (braceFlag.MatchString(w) || git && variableFlag.MatchString(w)) && inQuotes("", w) == 0 {
 				return fmt.Sprintf("the shell may make a flag of %q, so the guard cannot tell what %s is run with; write the word out", strings.ReplaceAll(w, unset, "$"), path.Base(c[p]))
 			}
 		}
