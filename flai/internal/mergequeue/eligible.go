@@ -1044,7 +1044,8 @@ func klusterHolds(r execx.Runner, repo *workitem.Repo, act Actions, story, head 
 // does not: only the operator accepts such a story, by hand, so the queue
 // never batches it (ADR-0301 §7). It reads the verify result rather than
 // git, so that the queue's git does not grow with the stories in review
-// (S-0698), and asks git where the project lies only for a file of that name; a story whose verify did not pass at its head is ineligible
+// (S-0698), and asks git where the project lies only for a file of that name
+// (I-0638). A story whose verify did not pass at its head is ineligible
 // already, and the acceptance itself reads the branch's diff.
 func changesWorkflowFile(r execx.Runner, repo *workitem.Repo, story string, last lastVerify) *Reason {
 	wf := storygit.WorkflowFileIn(r, repo.MainRoot, repo.Manifest.Layout["design"], last.rep.Paths)

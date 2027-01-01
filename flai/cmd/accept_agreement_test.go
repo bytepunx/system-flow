@@ -523,6 +523,28 @@ func TestACommitAddedWhileItIsJudgedDoesNotLand(t *testing.T) {
 	}
 }
 
+// S-1137: a branch whose head git cannot read before the merge is not merged,
+// and one it cannot read after it keeps the worktree, and says why.
+func TestABranchThatCannotBeReadAroundTheMerge(t *testing.T) {
+	t.Parallel()
+	root, head := guardedStory(t, "delegate")
+	repo := openProject(t, root)
+	a := &app{configPath: configOf(t), runner: execx.System{}, out: io.Discard, errOut: io.Discard, cwd: root}
+	if _, err := a.branchHead(root, "no-such-branch"); err == nil || !strings.Contains(err.Error(), "git cannot read the head of no-such-branch") {
+		t.Errorf("a branch that is not there: %v", err)
+	}
+	merged, err := a.mergeStoryBranch(repo, "S-0001", func(string) error {
+		gitIn(t, root, "update-ref", "-d", "refs/heads/story/S-0001")
+		return nil
+	})
+	if err == nil || merged || !strings.Contains(err.Error(), "is merged at "+head[:12]+", and kept with its worktree, since git cannot read the head of story/S-0001") {
+		t.Errorf("a branch gone after the merge: merged %v, %v", merged, err)
+	}
+	if _, err := os.Stat(repo.WorktreePath("S-0001")); err != nil {
+		t.Errorf("the worktree is kept: %v", err)
+	}
+}
+
 // S-1137 criterion 4: under pull-request acceptance the forge makes the merge,
 // so the orchestrator's is refused while origin's main changed a file agreed
 // to. With no agreement there is nothing to keep, and the operator's acceptance

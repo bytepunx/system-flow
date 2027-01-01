@@ -896,6 +896,31 @@ func TestAStoryThatChangesTheWorkflowFileIsNeverBatched(t *testing.T) {
 	}
 }
 
+// I-0638: a project may be a folder of its repository, whose own workflow file
+// is the one that counts. Another of that name, such as a template's, leaves
+// the story eligible.
+func TestTheWorkflowFileOfAProjectInAFolderIsNeverBatched(t *testing.T) {
+	repo := project(t, "")
+	g := scriptedGit{}
+	g.script("sub/", "rev-parse", "--show-prefix")
+	const wf = "sub/design/workflows/board.md"
+	changes, _ := story(t, repo, "Changes the board", []bool{true}, t0.Add(time.Hour))
+	other, _ := story(t, repo, "Changes a template's", []bool{true}, t0.Add(2*time.Hour))
+	for id, path := range map[string]string{changes.ID: wf, other.ID: "sub/template/design/workflows/board.md"} {
+		if err := verify.SaveReport(repo, verify.Report{Story: id, Commit: "c0ffee" + id, Passed: true, Paths: []string{path}}); err != nil {
+			t.Fatal(err)
+		}
+		g.head(id, "c0ffee"+id)
+	}
+	q := compute(t, g, repo)
+	if got := ids(q.Eligible); !slices.Equal(got, []string{other.ID}) {
+		t.Errorf("eligible %v, want only %s", got, other.ID)
+	}
+	if len(q.Ineligible) != 1 || q.Ineligible[0].Story != changes.ID || !slices.Equal(kinds(q.Ineligible[0]), []string{KindWorkflowFile}) || !slices.Equal(q.Ineligible[0].Reasons[0].Paths, []string{wf}) {
+		t.Errorf("ineligible %+v, want %s with the reason %s naming %s", q.Ineligible, changes.ID, KindWorkflowFile, wf)
+	}
+}
+
 // ADR-0394 §4: under the validating lane a story that changes the workflow
 // file is eligible, since the operator approves it and the lane lands it on
 // that approval; the orchestrator's vouch refuses its own approval of it.
