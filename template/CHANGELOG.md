@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-1135 `design/workflows/roles/delegate.md`: the delegate's role file names its nine classes of decision and what each covers: `design`, `scope`, `waivers`, `protected_paths`, `figures`, `spend`, `host`, `outside`, and `routine` (ADR-0433). Each is a setting of the operator's, `roles.delegate.permissions.<class>`, on unless it is `false`. Turn one off with `flai manifest set roles.delegate.permissions.<class>=false`, or on the Settings tab of the delegate's page. The delegate still decides nothing. A `permissions` entry in a `delegate.md` of your own is now a `roles.grant` error: remove it. The settings need the flai release that carries S-1135: an older one reports them as `manifest.roles`.
+
 ## 1.1.107 - 2027-01-01
 
 - S-1134 The delegate is a built-in role with its own agent settings, started by threads that await the operator and by a schedule (patch).

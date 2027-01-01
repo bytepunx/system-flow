@@ -1662,6 +1662,8 @@ It is to confirm or overrule a recommendation, answer a thread that has none, wa
 - **The decision is its own.** Each is to be made with a command of its own, `flai thread decide`, and recorded as the delegate's, never under the operator's name, with the source it rests on.
 - **Deciding is not doing.** It is to decide about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator is to carry them out. An act only the operator can carry out is to wait for them as something to do.
 
+While the host action is on, `flai serve` is to confirm no recommendation by timeout, whatever `orchestration.permissions.confirm_after` says. No code holds it back yet.
+
 It already improves the system: when the same question keeps coming back, it files an issue, and it may make a draft story of it.
 
 It differs from [the assistant](#what-it-does-for-the-operator-s-0970), which does what the operator asks in a conversation.
@@ -1676,11 +1678,21 @@ It has agent settings of its own, so it can run on another model than the other 
 | `roles.delegate.schedule` | `0 * * * *`, every hour | When its schedule comes round, a five-field cron expression in UTC or `daily`. It is the one role whose schedule has a default |
 | `roles.delegate.after` | `30m` | How long a thread waits for the orchestrator before the delegate takes it, a Go duration. `0` is no wait. One that does not parse is a `manifest.roles` error, and `flai serve` warns of it and reads it as `30m` |
 
-**The classes of decision.** ADR-0433 gives it one permission for each class of decision, which no code reads yet: `design`, `scope`, `waivers`, `protected_paths`, `figures`, `spend`, `host`, `outside`, and `routine`.
+**The classes of decision.** Each kind of decision is a class, with a switch of its own, `roles.delegate.permissions.<class>`: `design`, `scope`, `waivers`, `protected_paths`, `figures`, `spend`, `host`, `outside`, and `routine`. The delegate's [role file](../workflows/roles/delegate.md) has the table of what each covers. A class says whether a thread is the delegate's or stays with the operator. A thread may fit several, and all of them have to be on. The delegate decides nothing yet, so a class that is on hands nothing over today.
 
-Every class is to be on by default, for this role alone, and no decision is to wait in a hold. The operator is to turn a class off on the role's settings page, which has no control for it yet, and its threads are then to stay with them. Only the operator is to change a class.
+- **On unless it is off.** An absent class is on, for this role alone. The list is flai's own, `manifest.DelegateClasses`, and `Manifest.DelegateDecides` answers for one class. Every other permission of every role is off when absent, and no role file can say otherwise: a `default` key on a `permissions` entry is a `roles.file` error.
+- **A value flai cannot read is off.** Anything but `true` or `false`, an empty value included, leaves the class with the operator, and `flai check` reports it as `manifest.roles` on its line. So is a key there that is no class.
+- **A class grants no call.** It gates a decision, which may fit several classes. So the delegate's file takes no `permissions` entry, and an entry in any role file that names a class is a `roles.grant` error.
+- **The operator turns one off** on the Settings tab of the role's page, or with `flai manifest set roles.delegate.permissions.<class>=false`. Turning it on again removes the key. They can do either while the host action is off, and the page says then that the delegate decides nothing until it is on.
+- **Only the operator changes one.** A class says which threads are decided in the operator's place, so an agent that changed one could have its own question decided. `flai guard` refuses it to every session `flai serve` starts and to every sub-agent, whatever its role and permissions, the delegate included (`Guard.delegateClasses`, `flai/internal/guard/classes.go`).
 
-While the host action is on, `flai serve` is to confirm no recommendation by timeout, whatever `orchestration.permissions.confirm_after` says. No code holds it back yet.
+| The guard refuses | When |
+|-------------------|------|
+| `flai manifest set` | It sets or unsets a class, or has a word the shell makes, whose key the guard cannot read |
+| `flai hostapi settings.manifest` | Always. It is the dashboard's way to the same command |
+| An edit, a patch, or a whole write of `system-flow.yaml`, in the main checkout or a story's worktree | A class would read otherwise after it. When the file does not read as YAML before or after, the edit is refused if it changes the `roles` block |
+
+The guard does not see what a program writes. A shell command that rewrites `system-flow.yaml` itself, such as `sed -i` or a script, passes this rule. A story's agent can still change a class on its branch that way, and the change is then in the story's diff for whoever accepts it.
 
 ### What stays the operator's
 

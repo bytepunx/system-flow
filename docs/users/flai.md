@@ -3646,6 +3646,7 @@ flai manifest set analysis.schedule=daily --autocommit --json
 | `planning.schedule`, `analysis.schedule`, `digest.schedule` | A five-field cron expression in UTC, such as `0 6 * * 1-5`, or `daily`; none by default |
 | `roles.delegate.schedule` | The same; `0 * * * *`, every hour, by default |
 | `roles.delegate.after` | How long a thread that awaits you waits for the orchestrator's recommendation before the delegate takes it: a Go duration, such as `2h`, or `0` for no wait; `30m` by default. No other role has it |
+| `roles.delegate.permissions.design`, `scope`, `waivers`, `protected_paths`, `figures`, `spend`, `host`, `outside`, `routine` | `true` or `false`; `true` by default, for the delegate alone ([The delegate's classes of decision](#the-delegates-classes-of-decision)) |
 | `analysis.formula` | A formula's name in kebab-case, one a file under `design/workflows/formulas/` defines with a default for every input, such as `analysis-cadence`; none by default, and the schedule starts the analyzer |
 | `planning.hour_rate` | A number of zero or more, in the project's currency |
 | `planning.cycle`, `planning.default_duration` | A Go duration longer than zero, such as `168h`; `168h` and `1h` by default |
@@ -3676,6 +3677,23 @@ An agent and a command of the `kluster:` block keep their comments too, and a va
 flai checks the whole manifest as it would be after the change, as `flai check` does. A key it does not write, a value not of its key's kind, or anything wrong with the result is refused, each with its field and the reason, such as `orchestration.release.value: -1 is not an amount of zero or more; write …`. Nothing is written, and the exit status is 1. A problem elsewhere in the manifest is refused too, so fix it by hand first. With `--json` a refusal is `{"refused": [{"field": ..., "reason": ...}]}`, and a change `{"set": [...], "unset": [...]}`, with `commit` when it was committed.
 
 `--autocommit` commits `system-flow.yaml` on its own, as `chore: change the manifest's settings: <keys>`, unless the project sets `dashboard.autocommit: false`; `--trailer` adds a trailer line. Without it the change is left for you to commit. A running orchestrator is not restarted: a permission you change holds from its next call.
+
+#### The delegate's classes of decision
+
+Each kind of decision the delegate may make for you is a class with a switch of its own (S-1135, [ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). What each covers is in [Settings](../operators/settings.md#project-manifest), and `flai manifest set --help` prints it beside each key. Each is on until you turn it off:
+
+```bash
+flai manifest set roles.delegate.permissions.spend=false   # threads about money stay with you
+flai manifest set roles.delegate.permissions.spend=true    # on again: the key is removed
+grep -A 12 '^  delegate:' system-flow.yaml                  # those you turned off; the rest are on
+```
+
+- **A thread may fit several classes.** All of them have to be on for it to be the delegate's.
+- **A class that is not one of the nine is refused,** naming the nine, and so is a value that is neither `true` nor `false`. Nothing is written then.
+- **A value you wrote by hand that flai cannot read counts as off.** `flai check` reports it under `manifest.roles` with its line.
+- **No other role has them,** and the delegate has no other permission.
+
+The delegate decides nothing yet, so a class that is on hands nothing over today. The Settings tab of [its page](flaiover.md#delegate) has the same switches.
 
 #### What they did: activity documents
 
@@ -3938,6 +3956,15 @@ echo '{"tool_name":"Bash","tool_input":{"command":"flai thread reply TH-0001 all
 ```
 
 No agent changes the host configuration, `~/.flai/config.json` or the file `FLAI_CONFIG` names (S-0511, [ADR-0220](../../design/adrs/0220-flai-guard-refuses-every-sub-agent-and-every-session-flai-serve-started-the.md)). As it refuses the shared paths and `flai forge push`, `flai guard` refuses every sub-agent and every session `flai serve` starts, whatever its role or permissions, each command that writes that file or turns a host action on or off: `flai serve enable` and `disable`; `flai serve agent set` and `clear`, and `agent harness` with a name and a setting (its `--image`, `--network`, `--login`, `--outside`, and provider flags among them) or `--reset`; `flai serve checks set`, `timeout`, and `clear`; `flai serve components idle` and `max-servers`; `flai serve forge` with `--token-env` or `--reset`; `flai serve notify set` and `clear`; `flai serve import add` and `remove`; `flai config set`; and `flai template use`. The reads stay open: `flai serve status`, `actions`, `journal`, `agent show`, `agent harness` bare or with a name alone, `checks show`, `components show`, `forge` bare or with a forge alone, `notify show`, `mcp` bare or `show`, `import list`, and `flai config get` and `path`. Since S-0680 the guard counts those forms of `flai serve` among the reads of every agent it holds to its reads, the orchestrator, the planner, the analyzer, the curator, the delegate, a role you define, and every sub-agent, so each may run them; `flai serve` alone, `start`, `stop`, `agent start`, `restart`, `stop`, `commit`, and `stream`, `orchestrate`, `project`, `usage`, and `settings` stay refused to them (I-0318). The refusal tells a sub-agent to put what it needs in its final message, and a served session to ask you on a thread. Your own session is not held.
+
+No agent changes one of [the delegate's classes of decision](#the-delegates-classes-of-decision) (S-1135, [ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). `flai guard` refuses it to every sub-agent and every session `flai serve` starts, whatever its role or permissions, in three ways: `flai manifest set` with a class's key, or with a word the shell makes; `flai hostapi settings.manifest`; and an edit of `system-flow.yaml` after which a class reads otherwise. The refusal names the class, and tells a served session to ask you on a thread. Other settings and other edits of the file are not held by this rule, and neither is your own session.
+
+The guard does not see what a program writes. A story's agent that rewrites the file with `sed -i` or a script gets past this rule, on its story's branch. When a story changes `system-flow.yaml`, look for `roles.delegate` in its diff before you accept it.
+
+```bash
+echo '{"tool_name":"Bash","tool_input":{"command":"flai manifest set roles.delegate.permissions.spend=true"}}' | FLAI_STORY=S-0001 flai guard
+# the story's agent cannot run "flai manifest set roles.delegate.permissions.spend=true": it changes roles.delegate.permissions.spend; ... ; exit status 2
+```
 
 No agent replaces a work item file whole with something that is not that item (S-0730, [ADR-0298](../../design/adrs/0298-flai-guard-refuses-a-write-that-replaces-a-work-item-file-whole-with-content.md)). A file with no front matter makes every flai command that lists items fail until it is put back ([I-0352](../../design/issues/I-0352-a-story-s-agent-can-overwrite-a-work-item-file-whole-with-write-front-matter.md)). So `flai guard` refuses every caller it runs for, a story's agent, its sub-agents, and a strategic agent, a `Write`, or OpenCode's `write`, to an epic, story, or task file whose content has no front matter, front matter that does not parse, or an `id` or `type` other than the file's name and folder give. An item file is `<ID>-<slug>.md` under `kanban/epics`, `kanban/stories`, or `kanban/tasks`, the archive's included, in the main checkout or a story's worktree. The refusal tells the agent to change the body with `Edit` and the fields with `flai edit` or the MCP tool `item_edit`. A `Write` that keeps the item's own `id` and `type` passes, and so do `Edit`, `MultiEdit`, `NotebookEdit`, and OpenCode's patches. The guard runs before a file write only in a session `flai serve` started, so your own session is not held.
 
