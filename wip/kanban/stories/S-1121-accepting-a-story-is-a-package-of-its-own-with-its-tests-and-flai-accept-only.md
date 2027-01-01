@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T12:59:40Z
-updated: 2027-01-01T08:32:30Z
+updated: 2027-01-01T09:16:01Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, acceptance]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 4h30m
-  delivery: 2027-01-02T23:16:00Z
-  basis: "Its own forecast of 4h30m; 30th in the pull order with an in-progress limit of 2, behind S-1014, S-1135, S-1137, S-1136, S-1138, S-1139, S-1140, S-1141, S-1142, S-1143, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119 and S-1120."
+  delivery: 2027-01-03T03:03:00Z
+  basis: "Its own forecast of 4h30m; 29th in the pull order with an in-progress limit of 2, behind S-1135, S-1136, S-1138, S-1139, S-1137, S-1140, S-1141, S-1142, S-1143, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119 and S-1120."
   by: flai
-  at: 2027-01-01T08:32:30Z
+  at: 2027-01-01T09:16:01Z
 ---
 # S-1121 Accepting a story is a package of its own with its tests, and flai accept only reads flags and prints
 
