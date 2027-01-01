@@ -6,6 +6,7 @@ package threads
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -96,7 +97,9 @@ var entryParses atomic.Int64
 // of ADR-0090: a recommendation awaits the operator's confirmation, and the
 // source is what the entry cites. OperatorOnly is ADR-0206's mark: the
 // recommendation is the operator's alone to confirm, so flai serve never
-// confirms it after orchestration.permissions.confirm_after. Actions are the
+// confirms it after orchestration.permissions.confirm_after. Decision is what
+// the entry decides when it is one of the delegate's that Decide wrote
+// (ADR-0433 §5), nil on any other. Actions are the
 // steps an entry of flai's own carries for the operator (ADR-0402 § 2), read
 // from its flai-actions block, which Text then leaves out.
 type Entry struct {
@@ -106,6 +109,7 @@ type Entry struct {
 	Recommendation bool             `json:"recommendation"`
 	OperatorOnly   bool             `json:"operator_only,omitempty"`
 	Source         *Source          `json:"source,omitempty"`
+	Decision       *Decision        `json:"decision,omitempty"`
 	Actions        []actions.Action `json:"actions,omitempty"`
 }
 
@@ -400,6 +404,9 @@ func parseEntries(body string) []Entry {
 		}
 		e.OperatorOnly = e.Recommendation && hasLine(e.Text, operatorOnlyPrefix)
 		e.Source = sourceOf(e.Text)
+		if e.Author == Delegate+decisionMark {
+			e.Author, e.Decision = Delegate, decisionOf(e.Text, e.Source)
+		}
 		out = append(out, e)
 	}
 	return out
@@ -443,8 +450,8 @@ func sourceLine(s Source) string {
 
 // Confirms reports whether the entry is a confirmation Confirm or
 // ConfirmByTimeout wrote, alone or joined with another entry of its author's
-// in the same second.
-func (e Entry) Confirms() bool { return hasLine(e.Text, confirmPrefix) }
+// in the same second. No entry by an author named delegate is one.
+func (e Entry) Confirms() bool { return e.Author != Delegate && hasLine(e.Text, confirmPrefix) }
 
 // ConfirmsByTimeout reports whether the entry is the confirmation flai serve
 // wrote with ConfirmByTimeout in the operator's absence (ADR-0206).
@@ -490,8 +497,9 @@ func (th *Thread) OpenedForOperatorAlone() bool {
 
 // PendingRecommendation is the recommendation awaiting the operator's
 // confirmation, or nil: the newest entry by someone other than the opener,
-// when it is a recommendation, no entry after it confirms it, and the thread
-// is not resolved.
+// when it is a recommendation, no entry after it confirms it or decides the
+// thread, and the thread is not resolved. An entry by an author named
+// delegate that is no decision is passed over.
 func (th *Thread) PendingRecommendation() *Entry {
 	if !th.Open() {
 		return nil
@@ -506,7 +514,7 @@ func (th *Thread) PendingRecommendation() *Entry {
 		if e.Confirms() {
 			return nil
 		}
-		if e.Author == opener {
+		if e.Author == opener || e.answersNothing() {
 			continue
 		}
 		if e.Recommendation {
@@ -854,8 +862,9 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 	stamp := now.UTC().Format(workitem.TimeFormat)
 	th.Body = appendEntry(th.Body, stamp, heading, text)
 	switch {
-	case marks.Recommendation:
-		// the thread still awaits the operator: the status stays as it was
+	case marks.Recommendation, author == Delegate && author != th.Opener():
+		// the thread still awaits the operator, whom the delegate answers for
+		// with Decide alone: the status stays as it was
 	case author == th.Opener():
 		th.Status = "open"
 	default:
@@ -871,13 +880,17 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 // Confirm makes the pending recommendation the answer (ADR-0090): it appends
 // an entry by author naming the recommendation's time and author, citing its
 // source, and sets the status to answered. It is refused when no
-// recommendation is pending and to the recommendation's own author.
+// recommendation is pending, to the recommendation's own author, and to the
+// delegate, which decides with Decide.
 func Confirm(r *workitem.Repo, id, author string, now time.Time) (*Thread, error) {
 	if strings.TrimSpace(author) == "" {
 		return nil, fmt.Errorf("an author is required")
 	}
 	if err := checkAuthor(author); err != nil {
 		return nil, err
+	}
+	if author == Delegate {
+		return nil, errors.New("the delegate confirms no recommendation in the operator's name: it decides the thread with flai thread decide")
 	}
 	return confirm(r, id, author, now, func(th *Thread, p *Entry) (string, error) {
 		if p.Author == author {
@@ -1141,7 +1154,8 @@ type OperatorReply struct {
 // to wait for its acceptance (S-1061). Entries carry their second only, so one in
 // since's second is not after it. A thread whose newest entry is a
 // recommendation awaiting confirmation gives none, being the operator's to
-// answer still; a confirmation of the operator's is a reply.
+// answer still; a confirmation of the operator's is a reply, and so is a
+// decision of the delegate's, which answers for them (ADR-0433 §5).
 func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]OperatorReply, error) {
 	all, err := List(r)
 	if err != nil {
@@ -1166,7 +1180,7 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 				flaiAfter = true
 				continue
 			}
-			if AgentAuthor(e.Author) || workitem.IsActivityKind(e.Author) || Resolves(e) || !OperatorName(r, story, e.Author) {
+			if e.Decision == nil && (AgentAuthor(e.Author) || workitem.IsActivityKind(e.Author) || Resolves(e) || !OperatorName(r, story, e.Author)) {
 				continue
 			}
 			out = append(out, OperatorReply{Thread: th.ID, Entry: e, FlaiAfter: flaiAfter})

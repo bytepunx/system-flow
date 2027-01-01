@@ -161,7 +161,9 @@ func roleRun(r *workitem.Repo, name string) (role, item string, ok bool) {
 // that is no confirmation, is passed over; the first other entry is the reply
 // unless it is the owner's own, a resolve, or a recommendation, which, not
 // confirmed after, awaits the operator, and then there is none. flai serve's
-// confirmation after confirm_after is a reply. A resolved thread, and one
+// confirmation after confirm_after is a reply, and so is a decision of the
+// delegate's; an entry by an author named delegate that is none is passed over
+// (ADR-0433 §5). A resolved thread, and one
 // with no owner, give none.
 func ReplyToOwner(r *workitem.Repo, th *Thread) (Owner, *Entry) {
 	o := OwnerOf(r, th)
@@ -175,7 +177,7 @@ func ReplyToOwner(r *workitem.Repo, th *Thread) (Owner, *Entry) {
 		switch {
 		case own(e.Author), Resolves(e), e.Recommendation:
 			return o, nil
-		case FlaiAuthor(e.Author) && !e.Confirms():
+		case FlaiAuthor(e.Author) && !e.Confirms(), e.answersNothing():
 			continue
 		default:
 			return o, &e

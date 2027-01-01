@@ -15,7 +15,8 @@ import (
 )
 
 // A thread a story's agent opened is answered once its newest entry is
-// someone else's answer, or the operator's confirmation of a recommendation,
+// someone else's answer, the operator's confirmation of a recommendation, or a
+// decision of the delegate's, which counts as theirs (ADR-0433 §5),
 // and the agent has written nothing since (S-1062). Its agent resolves it once
 // the answer is carried out; the story's move to review resolves those it did
 // not, all or none. The move resolves with them each send back's thread of
@@ -28,12 +29,12 @@ import (
 // send back's thread that the story's move back to review resolves.
 type Answer struct {
 	Thread *Thread
-	// Entry is the answer: a plain entry by someone other than the opener, or
-	// a confirmation of a recommendation; for a SentBack one, flai's newest
+	// Entry is the answer: a plain entry by someone other than the opener, a
+	// confirmation of a recommendation, or a decision of the delegate's; for a SentBack one, flai's newest
 	// entry on it, the send back's.
 	Entry Entry
 	// Recommendation is the recommendation Entry confirms, nil when Entry is a
-	// plain answer.
+	// plain answer or a decision that confirms none.
 	Recommendation *Entry
 	// SentBack marks a send back's thread of flai's, which asked the story's
 	// agent for a fix and is settled by the agent's move of the story back to
@@ -57,6 +58,13 @@ func (a Answer) Describe() string {
 	}
 	if a.SentBack {
 		return fmt.Sprintf("sent back by %s at %s", a.Entry.Author, a.Entry.At)
+	}
+	if a.Entry.Decision != nil {
+		said := fmt.Sprintf("decided by %s for the operator at %s", a.Entry.Author, a.Entry.At)
+		if a.Recommendation != nil {
+			said += fmt.Sprintf(", which confirms the recommendation by %s at %s", a.Recommendation.Author, a.Recommendation.At)
+		}
+		return said
 	}
 	if a.Recommendation == nil {
 		return fmt.Sprintf("answered by %s at %s", a.Entry.Author, a.Entry.At)
@@ -90,9 +98,11 @@ func Answered(r *workitem.Repo, story string, agents []string) ([]Answer, error)
 
 // answerOf is the thread's answer when it is answered: walking back from the
 // newest entry, past flai's own notices, the first entry is a plain answer by
-// someone other than the opener, or a confirmation by the operator or by flai
-// serve's timeout. An entry of the opener's first, a recommendation, a pending
-// recommendation, or a confirmation by anyone else is no answer.
+// someone other than the opener, a confirmation by the operator or by flai
+// serve's timeout, or a decision of the delegate's. An entry of the opener's
+// first, a recommendation, a pending recommendation, or a confirmation by
+// anyone else is no answer, and an entry by an author named delegate that is
+// no decision is passed over as a notice is.
 func answerOf(r *workitem.Repo, th *Thread, story string) (Answer, bool) {
 	es := th.Entries()
 	if len(es) < 2 || th.PendingRecommendation() != nil {
@@ -104,12 +114,18 @@ func answerOf(r *workitem.Repo, th *Thread, story string) (Answer, bool) {
 		switch {
 		case e.Author == opener:
 			return Answer{}, false
+		case e.Decision != nil:
+			a := Answer{Thread: th, Entry: e}
+			if e.Decision.Confirms != nil {
+				a.Recommendation = recommendationBefore(es, i)
+			}
+			return a, true
 		case e.Confirms():
 			if !e.ConfirmsByTimeout() && !OperatorName(r, story, e.Author) {
 				return Answer{}, false
 			}
 			return Answer{Thread: th, Entry: e, Recommendation: recommendationBefore(es, i)}, true
-		case FlaiAuthor(e.Author):
+		case FlaiAuthor(e.Author), e.answersNothing():
 			continue
 		case e.Recommendation:
 			return Answer{}, false
