@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:00:34Z
-updated: 2027-01-01T01:58:47Z
+updated: 2027-01-01T03:20:53Z
 transitions: []
 tags: [cli]
 topics: [testing, workflow, devex]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 2h30m
-  delivery: 2027-01-02T06:52:00Z
-  basis: "Its own forecast of 2h30m; 23rd in the pull order with an in-progress limit of 2, behind S-1131, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121 and S-1122."
+  delivery: 2027-01-02T19:57:00Z
+  basis: "Its own forecast of 2h30m; 32nd in the pull order with an in-progress limit of 2, behind S-1134, S-1014, S-1135, S-1137, S-1136, S-1138, S-1139, S-1140, S-1141, S-1142, S-1143, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121 and S-1122."
   by: flai
-  at: 2027-01-01T01:58:47Z
+  at: 2027-01-01T03:20:53Z
 ---
 # S-1123 The close-out's Go tests cover the domains a story changes and those that depend on them, real-git tests included, within a time limit
 

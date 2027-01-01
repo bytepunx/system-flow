@@ -3,12 +3,15 @@ id: S-1137
 type: story
 nature: feature
 title: The delegate waives criteria, answers permission prompts, and agrees to the acceptance of a story that changes a protected path
-status: backlog
+status: ready
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:55Z
-updated: 2027-01-01T02:59:33Z
-transitions: []
+updated: 2027-01-01T03:20:53Z
+transitions:
+  - to: ready
+    at: 2027-01-01T02:59:36Z
+    by: alex
 tags: [cli, dashboard, template]
 topics: [permissions, acceptance, threads, orchestration, mcp, roles]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/cmd/thread_decide.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/accept_refusal.go, flai/internal/ask/ask.go, flai/internal/threads/permission.go, flai/internal/threads/waiverask.go, flai/internal/protected/protected.go, flai/internal/roles/baseline/orchestrator.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flaiover/src/lib/review.ts, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flaiover.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, design/system/work-hierarchy.md, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/threads/permission_test.go, flai/internal/threads/waiverask_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/protected/protected_test.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/thread_sendback_test.go, flai/internal/threads/acceptask.go, flai/internal/threads/acceptask_test.go, flai/internal/threads/threads.go, flai/internal/agreement/agreement.go, flai/internal/agreement/agreement_test.go, flai/cmd/thread_decide_test.go, flai/cmd/criteria_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, flai/internal/mcpserver/thread_decide.go, flai/internal/mcpserver/thread_decide_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/preview/accept_test.go, flai/cmd/accept_protected_test.go, flai/cmd/accept_queue_test.go, flai/cmd/accept_lane_test.go, flai/cmd/queue.go, flai/cmd/queue_test.go, flai/internal/mcpserver/queue.go, flai/internal/mcpserver/queue_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/CriterionWaiver.svelte, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts, design/components/flaiover/src/lib/components/CriterionWaiver.examples.json, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/roles/baseline_test.go, flai/internal/serve/orchestrate_test.go, design/system/workflow.md, design/system/agent-adapters.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, flai/internal/threads/threads_test.go]
@@ -58,10 +61,10 @@ cost_of_delay:
   at: 2027-01-01T02:12:36Z
 forecast:
   duration: 3h11m
-  delivery: 2027-01-03T06:24:00Z
-  basis: "flai forecast's figure for 9 criteria and 88 touches; the three stories that built the parts this one extends, S-1100 on permission prompts, S-1075 on waiver threads, and S-0286 on protected paths at acceptance, took 29m, 1h56m, and 42m of agent time, 3h07m together."
-  by: planner-S-1137
-  at: 2027-01-01T02:12:36Z
+  delivery: 2027-01-01T07:54:00Z
+  basis: "Its own forecast of 3h11m; 3rd in the pull order with an in-progress limit of 2, behind S-1134, S-1014 and S-1135."
+  by: flai
+  at: 2027-01-01T03:20:53Z
 finalized:
   by: alex
   at: 2027-01-01T02:59:33Z
