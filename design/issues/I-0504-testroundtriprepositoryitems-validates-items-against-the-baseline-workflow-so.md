@@ -2,12 +2,12 @@
 id: I-0504
 title: TestRoundTripRepositoryItems validates items against the baseline workflow, so the first story accepted through the validating lane fails every close-out's integration tier
 class: defect
-status: open
+status: closed
 count: 1
 cost: 20m
 first_reported: 2026-12-19T22:40:18Z
 last_reported: 2026-12-19T22:40:18Z
-updated: 2026-12-30T15:05:08Z
+updated: 2027-01-01T00:10:38Z
 ---
 
 # I-0504 TestRoundTripRepositoryItems validates items against the baseline workflow, so the first story accepted through the validating lane fails every close-out's integration tier
@@ -24,3 +24,4 @@ S-1016's close-out stopped at the integration tier after 14m40s on flai/internal
 ## Remediation
 
 Story S-1108 remediates this issue, created from it at 2026-12-30T15:05:08Z.
+Closed 2027-01-01T00:10:38Z: S-1016's commit d8f9e497e fixed the cause: roundTripProblems in flai/internal/workitem/workitem_test.go judges each item with ValidateIn and the repository's own workflow, in place of the baseline. S-1108 added TestRoundTripJudgesItemsByTheRepositorysOwnWorkflow, which reproduces this issue under -short and fails when the old check is put back; TestRoundTripRepositoryItems passes on this repository.
