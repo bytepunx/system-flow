@@ -47,7 +47,7 @@ const (
 	noSourceName   = "No source:"
 )
 
-var decisionParagraphs = []string{verdictName, className, choiceName, permissionName, waivesName, leavesOpenName, actName, noActName, overrulesName, passedOverName, reasonName, sourceName, noSourceName}
+var decisionParagraphs = []string{verdictName, className, choiceName, permissionName, waivesName, leavesOpenName, acceptsCommitName, acceptsFilesName, actName, noActName, overrulesName, passedOverName, reasonName, sourceName, noSourceName}
 
 const (
 	// noOther is the Passed over paragraph of a decision with no other option.
@@ -98,6 +98,9 @@ type Decision struct {
 	// LeavesOpen are those of the other criteria the thread asks about that
 	// were neither ticked nor waived then.
 	LeavesOpen []int `json:"leaves_open,omitempty"`
+	// Accepts is the agreement to the acceptance the thread asks for, nil on a
+	// decision that agrees to none.
+	Accepts *Agreement `json:"accepts,omitempty"`
 	// Confirms is the recommendation it makes the answer, nil for an answer of
 	// the delegate's own.
 	Confirms *EntryRef `json:"confirms,omitempty"`
@@ -299,7 +302,7 @@ func (d Decision) text() string {
 // DecideOptions is what the delegate decides and why.
 type DecideOptions struct {
 	// Confirm makes the pending recommendation the answer. Exactly one of
-	// Confirm and Answer is given, but for Permission and Waive.
+	// Confirm and Answer is given, but for Permission, Waive, and Accept.
 	Confirm bool
 	// Answer is the delegate's own answer, in place of the pending
 	// recommendation when there is one.
@@ -317,6 +320,10 @@ type DecideOptions struct {
 	// Waive are the numbers of the criteria to waive, of those the thread asks
 	// about. With it Answer is optional, and says what to do about the rest.
 	Waive []int
+	// Accept agrees to the acceptance the thread asks for, given alone, and
+	// on such a thread only. The package agreement gives it, once it judged
+	// what the story's branch changes; nothing here does.
+	Accept *Agreement
 	// Verdict is the decision in one line.
 	Verdict string
 	// Classes are the classes of decision it is of, every one that fits; none
@@ -574,7 +581,7 @@ func clean(opt DecideOptions) (DecideOptions, error) {
 		return opt, errors.New("it both names an act and says that there is none: do one of the two")
 	case opt.Confirm && opt.Answer != "":
 		return opt, errors.New("it both confirms the recommendation and gives an answer: do one of the two")
-	case !opt.Confirm && opt.Answer == "" && opt.Permission == "" && len(opt.Waive) == 0:
+	case !opt.Confirm && opt.Answer == "" && opt.Permission == "" && len(opt.Waive) == 0 && opt.Accept == nil:
 		return opt, errors.New("it has no choice: confirm the recommendation, or give an answer")
 	}
 	if err := refuseSummary(summary{verdict: opt.Verdict, choice: opt.Answer, act: opt.Act, reason: opt.Reason, passedOver: opt.PassedOver}); err != nil {
@@ -654,9 +661,10 @@ func classesOff(r *workitem.Repo, classes []string) ([]string, error) {
 }
 
 // fits are the classes the thread is of, in the order of
-// manifest.DelegateClasses: the one flai sets itself on a permission prompt or
-// a waiver ask, and then set is true, else those named, none when none is. It
-// refuses another class on the first two, and a class that is unknown.
+// manifest.DelegateClasses: the one flai sets itself on a permission prompt, a
+// waiver ask, or a request for an acceptance, and then set is true, else those
+// named, none when none is. It refuses another class on the first three, and a
+// class that is unknown.
 func fits(th *Thread, named []string) (classes []string, set bool, err error) {
 	known := manifest.DelegateClassNames()
 	given := map[string]bool{}
@@ -668,6 +676,8 @@ func fits(th *Thread, named []string) (classes []string, set bool, err error) {
 	}
 	own, what := "", ""
 	switch {
+	case th.AsksAcceptance:
+		own, what = AcceptanceClass, "a request for an acceptance"
 	case th.AsksPermission():
 		own, what = "protected_paths", "a permission prompt"
 	case len(th.AsksWaiver) > 0:

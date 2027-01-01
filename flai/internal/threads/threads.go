@@ -63,6 +63,12 @@ type Thread struct {
 	// after the story.
 	AsksWaiver []string `yaml:"asks_waiver,omitempty" json:"asks_waiver,omitempty"`
 
+	// AsksAcceptance marks a thread on which the orchestrator asks the delegate
+	// to agree to the acceptance of its story, whose branch changes a protected
+	// path (ADR-0433 §7). False, it is not written. Marshal writes it after the
+	// criteria to waive.
+	AsksAcceptance bool `yaml:"asks_acceptance,omitempty" json:"asks_acceptance,omitempty"`
+
 	// Unknown is the front matter this flai does not know, kept for writing
 	// back (S-0181).
 	Unknown []workitem.Field `yaml:"-" json:"-"`
@@ -365,6 +371,9 @@ func (th *Thread) Marshal() string {
 		for _, words := range th.AsksWaiver {
 			fmt.Fprintf(&b, "  - %s\n", workitem.Scalar(words))
 		}
+	}
+	if th.AsksAcceptance {
+		b.WriteString("asks_acceptance: true\n")
 	}
 	fmt.Fprintf(&b, "status: %s\n", th.Status)
 	fmt.Fprintf(&b, "participants: %s\n", workitem.FlowList(th.Participants))
@@ -690,6 +699,10 @@ type NewOptions struct {
 	// names, that the thread asks the operator to waive (ADR-0408). It marks
 	// the thread for the operator alone, as OperatorOnly does.
 	AskWaiver []int
+	// AskAcceptance marks the thread as a request for the acceptance of the
+	// story On names (Thread.AsksAcceptance). The package agreement sets it,
+	// once it judged what the story's branch changes.
+	AskAcceptance bool
 	// Actions are the steps the opening entry carries for the operator, only
 	// when Author is flai's own (ADR-0402 § 2).
 	Actions []actions.Action
@@ -727,9 +740,12 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := asksAcceptance(r, anchor, opt); err != nil {
+		return nil, err
+	}
 	now := opt.Now.UTC().Format(workitem.TimeFormat)
 	th := &Thread{
-		ID: NextID(r), Title: opt.Title, Anchor: anchor, Story: opt.story, AsksWaiver: asks, Status: "open",
+		ID: NextID(r), Title: opt.Title, Anchor: anchor, Story: opt.story, AsksWaiver: asks, AsksAcceptance: opt.AskAcceptance, Status: "open",
 		Participants: []string{opt.Author}, Created: now, Updated: now,
 		parse: &entriesKept{},
 	}
