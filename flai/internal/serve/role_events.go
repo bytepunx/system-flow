@@ -324,7 +324,7 @@ func (r *roleEvents) catchUp(repo *workitem.Repo, f roles.Role, items []*workite
 	return slices.DeleteFunc(events, func(e inbox.Event) bool { return e.Kind == inbox.Thread })
 }
 
-// awaitingRole are the open threads among ths with a reply, not after now,
+// awaitingRole are the threads among ths with a reply, not after now,
 // to the run of f that owns them (threads.ReplyToOwner, ADR-0407), as thread
 // events: a thread whose owner is f's run on no item, for a role that takes
 // no item, or f's run on an item of a kind it takes, for one that takes
@@ -337,8 +337,8 @@ func awaitingRole(repo *workitem.Repo, f roles.Role, ths []*threads.Thread, now 
 	var out []inbox.Event
 	flow := repo.Flow()
 	for _, th := range ths {
-		if !th.Open() {
-			continue
+		if !th.Open() && th.ActResolved(repo) == nil {
+			continue // before its owner is read, since most are resolved
 		}
 		owner, reply := threads.ReplyToOwner(repo, th)
 		if reply == nil || owner.Kind != threads.OwnerRole || owner.Role != f.Name {

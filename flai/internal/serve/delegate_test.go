@@ -926,3 +926,258 @@ func TestTheDelegateIsNotStartedByHand(t *testing.T) {
 		t.Errorf("a refused run was recorded: %+v", lab.last())
 	}
 }
+
+// classesOff writes the manifest's roles.delegate.permissions anew, with only
+// the classes given off.
+func (lab *delegateLab) classesOff(classes ...string) {
+	lab.t.Helper()
+	path := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	kept, _, _ := strings.Cut(string(data), "\nroles:\n")
+	out := strings.TrimRight(kept, "\n") + "\nroles:\n  delegate:\n    permissions:\n      design: true\n"
+	for _, c := range classes {
+		out += "      " + c + ": false\n"
+	}
+	if err := os.WriteFile(path, []byte(out), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// leaves has the delegate leave thread to the operator, a second later.
+func (lab *delegateLab) leaves(thread string, opt threads.LeaveOptions) {
+	lab.t.Helper()
+	lab.clock.add(time.Second)
+	if _, err := threads.LeaveToOperator(lab.repo, thread, opt, lab.clock.now()); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// needsCredential is a leave of a thread that needs a credential, and ofHost
+// one of a thread whose class host is off.
+var (
+	needsCredential = threads.LeaveOptions{Credential: "A token that may push images."}
+	ofHost          = threads.LeaveOptions{Classes: []string{"host"}, Reason: "It installs a package."}
+)
+
+// ADR-0433 §§ 2, 6, 7: a thread that needs a credential, one the delegate
+// left, and one whose decision left the operator an act start no run: not at
+// once, not after the wait, not when the schedule comes round, not once flai
+// serve starts again, and not when another agent recommends on it.
+func TestTheDelegateIsStartedForNoThreadThatIsTheOperators(t *testing.T) {
+	t.Parallel()
+	by := func(lab *delegateLab) string { return "planner-" + lab.story }
+	left := func(opt threads.LeaveOptions) func(*delegateLab) string {
+		return func(lab *delegateLab) string {
+			id := lab.asks(by(lab), "Which way")
+			lab.leaves(id, opt)
+			return id
+		}
+	}
+	for name, opens := range map[string]func(lab *delegateLab) string{
+		"its opener says it needs a credential": func(lab *delegateLab) string {
+			return lab.opens(threads.NewOptions{Title: "Push images", On: lab.story, Author: by(lab), Text: "Which token?", NeedsCredential: true})
+		},
+		"the delegate says it needs a credential": left(needsCredential),
+		"left, about the delegate":                left(threads.LeaveOptions{Reason: "It asks to widen my own role file."}),
+		"left, its class off":                     left(ofHost),
+		"a permission prompt left, its class off": func(lab *delegateLab) string {
+			id := lab.opens(threads.NewOptions{Title: "Allow Write .mcp.json?", On: lab.story, Author: by(lab), Text: by(lab) + " asks to Write `.mcp.json`."})
+			lab.leaves(id, threads.LeaveOptions{})
+			return id
+		},
+		"its act waits": func(lab *delegateLab) string {
+			id := lab.asks("orchestrator", "May I")
+			lab.clock.add(time.Second)
+			if _, err := threads.Decide(lab.repo, id, threads.DecideOptions{Answer: "Buy it.", Verdict: "Buy it.", Act: "Order the host.", Classes: []string{"spend"}, Reason: "One is full."}, lab.clock.now()); err != nil {
+				lab.t.Fatal(err)
+			}
+			return id
+		},
+	} {
+		for _, mode := range []string{"off", "recommend"} {
+			t.Run(name+", answer_threads "+mode, func(t *testing.T) {
+				t.Parallel()
+				lab := newDelegateLab(t)
+				lab.cfg.Orchestrate = true
+				lab.manifestAdds(answering(mode))
+				lab.classesOff("host", "protected_paths")
+				id := opens(lab)
+				none := func(when string) {
+					t.Helper()
+					same := lab.unwritten(id)
+					lab.due()
+					lab.wants(when+", at once", 0)
+					lab.after(manifest.DefaultDelegateAfter)
+					lab.after(manifest.DefaultCoalesce)
+					lab.wants(when+", after the wait", 0)
+					lab.hour()
+					lab.wants(when+", once the schedule came round", 0)
+					if q := lab.queue(); len(q) != 0 {
+						t.Errorf("%s: the queue holds %v, want nothing", when, q)
+					}
+					same(when)
+				}
+				none("as it is")
+				lab.serveAgain()
+				none("served again")
+				if _, err := threads.ReplyWith(lab.repo, id, "reviewer", "allow, and go on.", lab.clock.now(), threads.Marks{Recommendation: true}); err != nil {
+					t.Fatal(err)
+				}
+				none("recommended on")
+			})
+		}
+	}
+}
+
+// ADR-0433 §2: a thread the delegate left for its classes is taken again, once,
+// when the operator has turned the last of them on: at the next look, or at
+// the first of a flai serve started since, and not by each scheduled run
+// before.
+func TestAThreadLeftForItsClassIsTakenOnceTheClassIsOn(t *testing.T) {
+	t.Parallel()
+	// leftAfterARun is a lab whose first run left its thread for two classes.
+	leftAfterARun := func(t *testing.T) (*delegateLab, string) {
+		lab := newDelegateLab(t)
+		lab.classesOff("host", "spend")
+		lab.hold()
+		id := lab.asks("planner-"+lab.story, "Install it")
+		lab.due()
+		lab.wants("asked", 1)
+		lab.leaves(id, threads.LeaveOptions{Classes: []string{"host", "spend"}, Reason: "It buys and installs a host."})
+		lab.ends(OutcomeWorked)
+		lab.hour()
+		lab.hour()
+		lab.wants("left, both classes off", 1)
+		return lab, id
+	}
+	t.Run("at the next look", func(t *testing.T) {
+		t.Parallel()
+		lab, id := leftAfterARun(t)
+		lab.classesOff("spend")
+		lab.due()
+		lab.hour()
+		lab.wants("one of two classes on", 1)
+		lab.classesOff()
+		lab.due()
+		lab.wants("both on", 2)
+		lab.told("the second run", id)
+		if run := lab.ends(OutcomeWorked); run.Trigger != "thread "+id {
+			t.Errorf("the second run's trigger %q, want the thread", run.Trigger)
+		}
+		lab.hour()
+		lab.wants("taken once", 2)
+		lab.classesOff("host")
+		lab.hour()
+		lab.classesOff()
+		lab.hour()
+		lab.wants("turned off and on again after it was taken", 2)
+	})
+	t.Run("at the first look of a flai serve started since", func(t *testing.T) {
+		t.Parallel()
+		lab, id := leftAfterARun(t)
+		lab.classesOff()
+		lab.clock.add(3 * time.Hour)
+		lab.serveAgain()
+		lab.due()
+		lab.wants("served again", 2)
+		lab.told("the second run", id)
+		lab.ends(OutcomeWorked)
+		lab.serveAgain()
+		lab.hour()
+		lab.wants("served once more", 2)
+	})
+	t.Run("turned off and on again with no run between", func(t *testing.T) {
+		t.Parallel()
+		lab, id := leftAfterARun(t)
+		lab.classesOff()
+		lab.after(0)
+		lab.holds("turned on", id, delegateQueued)
+		lab.classesOff("host")
+		lab.due()
+		lab.wants("turned off before the run", 1)
+		lab.holds("turned off before the run", id, "")
+		lab.classesOff()
+		lab.due()
+		lab.wants("turned on again", 2)
+		lab.ends(OutcomeWorked)
+		lab.hour()
+		lab.wants("taken once", 2)
+	})
+}
+
+// ADR-0433 §6: once the operator has answered a thread the delegate left and an
+// agent asks again on it, that is a new question, which a run is started for.
+func TestALeftThreadAskedOnAgainAfterTheOperatorsAnswerStartsARun(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	asker := "planner-" + lab.story
+	id := lab.asks(asker, "Push images")
+	lab.leaves(id, needsCredential)
+	lab.clock.add(time.Second)
+	lab.says(id, asker, threads.Marks{})
+	lab.hour()
+	lab.wants("asked again before the operator answered", 0)
+	lab.says(id, "alex", threads.Marks{})
+	lab.hour()
+	lab.wants("answered by the operator", 0)
+	lab.says(id, asker, threads.Marks{})
+	lab.due()
+	lab.wants("asked again after the answer", 1)
+	lab.told("the run", id)
+	lab.ends(OutcomeWorked)
+}
+
+// ADR-0433 §6: a thread left while a run goes for others starts none once it
+// has ended, and a left thread waits for the operator with the host action
+// off and on again.
+func TestAThreadLeftDuringARunOrWithTheActionOffStartsNothing(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	lab.hold()
+	asker := "planner-" + lab.story
+	first := lab.asks(asker, "First")
+	lab.due()
+	lab.wants("the first thread", 1)
+	lab.told("the first run", first)
+	second := lab.asks(asker, "Second")
+	lab.after(0)
+	lab.holds("asked while the run goes", second, delegateQueued)
+	lab.leaves(second, needsCredential)
+	lab.ends(OutcomeWorked)
+	lab.due()
+	lab.hour()
+	lab.wants("left while the run went", 1)
+	lab.holds("left while the run went", second, "")
+
+	lab.cfg.Delegate = false
+	lab.hour()
+	lab.says(first, "alex", threads.Marks{})
+	lab.cfg.Delegate = true
+	lab.due()
+	lab.hour()
+	lab.wants("the action turned off and on", 1)
+}
+
+// ADR-0433 §2: with a manifest that cannot be read, whose classes are then not
+// known, nothing starts for a thread left for its class, and flai serve says
+// why once.
+func TestAManifestThatCannotBeReadStartsNothingForALeftThread(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	lab.classesOff("host")
+	id := lab.asks("planner-"+lab.story, "Install it")
+	lab.leaves(id, ofHost)
+	path := filepath.Join(lab.root, manifest.File)
+	if err := os.WriteFile(path, []byte("roles: [\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lab.due()
+	lab.hour()
+	lab.wants("with a manifest that does not read", 0)
+	if n := lab.logged("delegate could not read the project"); n != 1 {
+		t.Errorf("logged %d times, want once:\n%s", n, lab.logText())
+	}
+}

@@ -26,6 +26,12 @@ import (
 // The delegate (ADR-0433): a built-in role behind the delegate host action,
 // which flai serve starts for the open threads that await the operator.
 //
+// A thread that needs a credential, one the delegate left, and one whose
+// decision left the operator an act are theirs, and the condition holds for
+// none of them. A thread left for its class is taken again once the operator
+// turns that class on: the leave is an entry no run has taken, and the
+// thread's leave no longer stands (threads.Thread.Left).
+//
 // A delegate per served project looks whenever the project's launcher does.
 // At each look with the action on it reads the threads that await the
 // operator, as the reminder does (awaitsOperator), and queues each the
@@ -328,7 +334,8 @@ func operatorThreads(repo *workitem.Repo, cfg AgentConfig, f roles.Role, now tim
 			continue
 		}
 		state := roles.ThreadState{PermissionPrompt: th.AsksPermission(), WaiverAsk: len(th.AsksWaiver) > 0, ByOrchestrator: workitem.IsOrchestrator(th.Opener()),
-			OrchestratorOn: cfg.Orchestrate, AnswerThreads: repo.Manifest.Orchestration.Permissions.AnswerMode(), Waited: now.Sub(since), After: after}
+			OrchestratorOn: cfg.Orchestrate, AnswerThreads: repo.Manifest.Orchestration.Permissions.AnswerMode(), Waited: now.Sub(since), After: after,
+			NeedsCredential: th.NeedsCredential(repo), Left: th.Left(repo) != nil, ActWaits: th.WaitingAct(repo) != nil}
 		if rec := th.PendingRecommendation(); rec != nil {
 			state.RecommendedBy = rec.Author
 		}

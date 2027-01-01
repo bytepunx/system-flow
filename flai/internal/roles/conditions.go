@@ -176,7 +176,17 @@ type ThreadState struct {
 	// After is roles.delegate.after, how long the orchestrator has to answer
 	// first; 0 is no wait.
 	After time.Duration
+	// NeedsCredential is whether its opener or the delegate marked it as
+	// needing a credential, Left whether a leave of the delegate's stands on
+	// it, and ActWaits whether the act of a decision on it waits for the
+	// operator (ADR-0433 §§ 6, 7).
+	NeedsCredential, Left, ActWaits bool
 }
+
+// theOperators reports whether the thread is the operator's, whatever else is
+// on it: it needs a credential, the delegate left it, or an act on it is
+// theirs to carry out.
+func (s ThreadState) theOperators() bool { return s.NeedsCredential || s.Left || s.ActWaits }
 
 // orchestratorAnswers reports whether the orchestrator may answer threads:
 // its host action is on, and answer_threads is recommend or autonomous.
@@ -187,13 +197,15 @@ func (s ThreadState) orchestratorAnswers() bool {
 // DelegateDue reports whether the delegate is due on o's thread now, and,
 // when it is not, how long until it is if nothing else changes: 0 for a
 // thread that waiting alone does not make due (ADR-0433 §2). It is due only
-// on a thread that awaits the operator and was read: at once on one with
+// on a thread that awaits the operator and was read, and never on one that
+// needs a credential, that the delegate left, or whose decision left the
+// operator an act that waits for them: at once on one with
 // another author's recommendation, a permission prompt, one that asks for a
 // waiver, one the orchestrator opened, and any other while the orchestrator
 // may not answer threads; else once After has passed. The delegate's own
 // recommendation counts as none. It does not look at o's event.
 func DelegateDue(o Occurrence) (holds bool, in time.Duration) {
-	if o.Awaits != "operator" || o.Thread == nil {
+	if o.Awaits != "operator" || o.Thread == nil || o.Thread.theOperators() {
 		return false, 0
 	}
 	th := *o.Thread
@@ -424,7 +436,7 @@ var Conditions = []Cond{
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
 	{Name: "draft-changed", Events: []string{"edited"}, Allows: "only an edit of a story that is a draft after the edit"},
 	{Name: "awaits-orchestrator", Events: []string{"thread"}, Allows: "only a thread that awaits the orchestrator, or the operator when its newest entry is by a story's agent or a planner (ADR-0181, ADR-0350)"},
-	{Name: "awaits-delegate", Events: []string{"thread"}, Role: Delegate, Allows: "only a thread that awaits the operator: at once when it has another author's recommendation, is a permission prompt, asks for a waiver, was opened by the orchestrator, or the orchestrator may not answer threads, and else once roles.delegate.after has passed (ADR-0433)"},
+	{Name: "awaits-delegate", Events: []string{"thread"}, Role: Delegate, Allows: "only a thread that awaits the operator: at once when it has another author's recommendation, is a permission prompt, asks for a waiver, was opened by the orchestrator, or the orchestrator may not answer threads, and else once roles.delegate.after has passed; never one that needs a credential, one the delegate left to the operator, save for a class since turned on, or one whose decided act waits for the operator (ADR-0433)"},
 	{Name: "passed-in-review", Events: []string{"verified"}, Allows: "only a job flai serve ran that passed, not a verdict answered from the verify record, on a story in a state of the workflow's waiting kind, other than a validating lane's, when flai serve looks (ADR-0329, ADR-0394)"},
 }
 

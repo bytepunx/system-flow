@@ -146,8 +146,30 @@ func (th *Thread) AwaitsAnswerTo(r *workitem.Repo, agent string) bool {
 // carry out, until they write on the thread or anybody resolves it. Until then
 // nobody it answers is answered, whoever else writes (ADR-0433 § 7).
 func (th *Thread) WaitingAct(r *workitem.Repo) *Entry {
+	if !th.Open() {
+		return nil
+	}
+	return th.actIn(r, th.Entries())
+}
+
+// ActResolved is the entry that resolved the thread while the act of a
+// decision on it waited for the operator, nil for any other thread: with it
+// the act is done or no longer wanted, and the decision answers the agent that
+// asked, which nothing told of it before (ADR-0433 § 7).
+func (th *Thread) ActResolved(r *workitem.Repo) *Entry {
+	if th.Status != "resolved" || !strings.Contains(th.Body, decisionMark) {
+		return nil
+	}
 	es := th.Entries()
-	if !th.Open() || !slices.ContainsFunc(es, func(e Entry) bool { return e.Decision != nil && e.Decision.Act != "" }) {
+	if len(es) < 2 || th.actIn(r, es[:len(es)-1]) == nil {
+		return nil
+	}
+	return &es[len(es)-1]
+}
+
+// actIn is WaitingAct after the entries es of the thread, open then.
+func (th *Thread) actIn(r *workitem.Repo, es []Entry) *Entry {
+	if !slices.ContainsFunc(es, func(e Entry) bool { return e.Decision != nil && e.Decision.Act != "" }) {
 		return nil
 	}
 	story := StoryOf(r, th)

@@ -1,6 +1,7 @@
 package inbox
 
 import (
+	"cmp"
 	"strings"
 	"time"
 
@@ -37,6 +38,8 @@ const (
 // An entry stamped after now, by a writer whose clock is ahead of the
 // reader's, waits until the reader's clock reaches it: a cursor set at now
 // would let it through on every look until then, where it is told once.
+// A thread resolved while the act of a decision on it waited for the operator
+// is told its owner, r, once too, by the resolve (ADR-0436).
 func threadEvents(repo *workitem.Repo, r Reader, operator bool, now time.Time) ([]Event, error) {
 	if r.Agent == "" {
 		r.Agent = "agent"
@@ -48,6 +51,9 @@ func threadEvents(repo *workitem.Repo, r Reader, operator bool, now time.Time) (
 	var out []Event
 	for _, th := range all {
 		if !th.Open() {
+			if e, ok := resolvedForOwner(repo, r, th, now); ok {
+				out = append(out, e)
+			}
 			continue
 		}
 		newest, ok := th.Newest()
@@ -82,6 +88,26 @@ func threadEvents(repo *workitem.Repo, r Reader, operator bool, now time.Time) (
 		out = append(out, Event{Change: c, Summary: describeThread(c), Fields: map[string]string{FieldAwaits: awaits, FieldOn: on}})
 	}
 	return out, nil
+}
+
+// resolvedForOwner is the change that tells r, the owner of the resolved
+// thread th, of the resolve that ended the wait for an act on it
+// (threads.ReplyToOwner, ADR-0436); ok is false when there is none for r.
+func resolvedForOwner(repo *workitem.Repo, r Reader, th *threads.Thread, now time.Time) (e Event, ok bool) {
+	if th.ActResolved(repo) == nil {
+		return Event{}, false // before its owner is read, since most are resolved
+	}
+	owner, by := threads.ReplyToOwner(repo, th)
+	if by == nil || by.Author == r.Agent || !r.is(owner) {
+		return Event{}, false
+	}
+	if t, err := time.Parse(workitem.TimeFormat, by.At); err == nil && t.After(now) {
+		return Event{}, false
+	}
+	on := cmp.Or(th.Anchor.Item, th.Anchor.Path)
+	c := workitem.Change{ID: th.ID, Type: Thread, Title: th.Title, Kind: Thread, To: "you", By: by.Author, Cause: cmp.Or(threads.StoryOf(repo, th), th.Anchor.Path), At: by.At}
+	return Event{Change: c, Summary: c.ID + " " + c.Title + " was decided and is resolved now, by " + c.By + ", so what the decision left the operator to carry out no longer waits; read the decision with thread_get and go on",
+		Fields: map[string]string{FieldAwaits: r.Agent, FieldOn: on}}, true
 }
 
 // owns reports whether r owns th (ADR-0407 § 1). Only an opener owns a thread

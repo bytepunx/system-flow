@@ -173,3 +173,69 @@ func TestAnActThatIsRefused(t *testing.T) {
 	act.Classes = nil
 	p.refused("a permission prompt", prompt.ID, act, "is a permission prompt")
 }
+
+// ADR-0436: a thread resolved while the act of a decision on it waited for the
+// operator replies to its owner with the resolve, with a reason or without; it
+// does not when the owner resolved it, once the operator had written on it, or
+// when the decision named no act.
+func TestAResolveThatEndsTheWaitForAnActIsAReplyToTheOwner(t *testing.T) {
+	type step = func(p *decidedProject, id string)
+	decides := func(opt DecideOptions) step {
+		return func(p *decidedProject, id string) {
+			if _, err := Decide(p.r, id, opt, p.next()); err != nil {
+				p.t.Fatal(err)
+			}
+		}
+	}
+	writes := func(author string) step { return func(p *decidedProject, id string) { p.reply(id, author, "Noted.") } }
+	resolves := func(author, reason string) step {
+		return func(p *decidedProject, id string) {
+			if author == "" {
+				author = p.agent
+			}
+			if _, err := Resolve(p.r, id, author, reason, p.next()); err != nil {
+				p.t.Fatal(err)
+			}
+		}
+	}
+	acts := decides(aPurchase())
+	for name, c := range map[string]struct {
+		steps []step
+		want  string // the reply's text, "" for none
+	}{
+		"by the operator, without a word":       {[]step{acts, resolves("alex", "")}, "Resolved."},
+		"by the operator, saying why":           {[]step{acts, resolves("alex", "Bought.")}, "Resolved: Bought."},
+		"by another agent, after others' words": {[]step{acts, writes("flai"), writes("orchestrator"), resolves("orchestrator", "")}, "Resolved."},
+		"by its owner":                          {[]step{acts, resolves("", "")}, ""},
+		"once the operator had written":         {[]step{acts, writes("alex"), resolves("alex", "")}, ""},
+		"with no act":                           {[]step{decides(anAnswer()), resolves("alex", "")}, ""},
+		"never decided":                         {[]step{resolves("alex", "")}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newDecided(t)
+			setStatus(t, p.story, "in-progress")
+			id := p.ask().ID
+			for _, s := range c.steps {
+				s(p, id)
+			}
+			back, err := Get(p.r, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			all, err := RepliesToOwners(p.r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owner, e := ReplyToOwner(p.r, back)
+			if c.want == "" {
+				if e != nil || len(all) != 0 {
+					t.Errorf("a reply: %+v, listed %+v", e, all)
+				}
+				return
+			}
+			if e == nil || e.Text != c.want || owner.Name != p.agent || len(all) != 1 || all[0].Thread != id || all[0].Entry.At != e.At {
+				t.Errorf("the reply to %+v is %+v, listed %+v, want %q", owner, e, all, c.want)
+			}
+		})
+	}
+}

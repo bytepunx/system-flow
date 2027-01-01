@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -448,4 +449,42 @@ func mustThread(t *testing.T, f *fixture, id string) *threads.Thread {
 		t.Fatal(err)
 	}
 	return th
+}
+
+// ADR-0436: a thread resolved while the act of a decision on it waited for the
+// operator is told its owner once, in words that say that it is resolved, and
+// nobody else; the owner's own resolve is no news to it.
+func TestAResolveThatEndsTheWaitForAnActIsToldTheOwnerOnce(t *testing.T) {
+	f := setup(t)
+	owner := Reader{Agent: workitem.ActivityOrchestrator}
+	story := f.storyIn(t, "Not started", []string{"docs/not-started"})
+	f.clock = t0.Add(time.Minute)
+	f.threadChanges(t, owner, true)
+	asks := func(title string, resolver string, at time.Time) string {
+		th := f.openAt(t, title, story.ID, owner.Agent, at)
+		f.decideWithActAt(t, th.ID, at.Add(time.Minute))
+		if _, err := threads.Resolve(f.repo, th.ID, resolver, "", at.Add(2*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+		return th.ID
+	}
+	id := asks("Buy a host?", "alex", t0.Add(2*time.Minute))
+	asks("Buy another?", owner.Agent, t0.Add(6*time.Minute))
+	f.clock = t0.Add(10 * time.Minute)
+	if got := f.threadChanges(t, Reader{Agent: "claude", Own: f.story.ID}, false); len(got) != 0 {
+		t.Errorf("another agent is told: %+v", got)
+	}
+	got := f.threadChanges(t, owner, true)
+	if len(got) != 1 {
+		t.Fatalf("one event for its owner: %+v", got)
+	}
+	e := got[0]
+	if e.ID != id || e.To != "you" || e.By != "alex" || e.Cause != story.ID || e.Fields[FieldAwaits] != owner.Agent || e.Fields[FieldOn] != story.ID ||
+		!strings.Contains(e.Summary, "was decided and is resolved now, by alex") || strings.Contains(e.Summary, "awaits") {
+		t.Errorf("the event: %+v %v %q", e.Change, e.Fields, e.Summary)
+	}
+	f.clock = t0.Add(11 * time.Minute)
+	if again := f.threadChanges(t, owner, true); len(again) != 0 {
+		t.Errorf("told again: %+v", again)
+	}
 }

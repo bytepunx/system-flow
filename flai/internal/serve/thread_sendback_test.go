@@ -574,3 +574,32 @@ func TestABlockedStoryIsNotSentBackAndItsThreadSaysWhyOnce(t *testing.T) {
 	lab.l.sendBackOnReplies(lab.repo)
 	lab.sentBackOnReply(id, th.ID)
 }
+
+// S-1138 criterion 4, ADR-0433 §§ 6, 7: a story in review stays there when the
+// delegate leaves a thread on it, and when its decision leaves the operator an
+// act; the operator's entry then sends it back, as their reply does.
+func TestALeaveOrAnActSendsNoStoryBackUntilTheOperatorWrites(t *testing.T) {
+	for name, waits := range map[string]func(*testing.T, *workitem.Repo, string, time.Time){"a leave": leavesForACredential, "an act": decidesWithAnAct} {
+		t.Run(name, func(t *testing.T) {
+			lab := newAgentLab(t)
+			lab.cfg.Enabled = false
+			at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+			id, _ := lab.inReviewSince("Waits for the operator", at)
+			th := lab.openFinding(id, at.Add(3*time.Minute))
+			waits(t, lab.repo, th.ID, at.Add(4*time.Minute))
+			ctx := context.Background()
+			for range 2 {
+				lab.l.look(ctx, false)
+				if got := lab.storyNow(id); got.Status != workitem.Review {
+					t.Fatalf("%s was moved to %s", id, got.Status)
+				}
+			}
+			if es := lab.threadNow(th.ID).Entries(); len(es) != 2 {
+				t.Errorf("flai wrote on the thread: %+v", es[2:])
+			}
+			lab.operatorReplies(th.ID, at.Add(5*time.Minute))
+			lab.l.look(ctx, false)
+			lab.sentBackOnReply(id, th.ID)
+		})
+	}
+}

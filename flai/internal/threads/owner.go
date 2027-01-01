@@ -51,7 +51,7 @@ type Owner struct {
 	Role string `json:"role,omitempty"`
 }
 
-// OwnerReply is an open thread with a reply to its owner, as RepliesToOwners
+// OwnerReply is a thread with a reply to its owner, as RepliesToOwners
 // lists it.
 type OwnerReply struct {
 	Thread string `json:"thread"`
@@ -163,14 +163,22 @@ func roleRun(r *workitem.Repo, name string) (role, item string, ok bool) {
 // confirmed after, awaits the operator, and then there is none. flai serve's
 // confirmation after confirm_after is a reply, and so is a decision of the
 // delegate's; an entry by an author named delegate that is none is passed over
-// (ADR-0433 §5). A resolved thread, one with no owner, and one where the act
-// of a decision waits for the operator (WaitingAct) give none.
+// (ADR-0433 §5). One with no owner, one where the act of a decision waits for
+// the operator (WaitingAct), and a resolved one give none, save one resolved
+// while such an act waited, whose resolve is the reply unless it is the
+// owner's own (ActResolved, ADR-0436).
 func ReplyToOwner(r *workitem.Repo, th *Thread) (Owner, *Entry) {
 	o := OwnerOf(r, th)
-	if o.Kind == OwnerNone || !th.Open() || th.WaitingAct(r) != nil {
+	if o.Kind == OwnerNone || th.WaitingAct(r) != nil {
 		return o, nil
 	}
 	own := ownerNames(r, o)
+	if !th.Open() {
+		if e := th.ActResolved(r); e != nil && !own(e.Author) {
+			return o, e
+		}
+		return o, nil
+	}
 	es := th.Entries()
 	for i := len(es) - 1; i >= 0; i-- {
 		e := es[i]
@@ -204,8 +212,9 @@ func ownerNames(r *workitem.Repo, o Owner) func(author string) bool {
 	}
 }
 
-// RepliesToOwners lists, in thread ID order, each open thread with a reply to
-// its owner (ReplyToOwner).
+// RepliesToOwners lists, in thread ID order, each thread with a reply to its
+// owner (ReplyToOwner): an open one, or one resolved while an act on it waited
+// for the operator.
 func RepliesToOwners(r *workitem.Repo) ([]OwnerReply, error) {
 	all, err := List(r)
 	if err != nil {
@@ -213,8 +222,8 @@ func RepliesToOwners(r *workitem.Repo) ([]OwnerReply, error) {
 	}
 	var out []OwnerReply
 	for _, th := range all {
-		if !th.Open() {
-			continue
+		if !th.Open() && th.ActResolved(r) == nil {
+			continue // before its owner is read, since most are resolved
 		}
 		if o, e := ReplyToOwner(r, th); e != nil {
 			out = append(out, OwnerReply{Thread: th.ID, Owner: o, Entry: *e})

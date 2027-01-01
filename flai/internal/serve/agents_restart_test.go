@@ -1988,3 +1988,152 @@ func TestAStorySentBackOnADecisionGetsItsAgentToldTheDelegate(t *testing.T) {
 		})
 	}
 }
+
+// anActToDo is what the decisions of these tests leave the operator.
+const anActToDo = "Order the host in the provider's shop."
+
+// decidesWithAnAct decides the thread id as the delegate at at, and leaves the
+// operator anActToDo.
+func decidesWithAnAct(t *testing.T, repo *workitem.Repo, id string, at time.Time) {
+	t.Helper()
+	th, err := threads.Decide(repo, id, threads.DecideOptions{Answer: "Buy it.", Act: anActToDo, Verdict: verdictText, Classes: []string{"spend"}, Reason: "One host is full."}, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th.WaitingAct(repo) == nil {
+		t.Fatalf("no act waits on %s: %+v", id, th.Entries())
+	}
+}
+
+// leavesForACredential leaves the thread id as the delegate at at.
+func leavesForACredential(t *testing.T, repo *workitem.Repo, id string, at time.Time) {
+	t.Helper()
+	if _, err := threads.LeaveToOperator(repo, id, threads.LeaveOptions{Credential: "A token that may push images."}, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1138 criterion 4, ADR-0433 §§ 6, 7: a question the delegate left, and one
+// whose decision left the operator an act, have no answer yet: the story's
+// agent, the planner, or the orchestrator that asked is not started, and a
+// story stays blocked on the thread. The operator's entry then starts it once,
+// and so does their resolve without a word, save for a planner or the
+// orchestrator on a question only left, which nobody decided (ADR-0407,
+// ADR-0436).
+func TestAnAgentWaitsForTheOperatorOnALeaveOrAnAct(t *testing.T) {
+	writes := func(t *testing.T, repo *workitem.Repo, id string, at time.Time) {
+		if _, err := threads.Reply(repo, id, "alex", "Done: it is ordered.", at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	resolves := func(t *testing.T, repo *workitem.Repo, id string, at time.Time) {
+		if _, err := threads.Resolve(repo, id, "alex", "", at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	type step = func(t *testing.T, repo *workitem.Repo, id string, at time.Time)
+	for _, waits := range []struct {
+		name string
+		do   step
+	}{{"an act", decidesWithAnAct}, {"a leave", leavesForACredential}} {
+		for _, ends := range []struct {
+			name string
+			do   step
+		}{{"written on", writes}, {"resolved", resolves}} {
+			name := waits.name + ", then " + ends.name + " by the operator"
+			overUnanswered := waits.name == "a leave" && ends.name == "resolved"
+			t.Run("the story's agent, "+name, func(t *testing.T) {
+				lab := newAgentLab(t)
+				ctx := context.Background()
+				lab.claudeStub()
+				lab.cfg.AutoRestarts = 0
+				lab.hold()
+				id, th := lab.decidedAsks("Asks and waits")
+				waits.do(t, lab.repo, th.ID, time.Now().Add(-2*time.Minute))
+				for range 2 {
+					lab.l.look(ctx, false)
+					if r := lab.run(id); r.live() || r.Answered != "" || r.SentBack != "" {
+						t.Fatalf("started: %+v", r)
+					}
+					if reason, open := lab.openBlock(id); !open || reason != workitem.AwaitingOperatorReason(th.ID) {
+						t.Fatalf("blocked %q (open %v), want on %s still", reason, open, th.ID)
+					}
+				}
+				ends.do(t, lab.repo, th.ID, time.Now().Add(-time.Minute))
+				lab.l.look(ctx, false)
+				waitFor(t, "it runs once the operator is done", func() bool { r := lab.run(id); return r.live() && r.Answered == th.ID })
+				if reason, open := lab.openBlock(id); open {
+					t.Errorf("still blocked: %q", reason)
+				}
+				if got := lab.replyStartGiven(id, th.ID); !strings.Contains(got, "flai thread show "+th.ID) {
+					t.Errorf("the agent was given\n%s\nwithout the thread to read", got)
+				}
+				lab.release(id)
+				waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+				started := lab.run(id).Started
+				lab.l.look(ctx, false)
+				if r := lab.run(id); r.live() || r.Started != started {
+					t.Errorf("a look after the run started the agent again: %+v", r)
+				}
+			})
+			t.Run("a planner, "+name, func(t *testing.T) {
+				lab, base := planReplyLab(t, "")
+				lab.manifestAdds("owner: alex\n") // an epic's thread has no story whose owner is the operator
+				epic := lab.epic.ID
+				th := lab.planReplyAsked(epic, "Plan of "+epic, base.Add(-2*time.Hour))
+				waits.do(t, lab.repo, th, base)
+				lab.planReplyLook(base.Add(time.Minute))
+				if got := lab.planReplySession(epic); got != "asked-"+epic || len(lab.r.queue) != 0 {
+					t.Fatalf("started: session %q, queue %v", got, lab.queued())
+				}
+				ends.do(t, lab.repo, th, base.Add(2*time.Minute))
+				lab.planReplyLook(base.Add(3 * time.Minute))
+				if overUnanswered {
+					if got := lab.planReplySession(epic); got != "asked-"+epic || len(lab.r.queue) != 0 {
+						t.Errorf("a resolve with nothing decided started it: session %q, queue %v", got, lab.queued())
+					}
+					return
+				}
+				waitFor(t, "the planner runs once the operator is done", func() bool { return lab.planReplySession(epic) != "asked-"+epic })
+				session := lab.planReplySession(epic)
+				lab.planReplyLook(base.Add(4 * time.Minute))
+				if got := lab.planReplySession(epic); got != session {
+					t.Errorf("started again: session %q after %q", got, session)
+				}
+			})
+			t.Run("the orchestrator, "+name, func(t *testing.T) {
+				lab := newOrchestrateLab(t)
+				lab.history()
+				base := time.Now().UTC().Truncate(time.Second)
+				on := lab.backlog("Asked", nil)
+				first := lab.firstRun(base)
+				th := ownerReasonOpen(t, lab.repo, on, workitem.ActivityOrchestrator, base.Add(time.Second))
+				waits.do(t, lab.repo, th, base.Add(2*time.Second))
+				look := func(from time.Time) {
+					for _, lab.at = range []time.Time{from, from.Add(manifest.DefaultCoalesce)} {
+						lab.look()
+					}
+				}
+				look(base.Add(3 * time.Second))
+				if r := lab.orchestrator(); r.Session != first.Session {
+					t.Fatalf("started: %+v", r)
+				}
+				answered := base.Add(4*time.Second + manifest.DefaultCoalesce)
+				ends.do(t, lab.repo, th, answered)
+				look(answered.Add(time.Second))
+				if overUnanswered {
+					if r := lab.orchestrator(); r.Session != first.Session {
+						t.Errorf("a resolve with nothing decided started it: %+v", r)
+					}
+					return
+				}
+				waitFor(t, "the orchestrator runs once the operator is done", func() bool { return lab.orchestrator().Session != first.Session })
+				next := lab.ended(lab.orchestrator().Session)
+				look(answered.Add(2*time.Second + manifest.DefaultCoalesce))
+				if r := lab.orchestrator(); r.Session != next.Session {
+					t.Errorf("started again: %+v", r)
+				}
+			})
+		}
+	}
+}
