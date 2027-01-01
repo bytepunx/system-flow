@@ -369,6 +369,8 @@ The planner, the orchestrator, and the analyzer (E-0016) work above a story, so 
 
 In the baseline the planner reads `strategic-agents`, `work-management`, and the conventions without roles; the orchestrator the same and `decisions`; the analyzer `strategic-agents`, `continuous-improvement`, `code-quality`, `telemetry`, and the conventions without roles. `metrics.md` carries the topic `analysis`; `work-hierarchy.md` and `workflow.md` are `[all]` and so are briefed in every pack.
 
+The delegate's pack, `flai prime --role decide`, holds [the operator's standing preferences](strategic-agents.md#the-standing-preferences) whole and before the briefs, whatever the budget (S-1139, [ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) §9): every entry that applies, and none that was struck. Its header says how many apply and where the record is. A record with a problem is loaded as the file stands, and the header lists what is wrong; one that cannot be read is not loaded, and the header says so. In a project without the record neither is there. No other role's pack loads it so: to them it is a design document, which its topics select.
+
 #### A role a project defines
 
 A role a project defines in a role file under `design/workflows/roles/` ([ADR-0207](../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md), S-0415) primes the same way, by its `role` verb: `flai prime --role <role>`, or `role` on the MCP `prime` tool. Its pack takes from the file what the Go code gave the built-in roles:

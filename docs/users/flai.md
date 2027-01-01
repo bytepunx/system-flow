@@ -1533,10 +1533,11 @@ Source: design/system/overview.md § Delivery sequence
 ```
 
 - **It answers the thread,** unless it leaves you an act. The thread is `answered`, and the agent that asked goes on with it, as on your own answer. On a story in review, the decision [sends the story back](#moving-work) as your reply does.
+- **It may cite a preference of yours.** With `--source P-03` the last line reads `Source: design/system/operator-preferences.md § P-03` ([Your standing preferences](#your-standing-preferences)).
 - **It may cite nothing.** The last line then reads `No source: this decision rests on none.`
 - **It writes no digest entry.** The digest holds what you answered.
 - **To answer otherwise,** reply on the thread as usual. Your reply is then the answer, and the delegate decides nothing there until the agent that asked writes on it again. On a thread you opened that no agent owns, any agent's entry counts.
-- **It is refused** in a [class you turned off](#the-delegates-classes-of-decision), on a thread you answered since the agent that asked last wrote on it, on a permission prompt, with a source that does not exist, and with text that has the shape of a secret. `flai thread decide --help` has the whole list.
+- **It is refused** in a [class you turned off](#the-delegates-classes-of-decision), on a thread you answered since the agent that asked last wrote on it, on a permission prompt, with a source that does not exist, a preference that is unknown or struck, and with text that has the shape of a secret. `flai thread decide --help` has the whole list.
 
 **An act that is yours.** When only you can carry the decision out, such as a purchase, a login, a settings page, or an install on the host, the delegate names the act with `--act`. The entry has it in a paragraph `Act:`, and the thread stays `open` and awaits you. `flai thread show` marks the entry `(decision), whose act waits for the operator`. The agent that asked waits. Once you have done the act, say so: reply on the thread, or resolve it. Either starts the agent, and sends a story in review back to it ([ADR-0436](../../design/adrs/0436-a-resolve-that-ends-the-wait-for-an-act-the-delegate-s-decision-left-the.md)). To answer otherwise, reply with your answer instead. On a thread or a recommendation marked for you alone, the delegate has to say which it is, `--act` or `--no-act`, and the second writes `No act: nothing is left for the operator to carry out.` A thread that asks for a waiver needs neither.
 
@@ -1557,6 +1558,34 @@ Needs a credential: A token that may push images to the registry.
 | It is of a [class you turned off](#the-delegates-classes-of-decision) | `--leave --class <class> --reason "<why>"` |
 
 The thread stays as it was, with its recommendation if it has one, and waits for your answer. No agent starts, and the delegate does not take the thread again until you have answered it and an agent asks there again. One it left for a class it takes once more when you have turned the class on.
+
+#### Your standing preferences
+
+```bash
+flai preference list                # those that apply; --all prints the struck ones too
+flai preference add "Prefer a library we already use" --applies "An option would add a dependency" --thread TH-0003
+flai preference strike P-02 --reason "That was for one story"
+```
+
+Your standing preferences are numbered rules for the choices you would otherwise make yourself (S-1139, [ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). The delegate reads every one that applies on each run, and a decision cites one by its number. They are one document in the main checkout, `design/system/operator-preferences.md`, which flai makes with the first entry. `flai preference list --all` prints each with its kind, its day, when it applies, and its threads:
+
+```text
+P-01 (stated, 2027-01-01) Prefer a library we already use
+  applies: An option would add a dependency
+  threads: TH-0003
+P-02 (inferred, 2027-01-01; struck 2027-01-01 by alex: That was for one story) Build the dashboard first
+  applies: Both would do
+  threads: TH-0001
+```
+
+- **`stated` or `inferred`.** What you add is `stated`. What the delegate adds is `inferred`: a rule it drew from an answer of yours that reversed a decision of its own. Both apply at once.
+- **Which one wins.** When two disagree, a stated one wins over an inferred one, then the narrower wins, then the newer.
+- **`add`** needs the rule, `--applies`, and at least one `--thread` that exists. It refuses a rule that an entry that applies holds word for word, and text with the shape of a secret.
+- **`strike`** moves the entry below the heading Struck, with your name, the day, and the reason. No decision may cite it after that. Its number is never used again.
+- **The commit.** Each commits the document on its own, unless you give `--no-commit` or the project sets `dashboard.autocommit: false`.
+- **Who may.** Only you and the delegate add, and only you strike. flai and `flai guard` refuse every other agent, and a shell with `FLAI_ROLE` or `FLAI_STORY` set is taken for one. Every agent may list them.
+
+You can also edit the document by hand, or on the dashboard. `flai check` reports `preferences.entry` on an entry with a field missing, a number used twice, or a thread the project does not have, and `preferences.secret` on text with the shape of a secret. While an entry has a problem it cannot be cited, and `add` and `strike` write nothing.
 
 ### Messages between stories
 
@@ -3284,6 +3313,8 @@ The MCP tool `prime` takes the same `role`, with `epic` or `story` for the plann
 5. For the orchestrator, the digest's `answer` and `recommendation` entries ranked against each thread awaiting you, by the thread's title and first entry: each thread's best entry not yet taken, thread by thread in turn, within an eighth of the budget, with the reason `thread TH-0001; rank 1` ([ADR-0194](../../design/adrs/0194-a-story-s-pack-loads-the-digest-entries-its-topics-or-claim-select-ranked.md)). When one answers a thread's question, it is the answer you gave last time: the orchestrator gives the entry's path as the reply's `source` and names its `D-nnnn`. The planner, the analyzer, and the curator get no digest entries; they find them with `doc_search`, and the curator reads them with `flai digest list`.
 6. The catalog.
 
+The delegate's pack, `flai prime --role decide`, holds [your standing preferences](#your-standing-preferences) that apply, whole, before the briefs and whatever the budget, and its header says how many there are.
+
 The header names the role and, for the planner, the item. `--json` gives the planner's epic or story as `item`, and has no `story`. The orchestrator, the analyzer, and the curator refuse `--epic` and `--story`. The planner needs one of them, not both, and refuses a task, or an ID of the other type than its flag. `--epic` without `--role plan` is refused.
 
 #### Primed for its reasons
@@ -4019,6 +4050,8 @@ The guard does not see what a program writes. A story's agent that rewrites the 
 echo '{"tool_name":"Bash","tool_input":{"command":"flai manifest set roles.delegate.permissions.spend=true"}}' | FLAI_STORY=S-0001 flai guard
 # the story's agent cannot run "flai manifest set roles.delegate.permissions.spend=true": it changes roles.delegate.permissions.spend; ... ; exit status 2
 ```
+
+No agent writes [your standing preferences](#your-standing-preferences) but the delegate, by `flai preference add` (S-1139, [ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). `flai guard` refuses every other write of `operator-preferences.md` to every sub-agent and every session `flai serve` starts: `flai preference add` and `strike`, `flai doc save` and `flai file save` of it, `flai hostapi doc.save` and `file.save`, an edit, and a shell command that writes it. `flai preference list` stays open to all. The guard does not see what a program writes, so a script of the project's own, a formatter, or a command given a wider folder gets past it. When a story changes the document, read that part of its diff before you accept it.
 
 No agent replaces a work item file whole with something that is not that item (S-0730, [ADR-0298](../../design/adrs/0298-flai-guard-refuses-a-write-that-replaces-a-work-item-file-whole-with-content.md)). A file with no front matter makes every flai command that lists items fail until it is put back ([I-0352](../../design/issues/I-0352-a-story-s-agent-can-overwrite-a-work-item-file-whole-with-write-front-matter.md)). So `flai guard` refuses every caller it runs for, a story's agent, its sub-agents, and a strategic agent, a `Write`, or OpenCode's `write`, to an epic, story, or task file whose content has no front matter, front matter that does not parse, or an `id` or `type` other than the file's name and folder give. An item file is `<ID>-<slug>.md` under `kanban/epics`, `kanban/stories`, or `kanban/tasks`, the archive's included, in the main checkout or a story's worktree. The refusal tells the agent to change the body with `Edit` and the fields with `flai edit` or the MCP tool `item_edit`. A `Write` that keeps the item's own `id` and `type` passes, and so do `Edit`, `MultiEdit`, `NotebookEdit`, and OpenCode's patches. The guard runs before a file write only in a session `flai serve` started, so your own session is not held.
 

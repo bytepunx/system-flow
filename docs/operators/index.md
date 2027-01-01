@@ -982,6 +982,32 @@ It then waits `orchestration.coalesce`, 30 seconds unless you set it, for more t
 
 **The timeout stops.** While the action is on, `flai serve` confirms no recommendation by timeout, whatever `orchestration.permissions.confirm_after` says, since the delegate answers those threads. `flai check` tells you when both are set (`host.confirm-after`). Turn the action off, and the timeout works as before.
 
+**What it goes by.** Your standing preferences are numbered rules, such as "Prefer a library we already use", that the delegate reads on every run and cites by number in a decision. Read them in `design/system/operator-preferences.md`, on the dashboard or with `flai preference list` ([Your standing preferences](../users/flai.md#your-standing-preferences)). Until there is one, it decides on the recommendation, the documents, and what is easiest to reverse.
+
+From an answer you gave to a preference it goes by:
+
+1. Find the thread you answered, and its number: `flai thread list --all`.
+2. Say the rule in one sentence that holds beyond that thread, and when it applies:
+
+   ```bash
+   flai preference add "Prefer a library we already use" --applies "An option would add a dependency" --thread TH-0003
+   ```
+
+3. The command prints the entry as `stated`, with its number. The delegate goes by it from its next run on. A run already under way has read the preferences before.
+
+From one you disagree with to its strike:
+
+1. `flai preference list` prints each entry with its kind and its threads. An `inferred` one is the delegate's: you answered otherwise on a thread it had decided, and it drew a rule from that.
+2. Strike it, with why:
+
+   ```bash
+   flai preference strike P-02 --reason "That was for one story"
+   ```
+
+3. It no longer applies from the next run on. The delegate does not draw a rule from that thread again. Decisions that cited it stay as they are: [answer otherwise](#the-delegate-host-action-the-delegate-s-1134) on a thread where one matters.
+
+When two disagree, what you stated wins over what it inferred, then the narrower wins, then the newer. So you can also state your own rule and leave the inferred one. Run both commands in your own shell: in a shell with `FLAI_ROLE` or `FLAI_STORY` set, flai takes you for an agent and refuses. Where no preference covers a design choice, the decision's reason says "no preference covers this", which is where a rule of yours would help most.
+
 **Understand what enabling it means.** Each run spends what one agent session costs, on the delegate's agent (`roles.delegate.agent` in `system-flow.yaml` over `agent`) and the harnesses and command you set with `flai serve agent`. Whoever can write on a thread that awaits you can start one: a thread is taken once for its newest entry, and again after a new one. One delegate runs per project at a time, and it does not count against the in-progress limit. `roles.delegate.schedule`, every hour unless you set it, starts a run only when a thread was missed or its last run failed. You cannot start the delegate by hand.
 
 - **Turning it off.** `flai serve disable delegate` starts no more runs and does not stop one under way. When you turn it on again, every thread that still awaits you is taken again, those a run read before included. `flai manifest set roles.delegate.agent.enabled=false` turns it off for everyone who serves the project, while the action stays on.

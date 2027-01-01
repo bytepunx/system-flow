@@ -1202,7 +1202,7 @@ An entry's `status` is `active`, `absorbed`, or `compacted` ([ADR-0191](../adrs/
 
 | Command | What it does |
 |---------|--------------|
-| `flai digest absorb <D-nnnn> --by <path> [--heading <heading>]` | Sets `status: absorbed` and `absorbed_by` to the path, from the project root, of the design document, convention, or ADR that now records the fact, or `<path>#<anchor>` with a heading, found as `flai doc show --heading` finds it. Keeps the body. Refuses a path that names no file and a heading the document lacks, and writes nothing then. An entry absorbed again names the newer document. |
+| `flai digest absorb <D-nnnn> --by <path> [--heading <heading>]` | Sets `status: absorbed` and `absorbed_by` to the path, from the project root, of the design document, convention, or ADR that now records the fact, or `<path>#<anchor>` with a heading, found as `flai doc show --heading` finds it. Keeps the body. Refuses a path that names no file and a heading the document lacks, and writes nothing then. An entry absorbed again names the newer document. Refuses the record of [the operator's standing preferences](#the-standing-preferences): only the delegate's pack is sure to hold it, so an entry absorbed by it would reach no other agent. |
 | `flai digest cited` | Finds each entry's citers and its latest citation, and writes each entry's `cited` as its citers, in ID order, where that changed. |
 | `flai digest compact [--dry-run]` | Runs `cited` first, then turns each active entry whose latest citation, or its own `date` when that is later or it has none, is older than `digest.compact_after` into `compacted`: its body is emptied below its `# D-nnnn <title>` heading. `--dry-run` lists what it would compact and writes nothing. |
 
@@ -1567,7 +1567,7 @@ Its role file is `design/workflows/roles/delegate.md`. flai carries its baseline
 | `item`, `works_story`, `charge` | `none`, `false`, `named` |
 | `topics` | `[orchestration, threads]` |
 | `tools` | `thread_decide`, `activity_log`, `issue_new`, `issue_bump`, `issue_story` |
-| `commands` | `flai thread decide`, `flai issue new`, `flai issue bump`, `flai issue story` |
+| `commands` | `flai thread decide`, `flai issue new`, `flai issue bump`, `flai issue story`, `flai preference add` |
 | `files`, `permissions` | none |
 
 No convention lists the role in its `roles`. `flai prime --role decide` takes it from its role file, or from the baseline in a project that has none.
@@ -1624,10 +1624,11 @@ With `FLAI_ROLE=decide`, `flai guard` holds the session's own calls to the role 
 |------|--------|---------|
 | File tools | none | every file |
 | flai MCP tools | the reads every agent has but `test`, `thread_decide`, `activity_log`, `issue_new`, `issue_bump`, and `issue_story`, the last three without `story` and `commit` | every other tool, `thread_open`, `thread_reply`, and `item_edit` among them |
-| flai commands | flai's reads, and, on a line that runs in the main checkout's root, `flai thread decide`, and `flai issue new`, `bump`, and `story` without `--story`, `--commit`, `--autocommit`, and `--upstream` | every other command that writes, on a thread, an item, a criterion, an acceptance, a release, or a setting |
+| flai commands | flai's reads, and, on a line that runs in the main checkout's root, `flai thread decide`, `flai preference add`, and `flai issue new`, `bump`, and `story` without `--story`, `--commit`, `--autocommit`, and `--upstream` | every other command that writes, on a thread, an item, a criterion, an acceptance, a release, or a setting |
 | git | the reads | every write |
 
 - **Deciding is its own, and confirming the operator's.** One rule judges every caller before any role file (`Guard.threadAnswers`, `internal/guard/decides.go`). It refuses `thread_decide` and `flai thread decide` to every sub-agent, the delegate's included, and to every other session `flai serve` starts. It refuses `flai thread confirm`, and `flai hostapi thread.confirm`, which confirms in the operator's name, to all of them and to the delegate. It refuses a `flai thread` command whose subcommand the shell or `xargs` makes, since it cannot tell which one runs. The refusal says to recommend on the thread or ask there. `flai check` reports `roles.grant` on a role file that names a confirmation, and on any but the delegate's that names a decision.
+- **The preferences are the operator's, and it may add one.** The same kind of rule (`Guard.preferenceRecord`, `internal/guard/preferences.go`) refuses every caller but the operator a write of [the record](#the-standing-preferences), and lets `flai preference add` through for the delegate's own session alone.
 - **Its issues stay in the main checkout.** With a story, an issue call would commit on that story's branch and widen its touches, which are its agent's (`mainIssues`).
 - **Its commands that write run in the root.** flai writes in the project of the folder it runs in. So the guard refuses a decision or an issue command on a line that may run it in another folder, such as a story's worktree or another project, and says to begin the line with `cd <root> &&` (`inMain`). When it cannot read the project, it refuses them all, and names the MCP tools.
 - **The line shows what it runs.** A word the shell makes as it runs may be a command that writes, or a flag that has a read write. So the guard refuses the delegate and its sub-agents a line that substitutes a command's output, one whose program is a word the shell makes, and a flai command with such a word or with words from `xargs`. It refuses any program a word a brace expansion may make a flag of, as in `git log {--output=x,}`, and git a word that begins with a variable outside quotes or holds one in a flag's name. It refuses a line with a `$'` quote, which it does not read as the shell does. It judges a script the line gives a shell with `-c` or a heredoc the same way (`madeWords`). It refuses them every script file but the project's own `scripts/flai.sh`, whose words it judges as flai's (`delegatesScript`). A title or a note in one pair of quotes passes, and one that holds a backtick passes in single quotes.
@@ -1742,9 +1743,32 @@ ADR-0433 keeps these decisions with the operator.
 
 ### The standing preferences
 
-The operator's preferences are to be one document, `design/system/operator-preferences.md`, which ADR-0433 decides and no code reads yet. The delegate is to read it whole on every run and cite it. It is to hold rules, drawn from what the operator answered. [The digest](agent-context.md#the-digest) holds the answers themselves.
+The operator's preferences are one document, `operator-preferences.md` in the design folder's `system/` ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) §9). It holds rules for the choices the operator would otherwise make themselves. [The digest](agent-context.md#the-digest) holds the answers the rules are drawn from. The package `flai/internal/preferences` is the only one that parses and writes it.
 
-An entry is to be `stated`, in the operator's words, or `inferred` by the delegate from an overrule that came with none. Both are to apply at once, a stated one is to win, and the operator is to be able to strike any. On a design choice no preference covers, the delegate is to decide and say that none did.
+Each entry is a heading with its number, `### P-01`, over a list of fields:
+
+| Field | What it holds |
+|-------|---------------|
+| `Rule` | The rule, in one sentence |
+| `Applies` | When it applies |
+| `Threads` | The threads it came from, at least one |
+| `Kind` | `stated`, the operator's own, or `inferred`, the delegate's |
+| `Since` | The day it was written, in UTC |
+
+**Who writes one.** `flai preference add` takes the kind from the session, and no flag gives it. The operator's entry is `stated`. The delegate's is `inferred`, and it applies at once. flai holds the delegate to what it may infer from: each thread it names must hold a decision of its own that the operator answered afterwards, and no entry may name that thread already. So one answer gives one rule, and a struck rule does not come back. Every other session is refused.
+
+**What a strike leaves.** `flai preference strike` is the operator's alone. It moves the entry under `## Struck`, with who struck it, when, and why. The entry no longer applies and cannot be cited. It keeps its number, which no later entry takes, so a decision that cited it still leads to it.
+
+**How the delegate reads it.** [Its pack](agent-context.md#strategic-packs) holds every entry that applies, whole, whatever the budget, and leaves out the struck ones. It weighs each one whose `Applies` fits the thread.
+
+- **Which one wins.** A stated one over an inferred one, then the narrower, then the newer. The role file says so, and the delegate judges which is narrower.
+- **How it cites one.** By number, as the decision's source: `P-03`. flai refuses a number the record does not have, a struck one, and one a problem stands on, and writes the source as the record's path and the entry's heading ([A decision by the delegate](flai-cli.md#a-decision-by-the-delegate-s-1136)).
+- **When none covers a design choice.** It decides all the same. It takes the option that is easiest to reverse among those that meet the criteria, and the recommendation when they are equal. It writes "no preference covers this" in the reason.
+- **What a preference cannot do.** It is a rule for decisions and never for powers. One that seems to widen what the delegate may do changes nothing.
+
+**When it infers one.** Only in a run it has for another reason. flai starts no run for an answer that reverses a decision.
+
+**What keeps it.** `flai check` reports `preferences.entry` on an entry with a field missing, a number used twice, or a thread the project does not have, and `preferences.secret` on text with the shape of a secret. `flai guard` refuses every write of the record to each session `flai serve` starts and to each sub-agent, but the delegate's add ([The delegate's guard](#the-delegates-guard)). The curator neither absorbs an entry into it nor compacts it ([Absorption and compaction](#absorption-and-compaction)). A project without the record has no preferences: the template ships none, and flai makes it with the first entry.
 
 ### The ledger and the overrule
 
