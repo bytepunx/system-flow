@@ -58,13 +58,17 @@ type Event struct {
 
 // Input is the part of a tool call's input the guard reads: Bash's command;
 // the file Edit or Write changes, or the notebook NotebookEdit does; the
-// content Write gives its file; and a flai tool's Args. UnmarshalJSON fills
-// Args' Fields and CostOfDelay.
+// content Write gives its file; what Edit and MultiEdit do to theirs; and a
+// flai tool's Args. UnmarshalJSON fills Edits, and Args' Fields and
+// CostOfDelay.
 type Input struct {
 	Command      string `json:"command"`
 	FilePath     string `json:"file_path"`
 	NotebookPath string `json:"notebook_path"`
 	Content      string `json:"content"`
+	// Edits are Edit's old_string, new_string, and replace_all, and each of
+	// MultiEdit's edits, in order.
+	Edits []TextEdit `json:"-"`
 	Args
 }
 
@@ -83,8 +87,40 @@ func (in *Input) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	in.Args = args
+	in.Args, in.Edits = args, editsIn(data, "old_string", "new_string", "replace_all")
 	return nil
+}
+
+// editsIn are the edits a harness's edit tool is given in data, its JSON
+// arguments: the one the arguments old, new, and all make, when they give old
+// or new, then each of edits, which a tool that makes several takes. They are
+// read by their exact names, as the tools read them, and one that is not of
+// its kind counts as left out rather than failing the arguments, which the
+// hook would let through unread.
+func editsIn(data []byte, old, new, all string) []TextEdit {
+	var args map[string]json.RawMessage
+	if json.Unmarshal(data, &args) != nil {
+		return nil
+	}
+	var out []TextEdit
+	add := func(args map[string]json.RawMessage) {
+		_, gives := args[old]
+		if _, ok := args[new]; !ok && !gives {
+			return
+		}
+		var e TextEdit
+		_ = json.Unmarshal(args[old], &e.Old)
+		_ = json.Unmarshal(args[new], &e.New)
+		_ = json.Unmarshal(args[all], &e.All)
+		out = append(out, e)
+	}
+	add(args)
+	var several []map[string]json.RawMessage
+	_ = json.Unmarshal(args["edits"], &several)
+	for _, e := range several {
+		add(e)
+	}
+	return out
 }
 
 // Refusal is the guard's decision on a Claude Code call: Why it is refused,
@@ -113,7 +149,7 @@ func (g Guard) Decide(e Event) Refusal {
 
 // call is the Call e makes, in g's role and story: Bash runs a command line,
 // fileWrites write their file_path or notebook_path, Write replacing it whole
-// with its content, and a tool of MCPPrefix is a flai tool; a call with an
+// with its content and Edit and MultiEdit with their edits, and a tool of MCPPrefix is a flai tool; a call with an
 // agent ID is a sub-agent's.
 func (g Guard) call(e Event) Call {
 	c := Call{Session: e.SessionID, Transcript: e.TranscriptPath, Subagent: e.AgentID != "", Agent: e.AgentType, Role: g.Role, Story: g.Story, Name: e.ToolName}
@@ -125,6 +161,8 @@ func (g Guard) call(e Event) Call {
 		c.Kind, c.Path = FileWrite, cmp.Or(e.ToolInput.FilePath, e.ToolInput.NotebookPath)
 		if e.ToolName == claudeCodeWhole {
 			c.Whole, c.Content = true, e.ToolInput.Content
+		} else {
+			c.Edits = e.ToolInput.Edits
 		}
 	case flai:
 		c.Kind, c.Tool, c.Args = FlaiTool, tool, e.ToolInput.Args

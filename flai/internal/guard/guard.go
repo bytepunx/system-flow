@@ -247,6 +247,17 @@
 // served session asks the operator on a thread. The reads, such as flai serve
 // status and the show and list forms, are left alone by this rule.
 //
+// No session flai serve starts, and no sub-agent, changes one of the
+// delegate's classes of decision, roles.delegate.permissions in the manifest
+// (S-1135, ADR-0433), whatever its role or permissions: flai manifest set with
+// a key there, set or with --unset, or with a word the shell makes; flai
+// hostapi settings.manifest; and an edit, a patch, or a whole write of
+// system-flow.yaml after which a class reads otherwise than before. They say
+// which threads the delegate decides in the operator's place. Every other
+// setting, and every other edit of the file, is left alone by this rule. The
+// guard reads the line and the edit, not what a program then writes: a script,
+// or sed, that rewrites system-flow.yaml passes this rule.
+//
 // No sub-agent, and no session held to a role file, takes the bearer of the
 // project's HTTP MCP server on a shell line (S-1086, ADR-0413), whatever its
 // role file or permissions allow: a line that expands FLAI_MCP_TOKEN, names it
@@ -378,10 +389,15 @@ import (
 // is asked. Folder says whether a package the assistant publishes is a folder
 // (S-0976); while it is nil the file system is read.
 //
-// Dir is the folder the session stands in, where a command line starts, by
+// Dir is the folder the session stands in, where a command line starts and
+// which the relative path of a file write is taken from (S-1135), by
 // which the guard tells whether the assistant's flai would write in another
 // project (S-0978), and the delegate's in another folder than the main
 // checkout's root; while it is "", Root stands for it.
+//
+// ReadFile reads the manifest a file write changes, by its full path, so that
+// the guard can tell what the write makes of the delegate's classes (S-1135);
+// while it is nil, a write that mentions the delegate's settings is refused.
 type Guard struct {
 	Commands        []string
 	Role            string
@@ -416,6 +432,7 @@ type Guard struct {
 	Tracked         func(name string) bool
 	GitDir          func(folder string) (string, error)
 	Folder          func(name string) bool
+	ReadFile        func(name string) ([]byte, error)
 	// Merge holds the merger's run on a story's rebase merge to that story's
 	// conflicting paths (ADR-0400 §3); nil for its run on a template upgrade
 	// session, and for every other role.

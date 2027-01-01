@@ -208,6 +208,35 @@ use, which write the same file, because the agent's flai reads the
 operator's ~/.flai/config.json (S-0511, ADR-0220). The reading forms stay
 open. Only the operator's own session changes the host configuration.
 
+Nor does any of them change one of the delegate's classes of decision, the
+settings under roles.delegate.permissions, whatever its role, its role file, or
+its permissions, the delegate and the assistant included: they say which
+threads the delegate decides in the operator's place (S-1135, ADR-0433). Three
+ways are refused. flai manifest set is, with a key there, to set it or with
+--unset, and with a word the shell makes, by a variable, a substitution, a
+brace, or a glob in a key, a value that is not in one pair of quotes, or xargs,
+since the guard cannot read which key it is. flai hostapi settings.manifest is,
+whatever it carries, and so is a method the shell makes. And an edit, a patch,
+or a whole write of system-flow.yaml, in the main checkout or a story's
+worktree, by Edit, MultiEdit, or Write, or OpenCode's edit, multiedit, write,
+patch, or apply_patch, is when a class would read otherwise after it, as when it
+removes the whole roles block where a class is off. When the file cannot be
+read as YAML before the edit or after it, the edit is refused when it changes
+the roles block, and when the file cannot be opened, when the edit mentions the
+delegate's settings. Every other setting and every other edit of the file is
+left to the other rules. The refusal names the keys and says where the operator
+changes them: the delegate's settings page on the dashboard, or flai manifest
+set in their own shell, which no rule here holds.
+
+The guard reads the command line and the edit, and not what a program then
+writes. So a shell command that writes system-flow.yaml itself, such as sed -i,
+a redirection, a script, or git checkout, passes this rule, and a story's agent
+or its task sub-agent can still change a class on its branch that way. A
+strategic role and a read-only sub-agent are refused such a write by the rules
+on their shell commands above, as far as those read it, but for a role whose
+file lets it edit system-flow.yaml, as the merger's does in a template upgrade
+and where a story's rebase left that file in conflict.
+
 Nor does any of them waive an acceptance criterion: flai criteria waive and
 unwaive, which give and end the operator's approval that a story goes to
 review and is accepted with a criterion unticked, are refused, the
@@ -530,6 +559,7 @@ neither is set, a file edit does not run it.`,
 				return nil
 			}
 			g := guardFor(cmd.Root())
+			a.guardReads(&g)
 			h, err := reader.Read(data, g)
 			if err != nil {
 				a.logger().Warn("hook input is not a tool call", "component", "guard", "err", err.Error())
@@ -606,6 +636,28 @@ func guardFor(root *cobra.Command) guard.Guard {
 		g.Commands = append(g.Commands, sub.Name())
 	}
 	return g
+}
+
+// guardReads gives g the folder the session stands in and how it reads the
+// manifest a file write changes (S-1135), a regular file alone, so that a pipe
+// does not hold the hook. A working directory it cannot tell is warned of, and
+// leaves a relative path to be taken from the project's root.
+func (a *app) guardReads(g *guard.Guard) {
+	dir, err := a.workingDir()
+	if err != nil {
+		a.logger().Warn("working directory unknown", "component", "guard", "err", err.Error())
+	}
+	g.Dir = dir
+	g.ReadFile = func(name string) ([]byte, error) {
+		info, err := os.Stat(name)
+		if err != nil {
+			return nil, err
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("%s is not a regular file", name)
+		}
+		return os.ReadFile(name)
+	}
 }
 
 // noValueFlags is the flags that take no value, those whose NoOptDefVal is

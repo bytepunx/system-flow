@@ -35,7 +35,7 @@ func TestOpenCodesReaderMapsAToolCallOntoACall(t *testing.T) {
 		{`{"event":"tool.execute.before","tool":"bash","sessionID":"ses_1","callID":"c1","args":{"command":"make test"},` + root + `}`,
 			in(Call{Kind: Shell, Name: "bash", Command: "make test"})},
 		{`{"tool":"edit","sessionID":"ses_1","args":{"filePath":"/w/a.go","oldString":"x","newString":"y"},` + root + `}`,
-			in(Call{Kind: FileWrite, Name: "edit", Path: "/w/a.go"})},
+			in(Call{Kind: FileWrite, Name: "edit", Path: "/w/a.go", Edits: []TextEdit{{Old: "x", New: "y"}}})},
 		{`{"tool":"write","sessionID":"ses_1","args":{"filePath":".claude/settings.json","content":"{}"},` + root + `}`,
 			in(Call{Kind: FileWrite, Name: "write", Path: ".claude/settings.json", Whole: true, Content: "{}"})},
 		{`{"tool":"multiedit","sessionID":"ses_1","args":{"filePath":"b.go"},` + root + `}`,

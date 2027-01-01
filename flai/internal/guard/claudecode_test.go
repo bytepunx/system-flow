@@ -32,7 +32,7 @@ func TestClaudeCodesReaderMapsAToolCallOntoACall(t *testing.T) {
 		{`{"session_id":"s1","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"make test"}}`,
 			in(Call{Kind: Shell, Name: "Bash", Command: "make test"})},
 		{`{"session_id":"s1","tool_name":"Edit","tool_input":{"file_path":"a.go","old_string":"x"}}`,
-			in(Call{Kind: FileWrite, Name: "Edit", Path: "a.go"})},
+			in(Call{Kind: FileWrite, Name: "Edit", Path: "a.go", Edits: []TextEdit{{Old: "x"}}})},
 		{`{"session_id":"s1","tool_name":"MultiEdit","tool_input":{"file_path":"b.go"}}`,
 			in(Call{Kind: FileWrite, Name: "MultiEdit", Path: "b.go"})},
 		{`{"session_id":"s1","tool_name":"Write","tool_input":{"file_path":".claude/settings.json"}}`,

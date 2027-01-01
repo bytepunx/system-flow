@@ -65,6 +65,12 @@ type Call struct {
 	// part of its file and carries neither.
 	Whole   bool
 	Content string
+	// Edits are what an edit or a patch does to its file's text, in order
+	// (S-1135), and From the file whose text they start from, when a patch
+	// moves that file to Path; "" for Path itself. A notebook edit carries
+	// neither.
+	Edits []TextEdit
+	From  string
 }
 
 // Args are the arguments of a flai tool the guard reads: item_move's item
@@ -180,8 +186,9 @@ func deny(why string) Verdict {
 // flai criteria waive and unwaive (S-0969), the flai kluster commands that write (S-0577) and exec and log for another
 // story's namespace, the kluster program but kluster status, and a line
 // naming flai's kubeconfig for the cluster (ADR-0292 §2), the commands
-// that write the host configuration (ADR-0220), flai assistant (S-0970), and
-// a Write that replaces a
+// that write the host configuration (ADR-0220), flai assistant (S-0970), a
+// change of the delegate's classes, on a command line or by an edit of the
+// manifest (S-1135, ADR-0433), and a Write that replaces a
 // work item file with content that is not that item (ADR-0298) for every
 // caller, but the assistant's kluster calls, which its role file judges; a
 // line that takes the HTTP MCP server's bearer for a sub-agent and a role held
@@ -211,6 +218,9 @@ func Decide(g Guard, c Call) Verdict {
 		return v
 	}
 	if v := g.converses(c); v.Outcome != Allow {
+		return v
+	}
+	if v := g.delegateClasses(c); v.Outcome != Allow {
 		return v
 	}
 	if v := itemWrite(c); v.Outcome != Allow {
