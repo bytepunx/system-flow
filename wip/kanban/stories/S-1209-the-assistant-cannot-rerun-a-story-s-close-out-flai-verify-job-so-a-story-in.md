@@ -1,0 +1,34 @@
+---
+id: S-1209
+type: story
+nature: improvement
+title: The assistant cannot rerun a story's close-out (flai verify --job), so a story in review held as verify_stale goes back to the operator's shell
+status: backlog
+owner: alex
+created: 2027-01-02T09:00:24Z
+updated: 2027-01-02T09:00:24Z
+transitions: []
+tags: []
+agent:
+  harness: claude-code
+  model: claude-opus-5-6
+  config:
+    effort: high
+  roles:
+    explore:
+      model: claude-haiku-5-5
+draft: true
+---
+# S-1209 The assistant cannot rerun a story's close-out (flai verify --job), so a story in review held as verify_stale goes back to the operator's shell
+
+## Goal
+
+This story remediates [I-0517](../../../design/issues/I-0517-the-assistant-cannot-rerun-a-story-s-close-out-flai-verify-job-so-a-story-in.md), "The assistant cannot rerun a story's close-out (flai verify --job), so a story in review held as verify_stale goes back to the operator's shell". The issue recommends no solution yet: propose one from its instances before building it.
+
+## Acceptance criteria
+- [ ] The cause I-0517 describes no longer occurs, with a test that reproduces it where one fits
+- [ ] I-0517 is closed with `flai issue close I-0517 --reason` saying what fixed it
+
+## Tasks
+
+## Notes
