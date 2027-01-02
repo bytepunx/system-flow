@@ -6,7 +6,7 @@ title: "On ADR-0394's lane outline a story with an epic cannot move into validat
 status: ready
 owner: alex
 created: 2027-01-02T08:59:11Z
-updated: 2027-01-02T12:28:32Z
+updated: 2027-01-02T12:36:52Z
 transitions:
   - to: ready
     at: 2027-01-02T11:00:35Z
@@ -63,10 +63,10 @@ cost_of_delay:
   at: 2027-01-02T10:57:56Z
 forecast:
   duration: 36m
-  delivery: 2027-01-02T14:31:00Z
+  delivery: 2027-01-02T14:36:00Z
   basis: "Its own forecast of 36m; 5th in the pull order with an in-progress limit of 2, behind S-1148, S-1167, S-1159, S-1166, S-1156 and S-1118."
   by: flai
-  at: 2027-01-02T12:28:32Z
+  at: 2027-01-02T12:36:52Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:00:29Z
