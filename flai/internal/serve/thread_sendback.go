@@ -70,8 +70,9 @@ func waitingSince(w workflow.Workflow, it *workitem.Item) time.Time {
 }
 
 // sendBackOnReply moves it to the state the workflow's send back takes it to,
-// as storygit.SentBackAuthor, and commits what the move wrote to the main
-// checkout on the main branch (S-0922). sendback.ReplyReason words the reason
+// as storygit.SentBackAuthor, withdraws the story's approval, so that what the
+// agent changes lands only once it is approved again (ADR-0394 §4), and commits
+// what the move wrote to the main checkout on the main branch (S-0922). sendback.ReplyReason words the reason
 // for the reply r, sendback.OverruleReason for the operator's overrule of a
 // decision, which quotes their answer and none of flai's own paragraphs, and
 // sendback.DecisionReason for a decision of the delegate's, which names no
@@ -91,7 +92,8 @@ func (l *launcher) sendBackOnReply(repo *workitem.Repo, it *workitem.Item, r thr
 		writes := sendback.Begin(l.git, repo, it.ID)
 		_, err := repo.Transition(it, back, storygit.SentBackAuthor, reason, l.now())
 		if err == nil {
-			l.log("story sent back on "+on, "story", it.ID, "thread", r.Thread, "from", from, "to", back)
+			withdrawn := withdrawApproval(Options{Logger: l.logger}, l.entry, repo, it.ID, l.now().UTC())
+			l.log("story sent back on "+on, "story", it.ID, "thread", r.Thread, "from", from, "to", back, "approved_by", withdrawn)
 			writes.Commit(l.logger, it.Path)
 			return
 		}

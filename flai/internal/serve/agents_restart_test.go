@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -2282,9 +2283,20 @@ func TestAStorySentBackOnAnOverruleGetsItsAgentOnce(t *testing.T) {
 				t.Fatalf("before the overrule %s is %s, with the run %+v", id, got.Status, lab.run(id))
 			}
 
+			if _, err := mergequeue.Update(lab.repo.CacheDir(), func(s *mergequeue.State) error {
+				s.Enqueue(id, "alex", at.Add(4*time.Minute))
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
 			operatorOverrules(t, lab.repo, on, at.Add(10*time.Minute))
 			lab.l.look(ctx, false)
 			lab.sentBackOnOverrule(id, on)
+			if st, err := mergequeue.ReadState(lab.repo.CacheDir()); err != nil {
+				t.Error(err)
+			} else if en, ok := st.EnqueuedAs(id); ok {
+				t.Errorf("the send back left %s approved, as %+v", id, en)
+			}
 			waitFor(t, "it runs for the overrule", func() bool { r := lab.run(id); return r.live() && r.SentBack == on })
 			if r := lab.run(id); r.Agent != "builder-"+id || r.Session != "earlier" || r.AutoRestarts != 0 {
 				t.Errorf("the same agent, in its session, spending no restart: %+v", r)
