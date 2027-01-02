@@ -4376,6 +4376,59 @@
         "rework_seconds": 0
       }
     ]
+  },
+  "overrules": {
+    "classes": [
+      {
+        "class": "design",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "scope",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "waivers",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "protected_paths",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "figures",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "spend",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "host",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "outside",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "routine",
+        "decisions": 0,
+        "overruled": 0
+      }
+    ],
+    "total": {
+      "decisions": 0,
+      "overruled": 0
+    }
   }
 }
 {
@@ -8861,6 +8914,59 @@
         "rework_seconds": 0
       }
     ]
+  },
+  "overrules": {
+    "classes": [
+      {
+        "class": "design",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "scope",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "waivers",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "protected_paths",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "figures",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "spend",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "host",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "outside",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "routine",
+        "decisions": 0,
+        "overruled": 0
+      }
+    ],
+    "total": {
+      "decisions": 0,
+      "overruled": 0
+    }
   }
 }
 {
@@ -12279,6 +12385,59 @@
         "rework_seconds": 0
       }
     ]
+  },
+  "overrules": {
+    "classes": [
+      {
+        "class": "design",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "scope",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "waivers",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "protected_paths",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "figures",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "spend",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "host",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "outside",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "routine",
+        "decisions": 0,
+        "overruled": 0
+      }
+    ],
+    "total": {
+      "decisions": 0,
+      "overruled": 0
+    }
   }
 }
 {
@@ -20491,5 +20650,58 @@
         "rework_seconds": 0
       }
     ]
+  },
+  "overrules": {
+    "classes": [
+      {
+        "class": "design",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "scope",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "waivers",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "protected_paths",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "figures",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "spend",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "host",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "outside",
+        "decisions": 0,
+        "overruled": 0
+      },
+      {
+        "class": "routine",
+        "decisions": 0,
+        "overruled": 0
+      }
+    ],
+    "total": {
+      "decisions": 0,
+      "overruled": 0
+    }
   }
 }

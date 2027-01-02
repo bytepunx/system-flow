@@ -307,6 +307,10 @@ type Report struct {
 	// their acceptance, with their time, per week; always present, as the
 	// transitions are always read (ADR-0396).
 	Rework *Rework `json:"rework"`
+	// Overrules is the delegate's decisions of the window and those the
+	// operator overruled, per class of decision; always present, as the
+	// threads are always read (S-1143, ADR-0438).
+	Overrules Overrules `json:"overrules"`
 	// Timers are the workflow's own timers, those other than lead, cycle,
 	// queue, and review, in file order (ADR-0317 §2).
 	Timers []TimerDefinition `json:"timers,omitempty"`
@@ -379,6 +383,7 @@ func Compute(all []*workitem.Item, opt Options) *Report {
 	sections.Go(func() { order = costOrder(all, opt) })
 	sections.Go(func() { rep.Concurrency = concurrency(flow, items, start, opt.Now, opt.WIPLimit) })
 	sections.Go(func() { rep.Turns = turns(all, start, opt.Now) })
+	sections.Go(func() { rep.Overrules = overrules(opt.Threads, start, opt.Now) })
 	sections.Go(func() {
 		rep.Coordination = coordination(flow, all, opt.Conversations, opt.Conflicts, !opt.ConflictsUnreadable, start, opt.Now)
 	})
