@@ -20,7 +20,7 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 
 ## The story role and its sub-agents
 
-[ADR-0440](../../adrs/0440-the-story-s-agent-the-explorer-and-the-verifier-are-built-in-role-files-in-adr.md) makes the story's agent and its two sub-agents built-in role files here, beside the strategic roles. The stories of E-0040 build them. Until a flai release carries them, flai keeps the story's agent's prompts, grants, starts, and task loop in Go, and the template ships the sub-agents as `.claude/agents/explorer.md` and `verifier.md`.
+[ADR-0440](../../adrs/0440-the-story-s-agent-the-explorer-and-the-verifier-are-built-in-role-files-in-adr.md) makes the story's agent, the explorer, and the verifier built-in role files here, beside the strategic roles. The cold reader ([ADR-0439](../../adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md)) has no role file: it stays `.claude/agents/cold-reader.md`, under the guard's rules for a sub-agent with no role file.
 
 | File | Role | Name | What it is |
 |------|------|------|------------|
