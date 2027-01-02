@@ -1,0 +1,1976 @@
+{
+  "examples": [
+    {
+      "name": "A decision with a source, overruled when sent",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:30:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:30:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "flai serve starts agent-S-0004 again, unless it runs and finds the overrule in its inbox."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "A decision with no source, on which nothing was built",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:31:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:31:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [
+            {
+              "kind": "no_source",
+              "words": "rests on no source"
+            }
+          ],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": null,
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [],
+              "commits": []
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "flai serve starts agent-S-0004 again, unless it runs and finds the overrule in its inbox."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "A decision that rests on a preference",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:32:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:32:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/system/operator-preferences.md",
+              "heading": "P-03"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "flai serve starts agent-S-0004 again, unless it runs and finds the overrule in its inbox."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "In review",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:33:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:33:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "review",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "S-0004 is in review, and flai serve sends it back to its agent."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Done, with a draft story made",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:34:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:34:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "done",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "done",
+              "does": [
+                "S-0004 is done, so the overrule is written on TH-0012, which stays resolved.",
+                "A draft remediation story is made, which quotes the decision and the overrule."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "done",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "done",
+              "does": [
+                "S-0004 is done, so the overrule is written on TH-0012, which stays resolved."
+              ],
+              "cannot_undo": []
+            },
+            "draft": {
+              "id": "S-0050",
+              "title": "Put right: which queue library",
+              "nature": "remediation"
+            },
+            "next": [],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancelled",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:35:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:35:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "cancelled",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "cancelled",
+              "does": [
+                "S-0004 is cancelled, so the overrule is written on TH-0012, which stays resolved.",
+                "Nothing else follows, since no work stands on the decision."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "On a document",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:36:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on design/system/overview.md",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/threads?thread=TH-0012",
+          "anchor": {
+            "path": "design/system/overview.md"
+          },
+          "decision": "2027-01-02T09:36:00Z",
+          "item": null,
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": null,
+            "effects": {
+              "standing": "none",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "A draft story is made for the change the overrule needs."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "An act outside the repository",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:37:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "outside"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:37:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": [
+                "flai cannot undo what was done outside the repository on this decision, such as a message sent or a package published."
+              ]
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "An overrule flai refuses",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:38:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:38:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "flai serve starts agent-S-0004 again, unless it runs and finds the overrule in its inbox."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "status": 400,
+          "body": {
+            "error": "the newest decision on TH-0012 is of 2027-01-02T09:45:00Z, and not of 2027-01-02T09:38:00Z: only the newest can be overruled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "An overrule whose answer never comes",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:39:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:39:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "flai serve starts agent-S-0004 again, unless it runs and finds the overrule in its inbox."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "status": 504,
+          "body": {
+            "error": "the host flai did not answer thread.overrule in time"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Overruled",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:40:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:40:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": {
+            "at": "2027-01-02T11:00:00Z",
+            "by": "dana",
+            "answer": "Use the dependency. We know it already.",
+            "preference": "P-07"
+          },
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": {
+              "at": "2027-01-02T11:00:00Z",
+              "by": "dana",
+              "answer": "Use the dependency. We know it already.",
+              "preference": "P-07"
+            },
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Replaced by a newer decision",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:41:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:41:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Read-only",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:42:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:42:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "flai serve starts agent-S-0004 again, unless it runs and finds the overrule in its inbox."
+              ],
+              "cannot_undo": []
+            },
+            "missing": []
+          }
+        },
+        "writable": false
+      }
+    },
+    {
+      "name": "Commits that could not be read",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:43:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:43:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [],
+              "commits": []
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "flai serve starts agent-S-0004 again, unless it runs and finds the overrule in its inbox."
+              ],
+              "cannot_undo": []
+            },
+            "missing": [
+              "the commits written since: the commits of S-0004 cannot be read"
+            ]
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "No card",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:44:00Z",
+          "kind": "decision",
+          "verdict": "Use the standard library.",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:44:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": null,
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": null
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Needs you: an act a decision left",
+      "props": {
+        "line": {
+          "key": "TH-0012@2027-01-02T09:45:00Z",
+          "kind": "act",
+          "verdict": "",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "decision": "2027-01-02T09:45:00Z",
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": {
+            "kind": "act",
+            "words": "the decision left an act that is yours to carry out",
+            "classes": [],
+            "act": "Register the domain `berths.example`."
+          },
+          "overrulable": true,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [
+              {
+                "text": "The standard library",
+                "chosen": true
+              },
+              {
+                "text": "A dependency",
+                "chosen": false
+              }
+            ],
+            "recommendation": null,
+            "verdict": "Use the standard library.",
+            "reason": "It has what the story needs, and `design/tech` asks for a reason for each dependency.",
+            "source": {
+              "path": "design/conventions/code-quality.md",
+              "heading": "Rules"
+            },
+            "overrule": null,
+            "built": {
+              "story": "S-0004",
+              "tasks": [
+                {
+                  "id": "T-0007",
+                  "title": "The queue takes a ship",
+                  "done": "2027-01-02T10:00:00Z"
+                }
+              ],
+              "commits": [
+                {
+                  "hash": "3f2a1b9c0d4e5f60",
+                  "at": "2027-01-02T09:58:00Z",
+                  "subject": "feat: [S-0004] the queue takes a ship"
+                }
+              ]
+            },
+            "effects": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again.",
+                "flai serve starts agent-S-0004 again, unless it runs and finds the overrule in its inbox."
+              ],
+              "cannot_undo": []
+            },
+            "missing": [],
+            "act": "Register the domain `berths.example`."
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/threads/TH-0012/overrule",
+          "method": "POST",
+          "body": {
+            "thread": "TH-0012",
+            "title": "Which queue library",
+            "did": {
+              "standing": "open",
+              "item": "S-0004",
+              "work": "S-0004",
+              "state": "in-progress",
+              "does": [
+                "The overrule is written on TH-0012, which it opens again."
+              ],
+              "cannot_undo": []
+            },
+            "next": [
+              "flai serve starts agent-S-0004 within a minute."
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Needs you: a credential",
+      "props": {
+        "line": {
+          "key": "TH-0012",
+          "kind": "thread",
+          "verdict": "",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": {
+            "kind": "credential",
+            "words": "it needs a credential: a key for the package registry",
+            "credential": "a key for the package registry",
+            "classes": []
+          },
+          "overrulable": false,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [],
+            "recommendation": null,
+            "source": null,
+            "overrule": null,
+            "built": null,
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Needs you: a class that is off",
+      "props": {
+        "line": {
+          "key": "TH-0012",
+          "kind": "thread",
+          "verdict": "",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": {
+            "kind": "class_off",
+            "words": "the class code design is off, so the delegate leaves it to you",
+            "classes": [
+              "code_design"
+            ],
+            "said": "The class is off."
+          },
+          "overrulable": false,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [],
+            "recommendation": null,
+            "source": null,
+            "overrule": null,
+            "built": null,
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Needs you: about the delegate",
+      "props": {
+        "line": {
+          "key": "TH-0012",
+          "kind": "thread",
+          "verdict": "",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": {
+            "kind": "about_delegate",
+            "words": "it is about the delegate itself, whose own powers it does not decide on",
+            "classes": []
+          },
+          "overrulable": false,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [],
+            "recommendation": null,
+            "source": null,
+            "overrule": null,
+            "built": null,
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Needs you: not decided",
+      "props": {
+        "line": {
+          "key": "TH-0012",
+          "kind": "thread",
+          "verdict": "",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": {
+            "kind": "undecided",
+            "words": "the delegate did not decide it: its run failed",
+            "classes": []
+          },
+          "overrulable": false,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [],
+            "recommendation": null,
+            "source": null,
+            "overrule": null,
+            "built": null,
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Needs you: the delegate is off, with a recommendation",
+      "props": {
+        "line": {
+          "key": "TH-0012",
+          "kind": "thread",
+          "verdict": "",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": {
+            "kind": "delegate_off",
+            "words": "the delegate is off",
+            "classes": []
+          },
+          "overrulable": false,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [],
+            "recommendation": {
+              "at": "2027-01-02T09:10:00Z",
+              "author": "orchestrator",
+              "text": "Take the **standard library**."
+            },
+            "source": null,
+            "overrule": null,
+            "built": null,
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Needs you: whether the delegate is on is not known",
+      "props": {
+        "line": {
+          "key": "TH-0012",
+          "kind": "thread",
+          "verdict": "",
+          "classes": [
+            "code_design"
+          ],
+          "about": "Which queue library, on The harbour master sees free berths",
+          "when": "2027-01-02T09:30:00Z",
+          "thread": "TH-0012",
+          "title": "Which queue library",
+          "href": "/items/S-0004?thread=TH-0012",
+          "anchor": {
+            "path": "wip/kanban/stories/S-0004-berths.md",
+            "item": "S-0004"
+          },
+          "item": {
+            "id": "S-0004",
+            "type": "story",
+            "title": "The harbour master sees free berths",
+            "state": "in-progress",
+            "standing": "open",
+            "gone": false
+          },
+          "marks": [],
+          "why": {
+            "kind": "delegate_unknown",
+            "words": "it awaits you, and whether the delegate is on to take it is not known here",
+            "classes": []
+          },
+          "overrulable": false,
+          "overrule": null,
+          "preference": null,
+          "card": {
+            "question": {
+              "at": "2027-01-02T09:00:00Z",
+              "author": "agent-S-0004",
+              "text": "Which **library** keeps the queue of berths?\n\n1. The standard library\n2. A dependency"
+            },
+            "options": [],
+            "recommendation": null,
+            "source": null,
+            "overrule": null,
+            "built": null,
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      }
+    }
+  ]
+}
