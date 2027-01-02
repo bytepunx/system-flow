@@ -1611,7 +1611,7 @@ To read one in full, with the command that answers it or overrules it: flai ledg
 - **A mark in brackets** says what a decision lacks: `rests on no source`, or `no preference covers this`. Read those first.
 - **The last lines** say how many threads the delegate is still to take. While it is off, everything that awaits you is under `Needs you`, with no reason beside it. In an agent's container flai cannot tell whether it is on, and says so.
 
-`flai ledger TH-0002` prints one in full, its card: the question, the options with the one chosen, the reason, the source, what was built on it since, what an overrule would do and what it cannot undo, and the command that overrules it. For a thread nobody decided, it prints the commands that answer it. A thread that has no decision and does not need you is refused.
+`flai ledger TH-0002` prints one in full, its card: the question, the options with the one chosen, the reason, the source, what was built on it since, what an overrule would do and what it cannot undo, and the command that overrules it. For a thread that asks what nobody has decided, it prints the commands that answer it, and names the decision made there before, if any. A thread that has no decision and does not need you is refused.
 
 `--json` gives `at`, `delegate` (`on`, `off`, or `unknown`), `needs_you_count`, `to_take`, the lists `needs_you`, `decided`, and `done`, each line with its `card`, and `problems`, which says what could not be read. With a thread's ID it gives that line alone.
 
@@ -1655,8 +1655,8 @@ What follows goes by the work the thread is on:
 | Cancelled | The thread stays resolved, and nothing more follows |
 | None: the thread is on a document | The thread is open again. A draft story is made for the change |
 
-- **A waiver the decision gave** is taken back, unless the story is done.
-- **A write it allowed** is named on the thread, with the commits that changed the file since, for the agent to revert. When the agent makes the same write again, the first word of your answer decides it, so begin it with `allow` to let the write through.
+- **A waiver the decision gave** is taken back, unless the story is done or cancelled.
+- **A write it allowed** is named on the thread, with the commits that changed the file since, for the agent to revert. When the agent makes the same write again, the first word of your answer decides it, so begin it with `allow` to let the write through. A reply after the overrule that begins with `allow` or `no` changes that, until the agent has made the write again.
 - **An agreement to an acceptance** ends.
 - **`--decision`** is the time of the decision you read. The overrule is refused when the delegate decided again since.
 - **`--preference`** keeps a rule in one sentence among [your standing preferences](#your-standing-preferences), as `stated`. `--applies` says when it applies. Without it, flai writes the decision's classes, with the thread as the example.

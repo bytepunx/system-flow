@@ -48,11 +48,11 @@ the decision. What else follows goes by the work the thread is on:
   a document               the thread is opened again, and a draft story is made
                            for the change
 
-A waiver the decision gave is taken back, unless the item is done. For a write
-it allowed, the file and the commits that changed it since are named, for the
-agent to revert. An agreement to an acceptance ends. Your answer becomes a
-digest entry at once, save on a permission prompt. A draft story and a
-preference are each committed alone, unless the project sets
+A waiver the decision gave is taken back, unless the item is done or cancelled.
+For a write it allowed, the file and the commits that changed it since are
+named, for the agent to revert. An agreement to an acceptance ends. Your answer
+becomes a digest entry at once, save on a permission prompt. A draft story and
+a preference are each committed alone, unless the project sets
 dashboard.autocommit: false.
 
 With --preference the rule is kept among your standing preferences, as stated.

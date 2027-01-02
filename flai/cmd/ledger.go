@@ -47,8 +47,9 @@ in an agent's container, it says that it does not know.
 With a thread's ID it prints the card of the newest decision on that thread: the
 question, the options with the one chosen, the reason, the source, what was
 built on it since, what an overrule would do and what it cannot undo, and the
-command that overrules it. A thread with no decision that needs the operator has
-a card too, which says how to answer it.
+command that overrules it. A thread that needs the operator for what nobody has
+decided has a card too, which says how to answer it, and names the decision that
+was made there before, if any.
 
 With --json, an object: at, delegate (on, off, or unknown), needs_you_count,
 to_take, needs_you, decided, done, and problems, which says what could not be
@@ -266,6 +267,7 @@ func (a *app) printLedgerCard(repo *workitem.Repo, l *ledger.Ledger, id string) 
 	}
 	if ln.Decision == "" {
 		printHowToAnswer(w, ln)
+		printDecidedBefore(w, l.DecidedBefore(ln))
 	} else {
 		printDecisionCard(w, repo, ln)
 	}
@@ -304,6 +306,18 @@ func printHowToAnswer(w io.Writer, ln *ledger.Line) {
 		fmt.Fprintf(w, "  flai thread confirm %s\n", ln.Thread)
 	}
 	fmt.Fprintf(w, "  flai thread reply %s \"<answer>\"\n", ln.Thread)
+}
+
+// printDecidedBefore prints the decision on the thread that came before what it
+// asks now, nil for none, and how to overrule it where that can be done.
+func printDecidedBefore(w io.Writer, ln *ledger.Line) {
+	if ln == nil {
+		return
+	}
+	fmt.Fprintf(w, "\nDecided here before, at %s by the delegate (%s):\n%s\n", ln.Decision, classesOf(ln), indented(ln.Verdict))
+	if ln.Overrulable {
+		fmt.Fprintf(w, "To overrule that one:\n  flai thread overrule %s --decision %s \"<answer>\"\n", ln.Thread, ln.Decision)
+	}
 }
 
 // printDecisionCard prints what a card has for a decision alone.

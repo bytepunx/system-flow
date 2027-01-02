@@ -321,7 +321,9 @@ func (a Asker) look(id string, asked int, agent string, who []string, reasked bo
 
 // answerOn finds the answer in th: the newest overrule of a decision after the
 // first asked entries, by one of who, which decides by the first word of the
-// operator's own answer (ADR-0433 § 10). Where there is none, it is the first
+// operator's own answer (ADR-0433 § 10), unless an owner replied after it with
+// a word that allows or refuses: the newest such reply decides. Where there is
+// no overrule, it is the first
 // entry after them that decides, by one of who, never the agent (by anyone but
 // the agent when who is empty), or by the delegate. The delegate's decides only
 // as a decision flai wrote that allows or denies the write, by that mark and
@@ -334,10 +336,20 @@ func (a Asker) look(id string, asked int, agent string, who []string, reasked bo
 func answerOn(th *threads.Thread, asked int, agent string, who []string) reading {
 	var got reading
 	entries := th.Entries()
+	var since *answer // the newest reply after the overrule that allows or refuses
 	for i := len(entries) - 1; i >= asked; i-- {
 		e := entries[i]
-		if o := e.Overrule; o != nil && e.Author != agent && (len(who) == 0 || slices.Contains(who, e.Author)) {
-			return reading{answer: &answer{allows: threads.ReadPermission(o.Answer) == threads.Allows, by: e.Author, words: o.Answer}}
+		if e.Author == agent || e.Author == threads.Delegate || len(who) > 0 && !slices.Contains(who, e.Author) {
+			continue
+		}
+		if o := e.Overrule; o != nil {
+			if since == nil {
+				since = &answer{allows: threads.ReadPermission(o.Answer) == threads.Allows, by: e.Author, words: o.Answer}
+			}
+			return reading{answer: since}
+		}
+		if says := threads.ReadPermission(e.Text); since == nil && !e.Recommendation && !e.OpensConfirming() && says != threads.NoPermissionAnswer {
+			since = &answer{allows: says == threads.Allows, by: e.Author, words: e.Text}
 		}
 	}
 	for i := asked; i < len(entries); i++ {

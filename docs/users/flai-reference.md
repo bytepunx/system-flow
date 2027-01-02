@@ -3475,7 +3475,7 @@ Done             the decisions whose item was done or cancelled in the last 30
 
 A line has the time, the class of the decision, its verdict or why it needs the operator, what it is about, and the thread. Below the lists, flai says how many threads the delegate is still to take, or that it is off: what awaits the operator is then in the first list. Where the host's actions cannot be read, as in an agent's container, it says that it does not know.
 
-With a thread's ID it prints the card of the newest decision on that thread: the question, the options with the one chosen, the reason, the source, what was built on it since, what an overrule would do and what it cannot undo, and the command that overrules it. A thread with no decision that needs the operator has a card too, which says how to answer it.
+With a thread's ID it prints the card of the newest decision on that thread: the question, the options with the one chosen, the reason, the source, what was built on it since, what an overrule would do and what it cannot undo, and the command that overrules it. A thread that needs the operator for what nobody has decided has a card too, which says how to answer it, and names the decision that was made there before, if any.
 
 With --json, an object: at, delegate (on, off, or unknown), needs\_you\_count, to\_take, needs\_you, decided, done, and problems, which says what could not be read. Each line has its fields and its card. With a thread's ID, its line alone.
 
@@ -6826,7 +6826,7 @@ a document               the thread is opened again, and a draft story is made
                          for the change
 ```
 
-A waiver the decision gave is taken back, unless the item is done. For a write it allowed, the file and the commits that changed it since are named, for the agent to revert. An agreement to an acceptance ends. Your answer becomes a digest entry at once, save on a permission prompt. A draft story and a preference are each committed alone, unless the project sets dashboard.autocommit: false.
+A waiver the decision gave is taken back, unless the item is done or cancelled. For a write it allowed, the file and the commits that changed it since are named, for the agent to revert. An agreement to an acceptance ends. Your answer becomes a digest entry at once, save on a permission prompt. A draft story and a preference are each committed alone, unless the project sets dashboard.autocommit: false.
 
 With --preference the rule is kept among your standing preferences, as stated. Without one the delegate, while it is on, works a preference out from your answer, and flai ledger lists it with the command that strikes it.
 

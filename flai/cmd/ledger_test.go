@@ -12,6 +12,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -144,6 +145,22 @@ func TestLedgerPrintsTheCardOfAThread(t *testing.T) {
 			t.Errorf("flai ledger %s: %d %s", id, code, errOut)
 		}
 	}
+}
+
+// A thread asked on again after a decision prints what it asks now and how to
+// answer that, and then the decision made there before.
+func TestLedgerPrintsTheCardOfAThreadAskedOnAgain(t *testing.T) {
+	repo := ledgerProject(t)
+	if _, err := threads.Reply(repo, "TH-0002", "agent-S-0001", "At which hour?", answerAt(4)); err != nil {
+		t.Fatal(err)
+	}
+	decideAs(t, repo, 5, "TH-0002", "--needs-credential", "A login for the scheduler.")
+	contains(t, "the card of a thread asked on again", ledgerIn(t, repo.Root, "TH-0002"),
+		"\nNeeds you: it needs a credential: A login for the scheduler.\n",
+		"The question, by agent-S-0001 at 2026-09-15T21:04:00Z:\n  At which hour?\n",
+		"Answer it with:\n  flai thread reply TH-0002 \"<answer>\"\n",
+		"Decided here before, at 2026-09-15T21:03:00Z by the delegate (protected paths, routine):\n  Once a day.\n",
+		"To overrule that one:\n  flai thread overrule TH-0002 --decision 2026-09-15T21:03:00Z \"<answer>\"\n")
 }
 
 func TestLedgerOfAProjectWithNoThreads(t *testing.T) {

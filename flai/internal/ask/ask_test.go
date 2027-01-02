@@ -622,6 +622,36 @@ func TestAnOverruleAnswersTheSameWriteInTheDecisionsPlace(t *testing.T) {
 	}
 }
 
+// What the operator replies after their overrule changes its answer when it
+// begins with a word that allows or refuses, and no other reply does.
+func TestAReplyAfterAnOverruleChangesItsAnswer(t *testing.T) {
+	for _, c := range []struct {
+		name, answer string
+		replies      []string
+		by           string
+		allowed      bool
+		why          string
+	}{
+		{"allowed after all", "The hooks stay as they are.", []string{"allow"}, "alex", true, ""},
+		{"refused after all", "Allow: the story needs it.", []string{"No, leave it."}, "alex", false, "the operator refused: No, leave it."},
+		{"the newest counts", "No.", []string{"allow", "No, on second thought."}, "alex", false, "the operator refused: No, on second thought."},
+		{"a remark", "Allow: the story needs it.", []string{"Keep the change small."}, "alex", true, ""},
+		{"somebody else's", "No.", []string{"allow"}, "agent-S-0999", false, "the operator refused: No."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := setup(t, "alex", "")
+			id := f.overruled(t, threads.PermissionDeny, c.answer)
+			for i, text := range c.replies {
+				f.reply(t, id, c.by, text, time.Duration(5+i)*time.Minute)
+			}
+			f.clock.set(t0.Add(10 * time.Minute))
+			if ok, why := f.asker.Hold(context.Background(), f.req, 0); ok != c.allowed || why != c.why {
+				t.Errorf("the write after it: %v %q, want %v %q", ok, why, c.allowed, c.why)
+			}
+		})
+	}
+}
+
 // ADR-0433 § 10: an overrule answers the request it is on alone, so another
 // write is asked on a thread of its own; and an entry in an overrule's words
 // that flai did not write as one changes nothing of the decision it follows.

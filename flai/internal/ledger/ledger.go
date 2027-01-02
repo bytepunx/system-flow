@@ -355,9 +355,10 @@ func (l *Ledger) AddCards() {
 	}
 }
 
-// Of is the line of the newest decision on the thread id, in any padding,
-// whether or not a list has it. A thread with no decision has the line by which
-// it needs the operator, and one without that is refused.
+// Of is the line that says most of the thread id, in any padding: the one by
+// which it needs the operator, where nobody has decided what it asks, and else
+// the one of its newest decision, whether or not a list has it. A thread with
+// neither is refused.
 func (l *Ledger) Of(id string) (*Line, error) {
 	id = threads.CanonicalID(strings.TrimSpace(id))
 	at := slices.IndexFunc(l.threads, func(th *threads.Thread) bool { return threads.CanonicalID(th.ID) == id })
@@ -365,16 +366,33 @@ func (l *Ledger) Of(id string) (*Line, error) {
 		return nil, fmt.Errorf("%s not found", id)
 	}
 	th := l.threads[at]
-	if lines := l.decisions(th); len(lines) > 0 {
-		return &lines[len(lines)-1].Line, nil
-	}
-	for i := range l.NeedsYou {
-		if l.NeedsYou[i].th == th {
-			line := l.NeedsYou[i]
+	for _, line := range l.NeedsYou {
+		if line.th == th && line.Kind == KindThread {
 			return &line, nil
 		}
 	}
+	if line := l.newestDecision(th); line != nil {
+		return line, nil
+	}
 	return nil, fmt.Errorf("%s has no decision of the delegate's, and does not need you", th.ID)
+}
+
+// DecidedBefore is the line of the newest decision on the thread of line, which
+// needs the operator for what was asked there since; nil for none, and for a
+// line that is of a decision itself.
+func (l *Ledger) DecidedBefore(line *Line) *Line {
+	if line.Kind != KindThread || line.th == nil {
+		return nil
+	}
+	return l.newestDecision(line.th)
+}
+
+func (l *Ledger) newestDecision(th *threads.Thread) *Line {
+	lines := l.decisions(th)
+	if len(lines) == 0 {
+		return nil
+	}
+	return &lines[len(lines)-1].Line
 }
 
 // readThreads fills the lists from the threads.

@@ -1860,8 +1860,8 @@ A done task of an open story counts as open work. What the decision took effect 
 
 | The decision | What its overrule does |
 |--------------|------------------------|
-| Waived criteria | Takes back the waivers it gave that are still there. On a story that is done they stay |
-| Allowed a write | Names the file, and the story's commits that changed it since, for the agent to revert. The same write made again is judged by the first word of the operator's answer |
+| Waived criteria | Takes back the waivers it gave that are still there. On a story that is done or cancelled they stay |
+| Allowed a write | Names the file, and the story's commits that changed it since, for the agent to revert. The same write made again is judged by the first word of the operator's answer, or of their newest reply after it that allows or refuses |
 | Agreed to an acceptance | Ends the agreement, so that the story lands only once the operator accepts it or the delegate agrees again |
 | Left an act | Ends the wait for the act, or says that flai cannot undo it when it was carried out |
 

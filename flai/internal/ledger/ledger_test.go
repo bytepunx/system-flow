@@ -723,6 +723,30 @@ func TestOfFindsTheLineOfAThread(t *testing.T) {
 	}
 }
 
+// A thread asked on again after a decision needs the operator for the new
+// question, so that is its line, and the decision is the one before it.
+func TestOfAThreadAskedOnAgainIsWhatItAsksNow(t *testing.T) {
+	l := newLab(t)
+	id := l.decided(l.story)
+	l.reply(id, agent, "And which version?", threads.Marks{})
+	got := l.read(Input{Now: l.at, Delegate: Off})
+	l.lists("asked again", got, []string{id}, []string{id}, []string{})
+	line, err := got.Of(id)
+	if err != nil || line.Kind != KindThread || line.Why == nil || line.Why.Kind != WhyDelegateOff || line.Question != "And which version?" {
+		t.Fatalf("the thread gives %+v, %v", line, err)
+	}
+	if before := got.DecidedBefore(line); before == nil || before.Verdict != "The first library." || !before.Overrulable {
+		t.Errorf("the decision before it is %+v", before)
+	}
+
+	l = newLab(t)
+	id = l.decided(l.story)
+	got = l.read(Input{Now: l.at, Delegate: Off})
+	if line, err = got.Of(id); err != nil || line.Kind != KindDecision || got.DecidedBefore(line) != nil {
+		t.Errorf("a thread that asks nothing since gives %+v, %v", line, err)
+	}
+}
+
 // reads counts what Read takes from the project.
 func reads(t *testing.T) map[string]int {
 	t.Helper()

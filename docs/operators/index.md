@@ -1082,7 +1082,7 @@ From a line you disagree with to the agent that works from your answer:
    The time names the decision you read. When the delegate has decided again since, the overrule is refused, and you read the new card. Add `--dry-run` first to see what follows and write nothing.
 3. To have the delegate decide so next time, give the rule in the same command, with `--preference "Show fresh figures" --applies "A page reads them"`. It is kept as yours, `stated`. Leave it out, and the delegate works a rule out from your answer in a run of its own, `inferred`, which applies at once. Strike one you do not want with the command the ledger prints under it.
 4. Read what the command says under `What happens next`. It tells you when `flai serve` does not run, or may not start agents, so that nothing follows until you turn that on.
-5. `flai serve` starts the agent at its next look, about a minute later, or the agent finds your overrule in its inbox when it runs. The agent undoes what it built on the decision, goes by your answer, and resolves the thread.
+5. `flai serve` starts the agent at its next look, about a minute later, or the agent finds your overrule in its inbox when it runs. The agent undoes what it built on the decision, goes by your answer, and resolves the thread. An agent you stopped stays stopped until you start it again.
 
 What follows depends on the work the thread is on:
 
@@ -1094,7 +1094,7 @@ What follows depends on the work the thread is on:
 | Cancelled | Writes your answer on the thread | Nothing |
 | None: the thread is on a document | Opens the thread again, and makes a draft story for the change | Finalize the draft, or cancel it |
 
-It also ends what the decision put in force. A waiver is taken back, unless the story is done. An agreement to an acceptance ends. A write that was allowed is named with the commits that changed the file since, for the agent to revert.
+It also ends what the decision put in force. A waiver is taken back, unless the story is done or cancelled. An agreement to an acceptance ends. A write that was allowed is named with the commits that changed the file since, for the agent to revert.
 
 **What it cannot undo.** An act you carried out on the decision, and anything done outside the repository, such as a message sent or a package published. The card says so before you overrule. Put that right yourself.
 
