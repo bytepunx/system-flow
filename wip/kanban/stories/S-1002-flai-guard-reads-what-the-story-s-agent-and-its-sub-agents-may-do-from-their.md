@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:13Z
-updated: 2027-01-02T10:09:20Z
+updated: 2027-01-02T10:25:36Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -67,10 +67,10 @@ cost_of_delay:
   at: 2027-01-02T09:19:56Z
 forecast:
   duration: 2h13m
-  delivery: 2027-01-02T23:19:00Z
-  basis: "Its own forecast of 2h13m; 12th in the pull order with an in-progress limit of 2, behind S-1235, S-1240, S-1116, S-1114, S-1115, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000 and S-1001."
+  delivery: 2027-01-02T23:26:00Z
+  basis: "Its own forecast of 2h13m; 12th in the pull order with an in-progress limit of 2, behind S-1116, S-1240, S-1114, S-1115, S-0997, S-1118, S-1147, S-0241, S-1014, S-0998, S-0999, S-1000 and S-1001."
   by: flai
-  at: 2027-01-02T10:09:20Z
+  at: 2027-01-02T10:25:36Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:55Z

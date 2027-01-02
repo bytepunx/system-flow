@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T12:59:37Z
-updated: 2027-01-02T10:09:20Z
+updated: 2027-01-02T10:25:36Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, forge]
@@ -27,35 +27,35 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 523
+      seconds: 679
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 50
-          output: 51107
-          cache_read: 7712021
-          cache_write: 390100
-          cost: 5.6855
+          input: 76
+          output: 66988
+          cache_read: 9295197
+          cache_write: 566143
+          cost: 7.7282
     - kind: orchestrator
-      seconds: 238
+      seconds: 313
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 52
-          output: 310
-          cache_read: 2216594
-          cache_write: 406037
-          cost: 3.3639
+          input: 67
+          output: 442
+          cache_read: 2909467
+          cache_write: 552680
+          cost: 4.4317
 cost_of_delay:
   value: 52.5
   by: system-flow
   at: 2027-01-02T09:33:01Z
 forecast:
   duration: 2h
-  delivery: 2027-01-03T05:58:00Z
-  basis: "Its own forecast of 2h; 18th in the pull order with an in-progress limit of 2, behind S-1235, S-1240, S-1116, S-1114, S-1115, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  delivery: 2027-01-03T06:05:00Z
+  basis: "Its own forecast of 2h; 18th in the pull order with an in-progress limit of 2, behind S-1116, S-1240, S-1114, S-1115, S-0997, S-1118, S-1147, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
-  at: 2027-01-02T10:09:20Z
+  at: 2027-01-02T10:25:36Z
 finalized:
   by: orchestrator
   at: 2027-01-02T09:42:14Z
@@ -87,7 +87,7 @@ A story that changes how flai serve pushes, reads, or merges pull requests compi
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048, revisited the same day by planner-S-1119, whose plan the orchestrator approved on TH-1806, and again on 2027-01-02 by planner-E-0048, after S-1117.
+Planned on 2026-12-31 by planner-E-0048, revisited the same day by planner-S-1119, whose plan the orchestrator approved on TH-1806, and again on 2027-01-02 by planner-E-0048, after S-1117. Revisited last on 2027-01-02 by planner-S-1119, which read the code again at the commit of flai 1.144.3.
 
 - `after` S-1118: this story adds its packages to `flai/domains.yaml`, and the check S-1118 writes must pass with them.
 - **What S-1117 found:** alone this split saves about 1 s a story. It stands because the launcher and the acceptance need what it moves. So its target is what a change to the forge pass runs: under 5 s, against 121 s.
@@ -101,6 +101,7 @@ Planned on 2026-12-31 by planner-E-0048, revisited the same day by planner-S-111
   - Layout: `base.go` and `base_test.go` of `serve` are new files, for what it keeps over the base. `projects.go`, `kluster.go`, `orchestrate_hold.go`, and `candidates.go` define code that moves, and six test files hold tests or helpers that move.
   - Added on 2027-01-02: the files of the three new packages, now that S-1117 has named them, and `quoted_output_test.go`, which came after the plan and holds one test of the pass.
   - Added later that day, as the orchestrator asked on TH-1803: `system-flow.yaml` and `flai/internal/verify/select_test.go`, for T-4814. The paths of the `operator-text` tier there do not reach a folder below `serve`, so the guard on operator text would be skipped for the moved files.
-  - Design: `flaiover-dashboard.md`, nine rows of which name the moved files.
+  - Design: `flaiover-dashboard.md`, nine rows of which name the moved files, and whose section on the operator text guard lists the folders it reads.
+  - Left out: the guides and the command reference, which head the list of `flai touches suggest`. They change when a command changes, and this story changes none. So too the three documents that say the `operator-text` tier runs for a Go file in `flai/internal/serve`, since that stays true of a folder below it.
 - Forecast 2h, against the 1h53m `flai forecast` gives from the touches and the criteria. The tier's one path and its test cases do not change it. S-0631 split five files inside their packages in 43m. This story also exports names, moves test helpers, adds a boundary test, and measures the whole module's tests, at 10 to 20 minutes a run.
-- Cost of delay 52.50 USD a week, its share by forecast of E-0048's 900. S-1240's Notes say how the 900 are shared.
+- Cost of delay 52.50 USD a week, its share by forecast of E-0048's 900. S-1240's Notes say how the 900 are shared. `flai cod` gives 48.65, since it shares by forecast alone among 14 open stories, which include S-1120 and the splits that were dropped.
