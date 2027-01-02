@@ -9,7 +9,7 @@ date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1160, TH-1893]
 ---
 
 # D-0835 A fake flai in a flaiover test goes on only once the registry has taken it up, by awaiting connectedWithin and failing with the project's name, since a fixed wait after its proof lets a loaded host run the test first

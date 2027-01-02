@@ -3,10 +3,10 @@ id: S-1152
 type: story
 nature: remediation
 title: TestAskAsksForAChecksRun fails on a loaded host, since flai serve's stand-in has 50ms to take the request
-status: validate
+status: done
 owner: alex
 created: 2027-01-02T08:59:10Z
-updated: 2027-01-02T11:31:27Z
+updated: 2027-01-02T11:38:48Z
 transitions:
   - to: ready
     at: 2027-01-02T10:59:47Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2027-01-02T11:31:27Z
     by: flai
+  - to: done
+    at: 2027-01-02T11:38:48Z
+    by: orchestrator
 tags: []
 topics: [testing]
 touches: [flai/internal/kluster/request_test.go, flai/internal/closeout/closeout_test.go, design/issues/I-0632-testaskasksforachecksrun-fails-on-a-loaded-host-since-flai-serve-s-stand-in-has.md, design/issues/summary.md]
@@ -155,3 +158,15 @@ Two parts go beyond the one test the issue names:
 
 **Cost of delay.** flai's 30 USD a week stands: 12 minutes lost per weekly cycle at 150 USD an hour. It rests on one occurrence, counted over less than a day.
 - 2027-01-02T11:31:27Z: moved to validate: approved by orchestrator at 2027-01-02T11:27:08Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 467ed941bd7904809b15c17d97e8d176879b2d6b
+- Lane: S-1152-20270102T113128Z
+- Enqueued verified: 6d289e0a8a03d28a8968cb174892494bf49f1783
+- At: 2027-01-02T11:38:48Z
+
+Verdict: both criteria are met at 6d289e0a8a03d28a8968cb174892494bf49f1783, and nothing found stands against acceptance. The runs under load rest on the story's own record, not on a run by the verifier.
+
+- 1: flai/internal/kluster/request_test.go, flai/internal/closeout/closeout_test.go
+- 2: design/issues/I-0632-testaskasksforachecksrun-fails-on-a-loaded-host-since-flai-serve-s-stand-in-has.md, design/issues/summary.md

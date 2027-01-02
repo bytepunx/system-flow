@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3185.4429
-accrued_seconds: 1710946
-tasks_completed: 7701
-last_run: 2027-01-02T11:32:42Z
+accrued_cost: 3188.1144
+accrued_seconds: 1711226
+tasks_completed: 7708
+last_run: 2027-01-02T11:37:47Z
 ---
 
 # Orchestrator activity
@@ -53962,6 +53962,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 45
 - Cost: 0.1901 USD, estimated
 
+### 2027-01-02T11:33:54Z
+
+- Summary: Answered TH-1895, citing design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md § Decision
+- Items: S-1162
+- Seconds: 65
+- Cost: 1.1420 USD, estimated
+
+### 2027-01-02T11:34:33Z
+
+- Summary: Published flai 1.144.5 (from 1.144.4, tag flai/v1.144.5, pushed) with S-1240, which makes the slow tests of serve, cmd, components, and guard quick. The threshold policy was met: 1 accepted story not yet released, at or over the count threshold of 1, value 270 USD a week. One refusal: flai guard refused the shell call git fetch --dry-run, since the orchestrator runs only git's reads; not retried.
+- Items: S-1240
+- Seconds: 39
+- Cost: 0.2219 USD, estimated
+
+### 2027-01-02T11:35:19Z
+
+- Summary: Approved the plan of S-1162, which has the orchestrator's tools read its permissions and policies from system-flow.yaml at each call, after checking it against ADR-0413. Resolved its thread TH-1895 and finalized the draft, listed complete by flai promote --drafts (forecast 53m, 25 USD a week). It is the third candidate for ready at 28.3/h by wsjf, but was not moved: the ready column is full at 10 of 10.
+- Items: S-1162
+- Seconds: 46
+- Cost: 0.2276 USD, estimated
+
+### 2027-01-02T11:35:54Z
+
+- Summary: Nothing left to do for three reasons of this run. S-1161, which keeps agents from the MCP token's file, had its plan approved and its draft finalized in the last run. S-1152, the loaded-host test fix, is approved and in the validating lane. S-1115, the cold read before review, is approved, passed its close-out at its branch's head c5cbdad06, and waits for the lane, which holds 1 of its limit of 1. The ready order already follows wsjf.
+- Items: S-1161, S-1152, S-1115
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:36:30Z
+
+- Summary: I published flai 1.144.5, and the work is moving, though no new story can start until the validating lane clears. Nothing in this run needs you, but two older threads, listed below, still do.
+- Items: none
+- Seconds: 36
+- Cost: 0.2030 USD, estimated
+
+### 2027-01-02T11:37:13Z
+
+- Summary: Changed nothing. The plan of S-1162, which has the orchestrator's tools read its permissions and policies from system-flow.yaml at each call, was already approved on TH-1895 and finalized by the run before. It is the third candidate for ready at 28.3/h by wsjf and stays in the backlog, because ready is full at 10 of 10; the column's order already matches the policy. flai guard refused one call, flai serve agents, which an orchestrator may not run; it was not needed and not retried.
+- Items: S-1162
+- Seconds: 25
+- Cost: 0.7176 USD, estimated
+
+### 2027-01-02T11:37:47Z
+
+- Summary: I changed nothing in this run, because the plan for S-1162 was already settled. S-1162 makes the orchestrator's tools read its permissions and policies from `system-flow.yaml` at each call. The previous orchestrator run approved all three of its tasks and finalized the story. You have nothing to do for it.
+- Items: none
+- Seconds: 34
+- Cost: 0.1594 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -55807,4 +55856,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T11:33:35Z
 
 - Call: `git fetch --dry-run`
+- Needs: none
+
+### 2027-01-02T11:37:05Z
+
+- Call: `flai serve agents`
 - Needs: none

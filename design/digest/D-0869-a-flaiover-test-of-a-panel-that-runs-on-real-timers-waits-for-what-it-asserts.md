@@ -9,7 +9,7 @@ date: 2027-01-02
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1160]
 ---
 
 # D-0869 A flaiover test of a panel that runs on real timers waits for what it asserts with vi.waitFor and puts the panel's give-up seconds away, since a loaded host outlasts both a fixed 20 ms wait and a 50 ms give-up

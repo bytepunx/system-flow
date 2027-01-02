@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 741.2942
-accrued_seconds: 132737
-tasks_completed: 523
-last_run: 2027-01-02T11:17:56Z
+accrued_cost: 743.0303
+accrued_seconds: 133290
+tasks_completed: 524
+last_run: 2027-01-02T11:38:21Z
 ---
 
 # Curator activity
@@ -4194,3 +4194,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0781, D-0827, D-0844, D-0850, D-0873
 - Seconds: 306
 - Cost: 2.4486 USD, estimated
+
+### 2027-01-02T11:38:21Z
+
+- Summary: Curation is finished: took in S-1240 (flai's slow tests made quick), the only story with candidates since the last run; wrote D-0874 (a flai test gets past one of flai's real waits through a seam only a test can reach, never an exported variable, with I-0625 and T-4962) and D-0875 (a change to `flai guard` that must keep every verdict is proved by having the old and the new code judge the same calls, with I-0625 and T-4963); merged S-1240 into D-0617 (`TMPDIR` for a whole test run lives under `/tmp`, now also because the disk is up to five times slower), D-0690 (tasks that share or import a Go package are kept apart, now with the guard's own case) and, as a source only since it is compacted, D-0595 (the cleanup of `flai serve`'s agent tests); left out its task plan, test times and targets, which are progress or already in `design/system/code-domains.md`; absorbed nothing, having run a design search on all 141 active titles, judged most by the headings it returned, and compared only D-0735, D-0756, D-0800, D-0846 and D-0862 with the text of their closest documents; `flai digest compact` compacted nothing and updated the citers of D-0791, D-0835 and D-0869.
+- Trigger: accepted S-1240
+- Items: D-0595, D-0617, D-0690, D-0791, D-0835, D-0869, D-0874, D-0875
+- Seconds: 553
+- Cost: 1.7361 USD, estimated

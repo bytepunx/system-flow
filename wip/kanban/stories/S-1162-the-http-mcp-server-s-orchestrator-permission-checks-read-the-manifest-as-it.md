@@ -6,7 +6,7 @@ title: The HTTP MCP server's orchestrator permission checks read the manifest as
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:21Z
-updated: 2027-01-02T11:32:37Z
+updated: 2027-01-02T11:35:13Z
 transitions: []
 tags: [cli]
 topics: [mcp, orchestration]
@@ -34,7 +34,16 @@ usage:
           cache_read: 3572687
           cache_write: 302192
           cost: 3.5746
-draft: true
+    - kind: orchestrator
+      seconds: 136
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 28
+          output: 188
+          cache_read: 1419727
+          cache_write: 237056
+          cost: 2.0872
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -49,6 +58,9 @@ forecast:
   basis: "flai forecast's own 53m: median 150 s per unit of size over 19 done remediation stories on claude-opus-5-6 in the large band, times size 21 (2 criteria, 19 touches); 40th in the pull order with an in-progress limit of 2."
   by: planner-S-1162
   at: 2027-01-02T11:32:37Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T11:35:13Z
 ---
 # S-1162 The HTTP MCP server's orchestrator permission checks read the manifest as it was when the server started, so a permission the operator turns on later is refused by the tool until the server restarts
 

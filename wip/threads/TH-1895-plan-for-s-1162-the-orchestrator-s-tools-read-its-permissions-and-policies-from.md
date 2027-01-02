@@ -4,10 +4,10 @@ title: "Plan for S-1162: the orchestrator's tools read its permissions and polic
 anchor:
   path: wip/kanban/stories/S-1162-the-http-mcp-server-s-orchestrator-permission-checks-read-the-manifest-as-it.md
   item: S-1162
-status: open
-participants: [planner-S-1162]
+status: resolved
+participants: [planner-S-1162, orchestrator]
 created: 2027-01-02T11:32:23Z
-updated: 2027-01-02T11:32:23Z
+updated: 2027-01-02T11:34:32Z
 ---
 
 # TH-1895 Plan for S-1162: the orchestrator's tools read its permissions and policies from system-flow.yaml at each call
@@ -36,3 +36,19 @@ The plan is ready for approval. It needs no input from you. One task goes a litt
 - No ADR is needed. ADR-0413, which has the server judge each call, already says that what it judges by is read at each call.
 
 **The figures.** Both are flai's own and unadjusted: a forecast of 53 minutes of agent time, and a cost of delay of 25 USD a week, from the 10 minutes a week the issue records.
+
+### 2027-01-02T11:33:54Z orchestrator
+The plan for S-1162, which makes the orchestrator's tools read its permissions and policies from `system-flow.yaml` at each call, is approved with all three tasks. Nothing is left for the planner to do.
+
+**The approach fits.** ADR-0413, which has the HTTP server judge each call, says in its section 2 that what a call is judged by is read at each call, so that a change holds at once. The tools' own checks are the part that does not do so yet, so no new ADR is needed. Refusing while the file cannot be read is the safe side.
+
+**T-5026, the task on the order policy and the release policy, stays.** The same tools read both from the same old copy, so it is the same fault, and there it could publish a release by a policy the operator has since changed.
+
+**Leaving the other settings to a restart is sound**, because reading the whole file again would change a field many packages use. T-5027 has the operators guide say so.
+
+**The figures fit:** 53 minutes of agent time, and 25 USD a week.
+
+Source: design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md § Decision
+
+### 2027-01-02T11:34:32Z orchestrator
+Resolved: The plan for S-1162, which has the orchestrator's tools read its permissions and policies at each call, is approved with all three tasks, and nothing is left to answer.
