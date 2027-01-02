@@ -6,7 +6,7 @@ title: A container harness refused for a checkout with no git asks for git init 
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:30Z
-updated: 2027-01-02T12:40:46Z
+updated: 2027-01-02T12:54:46Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, git]
@@ -60,10 +60,10 @@ cost_of_delay:
   at: 2027-01-02T12:14:13Z
 forecast:
   duration: 1h45m
-  delivery: 2027-01-04T15:14:00Z
-  basis: "Its own forecast of 1h45m; 43rd in the pull order with an in-progress limit of 2, behind S-1159, S-1167, S-0998, S-1166, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158, S-1161, S-1162, S-1163, S-1164, S-1165, S-1168 and S-1169."
+  delivery: 2027-01-04T15:00:00Z
+  basis: "Its own forecast of 1h45m; 43rd in the pull order with an in-progress limit of 2, behind S-0998, S-1166, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158, S-1161, S-1162, S-1163, S-1164, S-1165, S-1168 and S-1169."
   by: flai
-  at: 2027-01-02T12:40:46Z
+  at: 2027-01-02T12:54:46Z
 finalized:
   by: orchestrator
   at: 2027-01-02T12:15:46Z

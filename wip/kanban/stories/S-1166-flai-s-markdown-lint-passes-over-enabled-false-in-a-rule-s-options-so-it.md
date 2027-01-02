@@ -6,7 +6,7 @@ title: "flai's markdown lint passes over enabled: false in a rule's options, so 
 status: ready
 owner: alex
 created: 2027-01-02T08:59:26Z
-updated: 2027-01-02T12:40:46Z
+updated: 2027-01-02T12:54:46Z
 transitions:
   - to: ready
     at: 2027-01-02T12:28:24Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2027-01-02T11:59:04Z
 forecast:
   duration: 32m
-  delivery: 2027-01-02T13:56:00Z
-  basis: "Its own forecast of 32m; 2nd in the pull order with an in-progress limit of 2, behind S-1159, S-1167 and S-0998."
+  delivery: 2027-01-02T13:40:00Z
+  basis: "Its own forecast of 32m; 2nd in the pull order with an in-progress limit of 2, behind S-0998."
   by: flai
-  at: 2027-01-02T12:40:46Z
+  at: 2027-01-02T12:54:46Z
 finalized:
   by: orchestrator
   at: 2027-01-02T12:01:50Z
