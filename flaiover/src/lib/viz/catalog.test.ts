@@ -27,7 +27,7 @@ describe('CHART_GROUPS', () => {
 			FLOW_KINDS,
 			USAGE_KINDS,
 			[...PLANNING_KINDS, ...COD_KINDS],
-			STRATEGIC_KINDS
+			[...STRATEGIC_KINDS, 'overrule-rate']
 		]);
 	});
 
@@ -44,6 +44,13 @@ describe('CHART_GROUPS', () => {
 		expect(flow.indexOf('rework')).toBe(flow.indexOf('queue') + 1);
 		expect(CHART_GROUPS.filter((g) => g.kinds.includes('rework'))).toHaveLength(1);
 		expect(TITLES.rework).toBe('Rework');
+	});
+
+	it('lists Overrule Rate under strategic, after Strategic Use, and not by the day (S-1143)', () => {
+		const strategic = CHART_GROUPS.find((g) => g.key === 'strategic')!.kinds;
+		expect(strategic).toEqual(['strategic-cost', 'strategic-use', 'overrule-rate']);
+		expect(STRATEGIC_KINDS).not.toContain('overrule-rate');
+		expect(TITLES['overrule-rate']).toBe('Overrule Rate');
 	});
 
 	it('names the groups flow, usage, planning, strategic, in that order', () => {

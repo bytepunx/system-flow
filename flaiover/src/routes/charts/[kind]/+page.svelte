@@ -84,6 +84,7 @@
 	import { count, dollars } from '$lib/usage';
 	import { amount } from '$lib/planning';
 	import { localDate } from '$lib/localtime';
+	import { overruleRows } from '$lib/strategic';
 	import { theme } from '$lib/viz/palette';
 	import KindChips from '$lib/components/KindChips.svelte';
 	import { themeState } from '$lib/theme.svelte';
@@ -286,6 +287,12 @@
 		seconds: strategic.reduce((n, d) => n + d.seconds, 0),
 		completed: strategic.reduce((n, d) => n + d.completed, 0)
 	});
+	/** The overrule rate's classes and total (S-1143); none on another chart or from an older flai. */
+	const overrules = $derived(
+		kind === 'overrule-rate' && report?.overrules ? overruleRows(report.overrules) : undefined
+	);
+	/** Whether words stand in place of the chart: the overrule rate with no decision to draw. */
+	const chartless = $derived(kind === 'overrule-rate' && !overrules?.total.decisions);
 	const inHours = (seconds: number | undefined) =>
 		seconds === undefined ? '-' : `${hours(seconds)}h`;
 	/** A strategic agent's day in the table: its cost, starred when estimated, or its hours. */
@@ -464,6 +471,14 @@
 		<div class="mb-2" data-testid="strategic-older">
 			<UpgradeNotice need={{ what: 'send the strategic use per day this chart draws' }} />
 		</div>
+	{:else if kind === 'overrule-rate' && report && !overrules}
+		<div class="mb-2" data-testid="overrules-older">
+			<UpgradeNotice need={{ what: 'send the overrule rates this chart draws' }} />
+		</div>
+	{:else if overrules && chartless}
+		<p class="mb-2 text-sm text-muted" data-testid="overrules-none">
+			The delegate made no decision in the window, so there is no overrule rate to draw.
+		</p>
 	{:else if timerShown !== undefined && report && !timer}
 		<div class="mb-2" data-testid="timer-none">
 			<p class="mb-2 text-sm text-muted">
@@ -480,7 +495,9 @@
 			Choose one of those types.
 		</p>
 	{/if}
-	<Chart {option} theme={t} height={380} />
+	{#if !chartless}
+		<Chart {option} theme={t} height={380} />
+	{/if}
 	{#if timerLinks.length > 0}
 		<p class="mt-2 text-sm" data-testid="timer-charts">
 			Timers:
@@ -505,6 +522,22 @@
 				>{:else if strategicTotal.completed === 0}No {plural(report.type)} were completed in the window,
 				so there is no ratio.{:else}The agents spent nothing in the window, so there is no ratio.{/if}
 		</p>
+	{/if}
+	{#if overrules}
+		<div class="mt-2 text-sm" data-testid="overrule-notes">
+			<p>
+				A decision nobody looked at counts as not overruled, so a low rate does not prove that the
+				decisions were right.
+			</p>
+			<p>A decision in two classes counts in both.</p>
+			<p>
+				Turn a class off on <a
+					class="underline"
+					href="{resolve('/workflow/[role]', { role: 'delegate' })}?tab=settings"
+					data-testid="overrule-delegate">the delegate's page</a
+				>.
+			</p>
+		</div>
 	{/if}
 	{#if kind === 'time-in-state' && report}
 		<h2 class="mt-6 mb-2 text-base font-medium">Share of lead time per state</h2>
@@ -993,6 +1026,27 @@
 									>{/if}</tr
 							>{/each}</tbody
 					>
+				</table>
+			{:else if kind === 'overrule-rate'}
+				<table class="min-w-full" data-testid="overrule-table">
+					<thead>
+						<tr class="text-left text-muted">
+							<th class="pr-4">class</th>
+							<th class="pr-4">decisions</th>
+							<th class="pr-4">overruled</th>
+							<th>rate</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each overrules ? [...overrules.classes, overrules.total] : [] as row, n (n)}
+							<tr>
+								<td class="pr-4">{row.name}</td>
+								<td class="pr-4">{row.decisions}</td>
+								<td class="pr-4">{row.overruled}</td>
+								<td>{row.percent}</td>
+							</tr>
+						{/each}
+					</tbody>
 				</table>
 			{:else if kind === 'throughput' && report}
 				<table class="min-w-full">

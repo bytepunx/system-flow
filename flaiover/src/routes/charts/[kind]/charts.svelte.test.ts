@@ -1800,6 +1800,118 @@ describe('the claims charts (S-0214)', () => {
 			tableView()
 		);
 	});
+
+	// the delegate's decisions as flai sends them (S-1143): a class overruled at times, one never,
+	// one with no decisions, and one a later flai adds
+	const overrules = {
+		classes: [
+			{ class: 'design', decisions: 21, overruled: 3, rate: 3 / 21 },
+			{ class: 'scope', decisions: 12, overruled: 0, rate: 0 },
+			{ class: 'protected_paths', decisions: 0, overruled: 0 },
+			{ class: 'moon_phase', decisions: 2, overruled: 1, rate: 0.5 }
+		],
+		total: { decisions: 34, overruled: 4, rate: 4 / 34 }
+	};
+	const overruleNotes = () =>
+		['overrules-older', 'overrules-none', 'overrule-notes'].filter(
+			(id) => document.querySelector(`[data-testid="${id}"]`) !== null
+		);
+
+	it('draws the overrule rate of each class side by side, its counts beside it (S-1143)', async () => {
+		answered = { items, overrules };
+		await open('overrule-rate');
+		expect(text('h1')).toBe('Overrule Rate');
+		expect(controls()).toEqual(['window']);
+		const o = drawn() as Drawn & { xAxis: { data: string[] } };
+		expect(o.xAxis.data).toEqual([
+			'design\n3 of 21',
+			'scope\n0 of 12',
+			'protected paths\nno decisions',
+			'moon phase\n1 of 2'
+		]);
+		const heights = (o.series[0].data as { value: number | null }[]).map((d) => d.value);
+		expect(heights).toEqual([14.3, 0, null, 50]);
+		expect(cells('overrule-table')).toEqual([
+			['design', '21', '3', '14%'],
+			['scope', '12', '0', '0%'],
+			['protected paths', '0', '0', '-'],
+			['moon phase', '2', '1', '50%'],
+			['total', '34', '4', '12%']
+		]);
+		expect(text('[data-testid="explainer-what"]')).toContain('One bar per class of decision');
+	});
+
+	it('says under the chart that a decision nobody looked at counts as not overruled (S-1143)', async () => {
+		answered = { items, overrules };
+		await open('overrule-rate');
+		expect(overruleNotes()).toEqual(['overrule-notes']);
+		const said = text('[data-testid="overrule-notes"]');
+		expect(said).toContain(
+			'A decision nobody looked at counts as not overruled, so a low rate does not prove that the decisions were right.'
+		);
+		expect(said).toContain('A decision in two classes counts in both.');
+		// in the open, not in a part the reader may close
+		const notes = document.querySelector('[data-testid="overrule-notes"]')!;
+		expect(notes.closest('details')).toBeNull();
+		const link = document.querySelector('[data-testid="overrule-delegate"]')!;
+		expect(link.textContent).toBe("the delegate's page");
+		expect(link.getAttribute('href')).toBe('/workflow/delegate?tab=settings');
+		expectOrder('h1', chartEl(), '[data-testid="overrule-notes"]', EXPLAINER, WINDOW, tableView());
+	});
+
+	it('draws one decision in one class (S-1143)', async () => {
+		answered = {
+			items,
+			overrules: {
+				classes: [
+					{ class: 'design', decisions: 1, overruled: 1, rate: 1 },
+					{ class: 'scope', decisions: 0, overruled: 0 }
+				],
+				total: { decisions: 1, overruled: 1, rate: 1 }
+			}
+		};
+		await open('overrule-rate');
+		expect(chartEl()).not.toBeNull();
+		expect(cells('overrule-table')).toEqual([
+			['design', '1', '1', '100%'],
+			['scope', '0', '0', '-'],
+			['total', '1', '1', '100%']
+		]);
+	});
+
+	it('says in place of the chart that the delegate decided nothing in the window (S-1143)', async () => {
+		answered = {
+			items,
+			overrules: {
+				classes: overrules.classes.map((c) => ({ class: c.class, decisions: 0, overruled: 0 })),
+				total: { decisions: 0, overruled: 0 }
+			}
+		};
+		await open('overrule-rate');
+		expect(text('[data-testid="overrules-none"]')).toBe(
+			'The delegate made no decision in the window, so there is no overrule rate to draw.'
+		);
+		expect(chartEl()).toBeNull();
+		expect(cells('overrule-table').map((r) => r[3])).toEqual(['-', '-', '-', '-', '-']);
+		// a window that holds decisions draws them
+		answered = { items, overrules };
+		await choose('window', '90d');
+		expect(overruleNotes()).toEqual(['overrule-notes']);
+		expect(chartEl()).not.toBeNull();
+	});
+
+	it('says the flai on the host sends no overrule rates when the report has none (S-1143)', async () => {
+		answered = { items };
+		await open('overrule-rate');
+		expect(overruleNotes()).toEqual(['overrules-older']);
+		expect(upgrade('overrules-older')).toEqual(cannot('send the overrule rates this chart draws'));
+		expect(chartEl()).toBeNull();
+		expect(cells('overrule-table')).toEqual([]);
+		// the other charts say nothing of it, and are drawn
+		await go('digest');
+		expect(overruleNotes()).toEqual([]);
+		expect(chartEl()).not.toBeNull();
+	});
 });
 
 describe('the strategic charts (S-0216)', () => {

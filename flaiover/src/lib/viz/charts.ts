@@ -19,7 +19,7 @@ import {
 import { amount } from '$lib/planning';
 import { count, dollars, type PricedBy } from '$lib/usage';
 import { localDate, localTime } from '$lib/localtime';
-import { kindOrder } from '$lib/strategic';
+import { kindOrder, overruleRows, type OverruleRow, type Overrules } from '$lib/strategic';
 import type { Flow, Lane, LaneKind } from '$lib/lanes';
 import { KIND_SLOTS, stateSlot } from '$lib/workflow';
 import {
@@ -509,6 +509,7 @@ export function normalise(r: Report): Report {
 		},
 		queue: r.queue && { ...r.queue, weeks: r.queue.weeks ?? [] },
 		rework: r.rework && { ...r.rework, weeks: r.rework.weeks ?? [] },
+		overrules: r.overrules && { ...r.overrules, classes: r.overrules.classes ?? [] },
 		digest: r.digest && {
 			...r.digest,
 			weeks: r.digest.weeks ?? [],
@@ -553,6 +554,8 @@ export type Report = {
 	queue?: Queue;
 	/** Absent from a flai older than S-1009. */
 	rework?: Rework;
+	/** Absent from a flai older than S-1143. */
+	overrules?: Overrules;
 	/** Absent when flai cannot read the digest, and from a flai older than S-0434. */
 	digest?: Digest;
 	/** The workflow's own timers, in file order; absent with none, and from flai before S-0752. */
@@ -665,7 +668,8 @@ export type Controls = {
  * only the type is chosen. Cost of delay takes the window alone, and so does the merge queue,
  * whose weeks flai counts from its event log, whatever the type, rework, whose weeks flai counts
  * from the journal and the stories' moves, and the digest, whose weeks count
- * the stories completed, whatever the type. Concurrency is of the type chosen, over every item of
+ * the stories completed, whatever the type, and the overrule rate, which flai counts from every
+ * thread. Concurrency is of the type chosen, over every item of
  * it, so no epic narrows it. A chart of one of the workflow's own timers is chosen as Cycle Time
  * is.
  */
@@ -673,7 +677,13 @@ export function controls(kind: ChartKind): Controls {
 	if (isTimerKind(kind)) return controls('cycle-time');
 	if ((STRATEGIC_KINDS as readonly Kind[]).includes(kind))
 		return { type: true, epic: false, bucket: false, nature: false, model: false };
-	if (isClaimsKind(kind) || kind === 'queue' || kind === 'rework' || kind === 'digest')
+	if (
+		isClaimsKind(kind) ||
+		kind === 'queue' ||
+		kind === 'rework' ||
+		kind === 'digest' ||
+		kind === 'overrule-rate'
+	)
 		return { type: false, epic: false, bucket: false, nature: false, model: false };
 	if (isForecastKind(kind))
 		return {
@@ -2616,6 +2626,94 @@ export function concurrencyChart(r: Report, t: Theme): Opt {
 		series
 	});
 }
+/** A bar of the overrule rate chart: a class's rate in percent to a tenth, null without decisions. */
+type OverruleBar = { value: number | null; row: OverruleRow };
+/** The chart width, in pixels, under which nine classes' names no longer fit side by side. */
+const OVERRULE_NARROW = 900;
+/**
+ * Overrule Rate (S-1143, ADR-0438): one bar per class of decision, in flai's order, the share of
+ * the delegate's decisions of the class that the operator overruled, as a percent, with its counts
+ * under its name, so that no rate stands alone. A class with no decisions has no bar and says so.
+ * A dashed line at the rate of all decisions, labelled with their counts. On a narrow chart the
+ * names and counts stand upright, so that none is left out.
+ */
+export function overruleRate(r: Report, t: Theme): Opt {
+	const rows = r.overrules && overruleRows(r.overrules);
+	const classes = rows?.classes ?? [];
+	const total = rows?.total;
+	// a tenth of a percent is finer than a bar can show
+	const inPercent = (rate: number) => Math.round(rate * 1000) / 10;
+	const data = classes.map((row): OverruleBar => {
+		const value = row.rate === undefined ? null : inPercent(row.rate);
+		return { value, row };
+	});
+	const overall = total?.rate === undefined ? undefined : inPercent(total.rate);
+	// an axis is scaled to its bars, not to its line: with no bar above the line, it ends past it
+	const highest = Math.max(0, ...data.map((d) => d.value ?? 0));
+	const top =
+		overall !== undefined && overall >= highest
+			? Math.min(100, (Math.floor(overall / 10) + 1) * 10)
+			: undefined;
+	const markLine =
+		total && overall !== undefined
+			? {
+					...refLine(
+						t,
+						[{ yAxis: overall, name: `all decisions ${total.counts} · ${total.percent}` }],
+						'{b}'
+					),
+					// on the surface's colour, since the label can lie over a bar
+					label: {
+						color: t.textSecondary,
+						backgroundColor: t.surface,
+						padding: [2, 4],
+						formatter: '{b}',
+						position: 'insideEndTop'
+					}
+				}
+			: undefined;
+	const bars = {
+		name: 'overruled',
+		type: 'bar',
+		barMaxWidth: 48,
+		// no border: around a bar of 0 it would rub out the axis
+		itemStyle: { color: t.series[0] },
+		data,
+		markLine
+	};
+	return base(t, {
+		legend: legend(t, false),
+		tooltip: tooltip(t, {
+			formatter: (p: { data: OverruleBar }) => {
+				const { name, counts, percent: rate } = p.data.row;
+				return `${name}<br/>${counts} overruled (${rate})`;
+			}
+		}),
+		xAxis: axisX(t, {
+			type: 'category',
+			data: classes.map((c) => `${c.name}\n${c.counts}`),
+			axisLabel: { color: t.textSecondary, interval: 0, lineHeight: 14 }
+		}),
+		yAxis: axisY(t, {
+			type: 'value',
+			min: 0,
+			max: top,
+			minInterval: 1,
+			name: '% overruled',
+			nameTextStyle: { color: t.textSecondary },
+			axisLabel: { color: t.textSecondary, formatter: (v: number) => `${v}%` }
+		}),
+		series: data.length > 0 ? [bars] : [],
+		media: [
+			{
+				query: { maxWidth: OVERRULE_NARROW },
+				option: { grid: { bottom: 104 }, xAxis: { axisLabel: { rotate: 90 } } }
+			},
+			// what a chart made wide again goes back to
+			{ option: { grid: { bottom: 48 }, xAxis: { axisLabel: { rotate: 0 } } } }
+		]
+	});
+}
 /**
  * Each reason's series on the hold-time chart: its name, `no-touches` as the empty claim it is,
  * and its colour, of the three slots that stay apart for every pair in both modes.
@@ -3422,6 +3520,8 @@ export function build(
 			return strategicCostByDay(r, t);
 		case 'strategic-use':
 			return strategicUseByDay(r, t);
+		case 'overrule-rate':
+			return overruleRate(r, t);
 		case 'cod-outstanding':
 			return codOutstanding(r, t, flow);
 		case 'cod-incurred':

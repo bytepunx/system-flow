@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 ---
 
@@ -820,6 +820,7 @@ About this chart explains the chart in three short paragraphs: what it draws, ho
 | Touches Drift | One bar per story done in the window: the files it changed outside its touches, which the planner or its agent should have declared, stacked on the touches it never changed, which they should have dropped. Hover a bar for the paths. A line on the right-hand axis shows each week's share of stories whose touches were exact |
 | Strategic Cost | A bar for each day of the window: what each strategic role spent that day, stacked. A line for what the agents spent per item completed that day, and a dashed line for what the strategic agents spent per item over the window, with its share of the agents' cost per item |
 | Strategic Use | A bar for each day of the window: the hours each strategic role worked that day, stacked. Two lines for the items completed that day: their mean cycle time and their mean waiting time, in hours |
+| Overrule Rate | A bar for each class of decision the delegate makes for you: the share of its decisions in the window that you overruled, with the counts under the class's name. A dashed line for all its decisions together |
 
 The usage charts read what agents spent on each item: its tokens and cost, which flai records from the logs of the agents `flai serve` starts (see [Tokens and cost](flai.md#tokens-and-cost)). Each model keeps its colour and its mark on every chart. An item's page shows its usage, per model, beside its other fields.
 
@@ -902,7 +903,7 @@ Agent Waiting, under Flow, shows the time agents spent waiting on someone else, 
 
 ### Strategic
 
-The strategic charts set what the strategic roles cost against the delivery they serve, so you can tell whether they pay for themselves. Each is one bar per UTC day of the window, the roles that worked in it stacked, each in its own colour: the planner, the orchestrator, the analyzer, and the curator first, then each role you define by name ([ADR-0249](../../design/adrs/0249-strategic-usage-is-per-role-a-role-s-activity-is-charged-by-its-role-file-s.md)). A role keeps its colour on its own page. They count the item type you choose. The figures are those of `strategic_days` in `flai stats --json`, defined in [Strategic use per day](../../design/system/metrics.md#strategic-use-per-day).
+Strategic Cost and Strategic Use set what the strategic roles cost against the delivery they serve, so you can tell whether they pay for themselves. Each is one bar per UTC day of the window, the roles that worked in it stacked, each in its own colour: the planner, the orchestrator, the analyzer, and the curator first, then each role you define by name ([ADR-0249](../../design/adrs/0249-strategic-usage-is-per-role-a-role-s-activity-is-charged-by-its-role-file-s.md)). A role keeps its colour on its own page. They count the item type you choose. The figures are those of `strategic_days` in `flai stats --json`, defined in [Strategic use per day](../../design/system/metrics.md#strategic-use-per-day).
 
 - **Strategic Cost, in dollars.** The bars are what each strategic role spent that day; hover one to see whether its cost is estimated in part. The solid line is what the agents spent on average per item completed that day, without the strategic agents; a day with nothing completed has no point.
 - **The ratio.** The dashed line is what the strategic agents spent over the window, divided by the items completed in it. Its label gives that as a share of what the agents spent per item over the window, the `usage $… per item` that `flai stats` prints under "strategic agents in the window", beside their total and the items completed. At 10%, the strategic agents add a tenth to each item's cost. With nothing completed, or nothing spent by the agents, there is no ratio.
@@ -910,6 +911,16 @@ The strategic charts set what the strategic roles cost against the delivery they
 - **Reading Strategic Use.** The return on the strategic agents' time is the waiting and cycle-time lines falling while their bars rise.
 
 Under Strategic Cost, a line states the ratio, or why there is none. About this chart says how to read each of the two. The summary strip, at the end of the controls, gives what the strategic agents spent and worked over the window, and the items completed in it. The table view lists each day: each role's cost or hours, the total, the items completed, and the figures of the lines. When the flai on the host is too old to send these figures, the page says so and offers [Upgrade flai](#upgrade-flai).
+
+Overrule Rate shows how often you overrule the [delegate](#delegate) in each class of decision, so you can judge which classes to leave on. The figures are those of `overrules` in `flai stats --json`, defined in [Overrule rate](../../design/system/metrics.md#overrule-rate-s-1143).
+
+- **The bars** stand side by side, one per class. A bar's height is the share of the class's decisions in the window that you overruled. Under the class's name are its counts: `3 of 21` means you overruled 3 of 21 decisions.
+- **No bar.** `0 of 12` means you overruled none of 12 decisions. `no decisions` means the delegate made none of that class, so there is no rate.
+- **The dashed line** is the rate of all the delegate's decisions together, labelled with their counts.
+- **Reading it.** Look at the counts first: one of two and ten of twenty are both 50%, and only the second says much. A decision nobody looked at counts as not overruled, so a low rate does not prove that the decisions were right. Only [an overrule](flai.md#overruling-a-decision) counts, not a reply that disagrees.
+- **A decision in two classes** counts in both, and once in the total.
+- **Turning a class off.** A link under the chart opens the delegate's Settings tab, which has a switch for each class.
+- **Controls.** It offers only the window. With no decision in the window, the page says so in place of the chart. With a flai on the host older than the dashboard, it says so and offers [Upgrade flai](#upgrade-flai).
 
 ## Docs
 

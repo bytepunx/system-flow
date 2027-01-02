@@ -17,6 +17,7 @@ import {
 	keptRunsPageSize,
 	newestFirst,
 	outcomeWord,
+	overruleRows,
 	pageActivity,
 	pageList,
 	pageRuns,
@@ -456,5 +457,46 @@ describe('paging the activity log (S-0947)', () => {
 		};
 		expect(() => keepRunsPageSize(10, full)).not.toThrow();
 		expect(() => keepRunsPageSize(10, null)).not.toThrow();
+	});
+});
+
+describe('the overrule rate (S-1143)', () => {
+	const rows = overruleRows({
+		classes: [
+			{ class: 'design', decisions: 21, overruled: 3, rate: 3 / 21 },
+			{ class: 'protected_paths', decisions: 12, overruled: 0, rate: 0 },
+			{ class: 'figures', decisions: 0, overruled: 0 },
+			{ class: 'moon_phase', decisions: 1, overruled: 1, rate: 1 }
+		],
+		total: { decisions: 30, overruled: 4, rate: 4 / 30 }
+	});
+
+	it('gives each class its counts beside its rate, in the order flai sends', () => {
+		expect(rows.classes.map((r) => [r.name, r.counts, r.percent])).toEqual([
+			['design', '3 of 21', '14%'],
+			['protected paths', '0 of 12', '0%'],
+			['figures', 'no decisions', '-'],
+			// a class a later flai adds
+			['moon phase', '1 of 1', '100%']
+		]);
+	});
+
+	it('keeps a rate of 0 apart from no rate', () => {
+		expect(rows.classes[1].rate).toBe(0);
+		expect(rows.classes[2].rate).toBeUndefined();
+	});
+
+	it('gives the total as flai counts it, not the sum of the classes', () => {
+		expect(rows.total).toEqual({
+			name: 'total',
+			decisions: 30,
+			overruled: 4,
+			rate: 4 / 30,
+			counts: '4 of 30',
+			percent: '13%'
+		});
+		const none = overruleRows({ classes: [], total: { decisions: 0, overruled: 0 } });
+		expect(none.classes).toEqual([]);
+		expect(none.total).toMatchObject({ counts: 'no decisions', percent: '-' });
 	});
 });

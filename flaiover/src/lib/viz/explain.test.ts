@@ -192,6 +192,19 @@ describe('explain', () => {
 		expect(all('digest', { type: 'epic', bucket: 'week' })).toBe(digest);
 	});
 
+	it('explains the overrule rate by its counts, its dates, and its gaps (S-1143)', () => {
+		const rate = all('overrule-rate');
+		expect(explain('overrule-rate', STORY_DAY).metrics).toBe('overrule-rate-(s-1143)');
+		expect(rate).toContain('One bar per class of decision, side by side');
+		expect(rate).toContain('`rate` in `classes[]` is its `overruled` over its `decisions`');
+		expect(rate).toContain('a plain reply that disagrees does not');
+		expect(rate).toContain('counts in each of them and once in `total`');
+		expect(rate).toContain('A class with no decisions has no rate, which is not 0%.');
+		expect(rate).toContain('The rate of the same days can rise later');
+		// every thread counts, whatever the type chosen
+		expect(all('overrule-rate', { type: 'epic', bucket: 'week' })).toBe(rate);
+	});
+
 	// S-0754: the chart of one of the workflow's own timers, drawn as Cycle Time is
 	it("explains a timer's chart by the timer, and anchors it at metrics.md § Charts", () => {
 		const timer = {

@@ -56,6 +56,7 @@ const QUEUE = 'merge-queue-(s-0404)';
 const REWORK = 'rework-(e-0041)';
 const DIGEST = 'digest-(s-0434)';
 const CONCURRENCY = 'concurrency-and-the-ready-wait-(s-0551)';
+const OVERRULES = 'overrule-rate-(s-1143)';
 const CHARTS = 'charts';
 
 /** The note every chart of spend over time carried under it. */
@@ -264,6 +265,12 @@ const EXPLAINERS: Record<Kind, (w: Words) => Explainer> = {
 		how: `From \`strategic_days[]\` in \`flai stats --json\`, one point per UTC day. A bar is the \`seconds\` of a role under \`agents\`, by its name, the wall-clock seconds of its activities that ended that day. The mean cycle time is \`cycle_time_seconds\`, over the ${w.types} completed that day with one, each ${CYCLE}. The mean waiting is each such ${w.type}'s \`wait_threads_seconds\`, its thread waits while in progress, plus its \`wait_review_seconds\`, its time in review, averaged.`,
 		read: `Waiting or cycle time falling while the strategic agents' hours rise is the return on their time. A day with nothing completed has no point on the lines.`,
 		metrics: STRATEGIC_DAYS
+	}),
+	'overrule-rate': () => ({
+		what: `One bar per class of decision, side by side: the share of the delegate's decisions of that class in the window that the operator overruled. Under each class's name are its counts, those overruled of all its decisions. The dashed line is the rate of all decisions together.`,
+		how: `From \`overrules\` in \`flai stats --json\`, worked out from every thread under \`wip/threads\`, whatever the type. A decision counts by its own time, from the window's start to now. It is overruled when an \`overrule\` entry of the operator's reverses it; a plain reply that disagrees does not. A class's \`rate\` in \`classes[]\` is its \`overruled\` over its \`decisions\`. A decision of several classes counts in each of them and once in \`total\`, whose \`rate\` the line draws.`,
+		read: `A tall bar over many decisions is a class in which the delegate often decides otherwise than the operator would: think of turning it off. Read the counts first, since one of two and ten of twenty are both 50%. A class with no decisions has no rate, which is not 0%. The rate of the same days can rise later, when an older decision is overruled.`,
+		metrics: OVERRULES
 	}),
 	'cod-outstanding': (w) => ({
 		what: `Stacked areas over each day of the window: the cost of delay per week of the ${w.types} in each column at the end of the day, backlog, ready, in progress, and review, in the colours of Cumulative Flow.`,

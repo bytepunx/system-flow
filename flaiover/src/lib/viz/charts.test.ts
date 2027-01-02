@@ -68,6 +68,7 @@ import {
 	codOutstanding,
 	codWeekRows,
 	concurrencyChart,
+	overruleRate,
 	coordinationChart,
 	hasCoordination,
 	hasQueue,
@@ -106,6 +107,7 @@ import {
 import { CATEGORICAL, modelSlot, modelSymbol, ORDER_SLOT, theme, TYPE_SLOT } from './palette';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
 import { stateSlot } from '$lib/workflow';
+import type { Overrules } from '$lib/strategic';
 
 // Spend over time as flai lays it out (S-0163): stories on 3 August (two models) and on
 // 5 August, the day between them empty, and tasks on 3 August.
@@ -681,6 +683,24 @@ const concurrent: Report = {
 	ready_wait: { count: 2, p50_seconds: 7200, p85_seconds: 19440 }
 };
 
+// The delegate's decisions in the window as flai sends them (S-1143), the nine classes in its order:
+// one decision of two classes, so the classes add up to one more than the total.
+const overrules: Overrules = {
+	classes: [
+		{ class: 'design', decisions: 21, overruled: 3, rate: 3 / 21 },
+		{ class: 'scope', decisions: 12, overruled: 0, rate: 0 },
+		{ class: 'waivers', decisions: 0, overruled: 0 },
+		{ class: 'protected_paths', decisions: 4, overruled: 2, rate: 0.5 },
+		{ class: 'figures', decisions: 0, overruled: 0 },
+		{ class: 'spend', decisions: 0, overruled: 0 },
+		{ class: 'host', decisions: 0, overruled: 0 },
+		{ class: 'outside', decisions: 0, overruled: 0 },
+		{ class: 'routine', decisions: 4, overruled: 0, rate: 0 }
+	],
+	total: { decisions: 40, overruled: 5, rate: 0.125 }
+};
+const overruling: Report = { ...report, overrules };
+
 const light = theme(false);
 const dark = theme(true);
 /**
@@ -711,7 +731,9 @@ describe('chart builders', () => {
 									? digesting
 									: k === 'concurrency'
 										? concurrent
-										: report;
+										: k === 'overrule-rate'
+											? overruling
+											: report;
 			const o = build(k, fixture, light) as {
 				useUTC?: boolean;
 				yAxis: unknown;
@@ -4287,5 +4309,148 @@ describe('strategic charts', () => {
 		expect(o.series[3].data.map((d) => d.value[1])).toEqual(
 			[107604 / 17, 24298, 1111].map((s) => s / 3600)
 		);
+	});
+});
+
+describe('the overrule rate chart (S-1143)', () => {
+	type Bar = { value: number | null };
+	type Option = {
+		backgroundColor: string;
+		textStyle: { color: string };
+		legend: { show: boolean };
+		xAxis: { type: string; data: string[]; axisLabel: { color: string } };
+		yAxis: {
+			name: string;
+			min: number;
+			max?: number;
+			axisLabel: { formatter: (v: number) => string };
+		};
+		tooltip: { formatter: (p: unknown) => string };
+		series: {
+			type: string;
+			itemStyle: { color: string };
+			data: Bar[];
+			markLine?: {
+				data: { yAxis: number; name: string }[];
+				lineStyle: { type: string; color: string };
+				label: { color: string; backgroundColor: string };
+			};
+		}[];
+		media: { query?: { maxWidth: number }; option: Record<string, unknown> }[];
+	};
+	const draw = (o: Overrules, t = light) => overruleRate({ ...report, overrules: o }, t) as Option;
+	const line = (o: Option) => o.series[0].markLine?.data;
+
+	it('draws one bar per class in the order of flai, its counts under its name', () => {
+		const o = draw(overrules);
+		expect(o.xAxis.type).toBe('category');
+		expect(o.xAxis.data).toEqual([
+			'design\n3 of 21',
+			'scope\n0 of 12',
+			'waivers\nno decisions',
+			'protected paths\n2 of 4',
+			'figures\nno decisions',
+			'spend\nno decisions',
+			'host\nno decisions',
+			'outside\nno decisions',
+			'routine\n0 of 4'
+		]);
+		expect(o.series).toHaveLength(1);
+		expect(o.series[0].type).toBe('bar');
+		// no height for none overruled, and no bar at all with no decisions
+		const heights = o.series[0].data.map((d) => d.value);
+		expect(heights).toEqual([14.3, 0, null, 50, null, null, null, null, 0]);
+		expect(o.yAxis).toMatchObject({ name: '% overruled', min: 0 });
+		expect(o.yAxis.axisLabel.formatter(40)).toBe('40%');
+		expect((build('overrule-rate', overruling, light) as Option).series).toEqual(o.series);
+	});
+
+	it('leaves no class out of the axis, on a narrow chart by standing its counts upright', () => {
+		const o = draw(overrules);
+		// every label drawn, its counts on a line of their own under the name
+		expect(o.xAxis.axisLabel).toMatchObject({ interval: 0, lineHeight: 14 });
+		const [narrow, wide] = o.media;
+		expect(narrow.query).toEqual({ maxWidth: 900 });
+		expect(narrow.option).toMatchObject({ xAxis: { axisLabel: { rotate: 90 } } });
+		expect(wide.query).toBeUndefined();
+		expect(wide.option).toMatchObject({ xAxis: { axisLabel: { rotate: 0 } } });
+	});
+
+	it('marks the rate of all decisions with a dashed line and its counts', () => {
+		const o = draw(overrules);
+		expect(line(o)).toEqual([{ yAxis: 12.5, name: 'all decisions 5 of 40 · 13%' }]);
+		expect(o.series[0].markLine!.lineStyle.type).toBe('dashed');
+		// the bars reach over the line, so the axis is theirs
+		expect(o.yAxis.max).toBeUndefined();
+	});
+
+	it('names the counts with the rate in the tooltip', () => {
+		const o = draw(overrules);
+		const hover = (n: number) => o.tooltip.formatter({ data: o.series[0].data[n] });
+		expect(hover(0)).toBe('design<br/>3 of 21 overruled (14%)');
+		expect(hover(1)).toBe('scope<br/>0 of 12 overruled (0%)');
+	});
+
+	it('draws a class a later flai adds, in its place and in words', () => {
+		const added = { class: 'moon_phase', decisions: 2, overruled: 1, rate: 0.5 };
+		const o = draw({ ...overrules, classes: [...overrules.classes, added] });
+		expect(o.xAxis.data.at(-1)).toBe('moon phase\n1 of 2');
+		expect(o.series[0].data.at(-1)!.value).toBe(50);
+	});
+
+	it('draws one decision in one class, and keeps the line on the axis', () => {
+		const quiet = overrules.classes.map((c) => ({ class: c.class, decisions: 0, overruled: 0 }));
+		const one = (overruled: number) =>
+			draw({
+				classes: [{ class: 'design', decisions: 1, overruled, rate: overruled }, ...quiet.slice(1)],
+				total: { decisions: 1, overruled, rate: overruled }
+			});
+		const [design, ...others] = one(1).series[0].data.map((d) => d.value);
+		expect(design).toBe(100);
+		expect(others).toEqual(quiet.slice(1).map(() => null));
+		expect(one(1).yAxis.max).toBe(100);
+		expect(line(one(0))).toEqual([{ yAxis: 0, name: 'all decisions 0 of 1 · 0%' }]);
+		expect(one(0).yAxis.max).toBe(10);
+		// a decision of no class flai knows counts in the total alone: no bar, and still its line
+		const unknown = draw({ classes: quiet, total: { decisions: 2, overruled: 1, rate: 0.5 } });
+		expect(unknown.series[0].data.every((d) => d.value === null)).toBe(true);
+		expect(line(unknown)).toEqual([{ yAxis: 50, name: 'all decisions 1 of 2 · 50%' }]);
+		expect(unknown.yAxis.max).toBe(60);
+	});
+
+	it('draws no line with no decision, and nothing from a flai that sends no overrules', () => {
+		const quiet = overrules.classes.map((c) => ({ class: c.class, decisions: 0, overruled: 0 }));
+		const none = draw({ classes: quiet, total: { decisions: 0, overruled: 0 } });
+		expect(line(none)).toBeUndefined();
+		const older = build('overrule-rate', report, light) as Option;
+		expect(older.series).toEqual([]);
+		expect(older.xAxis.data).toEqual([]);
+	});
+
+	it("takes the theme's own colours in light and dark", () => {
+		for (const t of [light, dark]) {
+			const o = draw(overrules, t);
+			// no border, which would rub out the axis around a bar of 0
+			expect(o.series[0].itemStyle).toEqual({ color: t.series[0] });
+			expect(o.xAxis.axisLabel.color).toBe(t.textSecondary);
+			expect(o.textStyle.color).toBe(t.text);
+			const { lineStyle, label } = o.series[0].markLine!;
+			expect([lineStyle.color, label.color, label.backgroundColor]).toEqual([
+				t.textSecondary,
+				t.textSecondary,
+				t.surface
+			]);
+		}
+	});
+
+	it('offers the window alone', () => {
+		expect(titleOf('overrule-rate')).toBe('Overrule Rate');
+		expect(controls('overrule-rate')).toEqual({
+			type: false,
+			epic: false,
+			bucket: false,
+			nature: false,
+			model: false
+		});
 	});
 });

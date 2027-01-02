@@ -45,13 +45,15 @@ export const PLANNING_KINDS = [...FORECAST_KINDS, ...CLAIMS_KINDS] as const;
 export type PlanningKind = (typeof PLANNING_KINDS)[number];
 /** The charts of what the strategic agents add against delivery, by the day (S-0216). */
 export const STRATEGIC_KINDS = ['strategic-cost', 'strategic-use'] as const;
+/** The charts the Strategic group lists: those by the day, then the overrule rate (S-1143). */
+const STRATEGIC_GROUP = [...STRATEGIC_KINDS, 'overrule-rate'] as const;
 /** The charts of what waiting costs and what the pull order will cost (S-0213). */
 export const COD_KINDS = ['cod-outstanding', 'cod-incurred', 'cod-order'] as const;
 export const KINDS = [
 	...FLOW_KINDS,
 	...USAGE_KINDS,
 	...PLANNING_KINDS,
-	...STRATEGIC_KINDS,
+	...STRATEGIC_GROUP,
 	...COD_KINDS
 ] as const;
 export type Kind = (typeof KINDS)[number];
@@ -84,6 +86,7 @@ export const TITLES: Record<Kind, string> = {
 	'touches-drift': 'Touches Drift',
 	'strategic-cost': 'Strategic Cost',
 	'strategic-use': 'Strategic Use',
+	'overrule-rate': 'Overrule Rate',
 	'cod-outstanding': 'CoD Outstanding',
 	'cod-incurred': 'CoD Incurred',
 	'cod-order': 'CoD by Order'
@@ -125,5 +128,5 @@ export const CHART_GROUPS: readonly {
 	{ key: 'flow', label: 'flow', kinds: FLOW_KINDS },
 	{ key: 'usage', label: 'usage', kinds: USAGE_KINDS },
 	{ key: 'planning', label: 'planning', kinds: [...PLANNING_KINDS, ...COD_KINDS] },
-	{ key: 'strategic', label: 'strategic', kinds: STRATEGIC_KINDS }
+	{ key: 'strategic', label: 'strategic', kinds: STRATEGIC_GROUP }
 ];

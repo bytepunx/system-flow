@@ -6,7 +6,8 @@
 // costs every run from the whole log, then sends one page of it, newest first, twenty entries by
 // default and never more than a hundred, with the page's place in the log; the page size the
 // operator picks is kept for the browser's session. The assistant keeps no log, so its page pages
-// its runs instead, in the browser, the same way (S-0956).
+// its runs instead, in the browser, the same way (S-0956). Also how often the operator overrules the
+// delegate, by class of decision, as the charts page shows it (S-1143).
 
 import type { AgentRun } from './activity';
 
@@ -435,4 +436,46 @@ export function outcomeWord(run: RunSpan): string {
 	if (!run.ended && !run.error) return 'running';
 	if (run.error && !run.outcome) return 'could not start';
 	return run.outcome ?? 'ended';
+}
+
+/** Decisions of the delegate's in the window, and those the operator overruled (S-1143, ADR-0438). */
+export type OverruleCounts = {
+	decisions: number;
+	overruled: number;
+	/** `overruled` over `decisions`, from 0 to 1; absent when there are no decisions. */
+	rate?: number;
+};
+/** `overrules` of `flai stats --json`: each class of decision in flai's order, and all decisions. */
+export type Overrules = {
+	classes: (OverruleCounts & { class: string })[];
+	/** Each decision once, so the classes can add up to more. */
+	total: OverruleCounts;
+};
+/** One class of decision, or the total, as the chart and its table show it. */
+export type OverruleRow = OverruleCounts & {
+	/** The class in words, one this dashboard does not know too. */
+	name: string;
+	/** What stands beside the rate: `3 of 21`, or `no decisions`. */
+	counts: string;
+	/** The rate in whole percent, `-` where there is none. */
+	percent: string;
+};
+
+function overruleRow(name: string, c: OverruleCounts): OverruleRow {
+	return {
+		name: name.replaceAll('_', ' '),
+		decisions: c.decisions,
+		overruled: c.overruled,
+		rate: c.rate,
+		counts: c.decisions === 0 ? 'no decisions' : `${c.overruled} of ${c.decisions}`,
+		percent: c.rate === undefined ? '-' : `${Math.round(c.rate * 100)}%`
+	};
+}
+
+/** The overrule rate's rows: one per class in flai's order, and the total of all decisions. */
+export function overruleRows(o: Overrules): { classes: OverruleRow[]; total: OverruleRow } {
+	return {
+		classes: o.classes.map((c) => overruleRow(c.class, c)),
+		total: overruleRow('total', o.total)
+	};
 }
