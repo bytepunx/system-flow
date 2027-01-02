@@ -414,7 +414,7 @@ func TestTheDelegatesCopiesStateItsGoalAndItsRules(t *testing.T) {
 			"**A thread marked for the operator alone** is yours to decide while its class is on.",
 			"flai takes your decision only with `act`, or with `no_act` (`--no-act`) when nothing is left for them.",
 			"Log it with `activity_log`, kind `delegate`: the thread, and what you decided, in which classes, and on what source, or why you left it. Name the thread's item among the items",
-			"never run `flai thread confirm`, which is the operator's.",
+			"never run `flai thread confirm` or `flai thread overrule`, which are the operator's.",
 			"  - flai preference add\n", "[The operator's preferences](#the-operators-preferences)", "\n## The operator's preferences\n",
 			"Read each before your first decision, and weigh every one whose `Applies` fits the thread.",
 			"a `stated` one wins over an `inferred` one, then the narrower wins, then the newer, which has the higher number.",
@@ -521,7 +521,7 @@ func TestTheDelegatesStartPromptListsItsReasons(t *testing.T) {
 		"read the branch's whole change to each protected file at the head of the branch, and why the story makes it. Give accept with commit, the hash you read, or answer with what the story's agent is to change, which sends the story back.",
 		"Do the same with a permission prompt, or a request for an acceptance, that would change what defines you, or your settings under roles.delegate.",
 		"Read them all before your first decision", "a stated one wins over an inferred one, then the narrower, then the newer.", "write \"no preference covers this\" in the reason",
-		"Write a preference with flai preference add only when the operator answered otherwise on a thread you had decided", "strike none."} {
+		"and write it with flai preference add.", "strike none."} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the start prompt lacks %q:\n%s", want, got)
 		}
@@ -532,6 +532,112 @@ func TestTheDelegatesStartPromptListsItsReasons(t *testing.T) {
 	f.Reasons, f.Primed, f.PrimeForms = nil, false, nil
 	if got, err = r.RenderStart("design", f); err != nil || !strings.Contains(got, "with no reasons. There is no thread to take") {
 		t.Errorf("the start prompt of a run with no reasons: %v\n%s", err, got)
+	}
+}
+
+// ADR-0433 §§2, 9: each copy of the delegate's role file says, in its start
+// prompt and in its body alike, that an overrule is no thread to decide, how to
+// draw a preference from it and when to write none, and that the operator's
+// answer comes first when an agent asks again.
+func TestTheDelegatesCopiesSayWhatToDoWithAnOverrule(t *testing.T) {
+	for i, text := range roleCopies(t, Delegate) {
+		_, rest, _ := strings.Cut(text, "\nstart: |\n")
+		start, body, found := strings.Cut(rest, "\n---\n")
+		if !found {
+			t.Fatalf("copy %d of delegate.md has no start prompt above its body", i+1)
+		}
+		for part, said := range map[string]struct {
+			text string
+			want []string
+		}{
+			"start prompt": {start, []string{
+				"A reason that begins with \"overrule on\" names a thread on which the operator reversed a decision of yours and gave no preference. There is nothing to decide for that reason, and flai refuses a decision there until an agent asks on the thread again.",
+				"Decide the thread only when another reason says that it awaits the operator.",
+				"read the decision the operator reversed and their answer. Draw one rule from the answer, in one sentence that holds beyond that thread, and write it with flai preference add.",
+				"When no rule holds beyond the thread, write none, and log why: a rule drawn too widely steers every later decision.",
+				"When the overrule names a preference, the operator wrote it, and nothing is left to infer.",
+				"Infer nothing from any other answer",
+				"Never overrule a decision yourself, and never answer the operator's overrule on the thread.",
+				"When an agent asks again on a thread after an overrule, decide it as any other, and weigh the operator's answer there before anything else.",
+				"For an overrule, log the preference you wrote, or why you wrote none.",
+			}},
+			"body": {body, []string{
+				"A reason that begins with \"overrule on\" asks for neither: do what [A decision the operator overruled](#a-decision-the-operator-overruled) says instead.",
+				"\n## A decision the operator overruled\n",
+				"an entry marked `(overrule)`. Its paragraph `Overrules:` names the decision, and `Answer:` says what holds in its place.",
+				"**Decide nothing there.** The operator has answered. flai refuses a decision on the thread until an agent asks on it again",
+				"**Draw one rule from the answer.** Read the whole thread, the decision they reversed, and their answer.",
+				"Say it in one sentence that holds beyond that thread. It is written as `inferred`, and applies at once. Infer nothing from any other answer.",
+				"**When no rule holds beyond the thread, write none**, and log why.",
+				"A rule drawn too widely steers every later decision.",
+				"**When the overrule names a preference, infer nothing.** The operator wrote that one, and nothing is left to work out.",
+				"**Never answer an overrule on its thread**",
+				"or `flai thread overrule`, which are the operator's.",
+				"When an agent asks again on a thread after an overrule, you decide it as any other. Weigh the operator's answer there before anything else",
+				"For an overrule, log the preference you wrote, or why you wrote none.",
+			}},
+		} {
+			for _, want := range said.want {
+				if !strings.Contains(said.text, want) {
+					t.Errorf("the %s in copy %d of delegate.md does not say %q", part, i+1, want)
+				}
+			}
+		}
+	}
+}
+
+// ADR-0433 §2: a project whose own delegate.md is from before an overrule
+// started the delegate still starts it for one, since its trigger names the
+// condition, and the reason in its start prompt says by itself that nothing is
+// to be decided. The reason is as flai serve words it, which its own tests
+// hold.
+func TestADelegateFileFromBeforeTheOverruleStillRuns(t *testing.T) {
+	older := without(t, roleCopies(t, Delegate)[0], "  A reason that begins with \"overrule on\"", "  For any other reason, decide the thread")
+	older = without(t, older, "  On an overrule, read the decision", "  Log each thread with")
+	older = without(t, older, " A reason that begins with \"overrule on\"", "\n5. Log it")
+	older = without(t, older, "## A decision the operator overruled\n", "## Threads you leave to the operator\n")
+	r, fromBaseline, err := Builtin(project(t, map[string]string{"delegate.md": older}), "design", Delegate)
+	if err != nil || fromBaseline || strings.Contains(r.Start+r.Body, `"overrule on"`) {
+		t.Fatalf("the project's own older delegate.md: from baseline %v, %v", fromBaseline, err)
+	}
+	if !slices.ContainsFunc(r.Trigger, func(tr Trigger) bool { return tr.Event == "thread" && tr.When == "awaits-delegate" }) {
+		t.Errorf("the older file's triggers: %v", r.Trigger)
+	}
+	if due, _ := DelegateDue(Occurrence{Event: "thread", Thread: &ThreadState{Overruled: &OverruleState{}}}); !due {
+		t.Error("awaits-delegate does not hold for an overrule with no preference")
+	}
+	const reason = "overrule on TH-0001, where nothing is to be decided: the operator reversed your decision and gave no preference, so write the one their answer shows with flai preference add, or none when no rule holds beyond that thread: Which store"
+	f := StartFields{Name: Delegate, Root: "/home/op/project", Role: r.Role, RoleName: r.Name, File: r.Path, Reasons: []StartReason{{Line: reason}}}
+	if got, err := r.RenderStart("design", f); err != nil || !strings.Contains(got, "\n- "+reason+"\n") {
+		t.Errorf("the start prompt of the older delegate.md: %v\n%s", err, got)
+	}
+}
+
+// ADR-0433 §2: the README of the role files, here and in the template, says of
+// awaits-delegate and an overrule what the condition's line of help says.
+func TestTheRolesReadmesSayWhenAnOverruleStartsTheDelegate(t *testing.T) {
+	help := cond(t, "awaits-delegate").Allows
+	_, of, found := strings.Cut(help, "a thread whose newest decision the operator overruled")
+	of, _, ends := strings.Cut(of, " (ADR-0433)")
+	if !found || !ends {
+		t.Fatalf("the help does not say when an overrule starts the delegate: %s", help)
+	}
+	want := "works out a preference and decides nothing, it also holds on a thread whose newest decision the operator overruled" + of + "."
+	for _, dir := range []string{"../../../design/workflows/roles", templateRoles} {
+		path := filepath.Join(dir, "README.md")
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		row := ""
+		for line := range strings.Lines(string(raw)) {
+			if strings.HasPrefix(line, "| `awaits-delegate` |") {
+				row = line
+			}
+		}
+		if !strings.Contains(row, want) {
+			t.Errorf("%s: the row for awaits-delegate does not say %q:\n%s", path, want, row)
+		}
 	}
 }
 
