@@ -178,6 +178,29 @@ func TestTheWordsFlaiWritesBreakNoSummaryRule(t *testing.T) {
 	}
 }
 
+// S-1137: nor do the words flai writes for a permission prompt, a waiver, and
+// an agreement, which name the story.
+func TestTheWordsOfTheThreeFormsBreakNoSummaryRule(t *testing.T) {
+	decided := func(t *testing.T, p *decidedProject, th *Thread, opt DecideOptions) {
+		t.Helper()
+		got, err := Decide(p.r, th.ID, opt, p.next())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if found := got.SummaryFindings(); len(found) != 0 {
+			t.Errorf("flai's own words are found: %+v\n%s", found, got.Body)
+		}
+	}
+	for _, permission := range []string{PermissionAllow, PermissionDeny} {
+		p := newDecided(t)
+		decided(t, p, p.prompt(".claude/settings.json", "{}"), aPermission(permission))
+	}
+	p, _, th := newWaiverAsk(t, 2)
+	decided(t, p, th, aWaiver(2))
+	p, th = newAcceptAsk(t)
+	decided(t, p, th, anAgreement())
+}
+
 // Only an entry headed as a decision is judged, one with a field missing or no
 // text included, and never the entry that leaves a thread to the operator.
 func TestOnlyADecisionIsJudgedAsASummary(t *testing.T) {

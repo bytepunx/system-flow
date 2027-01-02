@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 ---
 
@@ -6678,7 +6678,7 @@ flai thread decide TH-0016 --leave --class host --reason "It installs a package 
 flai thread decide TH-0017 --leave --reason "It asks to widen the delegate's own role file."
 flai thread decide TH-0018 --allow --verdict "The agent may write the setting." --reason "The story asks for it."
 flai thread decide TH-0019 --waive 2 --waive 3 --verdict "Both are waived." --reason "Only a real cluster shows them."
-flai thread decide TH-0020 --accept --commit 4f1c2d9a7b30 --verdict "S-1120 may land." --reason "It only adds a read to the allow list."
+flai thread decide TH-0020 --accept --commit 4f1c2d9a7b30 --verdict "The new allow rule may land." --reason "It only adds a read to the allow list."
 ```
 
 Flags:
