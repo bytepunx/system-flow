@@ -15,6 +15,7 @@ import {
 	CLOSE_HELD,
 	CLOSE_UNSIGNED,
 	CURATOR,
+	DELEGATE,
 	heldBudget,
 	METHODS,
 	ORCHESTRATOR,
@@ -449,6 +450,14 @@ describe('AgentRegistry and AgentHub', () => {
 				params: { project: 'harbour', role: 'assist' }
 			})
 		);
+		// S-1141: the project's delegate, which flai serve names as it does a role the project defines
+		flai.ws.send(
+			JSON.stringify({
+				jsonrpc: '2.0',
+				method: 'agent',
+				params: { project: 'harbour', role: 'decide', name: 'delegate' }
+			})
+		);
 		flai.ws.send(
 			JSON.stringify({
 				jsonrpc: '2.0',
@@ -479,6 +488,7 @@ describe('AgentRegistry and AgentHub', () => {
 			ANALYZER,
 			CURATOR,
 			ASSISTANT,
+			DELEGATE,
 			'reviewer',
 			'S-0420'
 		]);

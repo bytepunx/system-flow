@@ -30,6 +30,7 @@ import {
 	connectedWithin,
 	currentProjectKey,
 	defaultProjectKey,
+	DELEGATE,
 	registry,
 	type RunState,
 	type UpgradeNotice
@@ -897,6 +898,8 @@ function viaChannel(key: string): Ask {
 export class Repo extends EventEmitter {
 	readonly root: string;
 	private answers = new Map<string, Promise<unknown>>();
+	/** When each answer that grows old by itself was last asked for, by its key. */
+	private askedAt = new Map<string, number>();
 	/** The manifest's layout as last read, to tell what kind of file a change is (S-0161). */
 	private seen: Layout | null = null;
 	private listening = false;
@@ -967,12 +970,22 @@ export class Repo extends EventEmitter {
 		}
 	}
 
-	/** One answer per question until something changes; a failure is not kept. */
-	remember<T>(key: string, method: string, params: Record<string, unknown> = {}): Promise<T> {
-		let hit = this.answers.get(key) as Promise<T> | undefined;
+	/**
+	 * One answer per question until something changes; a failure is not kept. With keepMs, an answer
+	 * that time alone makes stale is asked for again once it is that old.
+	 */
+	remember<T>(
+		key: string,
+		method: string,
+		params: Record<string, unknown> = {},
+		keepMs?: number
+	): Promise<T> {
+		const old = keepMs !== undefined && Date.now() - (this.askedAt.get(key) ?? 0) >= keepMs;
+		let hit = old ? undefined : (this.answers.get(key) as Promise<T> | undefined);
 		if (!hit) {
 			hit = this.ask<T>(method, params);
 			this.answers.set(key, hit);
+			if (keepMs !== undefined) this.askedAt.set(key, Date.now());
 			hit.catch(() => this.answers.delete(key));
 		}
 		return hit;
@@ -1051,6 +1064,15 @@ export class Repo extends EventEmitter {
 			all: true
 		});
 		return raw.map(fromFlaiConversation);
+	}
+
+	/**
+	 * The decision ledger with each line's card, as flai answers it (S-1141, ADR-0433 § 10);
+	 * $lib/ledger reads it. Time alone moves a line: the delegate is late to take a thread, or a
+	 * decision is 30 days done.
+	 */
+	async ledger(): Promise<unknown> {
+		return this.remember('ledger', 'ledger.get', {}, LEDGER_KEPT_MS);
 	}
 
 	/** The board as flai lays it out, epics and tasks included (board.ts gives it its shape). */
@@ -1498,9 +1520,12 @@ export class Repo extends EventEmitter {
 		reg.on('change', (from: string, path: string) => {
 			if (concerns(key, from)) this.changed(path);
 		});
-		// an agent's run is asked of flai each time, not remembered: nothing to forget (S-0154)
+		// an agent's run is asked of flai each time, not remembered: nothing to forget (S-0154), but
+		// for the delegate's, which the ledger reads what became of (S-1141)
 		reg.on('agent', (from: string, story: string) => {
-			if (concerns(key, from)) this.emit('agent', story);
+			if (!concerns(key, from)) return;
+			if (story === DELEGATE) this.answers.delete('ledger');
+			this.emit('agent', story);
 		});
 		// a story's rebase and resolve job moving on changes no file, but its card's step is read from
 		// board.get: the board is asked of flai again (S-0867)
@@ -1549,6 +1574,9 @@ export class Repo extends EventEmitter {
 	}
 }
 
+/** How long the ledger is kept while nothing changes. */
+const LEDGER_KEPT_MS = 60_000;
+
 /**
  * What each remembered answer is read from in flai (S-0161), by its key up to the first colon: a
  * change of another kind leaves it kept. project.info is read from the manifest alone, which
@@ -1558,6 +1586,7 @@ export class Repo extends EventEmitter {
  * closed follows its two stories' states, read from the items. design.get reads the token file and
  * the guidance, both documents under the design folder by default; flai serve watches only the
  * manifest and the three folders, so a token file design.tokens places outside them is not heard of.
+ * ledger.get reads the operator's preferences, a document under the design folder.
  */
 const READS: Record<string, ChangeKind[]> = {
 	project: [],
@@ -1566,6 +1595,7 @@ const READS: Record<string, ChangeKind[]> = {
 	item: ['item'],
 	stats: ['item'],
 	threads: ['thread', 'item'],
+	ledger: ['thread', 'item', 'document'],
 	messages: ['document', 'item'],
 	inbox: ['item', 'thread', 'narrative'],
 	activity: ['item', 'narrative'],
