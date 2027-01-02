@@ -7,13 +7,13 @@ topics: [cli, template, communication]
 
 # Simplifying agent-produced prose
 
-How to make the prose flai's agents write easier to read. **The texts name things by ID and do not say what those things are, and that, more than their length, is what loses a reader who arrives without context.** In a small trial, readers found 21 of the 28 facts they needed in three texts as agents had written them, and 27 once a few words beside each ID said what it was.
+How to make the prose flai's agents write easier to read. **The texts name things by ID, or by the project's own terms, and do not say what those things are. That, more than their length, is what loses a reader who arrives without context.** In a small trial, readers found 21 of the 28 facts they needed in three texts as agents had written them, and 27 once a few words beside each ID and term said what it was.
 
-The [recommendation](#recommendation) at the end follows from that. It asks the operator to choose which of four changes become stories: words beside each ID in two agents' closing summaries, titles shown on the dashboard's links, a check that counts bare IDs, and threads with a field for the question. Two more are planned already: conventions that describe the reader, and a cold read before review. It drops the word budgets and the rewriting model that this document recommended at first.
+The [recommendation](#recommendation) at the end follows from that. It asks the operator to choose which of four changes become stories: words beside each ID in two agents' closing summaries, titles shown on the dashboard's links, a check that counts bare IDs, and threads with a field for the question. Two more belong to the epic that asked for this research: conventions that describe the reader, and a cold read before review. It drops the word budgets and the rewriting model that this document recommended at first, and puts off the linter.
 
 Two research stories have looked at the question:
 
-- **The first, S-0413, in October 2026, asked how to make the prose simpler and shorter**, so that the operator and other agents read less and read it faster. The operator named two means: a natural language linter, such as Vale or proselint, and a small model hosted locally and fitted with LoRA or a similar method, which rewrites verbose agent text until it passes that linter. The sections from [Today](#today) to [Alternatives](#alternatives) hold that finding, as it was written. Every figure about this repository in them comes from a command run on 2026-10-16, and where they propose word budgets or a rewriting model, the recommendation now says otherwise.
+- **The first, S-0413, in October 2026, asked how to make the prose simpler and shorter**, so that the operator and other agents read less and read it faster. The operator named two means: a natural language linter, such as Vale or proselint, and a small model hosted locally and fitted with LoRA or a similar method, which rewrites verbose agent text until it passes that linter. The sections from [Today](#today) to [Alternatives](#alternatives) hold that finding, as it was written. Every figure about this repository in them comes from a command run on 2026-10-16, and where they propose word budgets, a linter, or a rewriting model, the recommendation now says otherwise.
 - **The second, S-1116, in January 2027, asked why the prose is hard to follow for someone who arrives without context.** The section [Why a reader arriving cold cannot follow it](#why-a-reader-arriving-cold-cannot-follow-it) holds it: samples and counts, what Anthropic's guidance and reading research say, the trial, and whether flai's own prompts shape the style.
 
 Design documents and ADRs are linked; code is named by its path.
@@ -146,7 +146,7 @@ False positives seen:
 - **Harper.** 432 spelling hits fell on IDs and timestamps such as `TH`, `ADR`, and `flai`; a user dictionary would remove most. 62 title-case hits fell on sentence-case headings.
 - **textlint.** write-good raised 119 hits, mostly "only can weaken meaning". `sentence-length` counts characters, so it cannot express a word limit.
 
-### Recommendation
+### Recommendation on linters
 
 Adopt Vale, with a project style of nine rules written from [communication.md](../conventions/communication.md) and a few rules from the public packages. Keep Harper in reserve as a grammar checker. The others do not fit: proselint and write-good ship inside Vale as packages, textlint is slow and counts characters, LanguageTool is a Java server, alex is not about brevity, and coala is dead.
 
@@ -584,7 +584,7 @@ The operator's assistant, which proposed this research in a conversation with th
 
 #### IDs stand where a description should be
 
-More than half of the IDs a reader meets for the first time leave a gap: the reader needs to know what the thing is, and nothing beside the ID says so.
+In narratives and reports, about six in ten of the IDs a reader meets for the first time leave a gap: the reader needs to know what the thing is, and nothing beside the ID says so. In threads it is about four in ten.
 
 | Kind of text | Pieces | Words | IDs per 1,000 words | First mentions | Sampled | Explained | Citation only | Bare |
 |---|---|---|---|---|---|---|---|---|
@@ -654,7 +654,7 @@ Some prose here already works. A thread of 2026-12-30 (`wip/threads/TH-1794-reco
 
 The assistant proposed seven remedies in the same conversation. They are checked here against two kinds of source: what Anthropic publishes about prompting its models, and what reading research and plain-language guidelines say about readers without context. All were read on 2027-01-02. A source that could not be opened is left out.
 
-Anthropic's guidance supports two remedies outright and three in part, and does not cover two. Research and guidelines support five, one of them with a condition, and say nothing about the two that concern prompting a model. No remedy is contradicted outright, but the fourth needs rewording.
+Anthropic's guidance supports two remedies outright and three in part, and does not cover two. Research and guidelines support three outright and two in part, and say nothing about the two that concern prompting a model. No remedy is contradicted outright, but the fourth needs rewording.
 
 | Remedy | Anthropic's guidance | Research and plain-language guidelines |
 |---|---|---|
@@ -663,7 +663,7 @@ Anthropic's guidance supports two remedies outright and three in part, and does 
 | 3. An ID never stands alone: words beside its first mention say what it is | **Supported in part.** The text asks for self-contained messages, no "undefined references", and to "say what the thing is". It does not name IDs | **Supported.** A cross-reference must describe what it points to, and abbreviations should be replaced or defined (guidelines). Unexplained abbreviations made a text feel harder (one experiment) |
 | 4. Ask for full sentences that say why, not for short sentences | **Supported in part.** It asks for full sentences, and for prose "where ideas connect". It asks for short sentences too | **Supported in part.** Words such as *because* and *but* help readers, above all in difficult texts (studies). Guidelines ask for short sentences as well, provided the link between them survives |
 | 5. Write the prompts in the prose you want back | **Supported in part, weakly.** "Your prompt's formatting might influence Claude's." That is about formatting, not sentences, and it says *might* | **Not covered** |
-| 6. Have a reader with no context read the text before review | **Not covered** for what the model writes. The nearest advice is about prompts: show yours to a colleague with little context | **Supported.** Guidelines recommend asking 6 to 9 readers to say in their own words what a text means |
+| 6. Have a reader with no context read the text before review | **Not covered** for what the model writes. The nearest advice is about prompts: show yours to a colleague with little context | **Supported in part.** Guidelines recommend asking 6 to 9 readers to say in their own words what a text means, but doubt that it pays for a text with few readers |
 | 7. A few lines for the operator on top, the record for agents below | **Not covered** as a split between two readers. It does ask for the key points "in the first few sentences" | **Supported.** Address separate audiences separately, and put the main point before the background (guidelines) |
 
 #### What Anthropic says
@@ -694,7 +694,7 @@ These are the United States government's guidelines. They rest on practice more 
 - **On connecting words**, writers leave them out far more often than they overdo them, because "as writers familiar with our own material, we think they aren't needed" ([style](https://digital.gov/guides/plain-language/writing/style)).
 - **On cross-references**, which is what an ID is, repeat brief material in place of a reference to it. Where a reference stays, it must describe what it points to, so that readers "can decide if they need to read it" ([cross-references](https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/design/minimize-cross-references.md)).
 - **On two audiences**, mixing what each needs makes it harder for both to find their part ([separate audiences](https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/audience/address-separate-audiences-separately.md)).
-- **On testing**, ask 6 to 9 readers to say in their own words what each part means, and avoid questions they can answer with yes or no. Wherever they misunderstand, the document is at fault ([paraphrase testing](https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/test/paraphrase-testing.md)).
+- **On testing**, ask 6 to 9 readers to say in their own words what each part means, and avoid questions they can answer with yes or no. Wherever they misunderstand, the document is at fault. The page adds that the method suits short documents, and "probably isn't worth the time" for documents that go to a small number of people. The readers here are few, but the test is made by a model and takes seconds, so that doubt weighs less ([paraphrase testing](https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/test/paraphrase-testing.md)).
 
 #### How the fourth remedy should read
 
@@ -704,7 +704,7 @@ These are the United States government's guidelines. They rest on practice more 
 
 The sources say what should help. This trial, run on 2027-01-02, tried it on three pieces that agents had written for the operator in December 2026. Fresh agents rewrote each piece, and other fresh agents, who had not seen the work, read one version each and said what they understood.
 
-Saying what each ID stands for made most of the difference. Readers needed 28 facts from the three pieces. They found 21 in the originals, and 27 once a few words had been put beside each ID and nothing else had been changed. Full rewrites did no better on facts, whether under today's convention (26.5) or under new instructions (27.5). They did cure a fault that the added words caused: two readers complained of long brackets in the middle of sentences. Plain or chained wording in the instructions made no difference that the trial could detect.
+Saying what each ID and project term stands for made most of the difference. Readers needed 28 facts from the three pieces. They found 21 in the originals, and 27 once a few words had been put beside each ID and term and nothing else had been changed. Full rewrites did no better on facts, whether under today's convention (26.5) or under new instructions (27.5). They did cure a fault that the added words caused: two readers complained of long brackets in the middle of sentences. Plain or chained wording in the instructions made no difference that the trial could detect.
 
 #### How it was run
 
@@ -717,47 +717,48 @@ The three pieces were:
 Each piece was read in five versions:
 
 - **Original**, as the agent wrote it.
-- **IDs explained**: the original, word for word, with a few words added beside each ID to say what it is.
+- **IDs explained**: the original, word for word, with a few words added beside each ID to say what it is, and beside each command, field, or other name of the project's own that the notes explain.
 - **Today's convention**: rewritten under the whole text of `design/conventions/communication.md`, as it stood at commit `50abdb80c`.
 - **New instructions, plain**: rewritten under instructions made from the remedies above, in full sentences.
 - **New instructions, chained**: rewritten under the same instructions, worded as one long chain of clauses, the way flai's tool descriptions are.
 
 The facts each reader would need were written down before any rewriting: 10 for the thread, and 9 each for the other two. Each rewrite was made by a fresh sub-agent, given the original, one set of instructions, and notes saying in a line or so what each ID is. Each version was then read by one fresh sub-agent, which saw that version and the questions, and nothing else of the trial. Another marked the answers against the facts, with one point for each fact found and half for a part of it. It saw the answers under random codes and was not told how the versions differed. Every agent ran on Opus 5.6.
 
-The version with only its IDs explained was added after the others, to find out which part of a rewrite did the work. A second marker then marked all fifteen answers under new codes. It gave the first twelve the same number of facts as the first marker had, and the table shows its figures.
+The version with only its IDs explained was added after the others, to find out which part of a rewrite did the work. A second marker then marked all fifteen answers under new codes. It gave the first twelve the same number of facts as the first marker had, and the table shows its figures. For the references not followed, the markers counted each ID or name that a reader listed once, and left out ordinary words and anything the reader called clear. What counts as a name is a judgement, but the two markers differed by at most one on any answer.
 
 #### What the readers understood
 
-| Piece | Version | Words | Facts found | References not followed | Reader's own score, 1 to 5 |
+| Piece | Version | Words | Facts found | References not followed (IDs among them) | Reader's own score, 1 to 5 |
 |---|---|---|---|---|---|
-| Thread | Original | 211 | 8.5 of 10 | 20 | 3 |
-| | IDs explained | 369 | 10 | 5 | 4 |
-| | Today's convention | 378 | 10 | 7 | 4 |
-| | New instructions, plain | 462 | 10 | 7 | 4 |
-| | New instructions, chained | 408 | 10 | 13 | 4 |
-| Narrative | Original | 87 | 5 of 9 | 18 | 2 |
-| | IDs explained | 269 | 9 | 8 | 4 |
-| | Today's convention | 277 | 9 | 8 | 4 |
-| | New instructions, plain | 406 | 9 | 8 | 4 |
-| | New instructions, chained | 396 | 9 | 3 | 4 |
-| Report | Original | 312 | 7.5 of 9 | 40 | 3 |
-| | IDs explained | 665 | 8 | 17 | 3 |
-| | Today's convention | 939 | 7.5 | 23 | 4 |
-| | New instructions, plain | 1,153 | 8.5 | 15 | 4 |
-| | New instructions, chained | 1,091 | 8.5 | 21 | 3 |
-| **All three** | **Original** | **610** | **21 of 28** | **78** | |
-| | **IDs explained** | **1,303** | **27** | **30** | |
-| | **Today's convention** | **1,594** | **26.5** | **38** | |
-| | **New instructions, plain** | **2,021** | **27.5** | **30** | |
-| | **New instructions, chained** | **1,895** | **27.5** | **37** | |
+| Thread | Original | 211 | 8.5 of 10 | 20 (12) | 3 |
+| | IDs explained | 369 | 10 | 5 (1) | 4 |
+| | Today's convention | 378 | 10 | 7 (1) | 4 |
+| | New instructions, plain | 462 | 10 | 7 (1) | 4 |
+| | New instructions, chained | 408 | 10 | 13 (6) | 4 |
+| Narrative | Original | 87 | 5 of 9 | 18 (14) | 2 |
+| | IDs explained | 269 | 9 | 8 (3) | 4 |
+| | Today's convention | 277 | 9 | 8 (3) | 4 |
+| | New instructions, plain | 406 | 9 | 8 (5) | 4 |
+| | New instructions, chained | 396 | 9 | 3 (0) | 4 |
+| Report | Original | 312 | 7.5 of 9 | 40 (27) | 3 |
+| | IDs explained | 665 | 8 | 17 (2) | 3 |
+| | Today's convention | 939 | 7.5 | 23 (1) | 4 |
+| | New instructions, plain | 1,153 | 8.5 | 15 (1) | 4 |
+| | New instructions, chained | 1,091 | 8.5 | 21 (3) | 3 |
+| **All three** | **Original** | **610** | **21 of 28** | **78 (53)** | |
+| | **IDs explained** | **1,303** | **27** | **30 (6)** | |
+| | **Today's convention** | **1,594** | **26.5** | **38 (5)** | |
+| | **New instructions, plain** | **2,021** | **27.5** | **30 (7)** | |
+| | **New instructions, chained** | **1,895** | **27.5** | **37 (9)** | |
 
-Neither marker found a wrong statement in any reader's answers. A reader who could not follow a text said so, and did not guess.
+Neither marker counted a wrong statement in any reader's answers. Readers who could not follow a text mostly said so, or marked what they wrote as a guess.
 
+- **What the readers of the originals could not follow was mostly IDs**: 53 of the 78 references they listed. Once explained, IDs were 6 of 30. What remained in every version was mostly the project's own vocabulary: `flai serve`, the close-out, "validate", and in the report the field names and terms such as "queue tier".
 - **The narrative gained most.** The reader of the original wrote: "I can tell that the work is ready and waiting on the operator, but not what the work is, why it came back, or what the operator should weigh." Every other version told its reader all nine facts. The thread and the report lost their readers less to begin with.
-- **Explaining the IDs cost about 700 words, and everything past that bought little.** That version is twice as long as the original. The new instructions made the texts longer by half again, for half a fact more.
+- **Explaining the IDs and terms cost about 700 words, and everything past that bought little.** That version is twice as long as the original. The new instructions made the texts longer by half again, for half a fact more.
 - **Words put into brackets are a crude cure.** The reader of the thread said the brackets "slowed me down", and the reader of the narrative had to read the first paragraph twice. The full rewrites put the same words into sentences, and nobody complained of them.
 - **Explaining is not the same as asking.** The report with its IDs explained still left its reader to "infer what the reader is meant to do". The full rewrites said it.
-- **Nor is it the same as advising.** Two of the report's five readers said they could not choose among the 18 issues, and a third that nothing told them which mattered most. No version said so, because the original did not.
+- **Nor is it the same as advising.** Four of the report's five readers said that they could not choose among the 18 issues, or that nothing told them which mattered most. No version told them, because the original did not.
 - **Today's convention did well here because its writers had the notes.** It asks for no words beside an ID, except in a decision made for the operator. The writers were handed those words and used them.
 
 #### One piece in every version
@@ -930,14 +931,15 @@ Answer in your own words, without copying sentences:
 
 #### The limits of the trial
 
-- **It is small.** One writer and one reader made each version's result, so a gap of a fact or two between the four later versions means nothing. The gap between the originals and the rest is larger, but four to four and a half of its facts come from the narrative alone.
+- **It is small.** One writer and one reader made each version's result, so a gap of a fact or two between the four later versions means nothing. The gap between the originals and the rest is larger, but four of its six or so facts come from the narrative alone.
+- **It measures what the writers left out, as well as how they wrote.** Six of the 28 facts stand in full only in the notes, such as what the narrative's story delivers and what kinds of problem the 18 issues are. They are on the list because the reader needed them. No reader of an original could have found them there.
 - **The writers only wrote, and were handed what each ID is.** An agent at the end of a long story has to remember to explain an ID, with much else in mind. The samples above show how often that fails.
 - **The readers were models, and not wholly cold.** Claude Code gives each sub-agent this repository's `CLAUDE.md`, which explains stories, tasks, and the board. They were told to use only the text. A person with no such background would probably follow less, and the operator, who knows the project, would follow more.
 - **The markers could tell some versions apart**, because a reader of an original lists many IDs it could not follow.
 
 ### Whether flai's own prompts shape how agents write
 
-What flai's prompts ask for seems to shape what agents write, most clearly where flai refuses the opposite. No sign was found that the wording of the prompts themselves does. Rewriting them in plain sentences is therefore not worth a story for the sake of the agents' prose. Changing the few lines that ask for IDs is.
+What flai's prompts ask for seems to shape what agents write, most clearly where flai refuses the opposite. No good evidence was found that the wording of the prompts themselves does. Rewriting them in plain sentences is therefore not worth a story for the sake of the agents' prose. Changing the few lines that ask for IDs is.
 
 Agents read these texts from flai before they write a word, or while they work. They were measured on 2027-01-02, at commit `a4e271fe` on main, by the sentence rule used for the samples above. A sentence counts as long when it has more than 40 words.
 
@@ -958,7 +960,7 @@ The first text is the prompt that started this story's agent. The role prompts c
 #### The evidence that wording does not carry over
 
 - **The repository.** The prompts are written in long chained sentences, and the agents do not write that way. In the start prompt about one sentence in three has more than 40 words. In threads it is one in 200. What the agents' sentences do match is the instruction: the communication convention asks for short sentences, and they write short sentences.
-- **The trial.** Two sets of instructions said the same thing in plain sentences and in chained clauses. Readers found the same number of facts in the results. The chained set left one visible trace: in the report, 24 pairs of parentheses against 1.
+- **The trial.** Two sets of instructions said the same thing in plain sentences and in chained clauses. Readers found the same number of facts in the results. The chained set left no steady trace in the texts: it gave more parentheses in the report (25 against 2), fewer in the thread (2 against 8), and the same number in the narrative (3).
 - **Anthropic's guidance** says only that a prompt's formatting "might" influence the output's.
 
 One likeness points the other way. The analyzer's reports use parentheses nearly as often as the tool descriptions do, and semicolons more often than other agents' texts. A likeness is not a cause: a report is also the text with the most figures to fit in.
@@ -979,7 +981,7 @@ There may be another reason to rewrite the tool descriptions. Claude Code's docu
 
 ## Recommendation
 
-Revised on 2027-01-02, after the second finding. The first version had nine steps, and most of them aimed at shorter text. The second finding says that shortness is not what helps a reader with no context. In the trial they missed a quarter of what they needed in texts that were already short, and nearly all of it came back once a few words beside each ID said what it was. Those words doubled the length.
+Revised on 2027-01-02, after the second finding. The first version had nine steps, and most of them aimed at shorter text. The second finding says that shortness is not what helps a reader with no context. In the trial they missed a quarter of what they needed in texts that were already short, and nearly all of it came back once a few words beside each ID and project term said what it was. Those words doubled the length.
 
 So make every ID arrive with a few words that say what it is. Have someone with no context read the text before the operator does. Then measure whether both helped. Word budgets and the rewriting model are dropped.
 
@@ -999,25 +1001,25 @@ So make every ID arrive with a few words that say what it is. Have someone with 
 
 ### What to do instead, in order
 
-Stories for the first and third are already planned, and the finding corrects each in a few points. This story creates none. The operator chooses at review which of the others become stories. The first two together are the cheapest and go straight to the main cause.
+The epic that asked for this research, E-0047, already takes in the changes to the conventions and the cold read, and the finding corrects how it describes each. This story creates no other. The operator chooses at review which of the remaining four become stories. Changing the conventions and the two closing lines comes first, because it is cheap and goes straight to the main cause.
 
-1. **Describe the reader in the communication and documentation conventions, give each rule its reason, and ask for words beside every ID.** *A story is planned.*
+1. **Describe the reader in the communication and documentation conventions, give each rule its reason, and ask for words beside every ID and project term.**
    - *Needs:* a template release.
-   - *Worked if:* three weeks after, a sample drawn as above, with 150 first mentions of each kind, shows at most 40% of IDs bare in narratives, against 62% now, and at most 30% in threads, against 42%. Take the other two measures of step 1 above from the same texts.
-   - *Corrections to the plan:*
+   - *Worked if:* three weeks after, a sample drawn as above, with 150 first mentions of each kind, shows at most 40% of IDs bare in narratives, against 62% now, and at most 30% in threads, against 42%. Count the sentences with a connecting word, and the threads that put their request first, in the same texts.
+   - *Corrections to how the epic describes it:*
      - The line "Refer to things via item ID, the file path, or the person" has to be replaced. Adding a rule beside it would leave two that disagree.
      - The rule that asks for full sentences should not speak against short ones. The sources want both, and what is missing is the link between sentences.
      - The words beside an ID belong in the sentence, or in a few words of parenthesis. Long brackets made two readers stumble.
      - Commit hashes, job names, and bare lists of IDs go at the end, under a heading of their own.
 2. **Ask for words beside each ID in the closing lines of the planner's and the curator's prompts.**
-   - *Needs:* nothing. It changes a few words, and could join the step above.
+   - *Needs:* nothing. It changes a few words, and could join the change to the conventions.
    - *Worked if:* ten summaries in those two agents' logs, read after the change, leave no ID bare.
-3. **Have a reader with no context read what a story wrote for the operator, before review.** *A story is planned.*
-   - *Needs:* an ADR, which the plan has.
+3. **Have a reader with no context read what a story wrote for the operator, before review.**
+   - *Needs:* an ADR.
    - *Worked if:* over the first ten stories, the read leads to a change in the text in at least three. If it does not, drop it.
-   - *Corrections to the plan:*
-     - Act first on the reader's list of what it could not follow. In the trial that list fell from 78 references to between 30 and 38, a far clearer sign than the count of facts.
-     - The plan gives the read to Haiku, a smaller model. Every reader in the trial ran on Opus 5.6, so nothing here shows that Haiku notices as much. Try both on the same text.
+   - *Corrections to how the epic describes it:*
+     - Act first on the reader's list of what it could not follow. In the trial it shows what to fix, name by name, where an account of the facts shows only that something is missing. It fell from 78 references to between 30 and 38.
+     - The epic means to choose the reader's model by a trial of Haiku against Sonnet. Every reader here ran on Opus 5.6, so nothing here shows that either notices as much. Add an Opus reader to that trial as the yardstick.
      - A sub-agent is given the repository's `CLAUDE.md`, so it knows what a story and a board are, and will miss some of what a stranger would stumble on.
 4. **Let the dashboard supply the words.** flai knows the title of every item, and the dashboard already turns an ID into a link. It could show the title when the reader points at the link, or beside the ID's first mention.
    - *Needs:* nothing. Titles here are long, so the display has to shorten them.
@@ -1026,8 +1028,8 @@ Stories for the first and third are already planned, and the finding corrects ea
 5. **Count bare IDs in `flai check`, as advice.** The test it has for decisions finds only a sentence made of nothing but IDs and joining words, and would miss most of what the samples show.
    - *Needs:* a better test for "words beside it". The 150 mentions judged here can serve to try it on.
    - *Worked if:* it agrees with a reader's judgement on at least 8 of 10 mentions. Below that, leave the counting to an occasional sample.
-6. **Make the question, the recommendation, and the options fields of a thread, then show first sentences and fold the rest.** These are the earlier steps 8 and 6.
-   - *Needs:* an ADR, and the first step's result, since fields full of bare IDs would be no clearer.
+6. **Make the question, the recommendation, and the options fields of a thread, then show first sentences and fold the rest.** These are the earlier steps on structured threads and reader summaries.
+   - *Needs:* an ADR, and the change to the conventions first, since fields full of bare IDs would be no clearer.
    - *Worked if:* every thread that asks for something shows it in its first lines.
 
-Dropping what the conventions repeat, the open half of step 7, is worth doing for the agents' sake whenever a story touches them. Leave the style of flai's prompts and tool descriptions as it is.
+The conventions still repeat themselves. Dropping what they repeat is worth doing for the agents' sake whenever a story touches them. Leave the style of flai's prompts and tool descriptions as it is.
