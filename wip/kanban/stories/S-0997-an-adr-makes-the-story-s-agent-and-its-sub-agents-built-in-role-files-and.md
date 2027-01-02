@@ -7,7 +7,7 @@ status: ready
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2027-01-02T11:29:08Z
+updated: 2027-01-02T11:38:52Z
 transitions:
   - to: ready
     at: 2027-01-02T09:13:41Z
@@ -69,10 +69,10 @@ cost_of_delay:
   at: 2027-01-02T09:11:48Z
 forecast:
   duration: 21m
-  delivery: 2027-01-02T14:17:00Z
+  delivery: 2027-01-02T14:27:00Z
   basis: "Its own forecast of 21m; 1st in the pull order with an in-progress limit of 2, with nothing ahead of it."
   by: flai
-  at: 2027-01-02T11:29:08Z
+  at: 2027-01-02T11:38:52Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:10Z

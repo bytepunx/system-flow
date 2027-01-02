@@ -6,7 +6,7 @@ title: "agent.test.ts fails under load: two of its tests go on before the hub ha
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:19Z
-updated: 2027-01-02T11:31:15Z
+updated: 2027-01-02T11:38:52Z
 transitions: []
 tags: [dashboard, tests]
 topics: [testing]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2027-01-02T11:25:23Z
 forecast:
   duration: 20m
-  delivery: 2027-01-04T09:08:00Z
+  delivery: 2027-01-04T09:21:00Z
   basis: "Its own forecast of 20m; 38th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158 and S-1159."
   by: flai
-  at: 2027-01-02T11:29:08Z
+  at: 2027-01-02T11:38:52Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:31:15Z
