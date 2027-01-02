@@ -1,0 +1,93 @@
+---
+id: S-1235
+type: story
+nature: remediation
+title: The preference tests pass only for a user named alex, so no flai release since 1.140.0 is published
+status: ready
+owner: alex
+created: 2027-01-02T09:05:33Z
+updated: 2027-01-02T09:19:50Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:19:45Z
+    by: orchestrator
+tags: [cli, tests]
+topics: [testing, release]
+touches: [flai/cmd/preference_test.go, flai/internal/serve/assistant_test.go, flai/cmd/guard_roles_test.go, design/issues/I-0642-the-preference-tests-pass-only-for-a-user-named-alex-so-no-flai-release-since-1.md, design/issues/summary.md]
+agent:
+  harness: claude-code
+  model: claude-opus-5-6
+  config:
+    effort: high
+  roles:
+    explore:
+      model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 73
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 13
+          output: 68
+          cache_read: 867137
+          cache_write: 224211
+          cost: 1.3952
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 1h
+    by: orchestrator
+    at: 2027-01-02T09:18:09Z
+  value: 150
+  by: planner-S-1235
+  at: 2027-01-02T09:18:23Z
+forecast:
+  duration: 23m
+  delivery: 2027-01-02T09:51:00Z
+  basis: "Its own forecast of 23m; 1st in the pull order with an in-progress limit of 2, behind S-1145 and S-1146."
+  by: flai
+  at: 2027-01-02T09:19:50Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T09:19:43Z
+---
+# S-1235 The preference tests pass only for a user named alex, so no flai release since 1.140.0 is published
+
+## Goal
+
+This story remediates [I-0642](../../../design/issues/I-0642-the-preference-tests-pass-only-for-a-user-named-alex-so-no-flai-release-since-1.md), "The preference tests pass only for a user named alex, so no flai release since 1.140.0 is published". The issue recommends no solution yet: propose one from its instances before building it.
+
+## Acceptance criteria
+- [ ] The cause I-0642 describes no longer occurs, with a test that reproduces it where one fits
+- [ ] I-0642 is closed with `flai issue close I-0642 --reason` saying what fixed it
+
+## Tasks
+- T-4957 The preference test names the operator itself, so it passes whatever account runs it
+- T-4958 The running turn's test waits until the conversation records its turn before it reads it
+- T-4959 The delegate's guard test passes where the temporary folder is a symbolic link, as on macOS
+- T-4960 The two changed packages pass in full, and I-0642 is closed saying what fixed it
+
+## Notes
+
+### Planning
+
+The plan is summarised on TH-1861, where the orchestrator approved it. The scope is the decision on TH-1857: the two tests that stopped releases, and the macOS failure while its cause is small.
+
+Proposed solution: each of the three tests stops depending on the machine that runs it. Only test files change.
+
+Touches:
+
+- `flai/cmd/preference_test.go`, `flai/internal/serve/assistant_test.go`, and `flai/cmd/guard_roles_test.go`: layout. Each holds one of the tests I-0642 names.
+- The file of I-0642 and `design/issues/summary.md`: design, from the second criterion. Closing the issue writes both.
+- Co-change added none. What `flai touches suggest` lists for the three tests, such as `flai/internal/guard/roles.go`, changed with them when features were built, and this story changes no such code.
+- The story declared no touches, and keeps no folder touch.
+
+Forecast: 23m is flai's own figure and stands. The edits are short, and most of the time goes to showing each failure first, the full tests of two large packages on one core, and the close-out. Delivery is flai's too, from the story's place in the pull order when it was planned, 117th. It comes forward when the story is finalized and promoted, and flai works it out again then.
+
+Cost of delay: 150 USD a week is flai's own figure and stands. It comes from the input `time_lost_per_cycle: 1h`, set on TH-1861, at 150 USD an hour.
+
+The story names none in `after`: it reads no other story's output.

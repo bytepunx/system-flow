@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:13Z
-updated: 2027-01-02T09:13:49Z
+updated: 2027-01-02T09:19:50Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
-touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, template/root/design/workflows/roles/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md, flai/internal/guard/guard.go, flai/internal/guard/guard_test.go, flai/internal/guard/call.go, flai/internal/guard/call_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/subagents_test.go, flai/internal/guard/writes.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/agent-adapters.md, design/system/flai-cli.md, template/CHANGELOG.md, flai/cmd/role_test.go, flai/cmd/guard_roles_test.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_judge_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/guard/mcpbearer.go, flai/internal/guard/mcpbearer_test.go]
+touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, template/root/design/workflows/roles/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md, flai/internal/guard/guard.go, flai/internal/guard/guard_test.go, flai/internal/guard/call.go, flai/internal/guard/call_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/subagents_test.go, flai/internal/guard/writes.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/agent-adapters.md, design/system/flai-cli.md, template/CHANGELOG.md, flai/cmd/role_test.go, flai/cmd/guard_roles_test.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_judge_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/guard/mcpbearer.go, flai/internal/guard/mcpbearer_test.go, flai/cmd/mcp_http.go, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md]
 after: [S-1001]
 agent:
   harness: claude-code
@@ -40,7 +40,7 @@ usage:
           cache_write: 433262
           cost: 6.1251
     - kind: orchestrator
-      seconds: 299
+      seconds: 312
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -50,11 +50,11 @@ usage:
           cache_write: 335180
           cost: 0.6875
         - model: claude-opus-5-6
-          input: 60
-          output: 379
-          cache_read: 2338915
-          cache_write: 595856
-          cost: 3.7387
+          input: 61
+          output: 381
+          cache_read: 2400439
+          cache_write: 605437
+          cost: 3.8296
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -66,11 +66,11 @@ cost_of_delay:
   by: planner-E-0040
   at: 2027-01-02T09:12:22Z
 forecast:
-  duration: 2h5m
-  delivery: 2027-01-02T19:51:00Z
-  basis: "Its own forecast of 2h5m; 8th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000 and S-1001."
+  duration: 2h13m
+  delivery: 2027-01-02T20:05:00Z
+  basis: "Its own forecast of 2h13m; 9th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-1235, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000 and S-1001."
   by: flai
-  at: 2027-01-02T09:13:49Z
+  at: 2027-01-02T09:19:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:55Z

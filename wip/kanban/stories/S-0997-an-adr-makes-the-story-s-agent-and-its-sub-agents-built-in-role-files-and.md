@@ -7,7 +7,7 @@ status: ready
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2027-01-02T09:13:49Z
+updated: 2027-01-02T09:19:50Z
 transitions:
   - to: ready
     at: 2027-01-02T09:13:41Z
@@ -42,7 +42,7 @@ usage:
           cache_write: 177197
           cost: 2.4291
     - kind: orchestrator
-      seconds: 202
+      seconds: 287
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -52,11 +52,11 @@ usage:
           cache_write: 171575
           cost: 0.5111
         - model: claude-opus-5-6
-          input: 32
-          output: 224
-          cache_read: 1051206
-          cache_write: 285074
-          cost: 1.6876
+          input: 46
+          output: 286
+          cache_read: 1869458
+          cache_write: 439126
+          cost: 2.9307
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -69,10 +69,10 @@ cost_of_delay:
   at: 2027-01-02T09:11:48Z
 forecast:
   duration: 21m
-  delivery: 2027-01-02T12:08:00Z
-  basis: "Its own forecast of 21m; 1st in the pull order with an in-progress limit of 2, behind S-1145 and S-1146."
+  delivery: 2027-01-02T12:13:00Z
+  basis: "Its own forecast of 21m; 2nd in the pull order with an in-progress limit of 2, behind S-1145, S-1146 and S-1235."
   by: flai
-  at: 2027-01-02T09:13:49Z
+  at: 2027-01-02T09:19:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:10Z

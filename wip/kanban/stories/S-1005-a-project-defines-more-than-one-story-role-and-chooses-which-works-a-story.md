@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:58Z
-updated: 2027-01-02T09:13:49Z
+updated: 2027-01-02T09:19:50Z
 transitions: []
 tags: [cli, dashboard, template]
 topics: [cli, dashboard, template, go]
@@ -40,7 +40,7 @@ usage:
           cache_write: 515862
           cost: 7.2404
     - kind: orchestrator
-      seconds: 310
+      seconds: 323
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -51,10 +51,10 @@ usage:
           cost: 0.9894
         - model: claude-opus-5-6
           input: 52
-          output: 349
-          cache_read: 2093417
-          cache_write: 442364
-          cost: 3.1978
+          output: 351
+          cache_read: 2154940
+          cache_write: 451944
+          cost: 3.2887
         - model: claude-sonnet-5-5
           input: 0
           output: 4
@@ -67,10 +67,10 @@ cost_of_delay:
   at: 2027-01-02T09:12:58Z
 forecast:
   duration: 2h30m
-  delivery: 2027-01-02T23:04:00Z
-  basis: "Its own forecast of 2h30m; 11th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003 and S-1004."
+  delivery: 2027-01-02T23:09:00Z
+  basis: "Its own forecast of 2h30m; 12th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-1235, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003 and S-1004."
   by: flai
-  at: 2027-01-02T09:13:49Z
+  at: 2027-01-02T09:19:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:47Z
