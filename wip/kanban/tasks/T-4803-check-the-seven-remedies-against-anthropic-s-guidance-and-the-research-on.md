@@ -3,16 +3,37 @@ id: T-4803
 type: task
 nature: research
 title: Check the seven remedies against Anthropic's guidance and the research on readers without context
-status: backlog
+status: done
 parent: S-1116
 owner: alex
 created: 2026-12-31T05:17:03Z
-updated: 2026-12-31T05:17:03Z
-transitions: []
+updated: 2027-01-02T10:24:08Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:23:16Z
+    by: agent-S-1116
+  - to: in-progress
+    at: 2027-01-02T10:23:17Z
+    by: agent-S-1116
+  - to: done
+    at: 2027-01-02T10:24:08Z
+    by: agent-S-1116
 stream: S-1116
 tags: [template]
 touches: [design/system/agent-prose.md]
 after: [T-4802]
+usage:
+  source: log
+  seconds: 51
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 25
+      cache_read: 413708
+      cache_write: 16011
+      cost: 0.3559
 ---
 # T-4803 Check the seven remedies against Anthropic's guidance and the research on readers without context
 

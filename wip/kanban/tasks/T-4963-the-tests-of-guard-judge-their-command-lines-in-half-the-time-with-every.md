@@ -3,11 +3,11 @@ id: T-4963
 type: task
 nature: improvement
 title: The tests of guard judge their command lines in half the time, with every verdict the same
-status: in-progress
+status: done
 parent: S-1240
 owner: alex
 created: 2027-01-02T09:27:29Z
-updated: 2027-01-02T09:53:04Z
+updated: 2027-01-02T10:22:23Z
 transitions:
   - to: ready
     at: 2027-01-02T09:53:03Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2027-01-02T09:53:04Z
     by: agent-S-1240
+  - to: done
+    at: 2027-01-02T10:22:23Z
+    by: agent-S-1240
 stream: S-1240
 tags: [cli]
-touches: [flai/internal/guard/guard.go, flai/internal/guard/guard_shell.go, flai/internal/guard/update_test.go, flai/internal/guard/push_test.go]
+touches: [flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
+usage:
+  source: log
+  seconds: 1729
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 41
+      output: 155
+      cache_read: 2190522
+      cache_write: 354697
+      cost: 2.1079
 ---
 # T-4963 The tests of guard judge their command lines in half the time, with every verdict the same
 

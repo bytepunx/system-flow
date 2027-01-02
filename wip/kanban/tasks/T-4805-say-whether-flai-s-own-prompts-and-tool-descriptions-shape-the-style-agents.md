@@ -3,12 +3,18 @@ id: T-4805
 type: task
 nature: research
 title: Say whether flai's own prompts and tool descriptions shape the style agents write in, and whether rewriting them is worth a story
-status: backlog
+status: in-progress
 parent: S-1116
 owner: alex
 created: 2026-12-31T05:17:25Z
-updated: 2026-12-31T05:17:25Z
-transitions: []
+updated: 2027-01-02T10:29:11Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:29:10Z
+    by: agent-S-1116
+  - to: in-progress
+    at: 2027-01-02T10:29:11Z
+    by: agent-S-1116
 stream: S-1116
 tags: [template]
 touches: [design/system/agent-prose.md]

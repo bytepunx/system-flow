@@ -3,11 +3,11 @@ id: T-4961
 type: task
 nature: improvement
 title: The six slow tests of serve end as soon as the agents they started have
-status: in-progress
+status: done
 parent: S-1240
 owner: alex
 created: 2027-01-02T09:27:14Z
-updated: 2027-01-02T09:53:00Z
+updated: 2027-01-02T10:21:53Z
 transitions:
   - to: ready
     at: 2027-01-02T09:52:59Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2027-01-02T09:53:00Z
     by: agent-S-1240
+  - to: done
+    at: 2027-01-02T10:21:53Z
+    by: agent-S-1240
 stream: S-1240
 tags: [cli]
-touches: [flai/internal/serve/agents_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_test.go, flai/internal/serve/role_events_test.go, flai/internal/serve/assistanthost_test.go]
+touches: [flai/internal/serve/agents_test.go]
+usage:
+  source: log
+  seconds: 1733
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 33
+      output: 192
+      cache_read: 1379176
+      cache_write: 288798
+      cost: 1.3814
 ---
 # T-4961 The six slow tests of serve end as soon as the agents they started have
 

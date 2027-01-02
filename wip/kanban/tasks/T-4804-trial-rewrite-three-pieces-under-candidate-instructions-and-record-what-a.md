@@ -3,16 +3,37 @@ id: T-4804
 type: task
 nature: research
 title: "Trial: rewrite three pieces under candidate instructions and record what a reader with no context understands of each version"
-status: backlog
+status: done
 parent: S-1116
 owner: alex
 created: 2026-12-31T05:17:16Z
-updated: 2026-12-31T05:17:16Z
-transitions: []
+updated: 2027-01-02T10:29:08Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:24:21Z
+    by: agent-S-1116
+  - to: in-progress
+    at: 2027-01-02T10:24:22Z
+    by: agent-S-1116
+  - to: done
+    at: 2027-01-02T10:29:08Z
+    by: agent-S-1116
 stream: S-1116
 tags: [template]
 touches: [design/system/agent-prose.md]
 after: [T-4803]
+usage:
+  source: log
+  seconds: 285
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 104
+      output: 563
+      cache_read: 1952560
+      cache_write: 563336
+      cost: 2.0843
 ---
 # T-4804 Trial: rewrite three pieces under candidate instructions and record what a reader with no context understands of each version
 

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1121
 owner: agent
 created: 2026-12-31T13:02:05Z
-updated: 2027-01-02T09:29:41Z
+updated: 2027-01-02T10:14:53Z
 transitions: []
 stream: S-1121
 tags: [cli]
-touches: [design/system/code-domains.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md]
+touches: [design/system/code-domains.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/workflow.md, design/system/devex.md, design/conventions/tooling.md, design/system/strategic-agents.md, design/system/workflow-agents.md, design/system/server-performance.md]
 after: [T-4819]
 ---
 # T-4820 The figures of the acceptance split and the rule for what stays in an entry point go into code-domains.md
@@ -43,3 +43,11 @@ Added by planner-E-0048 on 2027-01-02:
 
 - **The target:** the short tests of `cmd` take at least 41 s less, four fifths of the 51 s the acceptance's tests took on 2026-12-31. They took 142 s together.
 - **The next part of `cmd` is planned.** S-1241 moves publishing a release after this story, and reads the section on what an entry point keeps. The dashboard, host, and MCP over HTTP commands were dropped on TH-1826, since about 6 s could leave. Say of each other part whether this split's figure changes that.
+- **Three documents list the folders the `operator-text` tier reads.** T-4818 adds `flai/internal/sendback` and `flai/internal/accept`, so add them in `devex.md`, in two sentences of `workflow.md`, and under The guard in `flaiover-dashboard.md`. The last two count the folders as three.
+
+Added on 2027-01-02 by planner-S-1121, which searched the documents again:
+
+- **A fourth document lists the folders of the `operator-text` tier:** `design/conventions/tooling.md`, in its project additions, where a story may edit.
+- **Three more documents name a function or file that moves.** `strategic-agents.md` names `mcpserver.EnqueueByOrchestrator`, `workflow-agents.md` names `resolvejob.go`, and `server-performance.md` names `flai/cmd/accept_markdown.go`. Check each, and correct those that are no longer true.
+- **Leave `docs/users/flai.md` as it is.** It names `flai/cmd/accept.go` as an example of a path, and that file stays.
+- **The time before will not be 142 s.** S-1240, in progress, makes one slow test of `cmd` quick, which takes about 10 s off. The target of 41 s less is not affected, since that test is not one of the acceptance's.

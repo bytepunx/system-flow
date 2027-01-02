@@ -7,7 +7,7 @@ status: backlog
 parent: S-1120
 owner: agent
 created: 2026-12-31T13:01:54Z
-updated: 2026-12-31T13:33:13Z
+updated: 2027-01-02T10:08:51Z
 transitions: []
 stream: S-1120
 tags: [cli]
@@ -43,3 +43,7 @@ Added by planner-S-1120 on 2026-12-31, from reading the code. Nothing was compil
 - **Keep the guard on operator text.** `operator_text_test.go` reads `flai/internal/hostapi` by folder and does not look below it. Add the contract package to `opScanned`, or the text that moves is no longer checked and nothing fails.
 - **Cover criterion 4 with a test.** `select_test.go` checks that the `flaiover-flai` tier runs for `flai/internal/hostapi/writes.go`. Check a file of the contract package there too.
 - **S-1119 may land first.** Its forge and base packages then hold some of the files listed in this task's touches. Point those packages at the contract too, and take the moved files out of the touches.
+
+Added by planner-E-0048 on 2027-01-02:
+
+- **The `operator-text` tier has to select the contract package too.** Its paths in `system-flow.yaml` hold `flai/internal/hostapi/*.go`, where `*` stays within one folder. Write `flai/internal/hostapi/**/*.go` in its place, or a later change to the contract alone skips the guard on operator text before review. Check a file of the contract package for this tier in `select_test.go` as well.

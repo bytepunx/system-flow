@@ -7,7 +7,7 @@ status: backlog
 parent: S-1121
 owner: agent
 created: 2026-12-31T13:02:03Z
-updated: 2027-01-02T09:29:38Z
+updated: 2027-01-02T10:14:49Z
 transitions: []
 stream: S-1121
 tags: [cli]
@@ -46,3 +46,7 @@ Added by planner-E-0048 on 2027-01-02:
 
 - **Not the forge split's helpers.** `flai/internal/serve/servetest` is in the domain `serve`, and the domain check judges test files too. An exception for it would break criterion 6.
 - **Two test files are new since the plan:** `accept_agreement_test.go` and `accept_delegate_settings_test.go`. The counts above are those of the 36 files of 2026-12-31, so count again at the start.
+
+Added on 2027-01-02 by planner-S-1121, which counted again at the commit of flai 1.144.3:
+
+- **The counts now:** the 38 files hold 176 functions named `Test` and 36 named `test`. `stream_sync_test.go` still holds three tests of the acceptance itself.

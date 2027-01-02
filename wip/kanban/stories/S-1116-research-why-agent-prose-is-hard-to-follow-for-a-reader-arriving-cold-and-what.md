@@ -3,15 +3,18 @@ id: S-1116
 type: story
 nature: research
 title: Research why agent prose is hard to follow for a reader arriving cold, and what makes Claude models write for one, with sources and a trial
-status: ready
+status: in-progress
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:51Z
-updated: 2027-01-02T10:09:20Z
+updated: 2027-01-02T10:15:35Z
 transitions:
   - to: ready
     at: 2027-01-02T10:09:12Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T10:15:35Z
+    by: agent-S-1116
 tags: [template]
 topics: [communication, documentation]
 touches: [design/system/agent-prose.md, design/system/README.md]
@@ -24,9 +27,26 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 813
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-02
+      work: 37
+  subagents:
+    - type: general-purpose
+      runs: 23
+      calls: 44
+      cost: 0.9882
+      last: 2027-01-02T10:27:07Z
+  models:
+    - model: claude-opus-5-6
+      input: 166
+      output: 795
+      cache_read: 6497944
+      cache_write: 1029340
+      cost: 6.2353
   strategic:
     - kind: planner
       seconds: 372
@@ -39,15 +59,15 @@ usage:
           cache_write: 363890
           cost: 4.3992
     - kind: orchestrator
-      seconds: 189
+      seconds: 236
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 31
-          output: 178
-          cache_read: 1461695
-          cache_write: 219292
-          cost: 2.1378
+          input: 35
+          output: 218
+          cache_read: 1831674
+          cache_write: 226747
+          cost: 2.6185
     - kind: delegate
       seconds: 76
       estimated: true

@@ -2,7 +2,7 @@
 id: D-0738
 title: A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
 kind: decision
-sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578, S-1071, I-0576, S-1070, S-1080, I-0584, S-1078, S-1093, S-1095, T-4758, TH-1782, I-0603, I-0605, S-1094, I-0604, S-1107, I-0613]
+sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578, S-1071, I-0576, S-1070, S-1080, I-0584, S-1078, S-1093, S-1095, T-4758, TH-1782, I-0603, I-0605, S-1094, I-0604, S-1107, I-0613, S-1146, I-0655]
 topics: [planning, testing, code]
 paths: [flai/internal/agentimage/layer_test.go, flai/internal/serve/agents_restart_test.go]
 date: 2026-12-10
@@ -42,4 +42,6 @@ S-1095 met the small kind in a markdown lint, not a test, and in the validating 
 
 S-1094 met the same lint error in I-0603 while S-1095 was open, and left it out, since the branch of S-1095 held the fix. It named the risk in its Decisions (`wip/archive/agents/S-1094.md`): "If this story enters validate before S-1095 lands, the lane's lint stops on it." S-1095 landed first. So a fix another open story carries may also be left to that story, when it will land first. S-1094 also left alone a test of `sendback`, a package it does not change, that failed once under load in `flai test race`. It passed 5 of 5 alone under `-race`, and is recorded as I-0604.
 
-Sources: S-1107, I-0613, S-1094 (`wip/archive/agents/S-1094.md`, Decisions), I-0604, S-1095 (`wip/archive/agents/S-1095.md`, Decisions), T-4758, TH-1782, I-0603, I-0605, S-1093 (`wip/archive/agents/S-1093.md`, Decisions), S-1078 (`wip/archive/agents/S-1078.md`, Decisions), S-1071, I-0576, S-1070, S-1080, I-0584, S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.
+S-1146 left one alone as S-1080 did. Its close-out stopped once on two tests of `HostProcesses.svelte.test.ts` that fail under load, a file it does not change, and the next close-out passed. It recorded them as I-0655 and left the operator to choose at acceptance whether the issue becomes a story (`wip/archive/agents/S-1146.md`, Decisions). The fault was of the same kind as the one S-1146 was fixing in `HostPanel.svelte.test.ts`, and that did not bring it into the story.
+
+Sources: S-1146 (`wip/archive/agents/S-1146.md`, Decisions), I-0655, S-1107, I-0613, S-1094 (`wip/archive/agents/S-1094.md`, Decisions), I-0604, S-1095 (`wip/archive/agents/S-1095.md`, Decisions), T-4758, TH-1782, I-0603, I-0605, S-1093 (`wip/archive/agents/S-1093.md`, Decisions), S-1078 (`wip/archive/agents/S-1078.md`, Decisions), S-1071, I-0576, S-1070, S-1080, I-0584, S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.

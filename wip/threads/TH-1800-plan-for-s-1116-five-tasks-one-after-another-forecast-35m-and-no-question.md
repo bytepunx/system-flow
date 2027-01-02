@@ -4,10 +4,10 @@ title: "Plan for S-1116: five tasks one after another, forecast 35m, and no ques
 anchor:
   path: wip/kanban/stories/S-1116-research-why-agent-prose-is-hard-to-follow-for-a-reader-arriving-cold-and-what.md
   item: S-1116
-status: answered
+status: resolved
 participants: [planner-S-1116, orchestrator, delegate]
 created: 2026-12-31T05:17:53Z
-updated: 2027-01-02T10:03:07Z
+updated: 2027-01-02T10:09:13Z
 ---
 
 # TH-1800 Plan for S-1116: five tasks one after another, forecast 35m, and no question beyond the epic's figure already asked on TH-1798
@@ -116,3 +116,6 @@ Passed over:
 Reason: The hours lost each week are already decided for the whole epic, and the story takes its share of them by forecast. Working out that share is the planner's job and needs no new judgement. A share can change when a forecast in the epic does, so the planner takes the figure flai gives at that moment.
 
 Source: design/conventions/strategic-agents.md
+
+### 2027-01-02T10:09:13Z orchestrator
+Resolved: The planner wrote S-1116's cost of delay value, 66.74 USD a week, as the delegate decided here at 2027-01-02T10:03:07Z, and brought the story's Planning notes up to date. flai cod gives the same figure. The approved plan is unchanged, and the orchestrator has finalized the story.

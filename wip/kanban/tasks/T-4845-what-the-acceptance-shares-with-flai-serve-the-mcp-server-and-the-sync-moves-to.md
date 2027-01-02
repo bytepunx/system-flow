@@ -7,11 +7,11 @@ status: backlog
 parent: S-1121
 owner: alex
 created: 2026-12-31T13:42:12Z
-updated: 2026-12-31T13:42:26Z
+updated: 2027-01-02T10:14:47Z
 transitions: []
 stream: S-1121
 tags: [cli]
-touches: [flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/mcpserver/queue.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/messages/messages.go, flai/internal/messages/messages_test.go, flai/cmd/accept.go, flai/cmd/accept_merger.go, flai/cmd/accept_stop.go, flai/cmd/accept_conflict_test.go, flai/cmd/archive.go, flai/cmd/branch.go, flai/cmd/branch_test.go, flai/cmd/queue.go, flai/cmd/stream.go, flai/cmd/stream_sync.go]
+touches: [flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/mcpserver/queue.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/messages/messages.go, flai/internal/messages/messages_test.go, flai/cmd/accept.go, flai/cmd/accept_merger.go, flai/cmd/accept_stop.go, flai/cmd/accept_conflict_test.go, flai/cmd/archive.go, flai/cmd/branch.go, flai/cmd/branch_test.go, flai/cmd/queue.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/internal/storygit/stopped.go, flai/internal/storygit/stopped_test.go, flai/cmd/task_done.go, flai/internal/serve/closeoutcontinue.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/landsync_test.go]
 ---
 # T-4845 What the acceptance shares with flai serve, the MCP server, and the sync moves to packages below all of them
 
@@ -41,4 +41,10 @@ Written by planner-S-1121 on 2026-12-31 from a scan of the names each file uses.
 
 - **The operator text guard.** `flai/internal/serve/operator_text_test.go` lists `flai/internal/serve.RebaseStoppedText` as text for the story's agent, and fails on an entry whose declaration is gone. Add `flai/internal/sendback` to its `opScanned` and rename the entry, so that the moved text stays checked.
 - **`carriedActions`** is in `flai/internal/serve/kluster.go`, and `AgentRefusedText` needs it. S-1119 moves it to the base package. `sendback` cannot import that, so use `flai/internal/actions` there, as `errorActions` in `flai/cmd/refusal.go` does.
-- **S-1119 and S-1120 come before this story in the pull order** and may have moved some of these pieces. Scan again before starting.
+- **S-1119 lands before this story** and may have moved some of these pieces. Scan again before starting. S-1120 was put off, so it has moved nothing.
+
+Added on 2027-01-02 by planner-S-1121, which read the code again at the commit of flai 1.144.3:
+
+- **The stop of a sync needs a file of its own,** `flai/internal/storygit/stopped.go`. `sync.go` has 1,848 lines, the moved code is about 130, and the `source-size` tier fails a file over 2,000.
+- **`flai task done` prints the stop too.** `flai/cmd/task_done.go` calls `syncStoppedFrom`, so it changes with the move.
+- **More of `serve` asks for the thread of a stopped rebase.** `closeoutcontinue.go` calls `openRebaseStoppedOn`, and `resolvejob_test.go`, `statejob_test.go`, and `mergestall_test.go` call `isRebaseStopped`. Export both from `sendback`, and change those calls. A comment in `landsync_test.go` names `cmd`'s `syncStopped`.

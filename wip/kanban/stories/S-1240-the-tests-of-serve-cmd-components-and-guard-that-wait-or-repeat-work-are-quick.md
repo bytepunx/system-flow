@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0048
 owner: alex
 created: 2027-01-02T09:26:53Z
-updated: 2027-01-02T09:50:28Z
+updated: 2027-01-02T10:27:55Z
 transitions:
   - to: ready
     at: 2027-01-02T09:42:28Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-1240
 tags: [cli]
 topics: [testing, architecture, devex]
-touches: [flai/internal/serve/agents_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_test.go, flai/internal/serve/role_events_test.go, flai/internal/serve/assistanthost_test.go, flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_shell.go, flai/internal/guard/update_test.go, flai/internal/guard/push_test.go, design/system/code-domains.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md]
+touches: [flai/internal/serve/agents_test.go, flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_shell.go, flai/internal/guard/update_test.go, flai/internal/guard/push_test.go, design/system/code-domains.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -27,9 +27,27 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1885
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-02
+      test_runs: 1
+      work: 15
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 41
+      cost: 3.7286
+      last: 2027-01-02T09:54:01Z
+  models:
+    - model: claude-opus-5-6
+      input: 124
+      output: 585
+      cache_read: 6370122
+      cache_write: 1266563
+      cost: 6.3246
   strategic:
     - kind: orchestrator
       seconds: 6
@@ -54,6 +72,31 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T09:42:13Z
+evidence:
+  - criterion: "The six tests of `serve` named in the Notes end without waiting for their lab's cleanup to give up. The cleanup still waits for an agent a test did start, and a test shows that."
+    commit: affd3060d647587b8ea05783ae1390034a2990a0
+    files: [flai/internal/serve/agents_test.go]
+    test: "TestTheLabSettlesOnlyWhatRuns; flai test of agents_test.go passed, and the six tests take at most 0.27 s each"
+    by: agent-S-1240
+    at: 2027-01-02T10:27:55Z
+  - criterion: "`TestReleasePendingFailsWhenTheIndexLockStaysHeld` and `TestStartDevServerGivesUpAfterThreePortsAllTaken` check what they do today and no longer wait out the real intervals. flai itself waits as long as before."
+    commit: 17e7fded90cef27e37a31f4b427bd975c5f03c66
+    files: [flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go]
+    test: "TestRunPastIndexLockWaitsNineSecondsInAllForALockThatStaysHeld and the two named tests; flai test of the five files passed"
+    by: agent-S-1240
+    at: 2027-01-02T10:27:55Z
+  - criterion: "The short tests of `guard` take at most half of their time before this story, both measured on one host in one session, and every verdict they check is the same. If half cannot be reached, the operator has decided on a thread whether what was reached is enough."
+    commit: 3d946172b9024ab01ee9a023b857770cc35181cb
+    files: [flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
+    test: "old and new test binaries in turn in one session: 178.0 and 173.3 s before, 10.1 and 10.6 s after; 23,661 calls judged by both with no difference"
+    by: agent-S-1240
+    at: 2027-01-02T10:27:55Z
+  - criterion: No test function is dropped, and no assertion is removed or weakened.
+    commit: 3d946172b9024ab01ee9a023b857770cc35181cb
+    files: [flai/cmd/release_lock_test.go, flai/internal/components/devserver_test.go, flai/internal/guard/roles_test.go, flai/internal/serve/agents_test.go, flai/internal/storygit/indexlock_test.go]
+    test: "git diff main of the five test files: no test function and no assertion is removed"
+    by: agent-S-1240
+    at: 2027-01-02T10:27:55Z
 ---
 # S-1240 The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself
 
@@ -63,10 +106,10 @@ A story that changes `serve`, `cmd`, `components`, or `guard` no longer waits in
 
 ## Acceptance criteria
 
-- [ ] The six tests of `serve` named in the Notes end without waiting for their lab's cleanup to give up. The cleanup still waits for an agent a test did start, and a test shows that.
-- [ ] `TestReleasePendingFailsWhenTheIndexLockStaysHeld` and `TestStartDevServerGivesUpAfterThreePortsAllTaken` check what they do today and no longer wait out the real intervals. flai itself waits as long as before.
-- [ ] The short tests of `guard` take at most half of their time before this story, both measured on one host in one session, and every verdict they check is the same. If half cannot be reached, the operator has decided on a thread whether what was reached is enough.
-- [ ] No test function is dropped, and no assertion is removed or weakened.
+- [x] The six tests of `serve` named in the Notes end without waiting for their lab's cleanup to give up. The cleanup still waits for an agent a test did start, and a test shows that.
+- [x] `TestReleasePendingFailsWhenTheIndexLockStaysHeld` and `TestStartDevServerGivesUpAfterThreePortsAllTaken` check what they do today and no longer wait out the real intervals. flai itself waits as long as before.
+- [x] The short tests of `guard` take at most half of their time before this story, both measured on one host in one session, and every verdict they check is the same. If half cannot be reached, the operator has decided on a thread whether what was reached is enough.
+- [x] No test function is dropped, and no assertion is removed or weakened.
 - [ ] `code-domains.md` has the new times of `serve`, `cmd`, `components`, and `guard`. In its table of splits, each row not yet split is measured from them, and the targets of publishing a release and of the strategic roles are stated against them.
 - [ ] I-0625 is closed with `flai issue close I-0625 --reason`, saying what fixed it.
 

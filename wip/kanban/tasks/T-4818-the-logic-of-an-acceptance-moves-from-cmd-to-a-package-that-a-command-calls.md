@@ -7,11 +7,11 @@ status: backlog
 parent: S-1121
 owner: agent
 created: 2026-12-31T13:02:02Z
-updated: 2027-01-02T09:29:39Z
+updated: 2027-01-02T10:14:49Z
 transitions: []
 stream: S-1121
 tags: [cli]
-touches: [flai/cmd/accept.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_install.go, flai/cmd/accept_markdown.go, flai/cmd/accept_merger.go, flai/cmd/accept_overlap.go, flai/cmd/accept_refusal.go, flai/cmd/accept_remote.go, flai/cmd/accept_resolve.go, flai/cmd/accept_stop.go, flai/cmd/branch.go, flai/cmd/move.go, flai/cmd/queue.go, flai/cmd/accept_approve_test.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept_conflict_test.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_markdown_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/accept_overlap_test.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_test.go, flai/internal/serve/operator_text_test.go, flai/domains.yaml, flai/internal/accept/accept.go]
+touches: [flai/cmd/accept.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_install.go, flai/cmd/accept_markdown.go, flai/cmd/accept_merger.go, flai/cmd/accept_overlap.go, flai/cmd/accept_refusal.go, flai/cmd/accept_remote.go, flai/cmd/accept_resolve.go, flai/cmd/accept_stop.go, flai/cmd/branch.go, flai/cmd/move.go, flai/cmd/queue.go, flai/cmd/accept_approve_test.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept_conflict_test.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_markdown_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/accept_overlap_test.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_test.go, flai/internal/serve/operator_text_test.go, flai/domains.yaml, flai/internal/accept/accept.go, system-flow.yaml, flai/internal/verify/select_test.go, flai/cmd/accept_agreement_test.go]
 after: [T-4845]
 usage:
   source: sum
@@ -65,3 +65,14 @@ Added by planner-E-0048 on 2027-01-02:
 - **The package is `flai/internal/accept`,** in the domain `delivery`, as `code-domains.md` says. The names that cross are listed there: 34 that it uses of the rest of `cmd`, and 15 the rest uses of it. 61 methods are declared on `app`, not the 24 of `accept.go` alone.
 - **`delivery` may not import `agents`,** where `guard` is. The orchestrator's role name that the acceptance takes from `guard` is in `conventions` already.
 - **Since the plan, an acceptance also asks for the delegate's agreement** on a protected path (ADR-0433). `accept_agreement_test.go` and `accept_delegate_settings_test.go` test it. `flai/internal/agreement` and `decide`, which it reads, are in `delivery` already.
+- **The `operator-text` tier has to select the new folders,** as the orchestrator asked on TH-1803. That tier runs the operator text guard before review. Its paths in `system-flow.yaml` name neither `flai/internal/sendback`, where T-4845 puts text the guard reads, nor `flai/internal/accept`. So a later change to one of them alone would skip the guard, with nothing failing.
+  - Add `flai/internal/sendback/*.go` and `flai/internal/accept/*.go` to that tier's paths.
+  - Add `flai/internal/sendback/sendback.go` and `flai/internal/accept/accept.go` to the files that must select the tier, in `TestRepositoryCloseOutRunsTheOperatorTextGuardWhenAFileItReadsChanges` of `flai/internal/verify/select_test.go`.
+
+Added on 2027-01-02 by planner-S-1121, which read the code again at the commit of flai 1.144.3:
+
+- **Give the type of a refusal a name with `Refus` in it,** such as `Refusal`. The operator text guard knows a refusal by the type it is made with: `cmd`'s `exitError`, or a type whose name holds `refus`. `exitError` stays in `cmd`, with the exit code. A refusal of any other type is not read, and nothing fails.
+- **Attach a refusal's buttons with `actions.WithActions`,** which the guard knows in every package. `withActions` is `cmd`'s own.
+- **The name of the forge host action has to be passed in too.** `accept_remote.go` names `hostapi.ActionForge` for the button that turns it on, and `delivery` may not import `hostapi`. S-1120, which would have moved the names, was put off. Let `flai/cmd` give the name together with the answer whether the action is on.
+- **One file does not hold it all.** `accept.go` has 1,971 lines, and the `source-size` tier fails a file over 2,000. Keep the division into files that `cmd` has, or divide by step.
+- **A tenth test file calls a function that moves:** `accept_agreement_test.go`, new since the plan, calls `mergeStoryBranch` and `refuseMovedOn`. Done when says nine.

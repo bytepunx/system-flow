@@ -19,8 +19,9 @@ topics: [testing, architecture, devex]
 touches: [flai]
 usage:
   source: sum
-  seconds: 2227
-  priced_by: harness
+  seconds: 4112
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2026-12-31
       test_runs: 6
@@ -29,12 +30,20 @@ usage:
     - day: 2027-01-01
       test_runs: 2
       work: 17
+    - day: 2027-01-02
+      test_runs: 1
+      work: 15
   subagents:
     - type: explorer
       runs: 1
       calls: 14
       cost: 0.1911
       last: 2026-12-31T23:34:55Z
+    - type: general-purpose
+      runs: 3
+      calls: 41
+      cost: 3.7286
+      last: 2027-01-02T09:54:01Z
     - type: verifier
       runs: 3
       calls: 32
@@ -48,11 +57,11 @@ usage:
       cache_write: 160509
       cost: 0.1911
     - model: claude-opus-5-6
-      input: 9298
-      output: 130891
-      cache_read: 19514597
-      cache_write: 670521
-      cost: 11.9221
+      input: 9422
+      output: 131476
+      cache_read: 25884719
+      cache_write: 1937084
+      cost: 18.2467
     - model: claude-sonnet-5-6
       input: 70
       output: 38591
@@ -61,25 +70,25 @@ usage:
       cost: 1.3295
   strategic:
     - kind: planner
-      seconds: 8342
+      seconds: 9056
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 990
-          output: 813889
-          cache_read: 126806471
-          cache_write: 5647311
-          cost: 86.7573
+          input: 1101
+          output: 868022
+          cache_read: 133707216
+          cache_write: 6364324
+          cost: 94.6458
     - kind: orchestrator
-      seconds: 3571
+      seconds: 3869
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 691
-          output: 4588
-          cache_read: 31688983
-          cache_write: 5498181
-          cost: 47.6703
+          input: 747
+          output: 5014
+          cache_read: 34229708
+          cache_write: 6071392
+          cost: 51.6319
         - model: claude-sonnet-5-6
           input: 20
           output: 129

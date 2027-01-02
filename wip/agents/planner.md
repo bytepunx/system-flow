@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2595.7867
-accrued_seconds: 302680
-tasks_completed: 657
-last_run: 2027-01-02T10:06:23Z
+accrued_cost: 2611.4494
+accrued_seconds: 303902
+tasks_completed: 664
+last_run: 2027-01-02T10:27:55Z
 ---
 
 # Planner activity
@@ -5244,3 +5244,58 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1116
 - Seconds: 60
 - Cost: 0.6219 USD, estimated
+
+### 2027-01-02T10:09:19Z
+
+- Summary: Plan of E-0048 revisited for TH-1803, with nothing created and no forecast or cost of delay changed: T-4814 (S-1119) and T-4818 (S-1121) now say to have the `operator-text` tier select the folders their code moves to, with touches `system-flow.yaml` and `flai/internal/verify/select_test.go` on both tasks and stories; beyond what was asked, I added the same note to T-4965 (S-1241, with those two touches) and T-4817 (S-1120), which had the same gap, a rule for later splits to T-4815 (S-1119), and the documents that list the tier's folders to T-4820 (S-1121) and T-4967 (S-1241).
+- Trigger: reply TH-1803
+- Items: E-0048, S-1119, S-1121, S-1241, T-4814, T-4815, T-4817, T-4818, T-4820, T-4965, T-4967
+- Seconds: 149
+- Cost: 1.6878 USD, estimated
+
+### 2027-01-02T10:12:06Z
+
+- Summary: S-1119 is planned on TH-1872 with nothing to decide: I created no tasks and revisited T-4813, T-4814, and T-4815, adding notes on the operator text guard and on test helpers that move, while S-1119 keeps its touches, its 2h forecast, and its cost of delay of 52.50 USD a week, with its `### Planning` notes updated.
+- Trigger: edited touches by system-flow
+- Items: S-1119, T-4813, T-4814, T-4815
+- Seconds: 156
+- Cost: 2.0427 USD, estimated
+
+### 2027-01-02T10:15:24Z
+
+- Summary: Revisited S-1121 and its tasks T-4845, T-4818, T-4819, and T-4820 against the code of flai 1.144.3: notes and 12 touches added, forecast and cost of delay kept, no task created
+- Items: S-1121, T-4845, T-4818, T-4819, T-4820
+- Seconds: 189
+- Cost: 1.5917 USD, estimated
+
+### 2027-01-02T10:15:54Z
+
+- Summary: Revisited S-1121 and its tasks T-4845, T-4818, T-4819, and T-4820 and created no task: added notes to all four tasks and 12 file touches to the story, kept the 4h30m forecast and the cost of delay of 118.13 USD a week, and summarised the plan on TH-1873, which needs no decision.
+- Trigger: edited touches by system-flow
+- Items: S-1121, T-4818, T-4819, T-4820, T-4845
+- Seconds: 30
+- Cost: 0.2155 USD, estimated
+
+### 2027-01-02T10:19:12Z
+
+- Summary: Planned S-1241 again: created no tasks; revisited T-4965, T-4966, and T-4967, adding notes to all three, one touch each to T-4966 and T-4967 and both to S-1241, and rewriting its Planning notes; the 2h forecast, 52.50 USD a week, and `after` S-1121 and S-1240 stand; TH-1874 summarises the plan, needs no decision for S-1241, and suggests a wording change for S-1118's T-4812.
+- Trigger: edited touches by system-flow
+- Items: S-1241, T-4965, T-4966, T-4967
+- Seconds: 190
+- Cost: 2.3508 USD, estimated
+
+### 2027-01-02T10:23:50Z
+
+- Summary: Planned S-1147: created T-4969, T-4970, T-4971, T-4972 and T-4973 in three layers (none existed to revisit), set its tags, topics, 29 file touches, a 1h18m forecast and a cost of delay of 25 USD a week, and summarised the plan in TH-1875, which needs no decision.
+- Trigger: backlog
+- Items: S-1147, T-4969, T-4970, T-4971, T-4972, T-4973
+- Seconds: 271
+- Cost: 4.0385 USD, estimated
+
+### 2027-01-02T10:27:55Z
+
+- Summary: Planned S-1148 in TH-1876: the auto-upgrade now waits for assistant turns running in flai serve, and a turn that still gets cut names flai serve and the upgrade instead of the operator. I created T-4974 (ADR and design), T-4975 (the wait) and T-4976 (guides) after it, and T-4977 (cut turn's cause, closes I-0536) after T-4975. I set S-1148's tags, topics, 15 file touches, forecast of 43m, cost of delay of 32.50 USD a week, and planning notes. I revisited no tasks, and nothing needs the operator's input beyond finalizing the draft.
+- Trigger: backlog
+- Items: S-1148, T-4974, T-4975, T-4976, T-4977
+- Seconds: 237
+- Cost: 3.7357 USD, estimated

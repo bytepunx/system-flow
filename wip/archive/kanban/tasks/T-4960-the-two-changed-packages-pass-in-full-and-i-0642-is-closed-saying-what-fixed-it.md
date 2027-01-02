@@ -24,16 +24,16 @@ touches: [design/issues/I-0642-the-preference-tests-pass-only-for-a-user-named-a
 after: [T-4957, T-4958, T-4959]
 usage:
   source: log
-  seconds: 499
+  seconds: 502
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 8
-      output: 97
-      cache_read: 1183952
-      cache_write: 17309
-      cost: 0.9934
+      input: 9
+      output: 2695
+      cache_read: 1158065
+      cache_write: 43195
+      cost: 0.6311
 ---
 # T-4960 The two changed packages pass in full, and I-0642 is closed saying what fixed it
 

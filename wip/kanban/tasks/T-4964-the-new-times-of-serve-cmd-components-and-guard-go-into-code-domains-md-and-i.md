@@ -3,12 +3,18 @@ id: T-4964
 type: task
 nature: improvement
 title: The new times of serve, cmd, components, and guard go into code-domains.md, and I-0625 is closed
-status: backlog
+status: in-progress
 parent: S-1240
 owner: agent
 created: 2027-01-02T09:27:46Z
-updated: 2027-01-02T09:27:46Z
-transitions: []
+updated: 2027-01-02T10:22:44Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:22:43Z
+    by: agent-S-1240
+  - to: in-progress
+    at: 2027-01-02T10:22:44Z
+    by: agent-S-1240
 stream: S-1240
 tags: [cli]
 touches: [design/system/code-domains.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md]

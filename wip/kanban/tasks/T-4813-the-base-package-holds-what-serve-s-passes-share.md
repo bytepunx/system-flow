@@ -7,7 +7,7 @@ status: backlog
 parent: S-1119
 owner: agent
 created: 2026-12-31T13:01:08Z
-updated: 2027-01-02T09:29:23Z
+updated: 2027-01-02T10:11:37Z
 transitions: []
 stream: S-1119
 tags: [cli]
@@ -60,3 +60,7 @@ Added by planner-S-1119 on 2026-12-31. The sentences on `Dir` in the Work were c
 Added by planner-E-0048 on 2027-01-02:
 
 - **The path is `flai/internal/serve/base`,** in the domain `serve`, as `code-domains.md` says. The `serve` domain may import `hostapi`, so the check does not keep the base from importing its handlers. Show that it does not with `go list -deps`.
+
+Added by planner-S-1119 on 2027-01-02, from reading the code. Nothing was compiled:
+
+- **Keep the wrappers in `serve` functions, under their old names.** The operator text guard in `operator_text_test.go` reads one package at a time and knows a helper by its declaration there. It takes the text of a call as a refusal when the function's name says so, as `refused` does, and as settled when the function has a parameter of actions, as `withActions` does. So write `func refused(format string, args ...any) error` and `func withActions(err error, acts ...actions.Action) error`, each one line over the base. With `var refused = base.NewRefused` the guard would stop reading `serve`'s refusals, and nothing would fail.

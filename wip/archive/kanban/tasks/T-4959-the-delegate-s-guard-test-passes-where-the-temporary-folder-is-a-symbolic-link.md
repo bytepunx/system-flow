@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 556
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 3
-      output: 5
-      cache_read: 278899
-      cache_write: 4866
-      cost: 0.2346
+      input: 2
+      output: 637
+      cache_read: 273561
+      cache_write: 10204
+      cost: 0.1491
 ---
 # T-4959 The delegate's guard test passes where the temporary folder is a symbolic link, as on macOS
 

@@ -3,12 +3,17 @@ id: S-1148
 type: story
 nature: remediation
 title: flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator
-status: backlog
+status: ready
 owner: alex
 created: 2027-01-02T08:59:06Z
-updated: 2027-01-02T08:59:06Z
-transitions: []
-tags: []
+updated: 2027-01-02T10:29:54Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:29:54Z
+    by: orchestrator
+tags: [cli]
+topics: [assistant, agents]
+touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/serve.go, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -17,12 +22,48 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 237
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 34
+          output: 26723
+          cache_read: 3872496
+          cache_write: 303324
+          cost: 3.7357
+    - kind: orchestrator
+      seconds: 74
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 16
+          output: 131
+          cache_read: 585109
+          cache_write: 124810
+          cost: 0.9029
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 13m
     by: flai
     at: 2027-01-02T08:59:06Z
+  value: 32.5
+  by: planner-S-1148
+  at: 2027-01-02T10:27:26Z
+forecast:
+  duration: 43m
+  delivery: 2027-01-04T01:28:00Z
+  basis: "flai's median of 150 s per unit of size over 19 done remediation stories in the large band, times size 17 (2 criteria, 15 touches); 29th in the pull order with an in-progress limit of 2."
+  by: planner-S-1148
+  at: 2027-01-02T10:27:47Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T10:29:17Z
 ---
 # S-1148 flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator
 
@@ -35,7 +76,32 @@ This story remediates [I-0536](../../../design/issues/I-0536-flai-serve-s-auto-u
 - [ ] I-0536 is closed with `flai issue close I-0536 --reason` saying what fixed it
 
 ## Tasks
+- T-4974 An ADR says the auto-upgrade waits for the assistant's turns in flai serve, and that a turn flai serve's stop cuts says so
+- T-4975 The auto-upgrade waits for the assistant's turns that run in flai serve, and none starts once the host is asked
+- T-4976 The operators' and users' guides say that an upgrade waits for the assistant's answer, and what a cut answer says
+- T-4977 A turn that flai serve's stop cuts ends failed and names flai serve and the upgrade, never the operator, and I-0536 is closed
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0536. time_lost_per_cycle 13m: 15m per occurrence × 1 occurrence ÷ 1.2 cycles of 168h (first reported 2026-12-24T16:41:29Z, 8.7 days before this story).
+
+### Planning
+
+**Cause, read in the code.** `jobDrain` in `flai/internal/serve/upgrade.go` counts the jobs of the verify and kluster passes, and no assistant's turn. A turn the dashboard sends is a child of flai serve, under the project's context. When the upgrade restarts flai serve, that context ends, and `waitTurn` in `flai/internal/serve/assistant.go` stops the turn. `turnEnded` takes every such end for the operator's and writes `stopped by the operator at <time>`.
+
+**Solution.** The upgrade waits for running turns, within the 45 minutes it waits for jobs, and a turn that flai serve's stop still cuts says so and names the upgrade. The issue offers waiting or resuming the turn after the restart. The plan waits: the turn then loses nothing, and a turn resumed on its own could repeat what it had already done. The operator can still send a message while the upgrade waits, and is refused only while the host installs the release.
+
+**Touches.** The story declared none.
+
+- Goal, from what the issue names: `flai/internal/serve/assistant.go`, `flai/internal/serve/upgrade.go`, the issue's file, and `design/issues/summary.md`.
+- Layout: `flai/internal/serve/assistanthost.go`, which starts the dashboard's turns, `flai/internal/serve/serve.go`, which makes the drain and each project's context, and the three test files beside the code.
+- Design: `design/system/strategic-agents.md`, which states how a turn runs and ends, and `design/adrs/README.md` for the new ADR, whose own file has no name yet.
+- Co-change, from `flai touches suggest` on the code: `design/system/flai-cli.md`, which states what the upgrade waits for.
+- A search of the guides for the same behavior: `docs/operators/index.md`, `docs/users/flai.md`, and `docs/users/flaiover.md`.
+- Left out of what co-change lists: the files of `flai/cmd`, `flai/internal/harness`, and `flai/internal/hostapi`, and `docs/users/flai-reference.md`, since no command, setting, or host method changes. `flai/internal/serve/agents_test.go` is left out because `stopped()` in `flai/internal/serve/agents.go` stays as it is. Nothing under `flaiover/src` changes, since the chat already shows the reason flai gives for a failed turn.
+
+**Forecast.** flai's 43m stands. S-0990, S-1095, S-1097, S-1098, S-1104, and S-1107, earlier fixes of about the same size, took 39 to 54 minutes of agent time.
+
+**Cost of delay.** flai's 32.50 USD a week stands: 13 minutes lost per weekly cycle at 150 USD an hour. It rests on one occurrence.
+
+**After.** None. S-1119 and S-1128 move some of the same files to packages of their own, and neither writes anything this story reads.

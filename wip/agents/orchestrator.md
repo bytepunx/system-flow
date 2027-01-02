@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3147.5269
-accrued_seconds: 1706616
-tasks_completed: 7603
-last_run: 2027-01-02T10:07:25Z
+accrued_cost: 3157.1699
+accrued_seconds: 1707711
+tasks_completed: 7630
+last_run: 2027-01-02T10:29:19Z
 ---
 
 # Orchestrator activity
@@ -53276,6 +53276,195 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 43
 - Cost: 0.0000 USD
 
+### 2027-01-02T10:08:29Z
+
+- Summary: Published S-1145, the fix for flai/cmd's parallel tests sharing one default logger, as flai 1.144.2 to 1.144.3 (tag flai/v1.144.3), pushed, no warnings. The threshold policy was met: 1 accepted story not yet released, at the count threshold of 1, worth 50 USD a week against 1000. I expect its CI release run to fail as every flai release since 1.141.0 has, until S-1235, the fix for the preference tests, lands; TH-1853 already covers that, so I opened no thread.
+- Items: S-1145
+- Seconds: 64
+- Cost: 0.6912 USD, estimated
+
+### 2027-01-02T10:09:16Z
+
+- Summary: Finalized S-1116, the research on why agent prose is hard to follow, now that its planner has written the cost of delay value, 66.74 USD a week, which flai cod also gives. Promoted it to ready as candidate 1 at 114.41/h by wsjf, ordered the ready column by wsjf, and resolved its plan thread TH-1800 and TH-1862, the thread on starting both planners. This replaces the earlier entry that left TH-1800 open.
+- Items: S-1116
+- Seconds: 47
+- Cost: 0.4807 USD, estimated
+
+### 2027-01-02T10:10:04Z
+
+- Summary: Two stories about making agent prose easier to follow are now finalized and in `ready`, and flai 1.144.3 is tagged and pushed. You have nothing to do for any of this.
+- Items: none
+- Seconds: 48
+- Cost: 0.1657 USD, estimated
+
+### 2027-01-02T10:11:05Z
+
+- Summary: Checked the planner's changes to the plan of E-0048, which divides flai's code by domain: they make what was asked on TH-1803. The tasks that move operator text into new packages (T-4814, T-4818, T-4965, T-4817) now widen the operator-text tier's paths, with a test case each and both files in their touches. No forecast or value changed. S-1119, S-1121, and S-1241 stay finalized in the backlog, each waiting for the stories it builds on. No reply on TH-1803, since one would start the planner again for nothing.
+- Items: E-0048, S-1119, S-1121, S-1241
+- Seconds: 57
+- Cost: 1.2088 USD, estimated
+
+### 2027-01-02T10:11:41Z
+
+- Summary: Applied the ready order by wsjf, which changed nothing: S-1116 (114.41 per hour), S-1114 (114.41), S-1115 (114.4), S-0997 (88.23), S-1118 (26.26), S-0241 (12.5, blocked), S-1014 (no value, blocked). S-1116, the research on agent prose, was finalized and promoted in the run before, so its edit needed nothing more. flai promote --candidates lists no candidate, and in-progress is full at 2 of 2.
+- Items: S-1116
+- Seconds: 36
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:12:16Z
+
+- Summary: Published nothing: the threshold policy is not met, with 0 accepted stories waiting against a count of 1 and a value of 0 USD against 1000. S-1145, the fix for flai/cmd's parallel tests sharing one default logger, is already tagged in flai 1.144.3 by the run before.
+- Items: S-1145
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:12:58Z
+
+- Summary: All four reasons for this run are settled, and only the log entries changed.
+- Items: none
+- Seconds: 42
+- Cost: 0.3444 USD, estimated
+
+### 2027-01-02T10:13:24Z
+
+- Summary: Answered TH-1872, citing design/system/code-domains.md
+- Items: S-1119
+- Seconds: 22
+- Cost: 0.4404 USD, estimated
+
+### 2027-01-02T10:14:03Z
+
+- Summary: Approved the rechecked plan of S-1119, the split of flai serve's forge pass into its own package, and resolved its thread TH-1872: three tasks in three layers, and the operator-text tier gap raised on TH-1803 is now covered in T-4814. Set no figure: forecast 2h against the 1h53m flai gives, value 52.50 USD a week. Moved nothing: flai promote lists no candidates by wsjf, and S-1119 is held until S-1118, the import check, is done.
+- Items: S-1119
+- Seconds: 39
+- Cost: 0.3252 USD, estimated
+
+### 2027-01-02T10:14:36Z
+
+- Summary: I approved the rechecked plan of S-1119, which moves `flai serve`'s forge pass into a package of its own, and resolved its thread, TH-1872. You have nothing to do for it.
+- Items: none
+- Seconds: 33
+- Cost: 0.1755 USD, estimated
+
+### 2027-01-02T10:16:16Z
+
+- Summary: Answered TH-1873, citing wip/kanban/stories/S-1121-accepting-a-story-is-a-package-of-its-own-with-its-tests-and-flai-accept-only.md
+- Items: S-1121
+- Seconds: 14
+- Cost: 0.2936 USD, estimated
+
+### 2027-01-02T10:16:55Z
+
+- Summary: Approved the rechecked plan of S-1121, the move of what flai accept does into a package of its own, on TH-1873 and resolved the thread: its four tasks cover all seven criteria, and T-4818 now has the operator-text tier change asked for on TH-1803. Figures kept: forecast 4h30m, cost of delay 118.13 USD a week.
+- Items: S-1121, TH-1873
+- Seconds: 39
+- Cost: 0.1363 USD, estimated
+
+### 2027-01-02T10:17:26Z
+
+- Summary: I approved the plan of S-1121, the story that moves what `flai accept` does into a package of its own, and resolved its thread, TH-1873.
+- Items: none
+- Seconds: 31
+- Cost: 0.1891 USD, estimated
+
+### 2027-01-02T10:18:10Z
+
+- Summary: Changed nothing for the planner's run on S-1121, the move of what flai accept does into a package of its own: the run before had already approved that plan on TH-1873 and resolved the thread, and nothing was written on the story's plan since. The story stays in the backlog, held until S-1118 and S-1119 are done; flai promote --candidates lists no candidate for ready by wsjf.
+- Items: S-1121
+- Seconds: 40
+- Cost: 0.5830 USD, estimated
+
+### 2027-01-02T10:18:48Z
+
+- Summary: The plan for S-1121, which moves what `flai accept` does into a package of its own, needed nothing from me in this run. The run before had already approved it on TH-1873 and resolved that thread, and the plan hasn't changed since.
+- Items: none
+- Seconds: 38
+- Cost: 0.3258 USD, estimated
+
+### 2027-01-02T10:20:43Z
+
+- Summary: Answered TH-1874, citing design/system/code-domains.md
+- Items: S-1241
+- Seconds: 51
+- Cost: 0.7889 USD, estimated
+
+### 2027-01-02T10:21:19Z
+
+- Summary: Approved the rechecked plan of S-1241, which moves publishing a release into a package of its own, and resolved its thread TH-1874: three tasks in three layers cover the seven criteria. Set no figure: forecast 2h against the 1h9m flai gives, value 52.50 USD a week. Left undone the planner's suggestion that S-1118 link a table row in design/workflows/board.md. Moved nothing: flai promote lists no candidates by wsjf, and S-1241 is held until S-1121 and S-1240 are done.
+- Items: S-1241
+- Seconds: 36
+- Cost: 0.1854 USD, estimated
+
+### 2027-01-02T10:21:56Z
+
+- Summary: I approved the rechecked plan of S-1241, which moves publishing a release into a package of its own, and resolved its thread, TH-1874. You have nothing to do for it.
+- Items: none
+- Seconds: 37
+- Cost: 0.2030 USD, estimated
+
+### 2027-01-02T10:24:00Z
+
+- Summary: Answered TH-1875, citing design/issues/I-0519-the-close-out-commits-edits-made-while-its-tiers-ran-and-records-its-pass-at.md
+- Items: S-1147
+- Seconds: 86
+- Cost: 0.7308 USD, estimated
+
+### 2027-01-02T10:24:49Z
+
+- Summary: Approved the plan of S-1147, the fix for close-outs that commit edits made while their tests ran, resolved its planner's thread TH-1875, and finalized the draft: five tasks cover both criteria and flai listed it complete. Policy figure: 19.23/h by wsjf, value 25 USD a week, forecast 1h18m, second among the drafts.
+- Items: S-1147
+- Seconds: 49
+- Cost: 0.1618 USD, estimated
+
+### 2027-01-02T10:25:35Z
+
+- Summary: Moved S-1147, the fix for close-outs that commit edits made while their tests ran, to ready and ordered the column by wsjf: it is fifth of seven, at 19.23/h. It was the only candidate, and the column held 6 of 10.
+- Items: S-1147
+- Seconds: 46
+- Cost: 0.6642 USD, estimated
+
+### 2027-01-02T10:26:15Z
+
+- Summary: S-1147, the fix for close-outs that commit edits made while their tests ran, is planned, finalized, and in the ready column.
+- Items: none
+- Seconds: 40
+- Cost: 0.1135 USD, estimated
+
+### 2027-01-02T10:26:56Z
+
+- Summary: Changed nothing. S-1147, the fix for close-outs that commit edits made while their tests ran, was already approved, finalized, and in ready from the last run, fifth of seven at 19.23/h by wsjf, and the column's order matches the policy. Left S-1148, the fix for an upgrade restart that cuts off an assistant's answer, a draft: its planner is still writing it, and flai promote --drafts lists it as incomplete, with no forecast and no cost of delay value. There is no candidate for ready.
+- Items: S-1147, S-1148
+- Seconds: 36
+- Cost: 0.7428 USD, estimated
+
+### 2027-01-02T10:27:34Z
+
+- Summary: I changed nothing this run: three of the four reasons were already settled, and the fourth story was still being planned.
+- Items: none
+- Seconds: 38
+- Cost: 0.1614 USD, estimated
+
+### 2027-01-02T10:28:09Z
+
+- Summary: Answered TH-1876, citing design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md
+- Items: S-1148
+- Seconds: 21
+- Cost: 0.3928 USD, estimated
+
+### 2027-01-02T10:28:44Z
+
+- Summary: Approved the plan of S-1148, the auto-upgrade that waits for the assistant's answer, on TH-1876 and resolved the thread: its four tasks cover both faults of I-0536, and the 43m forecast and 32.50 USD a week fit
+- Items: S-1148, TH-1876
+- Seconds: 35
+- Cost: 0.1387 USD, estimated
+
+### 2027-01-02T10:29:19Z
+
+- Summary: Finalized S-1148, the auto-upgrade that waits for the assistant's answer: flai promote --drafts listed it complete, first at 45.35/h, and its criteria, touches, 43m forecast, and value agree
+- Items: S-1148
+- Seconds: 35
+- Cost: 0.0000 USD
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -55081,4 +55270,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T10:05:46Z
 
 - Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T10:20:17Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T10:26:47Z
+
+- Call: `~/.flai/bin/flai serve agents`
 - Needs: none

@@ -7,7 +7,7 @@ status: backlog
 parent: S-1119
 owner: agent
 created: 2026-12-31T13:01:26Z
-updated: 2027-01-02T09:29:26Z
+updated: 2027-01-02T10:11:44Z
 transitions: []
 stream: S-1119
 tags: [cli]
@@ -61,3 +61,9 @@ Added by planner-E-0048 on 2027-01-02:
 
 - **The target:** a change to the forge pass runs under 5 s of tests in a close-out, against the 121 s of 2026-12-31. If S-1240 has made `serve`'s slow tests quick by then, compare with the time it wrote.
 - **For the later splits, say where a test helper may live.** The domain check judges test files too. `servetest` is in the domain `serve`, so the tests of a package in `delivery` cannot use it.
+- **For the later splits, name the `operator-text` tier too.** Beside `opScanned`, a new package's folder has to be in the paths of that tier in `system-flow.yaml`, or a change to the package alone skips the guard before review. T-4814 covers every package below `flai/internal/serve`. A split that makes a package elsewhere, as S-1121 and S-1241 do, adds its own folder, with a case in `flai/internal/verify/select_test.go`.
+
+Added by planner-S-1119 on 2027-01-02:
+
+- **The design of the operator text guard names its folders.** In `design/system/flaiover-dashboard.md`, the section The guard (S-1047) says that the guard parses `flai/cmd`, `flai/internal/serve`, and `flai/internal/hostapi`, and that its tier runs for a file of "its three folders". T-4814 adds two packages, so correct both sentences.
+- **The documents that list the tiers stay true.** `design/conventions/tooling.md`, `design/system/workflow.md`, and `design/workflows/board.md` say that the tier runs for a Go file in `flai/internal/serve`. A file in a folder below it is one too.

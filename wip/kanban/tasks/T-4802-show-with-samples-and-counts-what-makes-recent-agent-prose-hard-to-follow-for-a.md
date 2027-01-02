@@ -3,15 +3,36 @@ id: T-4802
 type: task
 nature: research
 title: Show with samples and counts what makes recent agent prose hard to follow for a reader arriving cold
-status: backlog
+status: done
 parent: S-1116
 owner: alex
 created: 2026-12-31T05:16:53Z
-updated: 2026-12-31T05:16:53Z
-transitions: []
+updated: 2027-01-02T10:23:06Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:16:11Z
+    by: agent-S-1116
+  - to: in-progress
+    at: 2027-01-02T10:16:12Z
+    by: agent-S-1116
+  - to: done
+    at: 2027-01-02T10:23:06Z
+    by: agent-S-1116
 stream: S-1116
 tags: [template]
 touches: [design/system/agent-prose.md]
+usage:
+  source: log
+  seconds: 414
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 34
+      output: 119
+      cache_read: 3175338
+      cache_write: 168850
+      cost: 2.7699
 ---
 # T-4802 Show with samples and counts what makes recent agent prose hard to follow for a reader arriving cold
 

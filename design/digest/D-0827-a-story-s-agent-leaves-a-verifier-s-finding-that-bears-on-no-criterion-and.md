@@ -2,7 +2,7 @@
 id: D-0827
 title: A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
 kind: decision
-sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141]
+sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141, S-1145]
 topics: [delegation, workflow, acceptance]
 paths: [design/conventions/delegation.md, design/conventions/work-management.md]
 date: 2026-12-30
@@ -43,4 +43,6 @@ S-1131's agent, working under ADR-0416, left three wording points of its last re
 
 S-1141's agent left two optional findings of its review and named both in its Decisions (`wip/archive/agents/S-1141.md`). The Ledger page's link to the preferences' record takes the design folder's default name, "as every other link the browser makes does". And an overrule that flai stopped part way is not offered for sending again after a reload of the page, since the 500 is not kept.
 
-Sources: S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141.
+S-1145's agent left two remarks of its review "as they are, since neither breaks a criterion", and named both in its Decisions (`wip/archive/agents/S-1145.md`). One was a function of `flai/cmd/root.go` that only tests call now. The other was that no test holds `Execute` itself.
+
+Sources: S-1145, S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141.

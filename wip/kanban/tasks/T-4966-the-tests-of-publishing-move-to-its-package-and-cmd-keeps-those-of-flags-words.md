@@ -7,11 +7,11 @@ status: backlog
 parent: S-1241
 owner: agent
 created: 2027-01-02T09:28:04Z
-updated: 2027-01-02T09:28:04Z
+updated: 2027-01-02T10:18:28Z
 transitions: []
 stream: S-1241
 tags: [cli]
-touches: [flai/internal/releaserun/releaserun_test.go, flai/internal/releaserun/suites_test.go, flai/cmd/release_behind_test.go, flai/cmd/release_evaluate_test.go, flai/cmd/release_lock_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_pending_test.go, flai/cmd/release_publish_suites_test.go, flai/cmd/release_push_action_test.go, flai/cmd/release_remote_test.go, flai/cmd/push_test.go, flai/domains.yaml]
+touches: [flai/internal/releaserun/releaserun_test.go, flai/internal/releaserun/suites_test.go, flai/cmd/release_behind_test.go, flai/cmd/release_evaluate_test.go, flai/cmd/release_lock_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_pending_test.go, flai/cmd/release_publish_suites_test.go, flai/cmd/release_push_action_test.go, flai/cmd/release_remote_test.go, flai/cmd/push_test.go, flai/domains.yaml, flai/internal/mcpserver/orchestrate_test.go]
 after: [T-4965]
 ---
 # T-4966 The tests of publishing move to its package, and cmd keeps those of flags, words, and exit codes
@@ -37,3 +37,14 @@ Two tests already run the command over the boundary, and stay: `TestPushPendingO
 
 - **Shared helpers.** `pendingProject` is used by `accept_epic_test.go` and `hostapi_reads_test.go` too, `setReleasePolicy` by `accept_release_due_test.go` and `hostapi_reads_test.go`, and `evaluateProject` by the latter. Keep what they use in `cmd` under the same names, so that those files do not change.
 - **Where a helper for both packages goes.** The domain check judges test files too. A package that tests of `delivery` and of `cmd` share must be in `delivery` or below it, such as the one S-1121 makes or `flai/internal/gittest`. `flai/internal/serve/servetest` is above it.
+
+Added on 2027-01-02 by planner-S-1241, which read the nine files at the commit of flai 1.144.3:
+
+- **Every one of the 41 tests runs commands to build its project.** `pendingProject` runs `flai story new`, `move`, `stream open`, and `task new`, and most tests then run `flai accept`. The new package cannot call any of them. So first write a helper that makes the same project from files, commits, and a bare remote, or use the one S-1121 made. Without it no test can move.
+- **Five tests stay in `cmd` whole.** `TestReleasePendingGoesThroughOnceTheDashboardTookTheRemotesCommits` takes the remote's commits through `hostapi`, which a test of `delivery` may not import. The four in `release_push_action_test.go` test `servedPublishHeld`, which stays in `cmd`.
+- **Each case of criterion 5 has a test that runs the command today.** Keep one for each, and check that it has the exit code and the words:
+  - a publish that lands: `TestReleasePendingEndToEnd`;
+  - a remote that moved: `TestReleasePendingWhenTheRemoteMovesDuringThePush`;
+  - a suite that failed: `TestReleasePendingRefusedWhenAPublishSuiteFails`;
+  - the `push` host action off: `TestReleasePendingHeldForAServedAgentWhilePushIsOff`.
+- **A comment names two of the tests as `cmd`'s.** It is above `flaiPending` in `flai/internal/mcpserver/orchestrate_test.go`. Correct it if `TestReleasePendingFromACloneMissingTheRemotesTags` or `TestReleasePendingFromACloneBehindItsRemoteBranch` moves.

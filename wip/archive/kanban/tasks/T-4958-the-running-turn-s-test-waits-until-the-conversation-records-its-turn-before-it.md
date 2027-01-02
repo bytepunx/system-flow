@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 550
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 3
-      output: 5
-      cache_read: 278899
-      cache_write: 4866
-      cost: 0.2346
+      input: 2
+      output: 637
+      cache_read: 273561
+      cache_write: 10204
+      cost: 0.1491
 ---
 # T-4958 The running turn's test waits until the conversation records its turn before it reads it
 

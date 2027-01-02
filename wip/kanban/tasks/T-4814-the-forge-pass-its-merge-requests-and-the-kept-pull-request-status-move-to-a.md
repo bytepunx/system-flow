@@ -7,11 +7,11 @@ status: backlog
 parent: S-1119
 owner: agent
 created: 2026-12-31T13:01:24Z
-updated: 2027-01-02T09:29:25Z
+updated: 2027-01-02T10:11:43Z
 transitions: []
 stream: S-1119
 tags: [cli]
-touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/base_test.go, flai/internal/serve/flow_test.go, flai/internal/serve/outdated_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/reads.go, flai/cmd/forge.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/root.go, flai/cmd/serve.go, flai/domains.yaml, flai/internal/serve/quoted_output_test.go, flai/internal/serve/forgepass/forge.go, flai/internal/serve/forgepass/forge_test.go, flai/internal/serve/forgepass/forgemerge.go, flai/internal/serve/forgepass/forgemerge_test.go, flai/internal/serve/forgepass/forgestatus.go, flai/internal/serve/forgepass/forgestatus_test.go, flai/internal/serve/servetest/servetest.go]
+touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/base_test.go, flai/internal/serve/flow_test.go, flai/internal/serve/outdated_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/reads.go, flai/cmd/forge.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/root.go, flai/cmd/serve.go, flai/domains.yaml, flai/internal/serve/quoted_output_test.go, flai/internal/serve/forgepass/forge.go, flai/internal/serve/forgepass/forge_test.go, flai/internal/serve/forgepass/forgemerge.go, flai/internal/serve/forgepass/forgemerge_test.go, flai/internal/serve/forgepass/forgestatus.go, flai/internal/serve/forgepass/forgestatus_test.go, flai/internal/serve/servetest/servetest.go, system-flow.yaml, flai/internal/verify/select_test.go]
 after: [T-4813]
 ---
 # T-4814 The forge pass, its merge requests, and the kept pull request status move to a package that serve starts
@@ -51,3 +51,11 @@ Added by planner-E-0048 on 2027-01-02:
 - **The paths are `flai/internal/serve/forgepass` and `flai/internal/serve/servetest`,** the second for the shared test helpers, as `code-domains.md` says.
 - **One more test file drives the pass.** `quoted_output_test.go`, new since the plan, checks how several parts quote a program's words. Its `TestAFailedPushQuotesWordsTheLintRefuses` is the forge pass's and moves with it. The others stay.
 - **No exception for the acceptance.** `delivery` may not import `serve`. So `flai/cmd` keeps calling the merge on the forge here, and hands it to the acceptance once S-1121 has moved that.
+- **The `operator-text` tier has to select the moved files,** as the orchestrator asked on TH-1803. That tier runs the operator text guard before review. Its paths in `system-flow.yaml` hold `flai/internal/serve/*.go`, where `*` stays within one folder. So a later change to a file under `forgepass` or `base` alone would skip the guard, with nothing failing.
+  - Write `flai/internal/serve/**/*.go` in its place. It covers `serve` itself and every package below it, those of the later splits too. It also selects `servetest`, whose text is not for the operator. That costs a few seconds and hides nothing.
+  - Add `flai/internal/serve/forgepass/forge.go` and `flai/internal/serve/base/base.go` to the files that must select the tier, in `TestRepositoryCloseOutRunsTheOperatorTextGuardWhenAFileItReadsChanges` of `flai/internal/verify/select_test.go`. Keep the case for `flai/internal/serve/serve.go`.
+
+Added by planner-S-1119 on 2027-01-02, from reading the code. Nothing was compiled:
+
+- **The test that moves out of `quoted_output_test.go` takes helpers with it.** `TestAFailedPushQuotesWordsTheLintRefuses` uses `lintProject`, `quotes`, and `unlintable`, which that file defines and its other tests use too. They belong in `servetest`, beside `projectLint`, which `lintProject` reads.
+- **The guard still passes on the moved files as they are.** It reads one package at a time, so it does not know `base.WithActions` for the helper that carries actions. The pass calls it in three places in `forgemerge.go`, and none of their texts names a command the guard reports. If it reports one all the same, teach the guard to read the base with the package. Add no entry to `notForTheOperator`. T-4823 in S-1122 has it read all packages under `serve` together.

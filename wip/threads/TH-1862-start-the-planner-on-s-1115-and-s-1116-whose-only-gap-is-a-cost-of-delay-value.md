@@ -4,10 +4,10 @@ title: Start the planner on S-1115 and S-1116, whose only gap is a cost of delay
 anchor:
   path: wip/kanban/epics/E-0047-agents-write-prose-a-reader-arriving-cold-can-follow.md
   item: E-0047
-status: answered
+status: resolved
 participants: [orchestrator, delegate]
 created: 2027-01-02T09:26:17Z
-updated: 2027-01-02T09:28:59Z
+updated: 2027-01-02T10:09:13Z
 ---
 
 # TH-1862 Start the planner on S-1115 and S-1116, whose only gap is a cost of delay value
@@ -61,3 +61,6 @@ Passed over:
 Reason: flai serve starts a planner for a reply on a thread that planner opened, whoever wrote it, and the orchestrator may settle those threads. The same route gave the epic's first story its share today. The cost is two short planner runs, as it would be if the operator started them.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2027-01-02T10:09:13Z orchestrator
+Resolved: The orchestrator restarted both planners by replying on their plan threads, as the delegate decided here at 2027-01-02T09:28:59Z. Both cost of delay values are written, and S-1115, the cold read before review, and S-1116, the research on agent prose, are finalized.

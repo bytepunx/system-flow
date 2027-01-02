@@ -3,11 +3,11 @@ id: T-4962
 type: task
 nature: improvement
 title: A held index lock and three taken ports are tested without waiting out the real intervals
-status: in-progress
+status: done
 parent: S-1240
 owner: alex
 created: 2027-01-02T09:27:21Z
-updated: 2027-01-02T09:53:02Z
+updated: 2027-01-02T10:22:20Z
 transitions:
   - to: ready
     at: 2027-01-02T09:53:01Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2027-01-02T09:53:02Z
     by: agent-S-1240
+  - to: done
+    at: 2027-01-02T10:22:20Z
+    by: agent-S-1240
 stream: S-1240
 tags: [cli]
 touches: [flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go]
+usage:
+  source: log
+  seconds: 1731
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 29
+      output: 108
+      cache_read: 882328
+      cache_write: 307853
+      cost: 0.9857
 ---
 # T-4962 A held index lock and three taken ports are tested without waiting out the real intervals
 

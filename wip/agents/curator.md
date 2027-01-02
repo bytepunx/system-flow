@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 734.5309
-accrued_seconds: 131758
-tasks_completed: 520
-last_run: 2027-01-02T08:12:51Z
+accrued_cost: 736.2940
+accrued_seconds: 132129
+tasks_completed: 521
+last_run: 2027-01-02T10:13:02Z
 ---
 
 # Curator activity
@@ -4170,3 +4170,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732, D-0827
 - Seconds: 251
 - Cost: 1.4673 USD, estimated
+
+### 2027-01-02T10:13:02Z
+
+- Summary: Curation is finished: took in S-1145 and S-1146, the only stories with candidates since the last run; wrote D-0869 (a flaiover test of a panel on real timers waits for what it asserts and puts the panel's give-up seconds away, from I-0557) and D-0870 (only the flai process's own app sets slog's default logger, so a `flai/cmd` test of a package's warning uses `newProcessApp` and does not run in parallel, from I-0634); merged S-1145 and S-1146 into D-0554 (a story's agent works short tasks itself), S-1145 into D-0827 (a verifier's finding that bears on no criterion is left and named), and S-1146 and I-0655 into D-0738 (a random test failure outside the story is recorded, not fixed there); left out both stories' task plans as progress; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared only D-0734 and D-0743 with the text of their closest ADRs; `flai digest compact` compacted nothing and updated the citers of D-0317 and D-0749.
+- Trigger: accepted S-1145
+- Items: D-0317, D-0554, D-0738, D-0749, D-0827, D-0869, D-0870
+- Seconds: 371
+- Cost: 1.7631 USD, estimated

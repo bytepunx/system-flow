@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 544
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 3
-      output: 5
-      cache_read: 278899
-      cache_write: 4866
-      cost: 0.2346
+      input: 2
+      output: 637
+      cache_read: 273561
+      cache_write: 10204
+      cost: 0.1491
+    - model: claude-sonnet-5-6
+      input: 20
+      output: 7953
+      cache_read: 600926
+      cache_write: 101588
+      cost: 0.3936
 ---
 # T-4957 The preference test names the operator itself, so it passes whatever account runs it
 

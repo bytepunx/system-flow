@@ -3,20 +3,40 @@ id: E-0047
 type: epic
 nature: improvement
 title: Agents write prose a reader arriving cold can follow
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-31T05:01:13Z
-updated: 2027-01-02T09:25:47Z
+updated: 2027-01-02T10:15:35Z
 transitions:
   - to: ready
     at: 2027-01-02T09:25:47Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T10:15:35Z
+    by: agent-S-1116
 tags: [template, cli]
 topics: [communication, documentation]
 usage:
   source: sum
-  seconds: 0
-  models: []
+  seconds: 813
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-02
+      work: 37
+  subagents:
+    - type: general-purpose
+      runs: 23
+      calls: 44
+      cost: 0.9882
+      last: 2027-01-02T10:27:07Z
+  models:
+    - model: claude-opus-5-6
+      input: 166
+      output: 795
+      cache_read: 6497944
+      cache_write: 1029340
+      cost: 6.2353
   strategic:
     - kind: planner
       seconds: 1360
@@ -29,15 +49,15 @@ usage:
           cache_write: 1442856
           cost: 17.7051
     - kind: orchestrator
-      seconds: 974
+      seconds: 1021
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 152
-          output: 987
-          cache_read: 6534281
-          cache_write: 1147135
-          cost: 9.7924
+          input: 156
+          output: 1027
+          cache_read: 6904260
+          cache_write: 1154590
+          cost: 10.2731
     - kind: delegate
       seconds: 228
       estimated: true
@@ -94,3 +114,4 @@ An earlier research story (S-0413) wrote `design/system/agent-prose.md`. It meas
 
 flai's own prompts and tool descriptions are written in long chained clauses with inline ADR citations, and models copy the style of what they are given. Rewriting them in the prose the conventions ask for is a likely later story. The research story's findings should say whether it is worth it.
 - 2027-01-02T09:25:47Z: moved to ready: follows S-1114, which moved to ready
+- 2027-01-02T10:15:35Z: moved to in-progress: follows S-1116, which moved to in-progress
