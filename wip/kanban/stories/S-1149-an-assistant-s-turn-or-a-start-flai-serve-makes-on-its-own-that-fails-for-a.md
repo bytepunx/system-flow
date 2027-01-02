@@ -6,7 +6,7 @@ title: An assistant's turn, or a start flai serve makes on its own, that fails f
 status: ready
 owner: alex
 created: 2027-01-02T08:59:07Z
-updated: 2027-01-02T10:42:26Z
+updated: 2027-01-02T10:52:31Z
 transitions:
   - to: ready
     at: 2027-01-02T10:42:26Z
@@ -63,10 +63,10 @@ cost_of_delay:
   at: 2027-01-02T10:40:12Z
 forecast:
   duration: 1h50m
-  delivery: 2027-01-04T03:13:00Z
-  basis: "flai's median over 19 done remediation stories in the large band, 150 s per unit of size times 44; S-1072, which recorded a failed start's actions along the same path, took 1h54m."
-  by: planner-S-1149
-  at: 2027-01-02T10:40:12Z
+  delivery: 2027-01-02T15:01:00Z
+  basis: "Its own forecast of 1h50m; 5th in the pull order with an in-progress limit of 2, behind S-1240, S-1115, S-0997, S-1148 and S-1118."
+  by: flai
+  at: 2027-01-02T10:52:31Z
 finalized:
   by: orchestrator
   at: 2027-01-02T10:41:52Z
