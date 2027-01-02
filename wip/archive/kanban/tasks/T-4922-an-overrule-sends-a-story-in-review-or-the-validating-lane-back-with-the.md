@@ -3,16 +3,37 @@ id: T-4922
 type: task
 nature: feature
 title: An overrule sends a story in review or the validating lane back with the operator's words, starts the agent again, and stops a write that was allowed
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:36:27Z
-updated: 2027-01-01T02:36:27Z
-transitions: []
+updated: 2027-01-02T03:05:07Z
+transitions:
+  - to: ready
+    at: 2027-01-02T01:55:06Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T01:55:06Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T03:05:07Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
-touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/replan_test.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go]
+touches: [flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/replan_test.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/serve/lane_land.go]
 after: [T-4921]
+usage:
+  source: log
+  seconds: 4201
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 599
+      output: 63958
+      cache_read: 5625627
+      cache_write: 715149
+      cost: 6.2581
 ---
 # T-4922 An overrule sends a story in review or the validating lane back with the operator's words, starts the agent again, and stops a write that was allowed
 

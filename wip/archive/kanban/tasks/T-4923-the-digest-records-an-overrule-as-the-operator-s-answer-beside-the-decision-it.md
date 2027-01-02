@@ -3,16 +3,37 @@ id: T-4923
 type: task
 nature: feature
 title: The digest records an overrule as the operator's answer, beside the decision it reversed
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:36:32Z
-updated: 2027-01-01T02:36:32Z
-transitions: []
+updated: 2027-01-02T03:05:10Z
+transitions:
+  - to: ready
+    at: 2027-01-02T01:55:06Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T01:55:06Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T03:05:10Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
-touches: [flai/internal/digest/answer.go, flai/internal/digest/answer_test.go, flai/internal/digest/onanswer_test.go]
+touches: [flai/internal/digest/answer.go, flai/internal/digest/answer_test.go, flai/internal/digest/onanswer.go, flai/internal/digest/onanswer_test.go, flai/internal/digest/seed.go]
 after: [T-4921]
+usage:
+  source: log
+  seconds: 4204
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 143
+      output: 15258
+      cache_read: 1342084
+      cache_write: 170610
+      cost: 1.493
 ---
 # T-4923 The digest records an overrule as the operator's answer, beside the decision it reversed
 

@@ -3,16 +3,37 @@ id: T-4927
 type: task
 nature: feature
 title: "The delegate's role file tells it what to do with a decision the operator overruled: infer a preference, and decide nothing there"
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:37:17Z
-updated: 2027-01-01T02:37:17Z
-transitions: []
+updated: 2027-01-02T04:17:11Z
+transitions:
+  - to: ready
+    at: 2027-01-02T03:28:58Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T03:28:58Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T04:17:11Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli, template]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/internal/roles/baseline_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md]
 after: [T-4925]
+usage:
+  source: log
+  seconds: 2893
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 254
+      output: 27124
+      cache_read: 2385792
+      cache_write: 303290
+      cost: 2.654
 ---
 # T-4927 The delegate's role file tells it what to do with a decision the operator overruled: infer a preference, and decide nothing there
 

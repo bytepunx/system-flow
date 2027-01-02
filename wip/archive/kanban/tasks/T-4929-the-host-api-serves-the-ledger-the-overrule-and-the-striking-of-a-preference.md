@@ -3,16 +3,37 @@ id: T-4929
 type: task
 nature: feature
 title: The host API serves the ledger, the overrule, and the striking of a preference, and lists them where the dashboard and the guard look
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:37:43Z
-updated: 2027-01-01T02:37:43Z
-transitions: []
+updated: 2027-01-02T04:58:33Z
+transitions:
+  - to: ready
+    at: 2027-01-02T04:17:38Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T04:17:38Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T04:58:33Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli, dashboard]
-touches: [flai/internal/hostapi/ledger.go, flai/internal/hostapi/ledger_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
+touches: [flai/internal/hostapi/ledger.go, flai/internal/hostapi/ledger_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/guardreads_test.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, flai/internal/serve/delegate_test.go]
 after: [T-4928]
+usage:
+  source: log
+  seconds: 2455
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 698
+      output: 74543
+      cache_read: 6556670
+      cache_write: 833506
+      cost: 7.2938
 ---
 # T-4929 The host API serves the ledger, the overrule, and the striking of a preference, and lists them where the dashboard and the guard look
 

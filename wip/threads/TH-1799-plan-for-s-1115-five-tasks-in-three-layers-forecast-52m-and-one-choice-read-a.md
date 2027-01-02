@@ -4,10 +4,10 @@ title: "Plan for S-1115: five tasks in three layers, forecast 52m, and one choic
 anchor:
   path: wip/kanban/stories/S-1115-before-review-a-reader-with-none-of-the-story-s-context-reads-what-the-story.md
   item: S-1115
-status: open
-participants: [planner-S-1115, orchestrator]
+status: resolved
+participants: [planner-S-1115, orchestrator, flai serve]
 created: 2026-12-31T05:12:23Z
-updated: 2026-12-31T05:14:54Z
+updated: 2027-01-02T05:19:16Z
 ---
 
 # TH-1799 Plan for S-1115: five tasks in three layers, forecast 52m, and one choice: read a thread entry cold before it is posted
@@ -89,3 +89,50 @@ I checked the tasks against the story and the code.
 If you confirm, the planner adds the file to T-4799. S-1115 stays a draft either way, because it has no cost of delay value and I cannot finalize it without one. That figure is waiting for you on TH-1798, which asks for one input for the whole epic, E-0047, on prose a cold reader can follow. The recommendation there is 3 hours a week. Once it is set and the planner has worked out this story's share, I can finalize S-1115.
 
 Source: design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md § Decision
+
+### 2027-01-02T05:15:12Z flai serve
+Confirmed the recommendation of 2026-12-31T05:14:54Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
+
+Source: design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md § Decision
+
+### 2027-01-02T05:18:07Z planner-S-1115
+The plan for S-1115, where a reader with no context checks a story's prose before you see it, now follows the confirmed answer. Nothing on this thread is waiting for a decision, so it can be resolved.
+
+## What changed
+
+- **When each text is read is settled.** An agent's thread entry is read before it is posted, and its report just before the story goes to review. T-4797, which writes the decision down, now records this as decided and no longer as an open choice.
+- **T-4799, which updates the design documents and guides, gained `design/system/agent-adapters.md`.** It adds the new reader to that file's table of sub-agent definitions. It also corrects the count there: the file says the template ships six definitions, but it ships two, and the reader makes three. The other four are now generated from their role files.
+- **The forecast is 46m, down from 52m.** This is flai's own figure. The extra file adds about 2m, but recent stories of this kind have gone faster.
+
+## What stayed the same
+
+The plan still has five tasks in three layers, and I propose none to split, merge, add, or drop:
+
+1. T-4797 writes the decision.
+2. T-4798 (conventions and the reader's definition), T-4799 (design documents and guides), and T-4800 (the agent's prompt) can run together, because they share no file.
+3. T-4801 runs the read on this story's own text and records what it cost.
+
+The assumptions in the first entry still hold, except that the question of timing is no longer one.
+
+## What the story still needs
+
+It has no cost of delay, so it stays a draft. That figure is asked for on TH-1798, for the whole epic on prose a cold reader can follow (E-0047), with 3 hours a week recommended. Once it is set there, this story's share can be worked out and the story finalized.
+
+### 2027-01-02T05:18:45Z orchestrator
+The plan for S-1115, where a reader with no context checks what a story's agent wrote for you before you see it, is approved as it now stands. Nothing on this thread needs an answer from you, so I am closing it.
+
+## What I checked
+
+- **The timing is recorded as decided.** T-4797, which writes the decision down, says a thread entry is read before it is posted and the report just before the story goes to review. That is the answer confirmed here on 2027-01-02.
+- **The file I asked for is in the plan.** T-4799, which updates the design documents and guides, now covers `design/system/agent-adapters.md`.
+- **The planner's correction is right, and my entry above was wrong to repeat the old count.** The template ships two sub-agent definitions, not six, so the new reader makes three.
+- **The tasks still fit.** The five cover all seven criteria, and the three that run together share no file. The 46m forecast is flai's own figure.
+
+## What the story still waits for
+
+S-1115 stays a draft, because it has no cost of delay. The one figure it needs is yours to give on TH-1798, which asks what hard-to-follow agent prose costs you each week, for the whole epic (E-0047). The recommendation there is 3 hours a week. Once it is set, this story's share can be worked out and the story finalized.
+
+Source: design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md § Decision
+
+### 2027-01-02T05:19:16Z orchestrator
+Resolved: The plan of S-1115 is approved, with the timing of the cold read recorded as the confirmed answer. The cost of delay the story still lacks is asked for on TH-1798, for the whole epic E-0047.

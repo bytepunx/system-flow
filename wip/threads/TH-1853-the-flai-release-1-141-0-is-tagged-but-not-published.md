@@ -6,7 +6,7 @@ anchor:
 status: open
 participants: [flai serve]
 created: 2027-01-01T17:41:34Z
-updated: 2027-01-02T01:37:29Z
+updated: 2027-01-02T02:41:21Z
 ---
 
 # TH-1853 The flai release 1.141.0 is tagged but not published
@@ -31,3 +31,13 @@ The run of `release-flai.yml` that publishes it ended with `failure`. [Open the 
 flai serve found the tag `flai/v1.142.1` in this project's history with no release of it published at 2027-01-02T00:36:43Z, 1h1m ago, and still finds none. The host runs flai 1.140.0, and stays on it until this release or a later one is published.
 
 The run of `release-flai.yml` that publishes it ended with `failure`. [Open the run](https://github.com/bytepunx/system-flow/actions/runs/53223825631) to see why. It can be repeated there; where the cause is in the code, a later release has to carry the fix.
+
+### 2027-01-02T02:25:06Z flai serve
+flai serve found the tag `flai/v1.143.0` in this project's history with no release of it published at 2027-01-02T01:24:15Z, 1h1m ago, and still finds none. The host runs flai 1.140.0, and stays on it until this release or a later one is published.
+
+The run of `release-flai.yml` that publishes it ended with `failure`. [Open the run](https://github.com/bytepunx/system-flow/actions/runs/53229081432) to see why. It can be repeated there; where the cause is in the code, a later release has to carry the fix.
+
+### 2027-01-02T02:41:21Z flai serve
+flai serve found the tag `flai/v1.143.1` in this project's history with no release of it published at 2027-01-02T01:40:25Z, 1h1m ago, and still finds none. The host runs flai 1.140.0, and stays on it until this release or a later one is published.
+
+The run of `release-flai.yml` that publishes it ended with `failure`. [Open the run](https://github.com/bytepunx/system-flow/actions/runs/53230778452) to see why. It can be repeated there; where the cause is in the code, a later release has to carry the fix.

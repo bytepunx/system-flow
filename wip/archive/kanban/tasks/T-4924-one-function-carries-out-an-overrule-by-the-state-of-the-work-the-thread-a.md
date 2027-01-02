@@ -3,16 +3,37 @@ id: T-4924
 type: task
 nature: feature
 title: "One function carries out an overrule by the state of the work: the thread, a waiver, an agreement, a preference, and a draft story"
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:36:45Z
-updated: 2027-01-01T02:36:45Z
-transitions: []
+updated: 2027-01-02T03:05:15Z
+transitions:
+  - to: ready
+    at: 2027-01-02T01:55:07Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T01:55:07Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T03:05:15Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
-touches: [flai/internal/overrule/overrule.go, flai/internal/overrule/overrule_test.go, flai/internal/overrule/draft.go, flai/internal/overrule/draft_test.go, flai/internal/preferences/preferences.go, flai/internal/preferences/preferences_test.go, flai/internal/agreement/agreement_test.go]
+touches: [flai/internal/overrule/overrule.go, flai/internal/overrule/overrule_test.go, flai/internal/overrule/draft.go, flai/internal/overrule/draft_test.go, flai/internal/preferences/preferences.go, flai/internal/preferences/preferences_test.go, flai/internal/agreement/agreement_test.go, flai/domains.yaml]
 after: [T-4921]
+usage:
+  source: log
+  seconds: 4208
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 738
+      output: 78820
+      cache_read: 6932815
+      cache_write: 881323
+      cost: 7.7122
 ---
 # T-4924 One function carries out an overrule by the state of the work: the thread, a waiver, an agreement, a preference, and a draft story
 

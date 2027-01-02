@@ -3,16 +3,37 @@ id: T-4928
 type: task
 nature: feature
 title: flai ledger prints the three lists, or every line with its card as JSON, and flai thread overrule reverses a decision for the operator alone
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:37:32Z
-updated: 2027-01-01T02:37:32Z
-transitions: []
+updated: 2027-01-02T04:17:34Z
+transitions:
+  - to: ready
+    at: 2027-01-02T03:28:58Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T03:28:58Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T04:17:34Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
-touches: [flai/cmd/ledger.go, flai/cmd/ledger_test.go, flai/cmd/thread_overrule.go, flai/cmd/thread_overrule_test.go, flai/cmd/thread.go, flai/cmd/root.go, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [flai/cmd/ledger.go, flai/cmd/ledger_test.go, flai/cmd/thread_overrule.go, flai/cmd/thread_overrule_test.go, flai/cmd/thread.go, flai/cmd/root.go, flai/cmd/guard_decides_test.go, flai/internal/ledger/ledger.go, flai/internal/ledger/ledger_test.go, flai/internal/overrule/overrule.go, flai/internal/serve/operator_text_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4923, T-4925, T-4926]
+usage:
+  source: log
+  seconds: 2916
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 810
+      output: 86509
+      cache_read: 7609121
+      cache_write: 967297
+      cost: 8.4646
 ---
 # T-4928 flai ledger prints the three lists, or every line with its card as JSON, and flai thread overrule reverses a decision for the operator alone
 

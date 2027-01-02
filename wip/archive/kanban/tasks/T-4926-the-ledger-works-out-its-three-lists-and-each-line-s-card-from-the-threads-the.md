@@ -3,16 +3,37 @@ id: T-4926
 type: task
 nature: feature
 title: The ledger works out its three lists, and each line's card, from the threads, the preferences, and the items
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:37:11Z
-updated: 2027-01-01T02:38:18Z
-transitions: []
+updated: 2027-01-02T03:28:54Z
+transitions:
+  - to: ready
+    at: 2027-01-02T03:08:25Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T03:08:26Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T03:28:54Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
 touches: [flai/internal/ledger/ledger.go, flai/internal/ledger/ledger_test.go, flai/internal/ledger/card.go, flai/internal/ledger/card_test.go]
 after: [T-4921, T-4924]
+usage:
+  source: log
+  seconds: 1228
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 554
+      output: 59129
+      cache_read: 5200870
+      cache_write: 661152
+      cost: 5.7856
 ---
 # T-4926 The ledger works out its three lists, and each line's card, from the threads, the preferences, and the items
 

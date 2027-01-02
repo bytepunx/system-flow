@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 729.1064
-accrued_seconds: 129966
-tasks_completed: 516
-last_run: 2027-01-02T01:34:48Z
+accrued_cost: 730.0477
+accrued_seconds: 130354
+tasks_completed: 517
+last_run: 2027-01-02T01:45:05Z
 ---
 
 # Curator activity
@@ -4138,3 +4138,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0729, D-0863, D-0866, D-0867
 - Seconds: 709
 - Cost: 2.5786 USD, estimated
+
+### 2027-01-02T01:45:05Z
+
+- Summary: Curation is finished: took in S-1144, the only story with candidates since the last run; wrote no new entry; merged S-1144 into D-0554 (a story's agent works short tasks itself), and S-1144 and TH-1849 into the already absorbed D-0842 (a tier that runs a guard by name is an added case of ADR-0411 § 2, with no ADR of its own); left out its task plan, which is one-off, and the cause and fix of I-0555, which `design/system/workflow.md` and `design/system/devex.md` already state; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and read six entries (D-0678, D-0735, D-0740, D-0756, D-0771, D-0772), comparing only D-0756, D-0771 and D-0772 with passages of the closest documents; `flai digest compact` compacted nothing and changed no citers.
+- Trigger: accepted S-1144
+- Items: D-0554, D-0842
+- Seconds: 388
+- Cost: 0.9413 USD, estimated

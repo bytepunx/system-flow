@@ -3,11 +3,11 @@ id: T-4921
 type: task
 nature: feature
 title: The threads package writes and reads the operator's overrule of a decision, also on a finished item's thread, which stays resolved
-status: in-progress
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:36:10Z
-updated: 2027-01-02T01:24:31Z
+updated: 2027-01-02T01:54:15Z
 transitions:
   - to: ready
     at: 2027-01-02T01:24:20Z
@@ -15,9 +15,30 @@ transitions:
   - to: in-progress
     at: 2027-01-02T01:24:31Z
     by: agent-S-1140
+  - to: done
+    at: 2027-01-02T01:54:15Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
-touches: [flai/internal/threads/overrule.go, flai/internal/threads/overrule_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go]
+touches: [flai/internal/threads/overrule.go, flai/internal/threads/overrule_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go]
+usage:
+  source: log
+  seconds: 1784
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 383
+      output: 40903
+      cache_read: 3597765
+      cache_write: 457360
+      cost: 4.0022
+    - model: claude-sonnet-5-6
+      input: 67
+      output: 55266
+      cache_read: 3927532
+      cache_write: 501797
+      cost: 2.2
 ---
 # T-4921 The threads package writes and reads the operator's overrule of a decision, also on a finished item's thread, which stays resolved
 

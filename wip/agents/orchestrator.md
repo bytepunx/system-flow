@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3108.0848
-accrued_seconds: 1701594
-tasks_completed: 7510
-last_run: 2027-01-02T01:31:17Z
+accrued_cost: 3113.5340
+accrued_seconds: 1702189
+tasks_completed: 7522
+last_run: 2027-01-02T06:24:40Z
 ---
 
 # Orchestrator activity
@@ -52624,6 +52624,91 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 47
 - Cost: 0.2029 USD, estimated
 
+### 2027-01-02T01:40:01Z
+
+- Summary: Published the release due after S-1144's acceptance (the operator-text guards now run when a page, a refusal's source, or the shell list changes): threshold policy met, 1 accepted story not yet released, at or over the count threshold of 1 (value 90 USD a week, value threshold 1000). Released flai 1.143.0 to 1.143.1 (tag flai/v1.143.1), pushed, no warnings; bundles S-1144. I expect its CI release run to fail, as 1.141.0, 1.142.0, 1.142.1, and 1.143.0 did: TestPreferenceListsAddsAndStrikes still expects the user name alex, and nothing has changed that file since S-1139. TH-1857 already asks the operator for the fix's story, so I opened no thread.
+- Items: S-1144
+- Seconds: 53
+- Cost: 0.6121 USD, estimated
+
+### 2027-01-02T01:40:34Z
+
+- Summary: S-1144, which makes the operator-text guards run when any file they read changes, is tagged and pushed as flai 1.143.1. I expect its GitHub release run to fail, which would leave the host on flai 1.140.0. The run had not finished when I ended.
+- Items: none
+- Seconds: 33
+- Cost: 0.1475 USD, estimated
+
+### 2027-01-02T05:15:12Z
+
+- Summary: flai serve confirmed the orchestrator's recommendation of 2026-12-31T05:14:54Z on TH-1799 after 48h with no answer from the operator (orchestration.permissions.confirm_after)
+- Trigger: orchestration.permissions.confirm_after
+- Items: TH-1799, S-1115
+- Seconds: 0
+- Cost: 0.0000 USD
+
+### 2027-01-02T05:16:19Z
+
+- Summary: TH-1799: read flai serve's confirmation (2027-01-02T05:15:12Z, after 48h) of my recommendation on S-1115, the story that has a reader with no context check a story's prose: each thread entry is read before it is posted, and the report just before review. Posted no reply and did not resolve the thread, since the planner still has to add design/system/agent-adapters.md to T-4799, the task that updates the design documents. flai serve started planner-S-1115 for that at 05:15:47Z. S-1115 stays a draft: flai promote --drafts lists it 2nd and incomplete, with no cost of delay value (forecast 52m). That value waits for the operator's answer on TH-1798.
+- Items: S-1115, TH-1799, T-4799
+- Seconds: 26
+- Cost: 0.3634 USD, estimated
+
+### 2027-01-02T05:16:53Z
+
+- Summary: The plan for S-1115 is settled, but the story can't start until you give one figure. In S-1115, a reader with no context checks a story's prose before you see it.
+- Items: none
+- Seconds: 34
+- Cost: 0.1498 USD, estimated
+
+### 2027-01-02T05:18:45Z
+
+- Summary: Answered TH-1799, citing design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md § Decision
+- Items: S-1115
+- Seconds: 32
+- Cost: 0.5476 USD, estimated
+
+### 2027-01-02T05:19:18Z
+
+- Summary: Approved the revised plan of S-1115 (a reader with no context checks a story's prose before review) and resolved its planner's thread TH-1799: five tasks in three layers, forecast 46m by flai. Left S-1115 a draft: flai promote --drafts lists it incomplete, no cost of delay value, second by wsjf. Opened no new thread for that, since TH-1798 already asks the operator for the input on its epic E-0047, 3h a week recommended.
+- Items: S-1115, TH-1799
+- Seconds: 33
+- Cost: 0.1551 USD, estimated
+
+### 2027-01-02T05:19:53Z
+
+- Summary: The revised plan for S-1115 is approved, but the story stays a draft until you give one cost of delay figure. S-1115 has a reader with no context check what a story's agent wrote for you before you see it.
+- Items: none
+- Seconds: 35
+- Cost: 0.1823 USD, estimated
+
+### 2027-01-02T05:20:30Z
+
+- Summary: Checked the replanned S-1115, the cold read of a story's prose before review: the changes to T-4797 and T-4799 match the answer confirmed on TH-1799, where the plan is already approved and the thread resolved, so nothing was changed. Left it a draft: flai promote --drafts lists it incomplete for want of a cost of delay value (forecast 46m). That waits on the operator's answer on TH-1798, 3h a week recommended for the epic E-0047, so no second thread was opened. No backlog story is a candidate for ready. flai guard refused a read of flai serve agents, a command this role may not run; not retried.
+- Items: S-1115
+- Seconds: 31
+- Cost: 0.5624 USD, estimated
+
+### 2027-01-02T05:21:10Z
+
+- Summary: The new plan for S-1115 is sound, but the story stays a draft until you set a cost of delay. S-1115 has a reader with no context check what a story's agent wrote for you before you see it.
+- Items: none
+- Seconds: 40
+- Cost: 0.3465 USD, estimated
+
+### 2027-01-02T06:24:07Z
+
+- Summary: Enqueued S-1140 for landing, first in the queue, at d5265ebcce0a: its close-out passed at the branch's head, the accept preview lists no blocker, and the verifier matched all ten ticked criteria to changed files. Policy figure: cost of delay value 182.8 a week, forecast 2h50m. Some end-to-end tests behind criteria 6, 9, and 10 skip in the close-out's short Go run, so the validating lane's integration tier runs them first. Four low findings block nothing: a misleading reason in flai ledger for a thread a run holds, no hint to begin an overrule of an allowed write with allow or refuse, a warning that looks only at the agent host action, and no test of the lane when threads cannot be read.
+- Items: S-1140
+- Seconds: 245
+- Cost: 2.1814 USD, estimated
+
+### 2027-01-02T06:24:40Z
+
+- Summary: S-1140 (`flai ledger` and `flai thread overrule`) is approved and first in the queue to land, at commit `d5265ebcce0a`. It has not landed yet: the validating lane verifies it over main first.
+- Items: none
+- Seconds: 33
+- Cost: 0.2011 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -54374,4 +54459,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T00:53:56Z
 
 - Call: `git range-diff main 107a27d story/S-1137`
+- Needs: none
+
+### 2027-01-02T05:20:25Z
+
+- Call: `~/.flai/bin/flai serve agents`
 - Needs: none

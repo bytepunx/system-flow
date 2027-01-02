@@ -3,16 +3,37 @@ id: T-4925
 type: task
 nature: feature
 title: flai serve starts the delegate for an overrule that came with no preference, and can say which threads a run of it left undecided
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:36:59Z
-updated: 2027-01-02T01:24:19Z
-transitions: []
+updated: 2027-01-02T03:28:50Z
+transitions:
+  - to: ready
+    at: 2027-01-02T03:08:25Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T03:08:25Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T03:28:50Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
-touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go]
+touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go, flai/domains.yaml]
 after: [T-4921, T-4922]
+usage:
+  source: log
+  seconds: 1225
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 393
+      output: 41963
+      cache_read: 3690965
+      cache_write: 469208
+      cost: 4.1059
 ---
 # T-4925 flai serve starts the delegate for an overrule that came with no preference, and can say which threads a run of it left undecided
 

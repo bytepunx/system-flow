@@ -3,16 +3,37 @@ id: T-4930
 type: task
 nature: feature
 title: flai guard and the check on role files keep the overrule to the operator, by command and through the host API, and leave the ledger open to read
-status: backlog
+status: done
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:37:50Z
-updated: 2027-01-01T02:37:50Z
-transitions: []
+updated: 2027-01-02T05:20:03Z
+transitions:
+  - to: ready
+    at: 2027-01-02T04:58:52Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T04:58:52Z
+    by: agent-S-1140
+  - to: done
+    at: 2027-01-02T05:20:03Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
-touches: [flai/internal/guard/decides.go, flai/internal/guard/decides_test.go, flai/internal/guard/preferences.go, flai/internal/guard/preferences_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_tables.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/guard/decides.go, flai/internal/guard/decides_test.go, flai/internal/guard/preferences.go, flai/internal/guard/preferences_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_tables.go, flai/cmd/guard.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/roles_test.go, docs/users/flai-reference.md]
 after: [T-4927, T-4929]
+usage:
+  source: log
+  seconds: 1271
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 302
+      output: 32214
+      cache_read: 2833467
+      cache_write: 360200
+      cost: 3.152
 ---
 # T-4930 flai guard and the check on role files keep the overrule to the operator, by command and through the host API, and leave the ledger open to read
 

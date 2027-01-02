@@ -2,7 +2,7 @@
 id: D-0842
 title: "Plan for S-1106: two tasks in two layers, forecast 33m, 62.50 USD a week, and one solution to confirm: Recommended: confirm the solution: a small test tier, `source-size`, runs…"
 kind: answer
-sources: [TH-1787, S-1106]
+sources: [TH-1787, S-1106, S-1144, TH-1849]
 topics: [testing, docs, flai, cli, go, code, all]
 paths: [system-flow.yaml, flai/internal/verify/select_test.go, flai/internal/verify/newcommits_test.go, flai/cmd/suites_e2e_test.go, design/system/flai-cli.md, design/system/devex.md, design/system/project-manifest.md, design/system/workflow.md, design/conventions/tooling.md, design/issues/I-0598-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md, design/issues/summary.md]
 date: 2026-12-31
@@ -57,4 +57,6 @@ Source: design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it
 
 S-1106 built it as confirmed. The tier passes over test files and `testdata`, "because the guard does too", and a change to the guard's own test file still runs it through `go-test` (`wip/archive/agents/S-1106.md`, Decisions). Measured, it takes 2 to 4 s with the package compiled and 64 s when it has to be compiled first (`design/system/devex.md`).
 
-Sources: TH-1787, S-1106.
+S-1144 took the same answer for `operator-text`, the third exception to ADR-0411 § 2, for I-0555: a tier that runs by name a guard which reads files outside its own package, recorded in `design/system/workflow.md` with no ADR of its own. The orchestrator approved that plan on TH-1849 from this entry, without asking the operator again.
+
+Sources: TH-1787, S-1106, S-1144, TH-1849.
