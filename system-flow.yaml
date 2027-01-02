@@ -52,6 +52,7 @@ agent:
       SHELLCHECK_VERSION: v0.10.0
       PNPM_VERSION: "10.34.5"
       GORELEASER_VERSION: v2.18.1
+  auto_restarts: 3
 planning:
   hour_rate: 150
   agent:
