@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:00:33Z
-updated: 2027-01-02T00:33:44Z
+updated: 2027-01-02T01:22:51Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, harness]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 5h2m
-  delivery: 2027-01-03T11:04:00Z
-  basis: "Its own forecast of 5h2m; 24th in the pull order with an in-progress limit of 2, behind S-1144, S-1140, S-1141, S-1143, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120 and S-1121."
+  delivery: 2027-01-03T12:06:00Z
+  basis: "Its own forecast of 5h2m; 24th in the pull order with an in-progress limit of 2, behind S-1140, S-1141, S-1143, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1114, S-1115, S-1116, S-1118, S-1119, S-1120 and S-1121."
   by: flai
-  at: 2027-01-02T00:33:44Z
+  at: 2027-01-02T01:22:51Z
 ---
 # S-1122 Starting, watching, stopping, and restarting an agent is a package of its own that flai serve's passes and roles call
 
