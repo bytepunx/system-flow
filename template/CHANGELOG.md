@@ -2,14 +2,15 @@
 
 ## Unreleased
 
+- S-1137 `design/workflows/roles/delegate.md`: the delegate allows or denies a permission prompt, waives criteria on a thread that asks for it, and agrees to the acceptance of a story that changes a protected path, with `thread_decide` or `flai thread decide` (ADR-0433). It leaves each to the operator when it concerns what defines the delegate or its settings. Turn the class `waivers` or `protected_paths` off to keep them for yourself. They need the flai release that carries S-1137: an older one refuses the forms.
+- S-1137 `design/workflows/roles/orchestrator.md` and `design/conventions/strategic-agents.md`: with `accept_reviews` on, the orchestrator asks the delegate on a thread with `ask_acceptance` before it accepts a story that changes a protected path. It asks the operator alone about one that changes the workflow file or anything under `roles.delegate` in `system-flow.yaml`, which the new blocker `delegate_settings` holds. They need the flai release that carries S-1137.
+- S-1137 `design/conventions/work-management.md` and `design/conventions/delegation.md`: a criterion may be waived by the delegate as well as by the operator.
+
 ## 1.1.113 - 2027-01-02
 
 - S-1111 A rebase that applies cleanly can still leave two stories' identical imports duplicated, which only the close-out's svelte-check finds (patch).
 - S-1111 A sync takes out the branch's copy of an import that main added too (patch).
 - S-1111 `design/conventions/delegation.md`: the removal of an import that main and the branch both added, which `flai stream sync` commits on the branch from the flai release that carries S-1111, needs no new review, as the changelog lines it puts back need none (ADR-0437).
-- S-1137 `design/workflows/roles/delegate.md`: the delegate allows or denies a permission prompt, waives criteria on a thread that asks for it, and agrees to the acceptance of a story that changes a protected path, with `thread_decide` or `flai thread decide` (ADR-0433). It leaves each to the operator when it concerns what defines the delegate or its settings. Turn the class `waivers` or `protected_paths` off to keep them for yourself. They need the flai release that carries S-1137: an older one refuses the forms.
-- S-1137 `design/workflows/roles/orchestrator.md` and `design/conventions/strategic-agents.md`: with `accept_reviews` on, the orchestrator asks the delegate on a thread with `ask_acceptance` before it accepts a story that changes a protected path. It asks the operator alone about one that changes the workflow file or anything under `roles.delegate` in `system-flow.yaml`, which the new blocker `delegate_settings` holds. They need the flai release that carries S-1137.
-- S-1137 `design/conventions/work-management.md` and `design/conventions/delegation.md`: a criterion may be waived by the delegate as well as by the operator.
 
 ## 1.1.112 - 2027-01-01
 
