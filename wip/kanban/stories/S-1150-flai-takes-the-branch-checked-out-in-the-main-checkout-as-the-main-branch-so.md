@@ -6,7 +6,7 @@ title: flai takes the branch checked out in the main checkout as the main branch
 status: ready
 owner: alex
 created: 2027-01-02T08:59:08Z
-updated: 2027-01-02T11:48:22Z
+updated: 2027-01-02T12:08:20Z
 transitions:
   - to: ready
     at: 2027-01-02T10:56:50Z
@@ -73,10 +73,10 @@ cost_of_delay:
   at: 2027-01-02T10:49:01Z
 forecast:
   duration: 2h33m
-  delivery: 2027-01-02T18:37:00Z
-  basis: "Its own forecast of 2h33m; 8th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1160, S-1159, S-1156, S-1118, S-1153, S-1149 and S-1147."
+  delivery: 2027-01-02T18:55:00Z
+  basis: "Its own forecast of 2h33m; 8th in the pull order with an in-progress limit of 2, behind S-1148, S-1160, S-1167, S-1159, S-1156, S-1118, S-1153, S-1149 and S-1147."
   by: flai
-  at: 2027-01-02T11:48:22Z
+  at: 2027-01-02T12:08:20Z
 finalized:
   by: orchestrator
   at: 2027-01-02T10:55:09Z
