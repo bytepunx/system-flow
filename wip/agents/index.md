@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2027-01-02T12:26:03Z
+updated: 2027-01-02T12:26:09Z
 ---
 
 # Active streams
@@ -10,6 +10,7 @@ updated: 2027-01-02T12:26:03Z
 | [S-0997](S-0997.md) | An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator | review | agent-S-0997 | 2027-01-02T12:06:04Z |
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | ready | agent-S-1014 | 2026-12-21T04:37:26Z |
 | [S-1148](S-1148.md) | flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator | in-progress | agent-S-1148 | 2027-01-02T12:02:39Z |
+| [S-1167](S-1167.md) | Two more guard tests inherit CLAUDE_PROJECT_DIR from the harness, so the MCP test tool fails them | in-progress | agent-S-1167 | 2027-01-02T12:26:09Z |
 
 ## Strategic agents
 

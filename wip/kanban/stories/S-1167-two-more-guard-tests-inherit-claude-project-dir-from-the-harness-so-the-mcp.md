@@ -3,14 +3,17 @@ id: S-1167
 type: story
 nature: improvement
 title: Two more guard tests inherit CLAUDE_PROJECT_DIR from the harness, so the MCP test tool fails them
-status: ready
+status: in-progress
 owner: alex
 created: 2027-01-02T08:59:27Z
-updated: 2027-01-02T12:08:20Z
+updated: 2027-01-02T12:26:09Z
 transitions:
   - to: ready
     at: 2027-01-02T12:08:14Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T12:26:09Z
+    by: agent-S-1167
 tags: [cli]
 topics: [testing, guard]
 touches: [flai/cmd/cmd_test.go, flai/cmd/guard_test.go, flai/cmd/guard_roles_test.go, flai/cmd/guard_decides_test.go, design/issues/I-0633-two-more-guard-tests-inherit-claude-project-dir-from-the-harness-so-the-mcp.md, design/issues/summary.md]

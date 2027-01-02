@@ -6,7 +6,7 @@ title: A container flai serve could not stop is stopped only in a shell, with do
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:32Z
-updated: 2027-01-02T12:26:02Z
+updated: 2027-01-02T12:26:21Z
 transitions: []
 tags: [cli]
 topics: [docker, harness]
@@ -38,6 +38,8 @@ This story remediates [I-0532](../../../design/issues/I-0532-a-container-flai-se
 
 ## Tasks
 - T-5064 flai serve records a container it could not stop and stops it itself, every minute until it is gone
+- T-5065 The activity page says which stopped agent's container still runs, and that flai serve goes on trying to stop it
+- T-5066 The operators guide no longer lists docker stop for a story's container as a shell step, and I-0532 is closed
 
 ## Notes
 
