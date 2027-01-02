@@ -1,8 +1,8 @@
 ---
 title: Simplifying agent-produced prose
-updated: 2026-12-10
+updated: 2027-01-02
 status: active
-topics: [cli, template]
+topics: [cli, template, communication]
 ---
 
 # Simplifying agent-produced prose
@@ -564,6 +564,84 @@ Two facts from the sections above shape them. This repository's agent prose has 
 - Plain language: [Federal Plain Language Guidelines, short sentences](https://cybercemetery.unt.edu/oilspill/20121007091104mp_/http:/www.plainlanguage.gov/howto/guidelines/bigdoc/writeShortSent.cfm), [Simplified Technical English](https://en.wikipedia.org/wiki/Simplified_Technical_English), [Google, short sentences](https://developers.google.com/tech-writing/one/short-sentences), [Microsoft, top 10 tips](https://learn.microsoft.com/style-guide/top-10-tips-style-voice), [BLUF](https://en.wikipedia.org/wiki/BLUF_(communication))
 
 Not verified: the latency of a Haiku rewrite; the cost of a retry turn on a real story; and whether agents here write longer on Opus 5.5 than on other models.
+
+## Why a reader arriving cold cannot follow it
+
+The finding of S-1116, a second research story on this subject. The first finding, above, counted length and looked for filler. This one asks a different question: when the operator, or an agent with no history, opens a thread, a narrative, or a report for the first time, what stops them from understanding it? Measured and read on 2027-01-02. The samples come from the repository as it stood at commit `c98c3970`, on 2026-12-30, the evening before this research was proposed, so nothing in them was written with it in mind.
+
+The operator had already described the problem, in an answer on 2026-10-31 to a question about the nine steps recommended at the end of this document: "provide the steps in question - referring to them by number only means nothing to me without the reference" ([digest entry D-0435](../digest/D-0435-which-of-s-0413-s-nine-prose-steps-become-stories-provide-the-steps-in-question.md)).
+
+### What the samples show
+
+The assistant that proposed this research named three causes: IDs stand where a description should be, the words that connect one sentence to the next are missing, and everything is given the same weight. The samples confirm the first everywhere, and the other two only in part.
+
+#### IDs stand where a description should be
+
+About half of the IDs a reader meets for the first time come with nothing that says what they are.
+
+| Kind of text | Pieces | Words | IDs per 1,000 words | First mentions | Sampled | Explained | Citation only | Bare |
+|---|---|---|---|---|---|---|---|---|
+| Threads: the first entry, where an agent wrote it | 391 | 145,284 | 48 | 3,419 | 50 | 25 | 4 | 21 (42%) |
+| Narratives: Current state and Next steps | 227 | 18,321 | 63 | 585 | 50 | 14 | 5 | 31 (62%) |
+| The analyzer's reports | 5 | 25,533 | 33 | 428 | 50 | 11 | 7 | 32 (64%) |
+
+**How it was counted.** The texts are the threads created, the narratives last updated, and the reports written in December 2026. A script found every ID of a story, task, epic, issue, thread, message, decision, or digest entry, and kept its first mention in each piece. A piece's own ID was left out. The script then drew 50 first mentions of each kind at random, and each was judged by reading the words around it:
+
+- *Explained*: words in the same sentence, list item, or table row say what the thing is, does, or asks.
+- *Citation only*: the sentence is complete without the ID, which only marks where the fact is recorded. A cold reader loses nothing.
+- *Bare*: neither. A status ("is closed") or a type ("the story") does not say what a thing is.
+
+A second rater, a sub-agent that saw the definitions and the excerpts but not the first rater's labels, gave the same label to 140 of the 150, and counted 21, 29, and 33 bare. With 50 per kind, each percentage could be off by about 14 points, so the gap between threads and the other two is likely but not certain.
+
+#### Connecting words are missing from narratives and reports, but not from threads
+
+A connecting word is one that tells the reader how two statements relate: because, so, but, although, therefore, unless, and a few like them. The table gives the share of sentences that hold at least one. Two sets of pages written for outside readers, counted the same way, give a comparison.
+
+| Text | Sentences | With a connecting word | Median words per sentence |
+|---|---|---|---|
+| Threads | 7,791 | 13.1% | 12 |
+| Narratives | 1,219 | 2.8% | 11 |
+| The analyzer's reports | 810 | 6.3% | 17 |
+| United States plain-language pages | 336 | 11.6% | 14 |
+| Anthropic's prompting guides | 1,501 | 8.4% | 15 |
+
+Threads give reasons as often as the comparison pages do. Narratives almost never do: they are lists of events, and the reader has to work out which one caused which. The count is rough, because a colon or a new line can carry the same link, and because tables were left out.
+
+#### The point comes first in fewer than half of the threads
+
+Of the 391 threads, 343 use words that ask for, recommend, or settle something (a question mark, "recommend", "confirm", "decide", and the like), or that say no answer is needed. Only 166 use them in the first paragraph. The median thread is 329 words long. In the rest, the reader learns what is wanted from them partway down, after details whose importance they could not yet judge. This is a count of words, not a judgement of each thread, so it shows the size of the problem and no more.
+
+#### A fourth cause: working records written into the text
+
+Commit hashes, job names, and criterion numbers add to the load in the same way as bare IDs, and the assistant did not name them. Of 227 narratives, 213 carry a commit hash in Current state or Next steps, and 91 cite a criterion by its number alone. An agent resuming the work needs the hash. A person reading to learn how the work stands does not.
+
+#### Three samples
+
+**A thread**, the plan for the epic that puts the story agent's prompt into data files (`wip/threads/TH-1528-plan-for-e-0040-eleven-draft-stories-from-the-adr-to-the-end-to-end-test.md`). Its first entry says, under "Tasks and their layers":
+
+```text
+S-0998: T-4227 and T-4228 together; T-4229 (after T-4228); T-4230 (after T-4227, T-4229); T-4231.
+```
+
+The line gives an order for five tasks and does not say what any of them does. Nor does the rest of that entry, and the ten lines beside this one have the same form. To judge the order, the reader would have to open 44 task files.
+
+**A narrative**, of a story that was sent back from review (`wip/archive/agents/S-1038.md`). Its whole Current state reads:
+
+```text
+S-1038 is back up for review after TH-1640. The rebase over S-1037 is resolved as MS-0840 agreed, and the PlannerPanel test is scoped to its host-action notices. The close-out passed every step at 5ae9ae8, and the branch merges cleanly with S-1014, S-1035, and S-1039. The doc files are shared with S-1040, S-1041, and S-1042 (MS-0842 to MS-0844).
+```
+
+The reader learns that something passed. They do not learn what the story delivers, why it was sent back, what was agreed, or whether the shared files matter. Each answer exists, in a different file.
+
+**A report**, [the analysis of 2026-12-07](../analysis/2026-12-07-all.md), on issues with no story:
+
+```text
+`flai check` warns `issues.no-story` on 18 of them, against 7 on 2026-12-02: I-0390, I-0391, I-0392, I-0393, I-0394, I-0403, I-0404, I-0416, I-0417, I-0418, I-0419, I-0420, I-0421, I-0424, I-0427, I-0429, I-0433, and I-0434.
+```
+
+The count and its growth are clear. The list is not: the reader cannot tell whether any of the 18 is serious.
+
+Some prose here already works. A thread of 2026-12-30 (`wip/threads/TH-1794-record-an-issue-s-1091-s-thread-sends-you-to-the-agents-page-for-a-sub-agent.md`) opens with what it recommends, then says what is wrong, when it matters, and how to get round it. It says what the story it names added, so a reader who has never heard of that story can still answer.
 
 ## Recommendation
 
