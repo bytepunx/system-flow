@@ -2,12 +2,12 @@
 id: I-0557
 title: "HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders"
 class: defect
-status: open
+status: closed
 count: 2
 cost: 9m
 first_reported: 2026-12-25T23:13:22Z
 last_reported: 2026-12-30T06:57:36Z
-updated: 2027-01-02T08:59:04Z
+updated: 2027-01-02T09:16:42Z
 ---
 
 # I-0557 HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders
@@ -28,3 +28,4 @@ S-1048's close-out (job S-1048-20261230T064955Z, at 65d994731) stopped at the fl
 ## Remediation
 
 Story S-1146 remediates this issue, created from it at 2027-01-02T08:59:04Z.
+Closed 2027-01-02T09:16:42Z: S-1146 fixed it in HostPanel.svelte.test.ts. The four tests of a restart, an upgrade, a stop, and a deployed release wait for what they assert instead of reading the page after a fixed 20 ms, and the panel's give-up in them is 3 s away instead of 50 ms, which a loaded machine could outlast. The test "reports what reconnected though the first poll fails slowly, as on a loaded machine" reproduces the failure: it failed with the old wait, and with the old give-up alone. The file then passed eight runs while the Go integration tests loaded the host.
