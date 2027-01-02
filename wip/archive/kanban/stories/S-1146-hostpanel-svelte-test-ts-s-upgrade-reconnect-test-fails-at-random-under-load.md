@@ -3,10 +3,10 @@ id: S-1146
 type: story
 nature: remediation
 title: "HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders"
-status: validate
+status: done
 owner: alex
 created: 2027-01-02T08:59:04Z
-updated: 2027-01-02T09:48:54Z
+updated: 2027-01-02T09:50:20Z
 transitions:
   - to: ready
     at: 2027-01-02T09:09:40Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2027-01-02T09:48:54Z
     by: flai
+  - to: done
+    at: 2027-01-02T09:50:20Z
+    by: orchestrator
 tags: [flaiover, tests]
 topics: [testing]
 touches: [flaiover/src/lib/components/HostPanel.svelte.test.ts, design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md, design/issues/summary.md, design/issues/I-0655-hostprocesses-svelte-test-ts-s-deploy-test-fails-at-random-under-load-it-reads.md]
@@ -147,3 +150,15 @@ The story declared no touches. Co-change adds none. It lists `HostPanel.svelte` 
 
 **After:** none. The story reads no other story's output.
 - 2027-01-02T09:48:54Z: moved to validate: approved by orchestrator at 2027-01-02T09:47:53Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: be11f8c8cb783090dfd20c534d798bc0da3f489b
+- Lane: S-1146-20270102T094855Z
+- Enqueued verified: c82f2b262685028d31cc377c18ce0b10a67a8eb2
+- At: 2027-01-02T09:50:20Z
+
+Verdict: both criteria are met at c82f2b262685028d31cc377c18ce0b10a67a8eb2; no convention breach found, and every changed file is under the story's touches.
+
+- 1: flaiover/src/lib/components/HostPanel.svelte.test.ts
+- 2: design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md, design/issues/summary.md

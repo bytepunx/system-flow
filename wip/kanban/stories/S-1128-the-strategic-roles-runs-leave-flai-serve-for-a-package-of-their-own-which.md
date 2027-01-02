@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:01:53Z
-updated: 2027-01-02T09:50:04Z
+updated: 2027-01-02T09:50:20Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, orchestration]
@@ -51,11 +51,11 @@ cost_of_delay:
   by: system-flow
   at: 2027-01-02T09:33:28Z
 forecast:
-  duration: 3h30m
-  delivery: 2027-01-04T01:04:00Z
-  basis: "Its own forecast of 3h30m; 28th in the pull order with an in-progress limit of 2, behind S-1145, S-1235, S-1240, S-1114, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1115, S-1116, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126 and S-1127."
-  by: flai
-  at: 2027-01-02T09:43:14Z
+  duration: 3h50m
+  delivery: 2027-01-04T01:31:00Z
+  basis: flai forecast's 3h31m from 6 criteria and 93 touches, and two runs of the whole module's tests to measure the split before and after
+  by: planner-S-1128
+  at: 2027-01-02T09:50:20Z
 finalized:
   by: orchestrator
   at: 2027-01-02T09:42:17Z
@@ -90,22 +90,26 @@ A story that changes when a planner, an orchestrator, a curator, an analyzer, th
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048, revisited the same day by planner-S-1128, whose plan the orchestrator approved on TH-1817, and planned again on 2027-01-02 by planner-E-0048, as TH-1826 decided.
+Planned on 2026-12-31 by planner-E-0048, revisited the same day by planner-S-1128, whose plan the orchestrator approved on TH-1817, and again on 2027-01-02, first by planner-E-0048, as TH-1826 decided, and then by planner-S-1128.
 
-- **What changed:** this split now comes right after the launcher. The kluster pass and the jobs stay in `serve`, since S-1126 and S-1127 were dropped. So the package does not import the jobs, and the title, the goal, and criteria 1, 2, and 5 say so.
+- **Its place in the epic:** right after the launcher. The kluster pass and the jobs stay in `serve`, since TH-1826 dropped S-1126 and S-1127.
 - `after` S-1122: this package imports the launcher package S-1122 writes, of which the roles use 74 names, and through it S-1119's base.
-- `after` S-1240: the target of this row is set for a `serve` whose six slow tests are quick. All six are the roles'. This story reads the time S-1240 writes in `code-domains.md`, and compares with it.
+- `after` S-1240: that story makes the six slow tests of `serve` quick, all six the roles', and then restates this split's target in `code-domains.md`. T-4835 reads the target there.
 - **What S-1117 found:** the roles' tests take 61 s of the 121 s of `serve`'s, 40 of them the waits of the six. 59 of the 90 stories that changed `serve` changed no role. That is about 40 s a story today and 14 s once the six are quick. The target is 17 s less for a change to another part of `serve`.
 - **Where it goes:** `flai/internal/serve/roleruns`, in the domain `serve`.
 - Layers, one task each, since all but the last change one Go package: T-4968 cuts what the roles and the jobs use of each other; T-4856 cuts the options, the state folder, and the shared helpers; T-4857 sorts the tests; T-4833 moves the files; T-4834 goes through what stays; T-4835 measures. The first three leave `serve` working. If the story grows past a few sessions, cut it after the third.
-- T-4968 is new. It takes over T-4830 of S-1127, the one task of that story this split needs.
-- The delegate's role, `delegate.go` with its test, came after the plan. It moves with the others.
-- `candidates.go` finds repositories to import and holds no role, so it stays.
+- What stays though it looks like a role's: `candidates.go` finds repositories to import, and `releasewait.go` watches for releases never published.
+- **What the last revisit found,** as notes on the tasks, whose Work and Done when stand:
+  - T-4835: both times are taken in one session, before and after. S-1240's time is from before the launcher leaves, so it would credit this split with the launcher's saving.
+  - T-4968: `kluster.go` calls `news` of `replan.go`, which no task named.
+  - T-4857: `serve` has 1,287 tests now, 324 of them the roles'. Three more test files are on both sides.
+  - T-4833: eight test files read others by a path that gets one folder longer, and the `operator-text` tier has to select the new package.
 - Touches, all files:
   - Declared and kept: the roles' files are layout. `base.go`, `base_test.go`, and `launcher_test.go` come from S-1119 and S-1122. `jobs_test.go` is a new file of T-4857. `flow.go`, `notify.go`, `remind.go`, `tier_schedule.go`, `upgradewatch.go`, and three of their tests stay in `serve` and share names or test helpers with the roles.
-  - Added on 2027-01-02: `delegate.go` and `delegate_test.go`, and for T-4968 and T-4857 ten files of the jobs and the checks, with three of their tests. They define or use the names that cross, by `code-domains.md` and a search for each.
+  - Added on 2027-01-02 by planner-E-0048: `delegate.go` and `delegate_test.go`, and for T-4968 and T-4857 ten files of the jobs and the checks, with three of their tests. They define or use the names that cross, by `code-domains.md` and a search for each.
+  - Added by the last revisit, by a search for every name the roles share with the rest: `kluster.go`, and six test files that share a helper or a name with the roles' tests, `closeoutcontinue_test.go`, `checks_thread_test.go`, `thread_sendback_test.go`, `quoted_output_test.go`, `imagejob_test.go`, and `jobwatch_test.go`.
   - A guard: `operator_text_test.go` reads `flai/internal/serve` by folder.
   - Design: `flaiover-dashboard.md`, `server-performance.md`, `strategic-agents.md`, and `workflow-agents.md` name files that move.
-  - Left out: the new package's files, which are the moved ones under their names, and the files of the launcher and the base in their new folders.
-- Forecast 3h30m, up from 3h. `flai forecast` gives 3h16m with the new touches, and a run of the whole module's tests adds about 13 minutes.
-- Cost of delay 91.88 USD a week, its share by forecast of E-0048's 900. S-1240's Notes say how the 900 are shared.
+  - Left out: the new package's files, which are the moved ones under their names, and the files of the launcher and the base in their new folders. `system-flow.yaml` is left out too, since S-1122 widens the tier's pattern for every package under `serve`. So are the guides `flai touches suggest` lists, which change with a command, and this story changes none.
+- Forecast 3h50m, up from 3h30m. `flai forecast` gives 3h31m with the new touches, and two runs of the whole module's tests, before and after, add about 20 minutes.
+- Cost of delay 91.88 USD a week, kept as planner-E-0048 set it. It is the story's share by forecast of E-0048's 900, as S-1240's Notes say. `flai cod` gives 87.70, since it counts the dropped stories too and gives S-1240 no more than its share. The shares add up to the 900, so one is not changed alone for 20 minutes of forecast.
