@@ -14,11 +14,19 @@ const settle = async () => {
 	for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 	flushSync();
 };
-// For a flow that itself waits on real (if short) timers: real ticks, not zero-delay ones.
-const settleThrough = async (ms = 100) => {
-	await new Promise((r) => setTimeout(r, ms));
-	flushSync();
-};
+// For a flow that itself waits on real (if short) timers: waits for the outcome, however long the
+// machine takes over them, rather than a fixed time.
+const eventually = (assert: () => void) =>
+	vi.waitFor(
+		() => {
+			flushSync();
+			assert();
+		},
+		{ timeout: 4000, interval: 5 }
+	);
+// an answer that takes ms to come, as a poll does on a loaded machine
+const slowly = (ms: number, value: unknown) =>
+	new Promise((resolve) => setTimeout(() => resolve(value), ms));
 const answer = (body: unknown, ok = true) => ({
 	ok,
 	statusText: 'Error',
@@ -265,7 +273,11 @@ describe('HostPanel', () => {
 	// component races a fetch against setTimeout inside its own async flow, which fake timers do
 	// not advance until the microtasks they unblock are themselves awaited, and getting that
 	// interleaving right is far more fragile than just making the real waits short.
-	const fast = { disconnectTimeoutMs: 5, reconnectPollMs: 5, reconnectGiveUpMs: 50 };
+	// Under machine load a 5 ms timer can take far longer, so the give-up is seconds away: at 50 ms
+	// the panel could give up before the answer a test waits for came (I-0557).
+	const fast = { disconnectTimeoutMs: 5, reconnectPollMs: 5, reconnectGiveUpMs: 3000 };
+	// a give-up short enough to reach in a test
+	const short = { ...fast, reconnectGiveUpMs: 50 };
 
 	it('treats a restart that drops the connection as proceeding, then reports what reconnected', async () => {
 		api.mockResolvedValueOnce(status());
@@ -276,16 +288,37 @@ describe('HostPanel', () => {
 		// the POST never resolves: the container answering it was stopped mid-request
 		api.mockImplementationOnce(() => new Promise(() => {}));
 		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-restart"]')!.click();
-		await settleThrough(20);
-		expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).not.toBeNull();
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).not.toBeNull()
+		);
 
 		// the new container answers once it is back
 		api.mockResolvedValue(status({ image: 'ghcr.io/bytepunx/flaiover:0.22.6' }));
-		await settleThrough(20);
-		expect(document.querySelector('[data-testid="host-panel-message"]')!.textContent).toBe(
-			'Reconnected.'
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-message"]')?.textContent).toBe(
+				'Reconnected.'
+			)
 		);
 		expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).toBeNull();
+	});
+
+	it('reports what reconnected though the first poll fails slowly, as on a loaded machine', async () => {
+		// I-0557: the poll took longer than the fixed 20 ms the tests waited and the 50 ms give-up,
+		// so the test read the page before the message, or the panel gave up before the next poll
+		api.mockResolvedValueOnce(status());
+		c = mount(HostPanel, { target: document.body, props: fast });
+		flushSync();
+		await settle();
+		api.mockImplementationOnce(() => new Promise(() => {}));
+		api.mockImplementationOnce(() => slowly(80, answer({}, false)));
+		api.mockResolvedValue(status());
+		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-restart"]')!.click();
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-message"]')?.textContent).toBe(
+				'Reconnected.'
+			)
+		);
+		expect(document.querySelector('[data-testid="host-panel-failed"]')).toBeNull();
 	});
 
 	const checkAgain = () =>
@@ -293,18 +326,14 @@ describe('HostPanel', () => {
 
 	it('offers Check again once a restart gives up reconnecting, naming no command, and shows the status once it answers', async () => {
 		api.mockResolvedValueOnce(status());
-		c = mount(HostPanel, { target: document.body, props: fast });
+		c = mount(HostPanel, { target: document.body, props: short });
 		flushSync();
 		await settle();
 		api.mockImplementationOnce(() => new Promise(() => {}));
 		api.mockResolvedValue(answer({}, false));
 		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-restart"]')!.click();
-		await vi.waitFor(
-			() => {
-				flushSync();
-				expect(document.querySelector('[data-testid="host-panel-failed"]')).not.toBeNull();
-			},
-			{ timeout: 4000, interval: 5 }
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-failed"]')).not.toBeNull()
 		);
 		const failed = document.querySelector('[data-testid="host-panel-failed"]')!.textContent;
 		expect(failed).toBe('Did not reconnect within a minute.');
@@ -338,19 +367,13 @@ describe('HostPanel', () => {
 
 	it('offers Check again when the dashboard cannot be reached at all after a restart gives up', async () => {
 		api.mockResolvedValueOnce(status());
-		c = mount(HostPanel, { target: document.body, props: fast });
+		c = mount(HostPanel, { target: document.body, props: short });
 		flushSync();
 		await settle();
 		api.mockImplementationOnce(() => new Promise(() => {}));
 		api.mockRejectedValue(new Error('network'));
 		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-restart"]')!.click();
-		await vi.waitFor(
-			() => {
-				flushSync();
-				expect(checkAgain()).not.toBeNull();
-			},
-			{ timeout: 4000, interval: 5 }
-		);
+		await eventually(() => expect(checkAgain()).not.toBeNull());
 		expect(document.querySelector('[data-testid="host-panel-unreachable"]')).not.toBeNull();
 		expect(document.querySelector('[data-testid="host-panel-failed"]')!.textContent).toBe(
 			'Did not reconnect within a minute.'
@@ -371,12 +394,15 @@ describe('HostPanel', () => {
 
 		api.mockImplementationOnce(() => new Promise(() => {}));
 		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-upgrade"]')!.click();
-		await settleThrough(20);
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).not.toBeNull()
+		);
 
 		api.mockResolvedValue(status({ image: 'ghcr.io/bytepunx/flaiover:0.22.7' }));
-		await settleThrough(20);
-		expect(document.querySelector('[data-testid="host-panel-message"]')!.textContent).toBe(
-			'Reconnected — now running ghcr.io/bytepunx/flaiover:0.22.7.'
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-message"]')?.textContent).toBe(
+				'Reconnected — now running ghcr.io/bytepunx/flaiover:0.22.7.'
+			)
 		);
 	});
 
@@ -429,9 +455,10 @@ describe('HostPanel', () => {
 		await settle();
 		api.mockImplementationOnce(() => new Promise(() => {}));
 		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-stop"]')!.click();
-		await settleThrough(20);
-		expect(document.querySelector('[data-testid="host-panel-message"]')!.textContent).toContain(
-			'last project'
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-message"]')?.textContent).toContain(
+				'last project'
+			)
 		);
 		expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).toBeNull();
 		expect(document.querySelector('[data-testid="host-panel-failed"]')).toBeNull();
@@ -502,12 +529,15 @@ describe('HostPanel', () => {
 		// the POST never resolves: the container answering it was swapped mid-request
 		api.mockImplementationOnce(() => new Promise(() => {}));
 		confirmYes().click();
-		await settleThrough(20);
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).not.toBeNull()
+		);
 		expect(JSON.parse(api.mock.calls[2][1].body)).toEqual({ action: 'upgrade', tag: '0.22.5' });
-		expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).not.toBeNull();
 
 		api.mockResolvedValue(status({ image: 'ghcr.io/bytepunx/flaiover:0.22.5' }));
-		await settleThrough(20);
+		await eventually(() =>
+			expect(document.querySelector('[data-testid="host-panel-message"]')).not.toBeNull()
+		);
 		const message = document.querySelector('[data-testid="host-panel-message"]')!.textContent!;
 		expect(message).toContain('Reconnected — now running ghcr.io/bytepunx/flaiover:0.22.5.');
 		expect(message).toContain('keeps running through restarts until the next Upgrade');
