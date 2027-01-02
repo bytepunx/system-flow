@@ -3,16 +3,37 @@ id: T-4937
 type: task
 nature: feature
 title: A browser test walks the built Ledger page from the count in the rail to an overrule, a refused one, and a struck preference
-status: backlog
+status: done
 parent: S-1141
 owner: alex
 created: 2027-01-01T02:43:55Z
-updated: 2027-01-01T02:43:55Z
-transitions: []
+updated: 2027-01-02T07:34:51Z
+transitions:
+  - to: ready
+    at: 2027-01-02T07:22:08Z
+    by: agent-S-1141
+  - to: in-progress
+    at: 2027-01-02T07:22:08Z
+    by: agent-S-1141
+  - to: done
+    at: 2027-01-02T07:34:51Z
+    by: agent-S-1141
 stream: S-1141
 tags: [dashboard]
 touches: [flaiover/e2e/ledger.e2e.ts]
 after: [T-4936]
+usage:
+  source: log
+  seconds: 763
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 374
+      output: 32752
+      cache_read: 2548056
+      cache_write: 196260
+      cost: 2.3168
 ---
 # T-4937 A browser test walks the built Ledger page from the count in the rail to an overrule, a refused one, and a struck preference
 

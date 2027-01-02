@@ -3,11 +3,11 @@ id: T-4936
 type: task
 nature: feature
 title: The nav rail lists the Ledger above the Inbox with how many lines need the operator, kept true as things change
-status: in-progress
+status: done
 parent: S-1141
 owner: alex
 created: 2027-01-01T02:43:47Z
-updated: 2027-01-02T07:10:57Z
+updated: 2027-01-02T07:21:16Z
 transitions:
   - to: ready
     at: 2027-01-02T07:10:57Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2027-01-02T07:10:57Z
     by: agent-S-1141
+  - to: done
+    at: 2027-01-02T07:21:16Z
+    by: agent-S-1141
 stream: S-1141
 tags: [dashboard]
-touches: [flaiover/src/lib/ledger.svelte.ts, flaiover/src/lib/ledger.svelte.test.ts, flaiover/src/lib/components/LedgerBadge.svelte, flaiover/src/lib/components/NavRail.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/routes/+layout.svelte, flaiover/src/routes/layout.svelte.test.ts]
+touches: [flaiover/src/lib/ledger.svelte.ts, flaiover/src/lib/ledger.svelte.test.ts, flaiover/src/lib/components/LedgerBadge.svelte, flaiover/src/lib/components/NavRail.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/routes/+layout.svelte, flaiover/src/routes/layout.svelte.test.ts, flaiover/src/lib/components/InboxBadge.svelte, flaiover/src/routes/ledger/+page.svelte, system-flow.yaml]
 after: [T-4935]
+usage:
+  source: log
+  seconds: 619
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 203
+      output: 17758
+      cache_read: 1381585
+      cache_write: 106415
+      cost: 1.2562
 ---
 # T-4936 The nav rail lists the Ledger above the Inbox with how many lines need the operator, kept true as things change
 

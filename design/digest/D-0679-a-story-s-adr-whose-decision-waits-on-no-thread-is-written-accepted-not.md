@@ -2,7 +2,7 @@
 id: D-0679
 title: "A story's ADR whose decision waits on no thread is written accepted, not proposed: the operator reviews it when they accept the story, and a proposed ADR would leave the code with no decision to follow"
 kind: decision
-sources: [S-0846, S-0261, S-0837, S-0845, S-1030, S-1117]
+sources: [S-0846, S-0261, S-0837, S-0845, S-1030, S-1117, S-1143]
 topics: [conventions, design, flai]
 paths: [design/adrs, design/conventions/decisions.md]
 date: 2026-11-28
@@ -35,3 +35,5 @@ Sources: the Decisions of wip/archive/agents/S-0846.md, wip/archive/agents/S-026
 S-1030 did the same with ADR-0402, on the shape of an action a message carries. From its Decisions (`wip/archive/agents/S-1030.md`): "ADR-0402 written accepted (D-0679): its decision waits on no thread; TH-1582 settles only where rows land." A thread that settles how the decision is applied, not the decision itself, does not keep the ADR proposed.
 
 S-1117 did the same with ADR-0431, on the domains of flai's code. From its Decisions (`wip/archive/agents/S-1117.md`): "ADR-0431 is accepted without a thread: E-0048 settles each of its choices, one binary and one module, thin entry points, and that a split is kept only if it moves its target." So an epic that settles an ADR's choices stands in for a thread, as a finalized Goal does.
+
+S-1143 did the same with ADR-0438, on the overrule rate. From its Decisions (`wip/archive/agents/S-1143.md`): "ADR-0438 written accepted without a thread (D-0679): ADR-0433 section 12 settles the rate, and the ADR adds only the edges." So an earlier accepted ADR that settles the choice stands in for a thread too, when the new ADR only fills in what it left open.

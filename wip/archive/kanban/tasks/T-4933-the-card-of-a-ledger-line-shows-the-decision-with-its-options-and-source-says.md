@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 909
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 39
-      output: 165
-      cache_read: 2208599
-      cache_write: 230499
-      cost: 2.0201
+      input: 356
+      output: 31151
+      cache_read: 2423531
+      cache_write: 186669
+      cost: 2.2035
 ---
 # T-4933 The card of a ledger line shows the decision with its options and source, says what an overrule would do, and takes one without losing what was typed
 

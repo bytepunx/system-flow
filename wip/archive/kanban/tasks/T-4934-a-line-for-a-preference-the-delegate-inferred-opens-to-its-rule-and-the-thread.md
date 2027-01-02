@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 889
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 37
-      output: 146
-      cache_read: 1911940
-      cache_write: 224372
-      cost: 1.7693
+      input: 312
+      output: 27284
+      cache_read: 2122679
+      cache_write: 163496
+      cost: 1.93
 ---
 # T-4934 A line for a preference the delegate inferred opens to its rule and the thread it came from, and the operator strikes it there
 

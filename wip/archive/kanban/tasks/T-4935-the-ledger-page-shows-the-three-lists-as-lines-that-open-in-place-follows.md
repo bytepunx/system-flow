@@ -24,16 +24,16 @@ touches: [flaiover/src/routes/ledger/+page.svelte, flaiover/src/routes/ledger/le
 after: [T-4933, T-4934]
 usage:
   source: log
-  seconds: 567
+  seconds: 569
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 28
-      output: 133
-      cache_read: 1657296
-      cache_write: 234702
-      cost: 1.567
+      input: 276
+      output: 24164
+      cache_read: 1879925
+      cache_write: 144798
+      cost: 1.7093
 ---
 # T-4935 The Ledger page shows the three lists as lines that open in place, follows changes, and says when the delegate is off
 

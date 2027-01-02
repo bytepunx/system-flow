@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 731.6833
-accrued_seconds: 130808
-tasks_completed: 518
-last_run: 2027-01-02T06:40:19Z
+accrued_cost: 733.0636
+accrued_seconds: 131507
+tasks_completed: 519
+last_run: 2027-01-02T07:24:45Z
 ---
 
 # Curator activity
@@ -4154,3 +4154,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0679, D-0690, D-0805, D-0821
 - Seconds: 454
 - Cost: 1.6356 USD, estimated
+
+### 2027-01-02T07:24:45Z
+
+- Summary: Curation is finished: took in S-1143, the only story with candidates since the last run; wrote D-0868 (`flai stats` rounds a printed rate with `math.Round`, so that it shows the same percent as the dashboard); merged S-1143 into D-0554 (a story's agent works a small task itself) and D-0679 (an ADR whose decision waits on no thread is written accepted); left out S-1143's other two decisions, its task plan and how an unreadable decision counts, as the first is progress and ADR-0438 covers the second; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared only D-0736, D-0757, D-0821, D-0843 and D-0846 with the text of their closest ADRs; `flai digest compact` compacted nothing.
+- Trigger: accepted S-1143
+- Items: D-0554, D-0679, D-0868
+- Seconds: 699
+- Cost: 1.3803 USD, estimated

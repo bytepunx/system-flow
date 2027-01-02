@@ -3,11 +3,11 @@ id: T-4938
 type: task
 nature: feature
 title: The design and the guides say how the operator reads the Ledger page, overrules from a card, and strikes a preference
-status: in-progress
+status: done
 parent: S-1141
 owner: alex
 created: 2027-01-01T02:44:01Z
-updated: 2027-01-02T07:10:58Z
+updated: 2027-01-02T07:21:40Z
 transitions:
   - to: ready
     at: 2027-01-02T07:10:58Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2027-01-02T07:10:58Z
     by: agent-S-1141
+  - to: done
+    at: 2027-01-02T07:21:40Z
+    by: agent-S-1141
 stream: S-1141
 tags: [dashboard]
-touches: [design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flaiover.md, docs/operators/index.md]
+touches: [design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flaiover.md, docs/operators/index.md, design/system/component-library.md, flai/internal/serve/operator_text_test.go, design/issues/I-0639-an-overrule-s-effects-and-errors-tell-the-operator-to-type-a-flai-command-which.md]
 after: [T-4936]
+usage:
+  source: log
+  seconds: 642
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 738
+      output: 64565
+      cache_read: 5023086
+      cache_write: 386896
+      cost: 4.5671
 ---
 # T-4938 The design and the guides say how the operator reads the Ledger page, overrules from a card, and strikes a preference
 

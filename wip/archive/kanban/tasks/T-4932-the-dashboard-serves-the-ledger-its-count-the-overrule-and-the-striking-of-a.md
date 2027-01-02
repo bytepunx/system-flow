@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 662
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 48
-      output: 289
-      cache_read: 4287097
-      cache_write: 279025
-      cost: 3.7817
+      input: 667
+      output: 58317
+      cache_read: 4536966
+      cache_write: 349453
+      cost: 4.1251
+    - model: claude-sonnet-5-6
+      input: 76
+      output: 39624
+      cache_read: 4121200
+      cache_write: 317709
+      cost: 1.6028
 ---
 # T-4932 The dashboard serves the ledger, its count, the overrule, and the striking of a preference, and the page's model reads what flai answers
 

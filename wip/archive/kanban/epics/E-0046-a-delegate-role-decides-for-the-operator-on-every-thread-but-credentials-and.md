@@ -3,10 +3,10 @@ id: E-0046
 type: epic
 nature: feature
 title: A delegate role decides for the operator on every thread but credentials, and reports each decision as one line the operator can open or overrule
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-31T01:36:06Z
-updated: 2027-01-01T01:45:01Z
+updated: 2027-01-02T08:08:31Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
@@ -14,13 +14,21 @@ transitions:
   - to: in-progress
     at: 2027-01-01T00:30:46Z
     by: agent-S-1113
+  - to: review
+    at: 2027-01-02T08:00:55Z
+    by: flai
+  - to: validate
+    at: 2027-01-02T08:00:55Z
+    by: flai
+  - to: done
+    at: 2027-01-02T08:08:31Z
+    by: orchestrator
 tags: [cli, dashboard, template]
 topics: [orchestration, threads, roles, permissions]
 usage:
   source: sum
-  seconds: 87688
-  estimated: true
-  priced_by: estimate
+  seconds: 90504
+  priced_by: harness
   turns:
     - day: 2027-01-01
       ceremony: 1
@@ -28,33 +36,34 @@ usage:
       hand_edits: 5
       work: 695
     - day: 2027-01-02
-      test_runs: 5
-      hand_edits: 2
-      work: 162
+      ceremony: 1
+      test_runs: 6
+      hand_edits: 3
+      work: 188
   subagents:
     - type: general-purpose
-      runs: 42
-      calls: 727
-      cost: 122.7228
-      last: 2027-01-02T07:01:27Z
+      runs: 45
+      calls: 769
+      cost: 129.6274
+      last: 2027-01-02T07:22:21Z
     - type: verifier
-      runs: 49
-      calls: 496
-      cost: 27.7568
-      last: 2027-01-02T06:58:45Z
+      runs: 52
+      calls: 538
+      cost: 29.7297
+      last: 2027-01-02T07:52:36Z
   models:
     - model: claude-opus-5-6
-      input: 172867
-      output: 3104833
-      cache_read: 342299337
-      cache_write: 29120493
-      cost: 311.5395
+      input: 176555
+      output: 3442348
+      cache_read: 356346969
+      cache_write: 29855678
+      cost: 324.2362
     - model: claude-sonnet-5-6
-      input: 1112
-      output: 708004
-      cache_read: 51757418
-      cache_write: 6199470
-      cost: 27.7568
+      input: 1206
+      output: 756777
+      cache_read: 56830214
+      cache_write: 6590539
+      cost: 29.7297
   strategic:
     - kind: planner
       seconds: 5131
@@ -73,21 +82,21 @@ usage:
           cache_write: 4123578
           cost: 56.1349
     - kind: orchestrator
-      seconds: 5549
+      seconds: 6188
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 796
-          output: 5362
-          cache_read: 34203661
-          cache_write: 5993667
-          cost: 51.4314
+          input: 818
+          output: 5498
+          cache_read: 34930645
+          cache_write: 6149182
+          cost: 52.56
         - model: claude-sonnet-5-6
-          input: 400
-          output: 2017
-          cache_read: 27971807
-          cache_write: 2598678
-          cost: 15.5592
+          input: 422
+          output: 2139
+          cache_read: 28821763
+          cache_write: 2715200
+          cost: 16.0275
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8h
@@ -156,3 +165,6 @@ Given in the same conversation on 2026-12-30:
 - Permissions in this project are off by default (ADR-0380 §2). Answer 4 makes this role's on by default.
 - 2026-12-31T08:16:12Z: moved to ready: follows S-1113, which moved to ready
 - 2027-01-01T00:30:46Z: moved to in-progress: follows S-1113, which moved to in-progress
+- 2027-01-02T08:00:55Z: moved to review: follows S-1141, which moved to validate
+- 2027-01-02T08:00:55Z: moved to validate: follows S-1141, which moved to validate
+- 2027-01-02T08:08:31Z: moved to done: follows S-1141, which moved to done
