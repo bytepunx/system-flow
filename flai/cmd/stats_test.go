@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -427,6 +428,164 @@ func TestPrintDigestRoundsTheRateAndSkipsNoDigest(t *testing.T) {
 	printDigest(&app{configPath: configOf(t), out: &out}, &metrics.Digest{Weeks: []metrics.DigestWeek{}})
 	if want := "\ndigest:\n  entries  active 0 · compacted 0 · absorbed 0\n  curator  runs 0 · never run\n"; out.String() != want {
 		t.Errorf("printDigest with no curator run:\n%s\nwant\n%s", out.String(), want)
+	}
+}
+
+// S-1143: flai stats prints, after the digest, the delegate's decisions of
+// the window in each class of decision, those overruled, and the rate, and
+// --json and the dashboard's read carry the same under overrules (ADR-0438).
+// A decision overruled later is in the window of its own time alone.
+func TestStatsReportsTheOverruleRate(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	manifestPath := filepath.Join(root, "system-flow.yaml")
+	m, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifestPath, append(m, "owner: alex\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	day := func(month time.Month, d int) time.Time { return time.Date(2026, month, d, 10, 0, 0, 0, time.UTC) }
+	story, err := repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "Bridge", Owner: "alex", Now: day(9, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ask := func(at time.Time) string {
+		t.Helper()
+		th, err := threads.New(repo, threads.NewOptions{Title: "How wide", On: story.ID, Author: "agent-" + story.ID, Text: "How wide?", Now: at})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return th.ID
+	}
+	decided := func(at time.Time, classes ...string) string {
+		t.Helper()
+		id := ask(at.Add(-time.Hour))
+		if _, err := threads.Decide(repo, id, threads.DecideOptions{Answer: "Nine metres.", Verdict: "Nine metres.", Classes: classes, Reason: "It costs less."}, at); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	overruled := func(id string, at time.Time) {
+		t.Helper()
+		if _, err := threads.OverruleDecision(repo, id, threads.OverruleOptions{By: "alex", Answer: "Ten metres."}, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := day(10, 3)
+	type report struct {
+		Overrules *struct {
+			Classes []map[string]any `json:"classes"`
+			Total   map[string]any   `json:"total"`
+		} `json:"overrules"`
+	}
+	inJSON := func(since string) report {
+		t.Helper()
+		out, errOut, code := runInAt(t, root, now, "stats", "--since", since, "--json")
+		if code != 0 {
+			t.Fatalf("stats --json: %s", errOut)
+		}
+		var rep report
+		if err := json.Unmarshal([]byte(out), &rep); err != nil {
+			t.Fatal(err)
+		}
+		if rep.Overrules == nil || len(rep.Overrules.Classes) != 9 {
+			t.Fatalf("overrules: %+v, want the nine classes", rep.Overrules)
+		}
+		return rep
+	}
+
+	// no delegate: a question waits, and nothing was decided
+	ask(day(9, 10))
+	if out, errOut, code := runInAt(t, root, now, "stats"); code != 0 || strings.Contains(out, "overrules:") {
+		t.Errorf("with no decision: %d %s, want no overrules section, got\n%s", code, errOut, out)
+	}
+	rep := inJSON("30d")
+	for _, c := range append(rep.Overrules.Classes, rep.Overrules.Total) {
+		if _, has := c["rate"]; has || c["decisions"] != 0.0 || c["overruled"] != 0.0 {
+			t.Errorf("with no decision: %v, want 0 of 0 and no rate", c)
+		}
+	}
+
+	// one overruled 15 days after it was made, one of two classes that
+	// stands, and one overruled the next day
+	late := decided(day(9, 15), "design")
+	decided(day(9, 28), "design", "spend")
+	next := decided(day(9, 29), "scope")
+	overruled(late, day(9, 30))
+	overruled(next, day(9, 30))
+	none := func(class string) string { return fmt.Sprintf("  %-15s  decisions 0 · overruled 0 · –\n", class) }
+	rest := none("waivers") + none("protected_paths") + none("figures")
+	last := none("host") + none("outside") + none("routine")
+	for since, want := range map[string]string{
+		"30d": "  design           decisions 2 · overruled 1 · 50%\n" +
+			"  scope            decisions 1 · overruled 1 · 100%\n" + rest +
+			"  spend            decisions 1 · overruled 0 · 0%\n" + last +
+			"  total            decisions 3 · overruled 2 · 67%\n",
+		// the late overrule is in this window, and its decision is not
+		"7d": "  design           decisions 1 · overruled 0 · 0%\n" +
+			"  scope            decisions 1 · overruled 1 · 100%\n" + rest +
+			"  spend            decisions 1 · overruled 0 · 0%\n" + last +
+			"  total            decisions 2 · overruled 1 · 50%\n",
+	} {
+		out, errOut, code := runInAt(t, root, now, "stats", "--since", since)
+		if code != 0 || !strings.Contains(out, "\noverrules:\n"+want) {
+			t.Errorf("--since %s: %d %s, want it to hold\n%s\ngot\n%s", since, code, errOut, want, out)
+		}
+		if strings.Index(out, "\noverrules:\n") < strings.Index(out, "\ndigest:\n") {
+			t.Errorf("--since %s: want the overrules after the digest, got\n%s", since, out)
+		}
+	}
+	// before the late overrule, the decision stands
+	if out, _, _ := runInAt(t, root, day(9, 20), "stats"); !strings.Contains(out, "  total            decisions 1 · overruled 0 · 0%\n") {
+		t.Errorf("before the overrule, want one decision that stands, got\n%s", out)
+	}
+
+	rep = inJSON("30d")
+	for i, want := range map[int]map[string]any{
+		0: {"class": "design", "decisions": 2.0, "overruled": 1.0, "rate": 0.5},
+		1: {"class": "scope", "decisions": 1.0, "overruled": 1.0, "rate": 1.0},
+		2: {"class": "waivers", "decisions": 0.0, "overruled": 0.0},
+		5: {"class": "spend", "decisions": 1.0, "overruled": 0.0, "rate": 0.0},
+	} {
+		if got := rep.Overrules.Classes[i]; !reflect.DeepEqual(got, want) {
+			t.Errorf("overrules.classes[%d] = %v, want %v", i, got, want)
+		}
+	}
+	if got, want := rep.Overrules.Total, map[string]any{"decisions": 3.0, "overruled": 2.0, "rate": 2.0 / 3}; !reflect.DeepEqual(got, want) {
+		t.Errorf("overrules.total = %v, want %v", got, want)
+	}
+	// the dashboard's read answers the same
+	if _, rerr := sameAnswer(t, root, hostapi.Host{}, "stats.get", `{}`, "stats"); rerr != nil {
+		t.Errorf("stats.get: %+v", rerr)
+	}
+}
+
+// S-1143: a half rounds up, as on the dashboard, so that the two show the same
+// percent, and a class with no decisions has an en dash beside its count.
+func TestPrintOverrulesRoundsTheRate(t *testing.T) {
+	t.Parallel()
+	eighth := 1.0 / 8
+	var out bytes.Buffer
+	printOverrules(&app{configPath: configOf(t), out: &out}, metrics.Overrules{
+		Classes: []metrics.ClassOverrules{
+			{Class: "design", OverruleCounts: metrics.OverruleCounts{Decisions: 8, Overruled: 1, Rate: &eighth}},
+			{Class: "protected_paths"},
+		},
+		Total: metrics.OverruleCounts{Decisions: 8, Overruled: 1, Rate: &eighth},
+	})
+	want := "\noverrules:\n" +
+		"  design           decisions 8 · overruled 1 · 13%\n" +
+		"  protected_paths  decisions 0 · overruled 0 · –\n" +
+		"  total            decisions 8 · overruled 1 · 13%\n"
+	if out.String() != want {
+		t.Errorf("printOverrules:\n%s\nwant\n%s", out.String(), want)
 	}
 }
 

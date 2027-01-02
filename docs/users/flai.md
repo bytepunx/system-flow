@@ -3312,6 +3312,29 @@ A repeat can be counted only in a week the curator has reached: a week whose Mon
 
 `--json` has them under `digest`: `digest.weeks[]`, one per ISO week of the window, with `week` and `start`, as in `claims.weeks[]`, then `threads_to_operator`, `stories_completed`, `per_story`, absent in a week with no completed story, `asked_again`, absent in a week the curator has not reached, and `curator_runs`; `digest.entries`, with `active`, `compacted`, and `absorbed`; and `digest.curator`, with `runs` and `last_run`, absent before the first run. The runs come from the curator's activity document, `wip/agents/curator.md`. Without a digest folder every week the curator has reached has `asked_again` 0 and every entry count is 0. A digest flai cannot read is warned of on stderr, and `digest` is absent and the section left out. A repeat counts only once the curator has listed its thread, so this week's repeats read low until the curator's next run. A flai older than ADR-0204 sends `asked_again` 0 in every week and no `curator`.
 
+`flai stats` also reports how often you overrule the delegate in each class of decision, so that you can judge which classes to leave on ([Overrule rate](../../design/system/metrics.md#overrule-rate-s-1143), [ADR-0438](../../design/adrs/0438-flai-stats-reports-for-each-class-of-decision-the-decisions-the-delegate-made.md)). After the digest, the table has an overrules section when the delegate made a decision in the window: a line for each of the nine classes, then one for the total. Here, over `--since 90d`:
+
+```text
+overrules:
+  design           decisions 21 · overruled 3 · 14%
+  scope            decisions 12 · overruled 0 · 0%
+  waivers          decisions 2 · overruled 1 · 50%
+  protected_paths  decisions 0 · overruled 0 · –
+  figures          decisions 4 · overruled 0 · 0%
+  spend            decisions 0 · overruled 0 · –
+  host             decisions 1 · overruled 0 · 0%
+  outside          decisions 0 · overruled 0 · –
+  routine          decisions 30 · overruled 1 · 3%
+  total            decisions 68 · overruled 5 · 7%
+```
+
+- **Read the count first.** One overruled of two and ten of twenty are both 50%, and only the second says much. A class with no decisions has no rate, printed `–`.
+- **A low rate is no proof.** A decision nobody looked at counts as not overruled, so a low rate does not prove that the decisions were right. Only [an overrule](#overruling-a-decision) counts, not a reply that disagrees.
+- **A decision counts on the day it was made.** Overrule it a month later, and the rate of that earlier time goes up. A window that starts after the decision does not count it, nor its overrule.
+- **A decision in two classes** counts in both, and once in the total, so the classes can add up to more than it.
+
+`--json` always has them, under `overrules`: `classes[]`, with `class`, `decisions`, `overruled`, and `rate`, from 0 to 1 and absent with no decisions, and `total`, with the last three. The dashboard draws them as [Overrule Rate](flaiover.md#strategic). To turn a class off, see [the delegate host action](../operators/index.md#the-delegate-host-action-the-delegate-s-1134).
+
 Since S-0546 `flai stats` also counts the close-outs flai serve ran as jobs ([The close-out job](#the-close-out-job)), per ISO week of the window, from the serve journal on this host ([Close-outs](../../design/system/metrics.md#close-outs-s-0546), [ADR-0229](../../design/adrs/0229-the-close-out-runs-as-a-flai-serve-job-the-story-s-agent-asks-for-with-the.md)): by verdict, those answered from the record apart, and the median and 85th percentile of the durations of those that ran. An `interrupted` job counts as failed, and its duration is left out. The table ends with a close-outs section, a line per week, `–` for the durations in a week none ran:
 
 ```text

@@ -1897,4 +1897,8 @@ A refusal names every rule broken and by how much, and quotes nothing but the ID
 
 ### The overrule rate
 
-ADR-0433 decides the rate, and no code computes it yet. For each class, it is the decisions the operator overruled divided by the decisions the delegate made, by the date of the decision. It is to show the operator which classes to leave on. Its definition belongs in [metrics.md](metrics.md).
+For each class of decision, the rate is the decisions the operator overruled divided by the decisions the delegate made, by the date of the decision. It shows the operator which classes to leave on. [metrics.md](metrics.md#overrule-rate-s-1143) defines it ([ADR-0438](../adrs/0438-flai-stats-reports-for-each-class-of-decision-the-decisions-the-delegate-made.md)).
+
+- **Where to read it.** `flai stats` prints it under `overrules`, and the dashboard draws it as Overrule Rate, at `/charts/overrule-rate`. Each shows a class's count of decisions beside its rate. A class with no decisions has no rate.
+- **What it does not show.** A decision nobody looked at counts as not overruled, so a low rate does not prove the decisions right.
+- **What to compare it with.** Before the delegate, the operator departed from 14 of about 120 recommendations, about 12%. That is a guide and not the same measure, since the delegate also answers threads with no recommendation.

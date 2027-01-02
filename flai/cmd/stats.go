@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"sort"
 	"strings"
@@ -55,7 +56,14 @@ ADR-0177; absent without that log), and digest (by the week, the threads
 opened to the operator against the stories completed, per story, and those
 of them that asked what a digest entry already answered, with the digest's
 entries by status, ADR-0200; with no digest folder, no repeats and no
-entries). It carries closeouts too (by the week, the close-outs flai serve
+entries), and overrules (for each class of decision and in total, the
+decisions the delegate made in the window, those of them the operator has
+overruled, and the rate of the two, absent with no decisions, ADR-0438). A
+decision counts by its own time, whenever it was overruled. One of two classes
+counts in both, and once in the total. One nobody looked at counts as not
+overruled, so a low rate does not prove the decisions right. The text leaves
+the section out when the window holds no decision.
+It carries closeouts too (by the week, the close-outs flai serve
 ran as jobs by verdict, those answered from the record, and the p50 and p85
 of their durations, from the serve journal on this host, ADR-0229), absent
 without that journal, and with a warning when it cannot be read. It carries
@@ -160,6 +168,7 @@ func printSummary(a *app, rep *metrics.Report, pullRequest bool) {
 	printClaims(a, rep)
 	printCoordination(a, rep.Coordination)
 	printDigest(a, rep.Digest)
+	printOverrules(a, rep.Overrules)
 	printCloseOuts(a, rep.CloseOuts)
 	printRework(a, rep.Rework)
 }
@@ -312,6 +321,30 @@ func printDigest(a *app, d *metrics.Digest) {
 		last = "last " + d.Curator.LastRun
 	}
 	fmt.Fprintf(a.out, "  curator  runs %d · %s\n", d.Curator.Runs, last)
+}
+
+// printOverrules prints, for each class of decision and for the total, the
+// delegate's decisions in the window, those the operator overruled, and the
+// rate in whole percent, an en dash for a class with no decisions (S-1143,
+// ADR-0438). It prints nothing when the window holds no decision, as in a
+// project with no delegate.
+func printOverrules(a *app, o metrics.Overrules) {
+	if o.Total.Decisions == 0 {
+		return
+	}
+	line := func(name string, c metrics.OverruleCounts) {
+		rate := "–"
+		if c.Rate != nil {
+			// a half rounds up, as on the dashboard's chart
+			rate = fmt.Sprintf("%.0f%%", math.Round(*c.Rate*100))
+		}
+		fmt.Fprintf(a.out, "  %-15s  decisions %d · overruled %d · %s\n", name, c.Decisions, c.Overruled, rate)
+	}
+	fmt.Fprintln(a.out, "\noverrules:")
+	for _, c := range o.Classes {
+		line(c.Class, c.OverruleCounts)
+	}
+	line("total", o.Total)
 }
 
 // printQueueStats prints, over the window, the stories the merge queue
