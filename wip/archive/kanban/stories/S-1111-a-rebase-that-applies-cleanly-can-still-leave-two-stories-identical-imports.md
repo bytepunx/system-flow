@@ -3,10 +3,10 @@ id: S-1111
 type: story
 nature: improvement
 title: A rebase that applies cleanly can still leave two stories' identical imports duplicated, which only the close-out's svelte-check finds
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T15:05:26Z
-updated: 2027-01-01T19:29:31Z
+updated: 2027-01-02T00:33:42Z
 transitions:
   - to: ready
     at: 2027-01-01T15:48:26Z
@@ -14,9 +14,18 @@ transitions:
   - to: in-progress
     at: 2027-01-01T19:29:31Z
     by: agent-S-1111
+  - to: review
+    at: 2027-01-01T20:13:16Z
+    by: agent-S-1111
+  - to: validate
+    at: 2027-01-02T00:25:36Z
+    by: flai
+  - to: done
+    at: 2027-01-02T00:33:42Z
+    by: alex
 tags: [cli, git]
 topics: [git, docs, template, conventions]
-touches: [design/adrs/README.md, flai/internal/storygit/imports.go, flai/internal/storygit/imports_test.go, flai/internal/storygit/sync.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, docs/users/flai-reference.md, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, template/root/design/conventions/delegation.md, design/conventions/delegation.md, template/CHANGELOG.md, design/issues/I-0599-a-rebase-that-applies-cleanly-can-still-leave-two-stories-identical-imports.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/storygit/imports.go, flai/internal/storygit/imports_test.go, flai/internal/storygit/sync.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, docs/users/flai-reference.md, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, template/root/design/conventions/delegation.md, design/conventions/delegation.md, template/CHANGELOG.md, design/issues/I-0599-a-rebase-that-applies-cleanly-can-still-leave-two-stories-identical-imports.md, design/issues/summary.md, design/adrs/0437-after-a-clean-rebase-flai-takes-out-the-branch-s-copy-of-an-import-that-main.md, flai/internal/storygit/importlex.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -26,9 +35,33 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2647
+  priced_by: harness
+  turns:
+    - day: 2027-01-01
+      test_runs: 13
+      hand_edits: 1
+      work: 39
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 18
+      cost: 1.0184
+      last: 2027-01-01T20:10:07Z
+  models:
+    - model: claude-opus-5-6
+      input: 15683
+      output: 85054
+      cache_read: 8410470
+      cache_write: 534784
+      cost: 7.7242
+    - model: claude-sonnet-5-6
+      input: 42
+      output: 29542
+      cache_read: 1152166
+      cache_write: 243084
+      cost: 1.0184
   strategic:
     - kind: planner
       seconds: 366
@@ -67,6 +100,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-01T15:47:54Z
+evidence:
+  - criterion: The cause I-0599 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 64a8b9e2d83225121afc79305e1a0b89cf9b7ae7
+    files: [flai/internal/storygit/imports.go, flai/internal/storygit/importlex.go, flai/internal/storygit/sync.go, flai/internal/storygit/imports_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go]
+    test: "TestSyncTakesOutTheImportMainAddedToo reproduces the S-1053 case with real git and fails without the step; TestTheBatchTakesOutAnImportAStoryAheadAddedToo covers the merge queue"
+    by: agent-S-1111
+    at: 2027-01-01T20:13:14Z
+  - criterion: "I-0599 is closed with `flai issue close I-0599 --reason` saying what fixed it"
+    commit: 261939e22d634c022dfeef7bd9e92886ec940099
+    files: [design/issues/I-0599-a-rebase-that-applies-cleanly-can-still-leave-two-stories-identical-imports.md, design/issues/summary.md]
+    test: "flai issue close I-0599 --reason names S-1111 and ADR-0437; the issue is closed and summary.md no longer lists it"
+    by: agent-S-1111
+    at: 2027-01-01T20:13:14Z
 ---
 # S-1111 A rebase that applies cleanly can still leave two stories' identical imports duplicated, which only the close-out's svelte-check finds
 
@@ -75,8 +121,8 @@ finalized:
 This story remediates [I-0599](../../../design/issues/I-0599-a-rebase-that-applies-cleanly-can-still-leave-two-stories-identical-imports.md), "A rebase that applies cleanly can still leave two stories' identical imports duplicated, which only the close-out's svelte-check finds". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0599 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0599 is closed with `flai issue close I-0599 --reason` saying what fixed it
+- [x] The cause I-0599 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0599 is closed with `flai issue close I-0599 --reason` saying what fixed it
 
 ## Tasks
 - T-4783 An ADR and a sync step take a story's doubled import out after a clean rebase, with a test that reproduces I-0599
@@ -111,3 +157,4 @@ No touch is a folder. `flai/cmd/branch.go`, `flai/cmd/accept.go`, and `flai/inte
 
 - **Forecast, 1h:** raised from flai's 43m. S-0570, S-0702, and S-0857 each added a step to the same rebase, and took 51m, 55m, and 1h15m of agent time. The convention adds one sentence in two files and a changelog line, which the hour holds. The delivery moves by the same 17 minutes.
 - **Cost of delay, 50 USD a week:** flai's figure, unchanged: 20m a cycle at 150 USD an hour, one cycle a week.
+- 2027-01-02T00:25:36Z: moved to validate: approved by alex at 2027-01-02T00:24:43Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

@@ -3,20 +3,37 @@ id: T-4786
 type: task
 nature: improvement
 title: The design and the user guide say a rebase takes out a doubled import, and I-0599 is closed with what fixed it
-status: backlog
+status: done
 parent: S-1111
 owner: alex
 created: 2026-12-30T15:40:58Z
-updated: 2027-01-01T15:46:18Z
-transitions: []
+updated: 2027-01-01T19:56:45Z
+transitions:
+  - to: ready
+    at: 2027-01-01T19:55:37Z
+    by: agent-S-1111
+  - to: in-progress
+    at: 2027-01-01T19:55:37Z
+    by: agent-S-1111
+  - to: done
+    at: 2027-01-01T19:56:45Z
+    by: agent-S-1111
 stream: S-1111
 tags: [docs, issues, template]
 touches: [design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, template/root/design/conventions/delegation.md, design/conventions/delegation.md, template/CHANGELOG.md, design/issues/I-0599-a-rebase-that-applies-cleanly-can-still-leave-two-stories-identical-imports.md, design/issues/summary.md]
 after: [T-4784, T-4785]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 68
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2127
+      output: 11533
+      cache_read: 1140474
+      cache_write: 72518
+      cost: 1.0474
   strategic:
     - kind: orchestrator
       seconds: 12

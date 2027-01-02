@@ -4,10 +4,10 @@ title: "S-1137 meets its criteria, but one changed test file is missing from its
 anchor:
   path: wip/kanban/stories/S-1137-the-delegate-waives-criteria-answers-permission-prompts-and-agrees-to-the.md
   item: S-1137
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, alex]
 created: 2027-01-01T18:47:21Z
-updated: 2027-01-01T18:47:21Z
+updated: 2027-01-02T00:28:15Z
 ---
 
 # TH-1854 S-1137 meets its criteria, but one changed test file is missing from its touches: recommend its agent adds it
@@ -49,3 +49,6 @@ Approve it yourself, with no agent run: resolve this thread without a reply, the
 ## For your information
 
 S-1137 changes the delegate's own role file, `design/workflows/roles/delegate.md`. No rule reserves that file for you, so I would land it as I would any other. I-0637, which the story's agent filed, records that gap. It leaves no criterion of S-1137 unmet, and a "yes" here does not ask for it to be fixed.
+
+### 2027-01-02T00:28:15Z alex
+Resolved.

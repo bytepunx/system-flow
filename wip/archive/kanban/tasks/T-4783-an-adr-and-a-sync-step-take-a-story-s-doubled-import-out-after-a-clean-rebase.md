@@ -3,19 +3,42 @@ id: T-4783
 type: task
 nature: improvement
 title: An ADR and a sync step take a story's doubled import out after a clean rebase, with a test that reproduces I-0599
-status: backlog
+status: done
 parent: S-1111
 owner: alex
 created: 2026-12-30T15:40:39Z
-updated: 2027-01-01T15:46:12Z
-transitions: []
+updated: 2027-01-01T20:04:54Z
+transitions:
+  - to: ready
+    at: 2027-01-01T19:31:46Z
+    by: agent-S-1111
+  - to: in-progress
+    at: 2027-01-01T19:31:47Z
+    by: agent-S-1111
+  - to: done
+    at: 2027-01-01T19:48:29Z
+    by: agent-S-1111
 stream: S-1111
 tags: [cli, git]
-touches: [design/adrs/README.md, flai/internal/storygit/imports.go, flai/internal/storygit/imports_test.go, flai/internal/storygit/sync.go]
+touches: [design/adrs/README.md, flai/internal/storygit/imports.go, flai/internal/storygit/imports_test.go, flai/internal/storygit/sync.go, design/adrs/0437-after-a-clean-rebase-flai-takes-out-the-branch-s-copy-of-an-import-that-main.md, flai/internal/storygit/importlex.go, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai-reference.md, docs/users/flai.md, flai/cmd/stream.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1002
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 4359
+      output: 23642
+      cache_read: 2337859
+      cache_write: 148654
+      cost: 2.1471
+    - model: claude-sonnet-5-6
+      input: 26
+      output: 18002
+      cache_read: 702107
+      cache_write: 148131
+      cost: 0.6206
   strategic:
     - kind: orchestrator
       seconds: 12

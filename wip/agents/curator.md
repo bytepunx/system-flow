@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 723.2647
-accrued_seconds: 128641
-tasks_completed: 513
-last_run: 2027-01-01T16:44:37Z
+accrued_cost: 724.8283
+accrued_seconds: 128888
+tasks_completed: 514
+last_run: 2027-01-01T19:33:27Z
 ---
 
 # Curator activity
@@ -4114,3 +4114,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0862
 - Seconds: 413
 - Cost: 1.7506 USD, estimated
+
+### 2027-01-01T19:33:27Z
+
+- Summary: Curation is finished: took in S-1142, the only story with candidates since the last run; wrote D-0865 (a limit an MCP tool states from a Go constant goes in the tool's description, not the argument's struct tag); merged S-1142 and the third guard test that inherits `CLAUDE_PROJECT_DIR`, from the open issue I-0633, into D-0864; left out its other seven decisions, which are its task plan, notes on S-1137's tests, or details of the summary rules, mostly stated already in `design/system/strategic-agents.md`; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and read passages for about a dozen of the closest; `flai digest compact` compacted nothing and changed no citers.
+- Trigger: accepted S-1142
+- Items: D-0864, D-0865
+- Seconds: 247
+- Cost: 1.5636 USD, estimated
