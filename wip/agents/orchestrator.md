@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3209.4133
-accrued_seconds: 1713502
-tasks_completed: 7760
-last_run: 2027-01-02T12:25:42Z
+accrued_cost: 3214.0378
+accrued_seconds: 1714082
+tasks_completed: 7769
+last_run: 2027-01-02T12:35:47Z
 ---
 
 # Orchestrator activity
@@ -54375,6 +54375,69 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 36
 - Cost: 0.2525 USD, estimated
 
+### 2027-01-02T12:26:31Z
+
+- Summary: Published flaiover 0.80.2 (tag flaiover/v0.80.2) with S-1160, the fix for agent.test.ts failing under load. Policy threshold, met: 1 accepted story unreleased, at the count threshold of 1, worth 25 USD a week.
+- Items: S-1160
+- Seconds: 44
+- Cost: 1.0846 USD, estimated
+
+### 2027-01-02T12:28:29Z
+
+- Summary: Enqueued S-0997, the decision record that makes the story's agent and its sub-agents role files, again for the validating lane at fa52ae7b35bf: first in the queue. Its first landing was refused because a planner renamed a task file in the main checkout while it was linted; that file is gone now. The close-out passed at the rebased head, and a fresh verifier matched all eight criteria to changed files. Value 30.88 USD a week, forecast 21m.
+- Items: S-0997
+- Seconds: 118
+- Cost: 0.7980 USD, estimated
+
+### 2027-01-02T12:29:13Z
+
+- Summary: Promoted S-1166, the fix for flai's markdown lint applying a rule whose options say enabled: false, to ready: candidate 1 by wsjf at 46.88 per hour, in the place S-1167 left. Ready is full again, 10 of 10. Applied the wsjf order, which puts it second.
+- Items: S-1166
+- Seconds: 44
+- Cost: 0.2305 USD, estimated
+
+### 2027-01-02T12:30:03Z
+
+- Summary: Answered TH-1906, citing design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md
+- Items: S-1172
+- Seconds: 50
+- Cost: 0.4905 USD, estimated
+
+### 2027-01-02T12:32:56Z
+
+- Summary: Approved the plan of S-1172, which has flai serve keep trying to stop a container it could not stop, resolved its thread TH-1906, and finalized the story: flai promote --drafts listed it complete, rank 2 by wsjf. Forecast 1h30m, value 10 USD a week. S-1171, the story on helpers that cannot run their own git scripts, needed nothing more: it was approved and finalized in the run before. flai guard refused me git range-diff; I did not retry it.
+- Items: S-1172
+- Seconds: 173
+- Cost: 0.2501 USD, estimated
+
+### 2027-01-02T12:33:48Z
+
+- Summary: S-0997, the decision record that turns the story's agent and its sub-agents into role files, is in the validating lane, and flai lands it on `main` if it passes there. None of this needs you.
+- Items: none
+- Seconds: 52
+- Cost: 0.1948 USD, estimated
+
+### 2027-01-02T12:34:35Z
+
+- Summary: Changed nothing: the run before had acted on every reason but S-1173. S-0997 (the decision record that makes the story's agent and its sub-agents role files) is enqueued at fa52ae7b35bf, which passed its close-out, and is in the validating lane. S-1160's fix is published in flaiover 0.80.2, and release_evaluate finds 0 stories pending. S-1172 (flai serve keeps trying to stop a container) is approved and finalized, rank 13 of the candidates by wsjf at 6.67/h. Left S-1173 (the ADR index and issues summary rewritten only in a shell) a draft: its planner has written two tasks so far, and no forecast, value, or plan thread yet. Promoted nothing: ready is full, 10 of 10, and already in wsjf order. flai guard refused one read, flai serve agents; not retried.
+- Items: S-0997, S-1160, S-1172, S-1173
+- Seconds: 34
+- Cost: 0.8899 USD, estimated
+
+### 2027-01-02T12:35:23Z
+
+- Summary: I changed nothing on the board in this run. The run before this one had already dealt with everything except S-1173, and nothing here needs an answer from you.
+- Items: none
+- Seconds: 48
+- Cost: 0.2452 USD, estimated
+
+### 2027-01-02T12:35:47Z
+
+- Summary: Answered TH-1907, citing design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md § Decision
+- Items: S-1173
+- Seconds: 17
+- Cost: 0.4409 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -56265,4 +56328,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T12:26:15Z
 
 - Call: `git range-diff cc3aee5c8..1b9f6bd12c 038fdbd2d..story/S-0997`
+- Needs: none
+
+### 2027-01-02T12:34:24Z
+
+- Call: `flai serve agents`
 - Needs: none

@@ -6,7 +6,7 @@ title: A container flai serve could not stop is stopped only in a shell, with do
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:32Z
-updated: 2027-01-02T12:28:32Z
+updated: 2027-01-02T12:30:53Z
 transitions: []
 tags: [cli, dashboard]
 topics: [docker, harness, dashboard]
@@ -34,7 +34,16 @@ usage:
           cache_read: 4282264
           cache_write: 292538
           cost: 3.7468
-draft: true
+    - kind: orchestrator
+      seconds: 231
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 9
+          output: 140
+          cache_read: 718125
+          cache_write: 48493
+          cost: 0.9631
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 4m
@@ -49,6 +58,9 @@ forecast:
   basis: "Its own forecast of 1h30m; 46th in the pull order with an in-progress limit of 2, behind S-1148, S-1167, S-1159, S-1166, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158, S-1161, S-1162, S-1163, S-1164, S-1165, S-1168, S-1169, S-1170 and S-1171."
   by: flai
   at: 2027-01-02T12:28:32Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T12:30:53Z
 ---
 # S-1172 A container flai serve could not stop is stopped only in a shell, with docker stop
 

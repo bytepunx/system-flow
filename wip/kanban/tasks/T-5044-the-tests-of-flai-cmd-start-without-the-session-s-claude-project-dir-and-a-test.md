@@ -3,15 +3,36 @@ id: T-5044
 type: task
 nature: remediation
 title: The tests of flai/cmd start without the session's CLAUDE_PROJECT_DIR, and a test reproduces the three failures
-status: backlog
+status: done
 parent: S-1167
 owner: alex
 created: 2027-01-02T12:00:45Z
-updated: 2027-01-02T12:00:45Z
-transitions: []
+updated: 2027-01-02T12:32:58Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:26:41Z
+    by: agent-S-1167
+  - to: in-progress
+    at: 2027-01-02T12:26:42Z
+    by: agent-S-1167
+  - to: done
+    at: 2027-01-02T12:32:58Z
+    by: agent-S-1167
 stream: S-1167
 tags: [cli]
 touches: [flai/cmd/cmd_test.go, flai/cmd/guard_test.go, flai/cmd/guard_roles_test.go, flai/cmd/guard_decides_test.go]
+usage:
+  source: log
+  seconds: 375
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 20
+      cache_read: 1021240
+      cache_write: 132610
+      cost: 0.9588
 ---
 # T-5044 The tests of flai/cmd start without the session's CLAUDE_PROJECT_DIR, and a test reproduces the three failures
 
