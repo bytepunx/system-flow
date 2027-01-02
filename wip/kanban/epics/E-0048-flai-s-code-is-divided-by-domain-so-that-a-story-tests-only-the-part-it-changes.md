@@ -19,9 +19,8 @@ topics: [testing, architecture, devex]
 touches: [flai]
 usage:
   source: sum
-  seconds: 6354
-  estimated: true
-  priced_by: estimate
+  seconds: 7204
+  priced_by: harness
   turns:
     - day: 2026-12-31
       test_runs: 6
@@ -31,8 +30,8 @@ usage:
       test_runs: 2
       work: 17
     - day: 2027-01-02
-      test_runs: 2
-      work: 40
+      test_runs: 3
+      work: 56
   subagents:
     - type: explorer
       runs: 1
@@ -42,13 +41,13 @@ usage:
     - type: general-purpose
       runs: 3
       calls: 41
-      cost: 3.7351
+      cost: 4.2462
       last: 2027-01-02T09:54:01Z
     - type: verifier
-      runs: 3
-      calls: 32
-      cost: 1.3295
-      last: 2027-01-01T00:07:36Z
+      runs: 5
+      calls: 50
+      cost: 2.2755
+      last: 2027-01-02T11:07:06Z
   models:
     - model: claude-haiku-5-5
       input: 30
@@ -57,17 +56,17 @@ usage:
       cache_write: 160509
       cost: 0.1911
     - model: claude-opus-5-6
-      input: 9476
-      output: 131647
-      cache_read: 29703024
-      cache_write: 2053314
-      cost: 21.5216
+      input: 29042
+      output: 268644
+      cache_read: 34706203
+      cache_write: 2135627
+      cost: 26.894
     - model: claude-sonnet-5-6
-      input: 70
-      output: 38591
-      cache_read: 2781876
-      cache_write: 266086
-      cost: 1.3295
+      input: 112
+      output: 63157
+      cache_read: 4359103
+      cache_write: 483096
+      cost: 2.2755
   strategic:
     - kind: planner
       seconds: 9074

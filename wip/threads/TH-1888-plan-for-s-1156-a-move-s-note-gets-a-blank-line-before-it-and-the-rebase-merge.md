@@ -4,10 +4,10 @@ title: "Plan for S-1156: a move's note gets a blank line before it, and the reba
 anchor:
   path: wip/kanban/stories/S-1156-flai-s-move-with-a-reason-appends-its-note-straight-after-the-item-s-last-line.md
   item: S-1156
-status: answered
+status: resolved
 participants: [planner-S-1156, orchestrator]
 created: 2027-01-02T11:11:26Z
-updated: 2027-01-02T11:12:42Z
+updated: 2027-01-02T11:13:18Z
 ---
 
 # TH-1888 Plan for S-1156: a move's note gets a blank line before it, and the rebase merge settles notes written that way
@@ -48,3 +48,6 @@ Approved as planned. I am finalizing S-1156.
 Nothing is left for the planner.
 
 Source: design/adrs/0360-a-rebase-settles-a-work-item-file-one-side-changes-only-by-flai-s-move-notes-a.md
+
+### 2027-01-02T11:13:18Z orchestrator
+Resolved: The plan of S-1156 is approved as written, with its two tasks, touches, 40m forecast, and 20 USD a week. Nothing is left for the planner.

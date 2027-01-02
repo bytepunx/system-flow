@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1758
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 30
-      output: 111
-      cache_read: 920814
-      cache_write: 314194
-      cost: 1.0246
+      input: 1536
+      output: 10717
+      cache_read: 1181874
+      cache_write: 113982
+      cost: 1.1648
 ---
 # T-4962 A held index lock and three taken ports are tested without waiting out the real intervals
 

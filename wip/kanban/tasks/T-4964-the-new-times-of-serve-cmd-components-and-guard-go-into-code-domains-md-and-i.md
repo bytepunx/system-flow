@@ -24,16 +24,16 @@ touches: [design/system/code-domains.md, design/issues/I-0625-the-short-tests-of
 after: [T-4961, T-4962, T-4963]
 usage:
   source: log
-  seconds: 2190
+  seconds: 2193
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 50
-      output: 158
-      cache_read: 3651680
-      cache_write: 96935
-      cost: 3.1098
+      input: 4662
+      output: 32529
+      cache_read: 3587306
+      cache_write: 345966
+      cost: 3.5354
 ---
 # T-4964 The new times of serve, cmd, components, and guard go into code-domains.md, and I-0625 is closed
 

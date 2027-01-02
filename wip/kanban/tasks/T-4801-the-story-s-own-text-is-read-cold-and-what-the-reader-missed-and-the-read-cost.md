@@ -24,16 +24,16 @@ touches: [design/system/agent-context.md, ".claude/agents/cold-reader.md", templ
 after: [T-4798, T-4799, T-4800]
 usage:
   source: log
-  seconds: 198
+  seconds: 207
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 8
-      output: 96
-      cache_read: 707809
-      cache_write: 14070
-      cost: 0.5995
+      input: 151
+      output: 5440
+      cache_read: 706131
+      cache_write: 49194
+      cost: 0.6351
 ---
 # T-4801 The story's own text is read cold, and what the reader missed and the read cost are recorded
 

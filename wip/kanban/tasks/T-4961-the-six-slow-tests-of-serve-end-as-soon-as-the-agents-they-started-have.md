@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 1733
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 33
-      output: 192
-      cache_read: 1379176
-      cache_write: 288798
-      cost: 1.3838
+      input: 2075
+      output: 14474
+      cache_read: 1596207
+      cache_write: 153941
+      cost: 1.5731
+    - model: claude-sonnet-5-6
+      input: 38
+      output: 22213
+      cache_read: 1426141
+      cache_write: 196222
+      cost: 0.8554
 ---
 # T-4961 The six slow tests of serve end as soon as the agents they started have
 

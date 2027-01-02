@@ -3,12 +3,18 @@ id: T-4993
 type: task
 nature: remediation
 title: The kluster and close-out request tests that expect an answer give flai serve's stand-in 30 seconds to take the request, and the stand-in ends with its test
-status: backlog
+status: in-progress
 parent: S-1152
 owner: alex
 created: 2027-01-02T10:54:04Z
-updated: 2027-01-02T10:54:04Z
-transitions: []
+updated: 2027-01-02T11:14:15Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:14:15Z
+    by: agent-S-1152
+  - to: in-progress
+    at: 2027-01-02T11:14:15Z
+    by: agent-S-1152
 stream: S-1152
 tags: [flai, tests]
 touches: [flai/internal/kluster/request_test.go, flai/internal/closeout/closeout_test.go]

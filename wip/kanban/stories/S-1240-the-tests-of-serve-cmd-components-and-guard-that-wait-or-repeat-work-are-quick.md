@@ -3,17 +3,20 @@ id: S-1240
 type: story
 nature: improvement
 title: The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself
-status: in-progress
+status: review
 parent: E-0048
 owner: alex
 created: 2027-01-02T09:26:53Z
-updated: 2027-01-02T11:12:26Z
+updated: 2027-01-02T11:13:18Z
 transitions:
   - to: ready
     at: 2027-01-02T09:42:28Z
     by: orchestrator
   - to: in-progress
     at: 2027-01-02T09:50:28Z
+    by: agent-S-1240
+  - to: review
+    at: 2027-01-02T11:13:18Z
     by: agent-S-1240
 tags: [cli]
 topics: [testing, architecture, devex]
@@ -28,26 +31,36 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 4127
-  estimated: true
-  priced_by: estimate
+  seconds: 4977
+  priced_by: harness
   turns:
     - day: 2027-01-02
-      test_runs: 2
-      work: 40
+      test_runs: 3
+      work: 56
   subagents:
     - type: general-purpose
       runs: 3
       calls: 41
-      cost: 3.7351
+      cost: 4.2462
       last: 2027-01-02T09:54:01Z
+    - type: verifier
+      runs: 2
+      calls: 18
+      cost: 0.946
+      last: 2027-01-02T11:07:06Z
   models:
     - model: claude-opus-5-6
-      input: 178
-      output: 756
-      cache_read: 10188427
-      cache_write: 1382793
-      cost: 9.5995
+      input: 19744
+      output: 137753
+      cache_read: 15191606
+      cache_write: 1465106
+      cost: 14.9719
+    - model: claude-sonnet-5-6
+      input: 42
+      output: 24566
+      cache_read: 1577227
+      cache_write: 217010
+      cost: 0.946
   strategic:
     - kind: orchestrator
       seconds: 6
@@ -74,41 +87,41 @@ finalized:
   at: 2027-01-02T09:42:13Z
 evidence:
   - criterion: "The six tests of `serve` named in the Notes end without waiting for their lab's cleanup to give up. The cleanup still waits for an agent a test did start, and a test shows that."
-    commit: affd3060d647587b8ea05783ae1390034a2990a0
+    commit: 4f54e623eca6deaea8234ee4e78973461d8ffde1
     files: [flai/internal/serve/agents_test.go]
-    test: "TestTheLabSettlesOnlyWhatRuns; flai test of agents_test.go passed, and the six tests take at most 0.27 s each"
+    test: "TestTheLabSettlesOnlyWhatRuns; the six tests take at most 0.06 s each in two runs of the package, and the close-out's go-test tier passed"
     by: agent-S-1240
-    at: 2027-01-02T10:27:55Z
+    at: 2027-01-02T11:13:14Z
   - criterion: "`TestReleasePendingFailsWhenTheIndexLockStaysHeld` and `TestStartDevServerGivesUpAfterThreePortsAllTaken` check what they do today and no longer wait out the real intervals. flai itself waits as long as before."
-    commit: 17e7fded90cef27e37a31f4b427bd975c5f03c66
+    commit: ab29b072bd2798288e1894710f0c6959eab1aa17
     files: [flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go]
-    test: "TestRunPastIndexLockWaitsNineSecondsInAllForALockThatStaysHeld and the two named tests; flai test of the five files passed"
+    test: "the two named tests, at 1 s and 0.3 s; TestRunPastIndexLockWaitsNineSecondsInAllForALockThatStaysHeld pins flai's own waits"
     by: agent-S-1240
-    at: 2027-01-02T10:27:55Z
+    at: 2027-01-02T11:13:14Z
   - criterion: "The short tests of `guard` take at most half of their time before this story, both measured on one host in one session, and every verdict they check is the same. If half cannot be reached, the operator has decided on a thread whether what was reached is enough."
-    commit: 3d946172b9024ab01ee9a023b857770cc35181cb
+    commit: 744648154c02403b49dda92f350593d3fc4e10e4
     files: [flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
-    test: "old and new test binaries in turn in one session: 178.0 and 173.3 s before, 10.1 and 10.6 s after; 23,661 calls judged by both with no difference"
+    test: "old and new test binaries in turn in one session: 178.0 and 173.3 s before, 10.1 and 10.6 s after; 23,661 calls judged by both with no difference; go test -race passed"
     by: agent-S-1240
-    at: 2027-01-02T10:27:55Z
+    at: 2027-01-02T11:13:14Z
   - criterion: No test function is dropped, and no assertion is removed or weakened.
-    commit: 3d946172b9024ab01ee9a023b857770cc35181cb
+    commit: 744648154c02403b49dda92f350593d3fc4e10e4
     files: [flai/cmd/release_lock_test.go, flai/internal/components/devserver_test.go, flai/internal/guard/roles_test.go, flai/internal/serve/agents_test.go, flai/internal/storygit/indexlock_test.go]
-    test: "git diff main of the five test files: no test function and no assertion is removed"
+    test: "the verifier's review of the diff of the five test files: no test function dropped, no assertion removed or weakened"
     by: agent-S-1240
-    at: 2027-01-02T10:27:55Z
+    at: 2027-01-02T11:13:14Z
   - criterion: "`code-domains.md` has the new times of `serve`, `cmd`, `components`, and `guard`. In its table of splits, each row not yet split is measured from them, and the targets of publishing a release and of the strategic roles are stated against them."
-    commit: d52ec3351136d07e02871e0d8725816dbc922524
+    commit: 7c305a709ceb554611d659e388befbd6d0a86d62
     files: [design/system/code-domains.md]
-    test: "two runs at the go-test tier's settings on 2027-01-02, the first by scripts/test-cost.sh --save: cmd 154 s, serve 93 s, components 6 s, guard 9 s; flai check --strict passed"
+    test: "two runs at the go-test tier's settings on 2027-01-02: cmd 154 s, serve 93 s, components 6 s, guard 9 s; a verifier checked the figures against the raw output"
     by: agent-S-1240
-    at: 2027-01-02T10:59:29Z
+    at: 2027-01-02T11:13:14Z
   - criterion: "I-0625 is closed with `flai issue close I-0625 --reason`, saying what fixed it."
-    commit: d52ec3351136d07e02871e0d8725816dbc922524
+    commit: c8b6c20dcd1c9d212d0250f60ba44654d06ad222
     files: [design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md]
-    test: "closed with the MCP tool issue_close, which does what flai issue close does; status: closed with the reason under Remediation"
+    test: "status: closed with the reason under Remediation, written by the MCP tool issue_close, which does what flai issue close does"
     by: agent-S-1240
-    at: 2027-01-02T10:59:29Z
+    at: 2027-01-02T11:13:14Z
 ---
 # S-1240 The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself
 

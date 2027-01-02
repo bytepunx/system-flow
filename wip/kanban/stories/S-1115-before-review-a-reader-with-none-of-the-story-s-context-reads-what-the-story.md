@@ -3,17 +3,20 @@ id: S-1115
 type: story
 nature: feature
 title: Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
-status: in-progress
+status: review
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:41Z
-updated: 2027-01-02T11:12:07Z
+updated: 2027-01-02T11:14:50Z
 transitions:
   - to: ready
     at: 2027-01-02T10:05:55Z
     by: orchestrator
   - to: in-progress
     at: 2027-01-02T10:52:34Z
+    by: agent-S-1115
+  - to: review
+    at: 2027-01-02T11:14:50Z
     by: agent-S-1115
 blocked:
   - from: 2027-01-02T10:52:36Z
@@ -44,26 +47,43 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 949
-  estimated: true
-  priced_by: estimate
+  seconds: 1343
+  priced_by: harness
   turns:
     - day: 2027-01-02
       test_runs: 2
-      work: 28
+      hand_edits: 1
+      work: 42
   subagents:
     - type: general-purpose
-      runs: 7
+      runs: 8
       calls: 0
       cost: 0
-      last: 2027-01-02T11:05:18Z
+      last: 2027-01-02T11:14:28Z
+    - type: verifier
+      runs: 2
+      calls: 17
+      cost: 1.0814
+      last: 2027-01-02T11:12:36Z
   models:
+    - model: claude-haiku-5-5
+      input: 4
+      output: 4232
+      cache_read: 8541
+      cache_write: 37053
+      cost: 0.0068
     - model: claude-opus-5-6
-      input: 68
-      output: 374
-      cache_read: 4910722
-      cache_write: 515572
-      cost: 4.5062
+      input: 1837
+      output: 66340
+      cache_read: 8611165
+      cache_write: 599911
+      cost: 7.7446
+    - model: claude-sonnet-5-6
+      input: 46
+      output: 24092
+      cache_read: 1316802
+      cache_write: 283476
+      cost: 1.0814
   strategic:
     - kind: planner
       seconds: 694
@@ -108,6 +128,49 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T10:05:50Z
+evidence:
+  - criterion: "Before the move to review, the story's agent hands a fresh sub-agent the text the story wrote for the operator, and nothing else about the story: no narrative, no diff, no conversation"
+    commit: bc1e5ec3294d29957096a12d7b12b0320d4c9433
+    files: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/conventions/delegation.md, template/root/design/conventions/delegation.md, ".claude/agents/cold-reader.md"]
+    test: TestEveryStoryAgentsPromptAsksForTheColdReadOfWhatTheOperatorReads, go-test tier of the close-out at bc1e5ec32
+    by: agent-S-1115
+    at: 2027-01-02T11:14:35Z
+  - criterion: The convention names which text that is, at least the report the operator reads at review and the thread entries the story's agent wrote to the operator
+    commit: bc1e5ec3294d29957096a12d7b12b0320d4c9433
+    files: [design/conventions/delegation.md, template/root/design/conventions/delegation.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md]
+    test: "verifier's review at 825ffa47e; markdown and template tiers of the close-out at bc1e5ec32"
+    by: agent-S-1115
+    at: 2027-01-02T11:14:35Z
+  - criterion: The reader answers in its own words what was done, what is true now, and what the operator has to do next, and lists each ID, term, or sentence it could not understand from the text alone
+    commit: bc1e5ec3294d29957096a12d7b12b0320d4c9433
+    files: [".claude/agents/cold-reader.md", template/root/.claude/agents/cold-reader.md, design/conventions/delegation.md, flai/internal/harness/harness.go]
+    test: "the reader's answer to this story's report, recorded in the narrative's Decisions; TestEveryStoryAgentsPromptAsksForTheColdReadOfWhatTheOperatorReads"
+    by: agent-S-1115
+    at: 2027-01-02T11:14:35Z
+  - criterion: The story's agent revises the text where the reader's account differs from what it meant or where the reader got lost, and records in the narrative that the read was done
+    commit: bc1e5ec3294d29957096a12d7b12b0320d4c9433
+    files: [design/conventions/delegation.md, template/root/design/conventions/delegation.md, flai/internal/harness/harness.go]
+    test: TestEveryStoryAgentsPromptAsksForTheColdReadOfWhatTheOperatorReads, go-test tier of the close-out at bc1e5ec32
+    by: agent-S-1115
+    at: 2027-01-02T11:14:35Z
+  - criterion: "The cold read refuses nothing: a story can move to review whatever the reader said"
+    commit: bc1e5ec3294d29957096a12d7b12b0320d4c9433
+    files: [design/conventions/delegation.md, template/root/design/conventions/delegation.md, flai/internal/harness/harness.go, design/system/workflow.md]
+    test: "TestEveryStoryAgentsPromptAsksForTheColdReadOfWhatTheOperatorReads; the diff adds no check or refusal (verifier's review at 20aa0de38)"
+    by: agent-S-1115
+    at: 2027-01-02T11:14:35Z
+  - criterion: "The delegation convention describes the step, in `template/` and in this repository's `design/conventions/` in the same story, and an ADR records the decision, including which sub-agent role does the read and on which model"
+    commit: bc1e5ec3294d29957096a12d7b12b0320d4c9433
+    files: [template/root/design/conventions/delegation.md, design/conventions/delegation.md, design/adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md]
+    test: "verifier's review at 825ffa47e: both copies the same above the marker; check step of the close-out at bc1e5ec32"
+    by: agent-S-1115
+    at: 2027-01-02T11:14:35Z
+  - criterion: The step is run on this story's own text, and the narrative records what the reader missed and what the read cost
+    commit: bc1e5ec3294d29957096a12d7b12b0320d4c9433
+    files: [design/system/agent-context.md]
+    test: the narrative's Decisions in wip/agents/S-1115.md hold the read of this story's report, what the reader missed, 24,075 tokens and 6.9 seconds
+    by: agent-S-1115
+    at: 2027-01-02T11:14:35Z
 ---
 # S-1115 Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
 
@@ -119,13 +182,13 @@ The agent that wrote a report knows everything behind it, so it cannot see what 
 
 ## Acceptance criteria
 
-- [ ] Before the move to review, the story's agent hands a fresh sub-agent the text the story wrote for the operator, and nothing else about the story: no narrative, no diff, no conversation
-- [ ] The convention names which text that is, at least the report the operator reads at review and the thread entries the story's agent wrote to the operator
-- [ ] The reader answers in its own words what was done, what is true now, and what the operator has to do next, and lists each ID, term, or sentence it could not understand from the text alone
-- [ ] The story's agent revises the text where the reader's account differs from what it meant or where the reader got lost, and records in the narrative that the read was done
-- [ ] The cold read refuses nothing: a story can move to review whatever the reader said
-- [ ] The delegation convention describes the step, in `template/` and in this repository's `design/conventions/` in the same story, and an ADR records the decision, including which sub-agent role does the read and on which model
-- [ ] The step is run on this story's own text, and the narrative records what the reader missed and what the read cost
+- [x] Before the move to review, the story's agent hands a fresh sub-agent the text the story wrote for the operator, and nothing else about the story: no narrative, no diff, no conversation
+- [x] The convention names which text that is, at least the report the operator reads at review and the thread entries the story's agent wrote to the operator
+- [x] The reader answers in its own words what was done, what is true now, and what the operator has to do next, and lists each ID, term, or sentence it could not understand from the text alone
+- [x] The story's agent revises the text where the reader's account differs from what it meant or where the reader got lost, and records in the narrative that the read was done
+- [x] The cold read refuses nothing: a story can move to review whatever the reader said
+- [x] The delegation convention describes the step, in `template/` and in this repository's `design/conventions/` in the same story, and an ADR records the decision, including which sub-agent role does the read and on which model
+- [x] The step is run on this story's own text, and the narrative records what the reader missed and what the read cost
 
 ## Tasks
 - T-4797 An ADR decides who does the cold read, on which model, on which text, and when

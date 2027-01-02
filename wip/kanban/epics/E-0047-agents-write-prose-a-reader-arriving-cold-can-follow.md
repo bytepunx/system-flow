@@ -18,44 +18,43 @@ tags: [template, cli]
 topics: [communication, documentation]
 usage:
   source: sum
-  seconds: 3135
-  estimated: true
-  priced_by: estimate
+  seconds: 3529
+  priced_by: harness
   turns:
     - day: 2027-01-02
       test_runs: 3
-      hand_edits: 2
-      work: 114
+      hand_edits: 3
+      work: 128
   subagents:
     - type: general-purpose
-      runs: 38
+      runs: 39
       calls: 58
       cost: 1.6134
-      last: 2027-01-02T11:05:18Z
+      last: 2027-01-02T11:14:28Z
     - type: verifier
-      runs: 5
-      calls: 39
-      cost: 2.1558
-      last: 2027-01-02T10:50:50Z
+      runs: 7
+      calls: 56
+      cost: 3.2372
+      last: 2027-01-02T11:12:36Z
   models:
     - model: claude-haiku-5-5
-      input: 136992
-      output: 11161
-      cache_read: 0
-      cache_write: 0
-      cost: 0.1193
+      input: 136996
+      output: 15393
+      cache_read: 8541
+      cache_write: 37053
+      cost: 0.1261
     - model: claude-opus-5-6
-      input: 2171
-      output: 220315
-      cache_read: 26433261
-      cache_write: 2334757
-      cost: 25.2402
+      input: 3940
+      output: 286281
+      cache_read: 30133704
+      cache_write: 2419096
+      cost: 28.4786
     - model: claude-sonnet-5-6
-      input: 88
-      output: 60906
-      cache_read: 3233070
-      cache_write: 489301
-      cost: 2.1558
+      input: 134
+      output: 84998
+      cache_read: 4549872
+      cache_write: 772777
+      cost: 3.2372
   strategic:
     - kind: planner
       seconds: 1490

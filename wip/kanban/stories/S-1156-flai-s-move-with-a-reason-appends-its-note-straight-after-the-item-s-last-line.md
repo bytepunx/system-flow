@@ -3,11 +3,14 @@ id: S-1156
 type: story
 nature: remediation
 title: flai's move with a reason appends its note straight after the item's last line, so Notes that end in a table fail MD058 and Notes that end in a paragraph fail MD032
-status: backlog
+status: ready
 owner: alex
 created: 2027-01-02T08:59:14Z
-updated: 2027-01-02T11:12:49Z
-transitions: []
+updated: 2027-01-02T11:14:40Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:14:40Z
+    by: orchestrator
 tags: [flai, workflow]
 topics: [workflow]
 touches: [flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/storygit/itemmerge.go, flai/internal/storygit/itemmerge_test.go, design/system/work-hierarchy.md, design/system/workflow.md, design/issues/I-0527-flai-s-move-with-a-reason-appends-its-note-straight-after-the-item-s-last-line.md, design/issues/summary.md]
@@ -34,7 +37,16 @@ usage:
           cache_read: 2050627
           cache_write: 230997
           cost: 2.5731
-draft: true
+    - kind: orchestrator
+      seconds: 124
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 24
+          output: 217
+          cache_read: 1380390
+          cache_write: 121311
+          cost: 1.8993
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 8m
@@ -49,6 +61,9 @@ forecast:
   basis: "Its own forecast of 40m; 35th in the pull order with an in-progress limit of 2, behind S-1115, S-1240, S-1152, S-0997, S-1148, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154 and S-1155."
   by: flai
   at: 2027-01-02T11:12:49Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T11:13:18Z
 ---
 # S-1156 flai's move with a reason appends its note straight after the item's last line, so Notes that end in a table fail MD058 and Notes that end in a paragraph fail MD032
 

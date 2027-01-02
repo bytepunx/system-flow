@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1759
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 42
-      output: 158
-      cache_read: 2229008
-      cache_write: 361038
-      cost: 2.1487
+      input: 3221
+      output: 22475
+      cache_read: 2478597
+      cache_write: 239040
+      cost: 2.4428
 ---
 # T-4963 The tests of guard judge their command lines in half the time, with every verdict the same
 

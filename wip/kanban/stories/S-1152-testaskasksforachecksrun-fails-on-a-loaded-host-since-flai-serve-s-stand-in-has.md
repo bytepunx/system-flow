@@ -3,14 +3,17 @@ id: S-1152
 type: story
 nature: remediation
 title: TestAskAsksForAChecksRun fails on a loaded host, since flai serve's stand-in has 50ms to take the request
-status: ready
+status: in-progress
 owner: alex
 created: 2027-01-02T08:59:10Z
-updated: 2027-01-02T11:01:45Z
+updated: 2027-01-02T11:13:25Z
 transitions:
   - to: ready
     at: 2027-01-02T10:59:47Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T11:13:25Z
+    by: agent-S-1152
 tags: []
 topics: [testing]
 touches: [flai/internal/kluster/request_test.go, flai/internal/closeout/closeout_test.go, design/issues/I-0632-testaskasksforachecksrun-fails-on-a-loaded-host-since-flai-serve-s-stand-in-has.md, design/issues/summary.md]

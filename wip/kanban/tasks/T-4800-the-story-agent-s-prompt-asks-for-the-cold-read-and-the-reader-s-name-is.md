@@ -26,14 +26,20 @@ usage:
   source: log
   seconds: 470
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 11
-      output: 43
-      cache_read: 496247
-      cache_write: 29501
-      cost: 0.4366
+      input: 110
+      output: 3962
+      cache_read: 514281
+      cache_write: 35828
+      cost: 0.4625
+    - model: claude-sonnet-5-6
+      input: 36
+      output: 19108
+      cache_read: 1044372
+      cache_write: 224828
+      cost: 0.8577
 ---
 # T-4800 The story agent's prompt asks for the cold read, and the reader's name is reserved
 

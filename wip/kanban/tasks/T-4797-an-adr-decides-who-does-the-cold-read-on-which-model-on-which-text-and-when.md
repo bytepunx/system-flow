@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 142
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 10
-      output: 44
-      cache_read: 1628989
-      cache_write: 62572
-      cost: 1.4047
+      input: 353
+      output: 12747
+      cache_read: 1654652
+      cache_write: 115274
+      cost: 1.4881
 ---
 # T-4797 An ADR decides who does the cold read, on which model, on which text, and when
 
