@@ -6,7 +6,7 @@ status: open
 count: 1
 first_reported: 2026-12-30T14:50:50Z
 last_reported: 2026-12-30T14:50:50Z
-updated: 2026-12-30T14:50:50Z
+updated: 2027-01-02T09:00:46Z
 ---
 
 # I-0612 flai check finds `components.examples` outside the story at close-out
@@ -113,3 +113,5 @@ flai check found outside the story:
 `design/components/flaiover/src/lib/components/explorer/SourcePicker.examples.json`: its examples are not checked, since the props of src/lib/components/explorer/SourcePicker.svelte in flaiover could not be read: node failed reading the props of the components in flaiover: exec: WaitDelay expired before I/O complete
 
 ## Remediation
+
+Story S-1225 remediates this issue, created from it at 2027-01-02T09:00:46Z.
