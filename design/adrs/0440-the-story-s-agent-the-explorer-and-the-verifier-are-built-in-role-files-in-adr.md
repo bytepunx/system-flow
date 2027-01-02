@@ -93,7 +93,7 @@ A call entry is ADR-0207 §2's: the call's name, or `{call: <name>, when: <condi
   - An unknown step of the loop is passed over; the fixed steps are always there.
   - The story role's field names, and the sub-agent files', join `flai/internal/workitem/front-matter-fields.txt`, so that the first release with a new field raises `flai.minimum`, and an upgraded host reads the field.
 - **A template that does not parse**, or a part a template calls that exists nowhere, refuses the start, as above.
-- **A sub-agent file that does not parse**, `explore.md`, `verify.md`, or one a project wrote, on the main branch, refuses the start of every story whose role names it in `sub_agents`, as a broken `story.md` does, with the same way out, since the start would otherwise hand work to a sub-agent whose grants flai cannot read.
+- **A sub-agent file that does not parse**, or breaks a rule `flai check` reports as `roles.file` other than an unknown name, `explore.md`, `verify.md`, or one a project wrote, on the main branch, refuses the start of every story whose role names it in `sub_agents`, as a broken `story.md` does, with the same way out, since the start would otherwise hand work to a sub-agent whose grants flai cannot read.
 
 ### 5. The situations
 
@@ -176,7 +176,7 @@ Where the built-ins cannot render today's words byte for byte, such as a list jo
 | Field | Type | Meaning | Allowed values |
 |-------|------|---------|----------------|
 | `title`, `updated`, `status` | | As in §2. | Required. |
-| `name` | string | The definition's name, which the Agent tool takes as `subagent_type`. | Kebab-case; equal to the stem; unique across every role file. `explorer` in `explore.md`, `verifier` in `verify.md`. Required. |
+| `name` | string | The definition's name, which the Agent tool takes as `subagent_type`. | Kebab-case; equal to the stem; unique across every role file. `explorer` in `explore.md`, `verifier` in `verify.md`; not `cold-reader`, which stays the hand-written definition's. Required. |
 | `role` | string | The verb `flai prime --role` and `agent.roles.<role>` in the manifest take. | `explore` in `explore.md`, `verify` in `verify.md`; a project's own kebab-case verb otherwise, not a strategic role's or `story`. Required. |
 | `sub_agent` | boolean | Marks the file as a sub-agent's. | `true`. Required. |
 | `definition` | mapping | What flai generates the definition from: `description`, `tools`, `model`. | As ADR-0207 §2; all three required. The baseline's are today's `.claude/agents/explorer.md` and `verifier.md`, with `model: haiku` and `model: sonnet`. |

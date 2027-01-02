@@ -22,6 +22,8 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 
 [ADR-0440](../../adrs/0440-the-story-s-agent-the-explorer-and-the-verifier-are-built-in-role-files-in-adr.md) makes the story's agent, the explorer, and the verifier built-in role files here, beside the strategic roles. The cold reader ([ADR-0439](../../adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md)) has no role file: it stays `.claude/agents/cold-reader.md`, under the guard's rules for a sub-agent with no role file.
 
+In flai today the story's agent's prompts, grants, starts, and task loop are Go, flai reads none of the three files below, and the template ships the explorer and the verifier as `.claude/agents/explorer.md` and `verifier.md`. The table and the paragraphs after it say what ADR-0440 decides for them.
+
 | File | Role | Name | What it is |
 |------|------|------|------------|
 | `story.md` | `story` | `story` | The story's agent. Its front matter names one start template per situation `flai serve` starts or resumes it in (`starts`) and the paragraphs they share (`parts`), the sub-agents it may hand work to (`sub_agents`), its grants (`tools`, `commands`, `files`), the starts it takes (`trigger`), its `auto_restarts`, the steps `task_done` runs (`loop`), and the hand-off before review (`hand_off`). Its body is its definition's prompt, and a project adds to one situation's prompt under `### Start prompt: <situation>` below the marker |
