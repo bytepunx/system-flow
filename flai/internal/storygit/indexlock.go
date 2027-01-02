@@ -24,8 +24,19 @@ var indexLockWaits = []time.Duration{
 // lock: "fatal: Unable to create '<path>/index.lock': File exists."
 const indexLockHeld = "index.lock': File exists"
 
+// lockWaiter is a runner that does RunPastIndexLock's waits itself. Only a
+// test's runner is one: it sees each wait flai asks for without spending it.
+// execx.System is not one, so a command sleeps for each.
+type lockWaiter interface {
+	WaitForIndexLock(d time.Duration)
+}
+
 // RunPastIndexLock runs git with args in dir, running it again while another process holds the index lock.
 func RunPastIndexLock(r execx.Runner, dir string, args ...string) (string, error) {
+	sleep := time.Sleep
+	if w, ok := r.(lockWaiter); ok {
+		sleep = w.WaitForIndexLock
+	}
 	out, err := r.Run(dir, "git", args...)
 	var waited time.Duration
 	for _, wait := range indexLockWaits {
@@ -33,7 +44,7 @@ func RunPastIndexLock(r execx.Runner, dir string, args ...string) (string, error
 			return out, err
 		}
 		// The lock file is never removed here: it may belong to a live process.
-		time.Sleep(wait)
+		sleep(wait)
 		waited += wait
 		out, err = r.Run(dir, "git", args...)
 	}

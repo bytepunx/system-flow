@@ -94,6 +94,7 @@ func runFakeVite(mode string) {
 		w.Header().Set(HarnessHeader, token)
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, "harness")
+		fmt.Println("answered", status)
 		if mode == "crash-later" {
 			crash.Do(func() {
 				go func() {
@@ -299,6 +300,47 @@ func holdPorts(t *testing.T, n int, h http.Handler) (int, *int) {
 	return held, picks
 }
 
+// shortProbes makes each of StartDevServer's asks give up, for the test, after
+// 100ms, under pollEvery: a port whose holder never answers keeps it no
+// longer than that from seeing that vite has exited.
+func shortProbes(t *testing.T) {
+	t.Helper()
+	saved := probeTimeout
+	t.Cleanup(func() { probeTimeout = saved })
+	probeTimeout = 100 * time.Millisecond
+}
+
+// endDeadline makes the deadline StartDevServer gives a vite pass, for the
+// test, once the func it returns is called, or after the options' Timeout
+// when it is not. An answer being read then is still counted: StartDevServer
+// looks at its deadline between two asks.
+func endDeadline(t *testing.T) func() {
+	t.Helper()
+	end := make(chan struct{})
+	saved := startDeadline
+	t.Cleanup(func() { startDeadline = saved })
+	startDeadline = func(d time.Duration) *time.Timer {
+		timer := time.NewTimer(d)
+		go func() {
+			select {
+			case <-end:
+				timer.Reset(0)
+			case <-t.Context().Done():
+			}
+		}()
+		return timer
+	}
+	return sync.OnceFunc(func() { close(end) })
+}
+
+// writerFunc is an io.Writer that is called with each write.
+type writerFunc func(p []byte)
+
+func (f writerFunc) Write(p []byte) (int, error) {
+	f(p)
+	return len(p), nil
+}
+
 func TestStartDevServerRunsTheSubProjectsViteAndWaitsForItToAnswer(t *testing.T) {
 	opts, state := newFakeVite(t, "serve")
 	var out syncBuffer
@@ -425,6 +467,7 @@ func TestStopFromManyGoroutinesStopsOnce(t *testing.T) {
 func TestStartDevServerStartsViteAgainOnAnotherPortWhenItsPortWasTaken(t *testing.T) {
 	opts, _ := newFakeVite(t, "serve")
 	held, picks := holdPorts(t, 1, nil)
+	shortProbes(t)
 	s, err := StartDevServer(context.Background(), opts)
 	if err != nil {
 		t.Fatal(err)
@@ -443,6 +486,7 @@ func TestStartDevServerStartsViteAgainOnAnotherPortWhenItsPortWasTaken(t *testin
 func TestStartDevServerGivesUpAfterThreePortsAllTaken(t *testing.T) {
 	opts, _ := newFakeVite(t, "serve")
 	_, picks := holdPorts(t, portTries, nil)
+	shortProbes(t)
 	pids := launchedPIDs(t)
 	_, err := StartDevServer(context.Background(), opts)
 	if err == nil {
@@ -501,12 +545,20 @@ func TestStartDevServerStopsAViteThatDoesNotAnswerInTime(t *testing.T) {
 // I-0329: a vite that answers 404 is waited for until the deadline, and the
 // error names the 404 only when the fake was serving before it. Under host
 // load the fake had not started within the old 600ms deadline. The fake's
-// start delay, longer than that deadline, makes that happen every time, and
-// the deadline allows the delay with room for a loaded host's start.
+// start delay, longer than that deadline, makes that happen every time. The
+// deadline allows the delay with room for a loaded host's start, and here
+// passes as soon as the fake says it has answered.
 func TestStartDevServerSaysWhatAViteThatDoesNotAnswer200Answered(t *testing.T) {
 	opts, _ := newFakeVite(t, "not-found")
 	t.Setenv("FLAI_FAKE_VITE_DELAY", "1")
 	opts.Timeout = 5 * time.Second
+	passed := endDeadline(t)
+	var out syncBuffer
+	opts.Output = writerFunc(func(p []byte) {
+		if _, _ = out.Write(p); strings.Contains(out.String(), "answered 404") {
+			passed()
+		}
+	})
 	pids := launchedPIDs(t)
 	_, err := StartDevServer(context.Background(), opts)
 	if err == nil || !strings.Contains(err.Error(), "it answered 404, and the harness answers 200") {
@@ -626,7 +678,12 @@ func TestStartDevServerDoesNotTakeAnotherServerOnItsPortForVite(t *testing.T) {
 func TestStartDevServerSaysAnotherServerAnswersWhenOnlyItDoes(t *testing.T) {
 	opts, _ := newFakeVite(t, "never-answer")
 	opts.Timeout = 2 * time.Second
-	held, _ := holdPorts(t, 1, harnessAnswer())
+	passed := endDeadline(t)
+	another := harnessAnswer()
+	held, _ := holdPorts(t, 1, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		another.ServeHTTP(w, r)
+		passed()
+	}))
 	pids := launchedPIDs(t)
 	_, err := StartDevServer(context.Background(), opts)
 	if err == nil {

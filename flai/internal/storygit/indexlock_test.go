@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -97,6 +98,52 @@ func TestRunPastIndexLockReturnsAnyOtherFailureAtOnce(t *testing.T) {
 	}
 	if g.runs != 1 {
 		t.Errorf("runs = %d, want 1", g.runs)
+	}
+}
+
+// waitingGit is a lockedGit that does the waits itself, and keeps them.
+type waitingGit struct {
+	lockedGit
+	waits []time.Duration
+}
+
+func (g *waitingGit) WaitForIndexLock(d time.Duration) { g.waits = append(g.waits, d) }
+
+// The waits are flai's own here, not shortened: each is asked for once, in
+// order, 9.1s in all, and the error says that sum.
+func TestRunPastIndexLockWaitsNineSecondsInAllForALockThatStaysHeld(t *testing.T) {
+	g := &waitingGit{lockedGit: lockedGit{outs: []string{lockedOut}}}
+	_, err := RunPastIndexLock(g, "/repo", "add", "-A")
+	if err == nil || !strings.Contains(err.Error(), "throughout the 9.1s flai waited") {
+		t.Errorf("err = %v, want one that says flai waited 9.1s", err)
+	}
+	want := []time.Duration{
+		100 * time.Millisecond, 200 * time.Millisecond, 400 * time.Millisecond,
+		800 * time.Millisecond, 1600 * time.Millisecond,
+		2 * time.Second, 2 * time.Second, 2 * time.Second,
+	}
+	if !slices.Equal(g.waits, want) {
+		t.Errorf("waits %v, want %v", g.waits, want)
+	}
+	if g.runs != len(want)+1 {
+		t.Errorf("runs = %d, want %d: the first and one after each wait", g.runs, len(want)+1)
+	}
+}
+
+// The runner every command has does not do the waits itself, and with such a
+// runner RunPastIndexLock spends them.
+func TestRunPastIndexLockSleepsWithARunnerThatDoesNotWaitItself(t *testing.T) {
+	if _, ok := execx.Runner(execx.System{}).(lockWaiter); ok {
+		t.Error("execx.System does the waits itself, so a command may not sleep")
+	}
+	shortWaits(t, 3, 20*time.Millisecond)
+	g := &lockedGit{outs: []string{lockedOut}}
+	began := time.Now()
+	if _, err := RunPastIndexLock(g, "/repo", "add", "-A"); err == nil {
+		t.Fatal("no error while the lock stayed held")
+	}
+	if took := time.Since(began); took < 60*time.Millisecond {
+		t.Errorf("gave up after %s, want three waits of 20ms first", took)
 	}
 }
 

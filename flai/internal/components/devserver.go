@@ -36,8 +36,9 @@ const maxLine = 4096
 // it answers.
 const pollEvery = 150 * time.Millisecond
 
-// probeTimeout bounds one of those asks.
-const probeTimeout = 2 * time.Second
+// probeTimeout bounds one of those asks. A variable so that a test can
+// shorten it.
+var probeTimeout = 2 * time.Second
 
 // waitDelay is how long a dev server that has exited may leave its output
 // open, held by something it started, before it is no longer read.
@@ -80,6 +81,11 @@ var stopGrace = 5 * time.Second
 // pickPort finds the port StartDevServer starts vite on. A variable so that a
 // test can hand it a port that is taken.
 var pickPort = freePort
+
+// startDeadline starts the timer that ends the wait for a dev server to
+// answer. A variable so that a test can end the wait once it has seen what it
+// waits for.
+var startDeadline = time.NewTimer
 
 // launched is told the pid of each vite StartDevServer starts. A variable so
 // that a test can learn the pid of a vite stopped before StartDevServer
@@ -345,7 +351,7 @@ func (s *DevServer) await(ctx context.Context, timeout time.Duration) error {
 		Timeout:   probeTimeout,
 	}
 	defer client.CloseIdleConnections()
-	deadline := time.NewTimer(timeout)
+	deadline := startDeadline(timeout)
 	defer deadline.Stop()
 	tick := time.NewTicker(pollEvery)
 	defer tick.Stop()

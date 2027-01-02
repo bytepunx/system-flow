@@ -5,17 +5,22 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 )
 
 // heldLockRunner is the real runner with another git process holding the
 // main checkout's index lock throughout: before every git add -A asked of it,
-// .git/index.lock is made where git makes it.
+// .git/index.lock is made where git makes it. It does the waits for the lock
+// itself (storygit.RunPastIndexLock), adding them up without spending them.
 type heldLockRunner struct {
 	execx.System
-	lock string
+	lock   string
+	waited time.Duration
 }
+
+func (h *heldLockRunner) WaitForIndexLock(d time.Duration) { h.waited += d }
 
 func (h *heldLockRunner) Run(dir, name string, args ...string) (string, error) {
 	if name == "git" && len(args) > 1 && args[0] == "add" && args[1] == "-A" {
@@ -86,8 +91,9 @@ func TestReleasePendingFailsWhenTheIndexLockStaysHeld(t *testing.T) {
 	root, remote := acceptedPendingProject(t)
 	lock := filepath.Join(root, ".git", "index.lock")
 	remoteHead := gitIn(t, remote, "rev-parse", "main")
+	r := &heldLockRunner{lock: lock}
 
-	_, errOut, code := runWithApp(t, &app{configPath: configOf(t), cwd: root, runner: &heldLockRunner{lock: lock}}, "release", "--pending")
+	_, errOut, code := runWithApp(t, &app{configPath: configOf(t), cwd: root, runner: r}, "release", "--pending")
 	if code == 0 {
 		t.Fatal("the publish whose lock stays held exits non-zero")
 	}
@@ -95,6 +101,9 @@ func TestReleasePendingFailsWhenTheIndexLockStaysHeld(t *testing.T) {
 		if !strings.Contains(errOut, want) {
 			t.Errorf("the error names %q:\n%s", want, errOut)
 		}
+	}
+	if r.waited != 9100*time.Millisecond {
+		t.Errorf("the publish waits %s for the lock, want 9.1s", r.waited)
 	}
 	if tags := gitIn(t, root, "tag", "--list", "cli/*"); strings.Contains(tags, "cli/v1.1.0") {
 		t.Errorf("nothing is tagged: %s", tags)
