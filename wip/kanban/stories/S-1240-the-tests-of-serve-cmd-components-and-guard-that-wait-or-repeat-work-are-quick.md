@@ -3,15 +3,18 @@ id: S-1240
 type: story
 nature: improvement
 title: The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself
-status: ready
+status: in-progress
 parent: E-0048
 owner: alex
 created: 2027-01-02T09:26:53Z
-updated: 2027-01-02T09:50:23Z
+updated: 2027-01-02T09:50:28Z
 transitions:
   - to: ready
     at: 2027-01-02T09:42:28Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T09:50:28Z
+    by: agent-S-1240
 tags: [cli]
 topics: [testing, architecture, devex]
 touches: [flai/internal/serve/agents_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_test.go, flai/internal/serve/role_events_test.go, flai/internal/serve/assistanthost_test.go, flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_shell.go, flai/internal/guard/update_test.go, flai/internal/guard/push_test.go, design/system/code-domains.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md]

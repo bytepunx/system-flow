@@ -26,9 +26,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 588
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-02
+      test_runs: 3
+      work: 7
+  models:
+    - model: claude-opus-5-6
+      input: 22
+      output: 184
+      cache_read: 1648279
+      cache_write: 271831
+      cost: 1.5869
   strategic:
     - kind: orchestrator
       seconds: 134

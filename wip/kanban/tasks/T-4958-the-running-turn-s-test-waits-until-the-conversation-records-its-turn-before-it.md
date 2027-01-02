@@ -3,11 +3,11 @@ id: T-4958
 type: task
 nature: remediation
 title: The running turn's test waits until the conversation records its turn before it reads it
-status: in-progress
+status: done
 parent: S-1235
 owner: alex
 created: 2027-01-02T09:16:28Z
-updated: 2027-01-02T09:42:28Z
+updated: 2027-01-02T09:51:38Z
 transitions:
   - to: ready
     at: 2027-01-02T09:42:27Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2027-01-02T09:42:28Z
     by: agent-S-1235
+  - to: done
+    at: 2027-01-02T09:51:38Z
+    by: agent-S-1235
 stream: S-1235
 tags: [cli, tests]
 touches: [flai/internal/serve/assistant_test.go]
+usage:
+  source: log
+  seconds: 544
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 3
+      output: 5
+      cache_read: 278899
+      cache_write: 4866
+      cost: 0.2345
 ---
 # T-4958 The running turn's test waits until the conversation records its turn before it reads it
 

@@ -3,12 +3,18 @@ id: T-4960
 type: task
 nature: remediation
 title: The two changed packages pass in full, and I-0642 is closed saying what fixed it
-status: backlog
+status: in-progress
 parent: S-1235
 owner: alex
 created: 2027-01-02T09:16:42Z
-updated: 2027-01-02T09:16:42Z
-transitions: []
+updated: 2027-01-02T09:51:52Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:51:51Z
+    by: agent-S-1235
+  - to: in-progress
+    at: 2027-01-02T09:51:52Z
+    by: agent-S-1235
 stream: S-1235
 tags: [cli, tests]
 touches: [design/issues/I-0642-the-preference-tests-pass-only-for-a-user-named-alex-so-no-flai-release-since-1.md, design/issues/summary.md]
