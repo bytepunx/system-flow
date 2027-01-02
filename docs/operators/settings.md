@@ -1,6 +1,6 @@
 ---
 title: Settings index
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 ---
 
@@ -459,7 +459,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--allow-unsigned` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
 | `--answer` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
 | `--api` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
-| `--applies` | [flai preference add](../users/flai-reference.md#flai-preference-add) |
+| `--applies` | [flai preference add](../users/flai-reference.md#flai-preference-add), [flai thread overrule](../users/flai-reference.md#flai-thread-overrule) |
 | `--apply` | [flai order](../users/flai-reference.md#flai-order), [flai release](../users/flai-reference.md#flai-release) |
 | `--approve` | [flai upgrade block](../users/flai-reference.md#flai-upgrade-block) |
 | `--as-acceptance` | [flai verify](../users/flai-reference.md#flai-verify) |
@@ -481,7 +481,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--bucket` | [flai stats](../users/flai-reference.md#flai-stats) |
 | `--budget` | [flai prime](../users/flai-reference.md#flai-prime), [flai story start](../users/flai-reference.md#flai-story-start) |
 | `--build` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
-| `--by` | [flai accept](../users/flai-reference.md#flai-accept), [flai criteria tick](../users/flai-reference.md#flai-criteria-tick), [flai criteria untick](../users/flai-reference.md#flai-criteria-untick), [flai criteria unwaive](../users/flai-reference.md#flai-criteria-unwaive), [flai criteria waive](../users/flai-reference.md#flai-criteria-waive), [flai digest absorb](../users/flai-reference.md#flai-digest-absorb), [flai edit](../users/flai-reference.md#flai-edit), [flai message escalate](../users/flai-reference.md#flai-message-escalate), [flai message reply](../users/flai-reference.md#flai-message-reply), [flai message send](../users/flai-reference.md#flai-message-send), [flai message share](../users/flai-reference.md#flai-message-share), [flai move](../users/flai-reference.md#flai-move), [flai order](../users/flai-reference.md#flai-order), [flai queue add](../users/flai-reference.md#flai-queue-add), [flai stats](../users/flai-reference.md#flai-stats), [flai stream answer](../users/flai-reference.md#flai-stream-answer), [flai thread confirm](../users/flai-reference.md#flai-thread-confirm), [flai thread new](../users/flai-reference.md#flai-thread-new), [flai thread reply](../users/flai-reference.md#flai-thread-reply), [flai thread resolve](../users/flai-reference.md#flai-thread-resolve) |
+| `--by` | [flai accept](../users/flai-reference.md#flai-accept), [flai criteria tick](../users/flai-reference.md#flai-criteria-tick), [flai criteria untick](../users/flai-reference.md#flai-criteria-untick), [flai criteria unwaive](../users/flai-reference.md#flai-criteria-unwaive), [flai criteria waive](../users/flai-reference.md#flai-criteria-waive), [flai digest absorb](../users/flai-reference.md#flai-digest-absorb), [flai edit](../users/flai-reference.md#flai-edit), [flai message escalate](../users/flai-reference.md#flai-message-escalate), [flai message reply](../users/flai-reference.md#flai-message-reply), [flai message send](../users/flai-reference.md#flai-message-send), [flai message share](../users/flai-reference.md#flai-message-share), [flai move](../users/flai-reference.md#flai-move), [flai order](../users/flai-reference.md#flai-order), [flai queue add](../users/flai-reference.md#flai-queue-add), [flai stats](../users/flai-reference.md#flai-stats), [flai stream answer](../users/flai-reference.md#flai-stream-answer), [flai thread confirm](../users/flai-reference.md#flai-thread-confirm), [flai thread new](../users/flai-reference.md#flai-thread-new), [flai thread overrule](../users/flai-reference.md#flai-thread-overrule), [flai thread reply](../users/flai-reference.md#flai-thread-reply), [flai thread resolve](../users/flai-reference.md#flai-thread-resolve) |
 | `--candidates` | [flai plan](../users/flai-reference.md#flai-plan), [flai promote](../users/flai-reference.md#flai-promote) |
 | `--cat` | [flai prime](../users/flai-reference.md#flai-prime) |
 | `--check` | [flai self-upgrade](../users/flai-reference.md#flai-self-upgrade) |
@@ -503,7 +503,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--cost` | [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new) |
 | `--cost-of-delay-value` | [flai edit](../users/flai-reference.md#flai-edit) |
 | `--current` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
-| `--decision` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
+| `--decision` | [flai stream state](../users/flai-reference.md#flai-stream-state), [flai thread overrule](../users/flai-reference.md#flai-thread-overrule) |
 | `--defaults` | [flai new](../users/flai-reference.md#flai-new) |
 | `--deliver` | [flai release](../users/flai-reference.md#flai-release) |
 | `--deny` | [flai thread decide](../users/flai-reference.md#flai-thread-decide) |
@@ -512,7 +512,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--disable` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--draft` | [flai edit](../users/flai-reference.md#flai-edit), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--drafts` | [flai promote](../users/flai-reference.md#flai-promote) |
-| `--dry-run` | [flai accept](../users/flai-reference.md#flai-accept), [flai archive](../users/flai-reference.md#flai-archive), [flai digest compact](../users/flai-reference.md#flai-digest-compact), [flai digest seed](../users/flai-reference.md#flai-digest-seed), [flai host prune](../users/flai-reference.md#flai-host-prune), [flai import](../users/flai-reference.md#flai-import), [flai migrate ids](../users/flai-reference.md#flai-migrate-ids), [flai migrate settings](../users/flai-reference.md#flai-migrate-settings), [flai move](../users/flai-reference.md#flai-move), [flai push](../users/flai-reference.md#flai-push), [flai release](../users/flai-reference.md#flai-release), [flai template push](../users/flai-reference.md#flai-template-push), [flai thread resolve](../users/flai-reference.md#flai-thread-resolve), [flai upgrade](../users/flai-reference.md#flai-upgrade) |
+| `--dry-run` | [flai accept](../users/flai-reference.md#flai-accept), [flai archive](../users/flai-reference.md#flai-archive), [flai digest compact](../users/flai-reference.md#flai-digest-compact), [flai digest seed](../users/flai-reference.md#flai-digest-seed), [flai host prune](../users/flai-reference.md#flai-host-prune), [flai import](../users/flai-reference.md#flai-import), [flai migrate ids](../users/flai-reference.md#flai-migrate-ids), [flai migrate settings](../users/flai-reference.md#flai-migrate-settings), [flai move](../users/flai-reference.md#flai-move), [flai push](../users/flai-reference.md#flai-push), [flai release](../users/flai-reference.md#flai-release), [flai template push](../users/flai-reference.md#flai-template-push), [flai thread overrule](../users/flai-reference.md#flai-thread-overrule), [flai thread resolve](../users/flai-reference.md#flai-thread-resolve), [flai upgrade](../users/flai-reference.md#flai-upgrade) |
 | `--enable` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--epic` | [flai board](../users/flai-reference.md#flai-board), [flai formula run](../users/flai-reference.md#flai-formula-run), [flai issue story](../users/flai-reference.md#flai-issue-story), [flai prime](../users/flai-reference.md#flai-prime), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--evaluate` | [flai release](../users/flai-reference.md#flai-release) |
@@ -597,6 +597,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--pending` | [flai push](../users/flai-reference.md#flai-push), [flai release](../users/flai-reference.md#flai-release) |
 | `--placed-by` | [flai order](../users/flai-reference.md#flai-order) |
 | `--port` | [flai dashboard](../users/flai-reference.md#flai-dashboard), [flai dashboard restart](../users/flai-reference.md#flai-dashboard-restart), [flai dashboard upgrade](../users/flai-reference.md#flai-dashboard-upgrade) |
+| `--preference` | [flai thread overrule](../users/flai-reference.md#flai-thread-overrule) |
 | `--print-body` | [flai adr new](../users/flai-reference.md#flai-adr-new), [flai epic new](../users/flai-reference.md#flai-epic-new), [flai story new](../users/flai-reference.md#flai-story-new), [flai task new](../users/flai-reference.md#flai-task-new) |
 | `--program` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--project` | [flai components list](../users/flai-reference.md#flai-components-list), [flai components serve](../users/flai-reference.md#flai-components-serve), [flai design init](../users/flai-reference.md#flai-design-init), [flai serve agent clear](../users/flai-reference.md#flai-serve-agent-clear), [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai serve agent harness test](../users/flai-reference.md#flai-serve-agent-harness-test), [flai serve agent image](../users/flai-reference.md#flai-serve-agent-image), [flai serve agent set](../users/flai-reference.md#flai-serve-agent-set), [flai serve checks](../users/flai-reference.md#flai-serve-checks), [flai serve checks clear](../users/flai-reference.md#flai-serve-checks-clear), [flai serve checks set](../users/flai-reference.md#flai-serve-checks-set), [flai serve checks show](../users/flai-reference.md#flai-serve-checks-show), [flai serve checks timeout](../users/flai-reference.md#flai-serve-checks-timeout) |

@@ -770,3 +770,43 @@ func TestTwoThousandThreadsAreReadOnce(t *testing.T) {
 		t.Errorf("the last card is %+v", c)
 	}
 }
+
+// Open asks the host for what the files do not say, and the rest stands where
+// the host cannot tell.
+func TestOpenTakesWhatTheHostSays(t *testing.T) {
+	l := newLab(t)
+	id := l.ask(threads.NewOptions{})
+	says := func(on bool, err error) func() (bool, error) { return func() (bool, error) { return on, err } }
+	left := func(err error) func() ([]Undecided, error) {
+		return func() ([]Undecided, error) {
+			return []Undecided{{Thread: id, At: "2027-01-01T09:00:00Z", Why: "it failed"}}, err
+		}
+	}
+	broken := errors.New("it is\nbroken")
+	for name, c := range map[string]struct {
+		host     Host
+		state    State
+		why      WhyKind
+		problems []string
+	}{
+		"on, and undecided":          {Host{says(true, nil), says(true, nil), left(nil)}, On, WhyUndecided, nil},
+		"off":                        {Host{says(false, nil), nil, nil}, Off, WhyDelegateOff, nil},
+		"not known":                  {Host{says(false, broken), nil, nil}, Unknown, WhyDelegateUnknown, []string{"whether the delegate is on is not known: it is broken"}},
+		"the orchestrator not known": {Host{says(true, nil), says(false, broken), left(nil)}, On, WhyUndecided, []string{"whether the orchestrator is on is not known"}},
+		"the runs not known":         {Host{says(true, nil), says(false, nil), left(broken)}, On, WhyUndecided, []string{"which threads the delegate failed to decide cannot be told"}},
+	} {
+		got, err := Open(l.git, l.repo, l.at, c.host)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got.Delegate != c.state || len(got.NeedsYou) != 1 || got.NeedsYou[0].Why.Kind != c.why || len(got.Problems) != len(c.problems) {
+			t.Errorf("%s: %+v", name, got)
+			continue
+		}
+		for i, want := range c.problems {
+			if !strings.Contains(got.Problems[i], want) {
+				t.Errorf("%s: the problem %q lacks %q", name, got.Problems[i], want)
+			}
+		}
+	}
+}

@@ -206,6 +206,7 @@ FLAI_CONFIG). Every command that prints data accepts --json.`,
 	root.AddCommand(newKlusterCmd(a))
 	root.AddCommand(newAssistantCmd(a))
 	root.AddCommand(newPreferenceCmd(a))
+	root.AddCommand(newLedgerCmd(a))
 	return root
 }
 

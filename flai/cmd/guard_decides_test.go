@@ -52,16 +52,16 @@ func TestGuardKeepsDecidingToTheDelegateAndConfirmingToTheOperator(t *testing.T)
 	}
 }
 
-// S-1136: of flai thread's subcommands the rule holds decide and confirm alone,
-// so that one added to the command is judged by the other rules and not taken
-// for a word the shell made.
+// S-1136, S-1140: of flai thread's subcommands the rule holds decide, confirm,
+// and overrule alone, so that one added to the command is judged by the other
+// rules and not taken for a word the shell made.
 func TestGuardKnowsFlaiThreadsSubcommands(t *testing.T) {
 	a := &app{log: slog.New(slog.DiscardHandler)}
 	gd := guard.Guard{Commands: []string{"thread"}, Story: "S-0001", Served: true}
 	held := 0
 	for _, c := range newThreadCmd(a).Commands() {
 		v := guard.Decide(gd, guard.Call{Story: "S-0001", Kind: guard.Shell, Command: "flai thread " + c.Name() + " TH-1"})
-		own := c.Name() == "decide" || c.Name() == "confirm"
+		own := c.Name() == "decide" || c.Name() == "confirm" || c.Name() == "overrule"
 		if own {
 			held++
 		}
@@ -69,8 +69,8 @@ func TestGuardKnowsFlaiThreadsSubcommands(t *testing.T) {
 			t.Errorf("a story's agent's flai thread %s: %+v", c.Name(), v)
 		}
 	}
-	if held != 2 {
-		t.Errorf("flai thread has %d of decide and confirm, want both", held)
+	if held != 3 {
+		t.Errorf("flai thread has %d of decide, confirm, and overrule, want all", held)
 	}
 }
 

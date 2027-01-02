@@ -35,7 +35,7 @@ func newThreadCmd(a *app) *cobra.Command {
 		Use:   "thread",
 		Short: "Threads between the designer and agents, anchored to documents and items (wip/threads)",
 	}
-	c.AddCommand(newThreadNewCmd(a), newThreadReplyCmd(a), newThreadConfirmCmd(a), newThreadDecideCmd(a), newThreadResolveCmd(a), newThreadListCmd(a), newThreadShowCmd(a))
+	c.AddCommand(newThreadNewCmd(a), newThreadReplyCmd(a), newThreadConfirmCmd(a), newThreadDecideCmd(a), newThreadOverruleCmd(a), newThreadResolveCmd(a), newThreadListCmd(a), newThreadShowCmd(a))
 	return c
 }
 
@@ -450,7 +450,9 @@ waived. With --json, they are under waiver_ask.
 An entry by which the delegate left the thread to the operator is headed
 (left), and a decision of its that names an act only they can carry out says
 so beside its heading while that act waits for them (ADR-0433). With --json,
-they are under left and waiting_act while they stand.
+they are under left and waiting_act while they stand. The operator's entry
+that reverses a decision is headed (overrule), and with --json it carries the
+decision it reverses, the answer, and any preference as overrule.
 
 A thread that asks the delegate to agree to the acceptance of a story
 (ADR-0433) says above its entries what became of the request: no decision
@@ -488,6 +490,8 @@ With --json, it is under acceptance_ask, with the outcome in state.`,
 					}
 				case e.Leave != nil:
 					mark = " (left)"
+				case e.Overrule != nil:
+					mark = " (overrule)"
 				}
 				fmt.Fprintf(a.out, "\n%s %s%s\n%s\n", e.At, e.Author, mark, e.Text)
 				// the steps the entry offers the operator, which the

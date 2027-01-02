@@ -521,6 +521,14 @@ func (e *StoppedError) Error() string {
 
 func (e *StoppedError) Unwrap() error { return e.Err }
 
+// RefusedError is an overrule that the thread, its decision, or the words given
+// do not allow, as against one that failed.
+type RefusedError struct{ Err error }
+
+func (e *RefusedError) Error() string { return e.Err.Error() }
+
+func (e *RefusedError) Unwrap() error { return e.Err }
+
 // Check refuses what Overrule would refuse, but for what only flai's check can
 // say of a draft story once it is there, and answers what Overrule would do.
 // It writes nothing.
@@ -576,15 +584,15 @@ func judge(r execx.Runner, repo *workitem.Repo, id string, opt Options, now time
 		return j, nil
 	}
 	if strings.TrimSpace(opt.Preference) == "" && strings.TrimSpace(opt.Applies) != "" {
-		return nil, errors.New("when a preference applies is given, and no preference: give the rule too, or leave it out")
+		return nil, &RefusedError{errors.New("when a preference applies is given, and no preference: give the rule too, or leave it out")}
 	}
 	entry := threads.OverruleOptions{By: opt.By, Decision: opt.Decision, Answer: opt.Answer}
 	if _, err := threads.CheckOverrule(repo, id, entry, now); err != nil {
-		return nil, err
+		return nil, &RefusedError{err}
 	}
 	j := &judged{th: th}
 	if j.does, err = rd.Would(th, strings.TrimSpace(opt.Decision)); err != nil {
-		return nil, err
+		return nil, &RefusedError{err}
 	}
 	d := newest(th)
 	if strings.TrimSpace(opt.Preference) != "" {
@@ -600,7 +608,7 @@ func judge(r execx.Runner, repo *workitem.Repo, id string, opt Options, now time
 	}
 	entry.Notes = j.does.notes(draftID)
 	if _, err := threads.CheckOverrule(repo, id, entry, now); err != nil {
-		return nil, err
+		return nil, &RefusedError{err}
 	}
 	return j, nil
 }

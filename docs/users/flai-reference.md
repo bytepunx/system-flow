@@ -46,6 +46,7 @@ Every command, subcommand, and flag, as `flai --help` prints them. The guide, wi
 | [import](#flai-import) | Bring an existing repository under the system-flow standard |
 | [issue](#flai-issue) | Record recurring friction in design/issues with counts and cost |
 | [kluster](#flai-kluster) | Run the project's kluster and deploy stories and main into it |
+| [ledger](#flai-ledger) | Print what needs the operator, what the delegate decided for them, and what of that is done |
 | [license](#flai-license) | Print the license flai is distributed under |
 | [manifest](#flai-manifest) | Change the strategic agents' settings and the agent image in system-flow.yaml |
 | [mcp](#flai-mcp) | Serve this repository to agents over the Model Context Protocol: on stdio, or over HTTP with flai mcp start |
@@ -133,6 +134,7 @@ Subcommands:
 - [import](#flai-import): Bring an existing repository under the system-flow standard
 - [issue](#flai-issue): Record recurring friction in design/issues with counts and cost
 - [kluster](#flai-kluster): Run the project's kluster and deploy stories and main into it
+- [ledger](#flai-ledger): Print what needs the operator, what the delegate decided for them, and what of that is done
 - [license](#flai-license): Print the license flai is distributed under
 - [manifest](#flai-manifest): Change the strategic agents' settings and the agent image in system-flow.yaml
 - [mcp](#flai-mcp): Serve this repository to agents over the Model Context Protocol: on stdio, or over HTTP with flai mcp start
@@ -3446,6 +3448,42 @@ Examples:
 flai kluster up
 ```
 
+### flai ledger
+
+Print what needs the operator, what the delegate decided for them, and what of that is done.
+
+```text
+flai ledger [<thread>]
+```
+
+Prints the decision ledger in three lists, each newest first (ADR-0433). It is worked out from the threads, the items, and the operator's preferences each time it is asked, and nothing keeps it, so it cannot disagree with them. It reads and writes nothing, and every session may run it.
+
+```text
+Needs you        what only the operator can decide or do, each with why: a
+                 credential, a class of decision that is off, a question about
+                 the delegate itself, a thread the delegate did not decide, or
+                 an act a decision left them
+Decided for you  the delegate's decisions on items that are not finished, and
+                 each preference it inferred in the last 30 days, with the
+                 command that strikes it
+Done             the decisions whose item was done or cancelled in the last 30
+                 days, and those the operator overruled in that time
+```
+
+A line has the time, the class of the decision, its verdict or why it needs the operator, what it is about, and the thread. Below the lists, flai says how many threads the delegate is still to take, or that it is off: what awaits the operator is then in the first list. Where the host's actions cannot be read, as in an agent's container, it says that it does not know.
+
+With a thread's ID it prints the card of the newest decision on that thread: the question, the options with the one chosen, the reason, the source, what was built on it since, what an overrule would do and what it cannot undo, and the command that overrules it. A thread with no decision that needs the operator has a card too, which says how to answer it.
+
+With --json, an object: at, delegate (on, off, or unknown), needs\_you\_count, to\_take, needs\_you, decided, done, and problems, which says what could not be read. Each line has its fields and its card. With a thread's ID, its line alone.
+
+Examples:
+
+```bash
+flai ledger
+flai ledger TH-0012
+flai ledger --json
+```
+
 ### flai license
 
 Print the license flai is distributed under.
@@ -6607,6 +6645,7 @@ Subcommands:
 - [decide](#flai-thread-decide): Answer a thread in the operator's place, or leave it to them, as the delegate flai serve started and no other
 - [list](#flai-thread-list): List threads; unresolved by default
 - [new](#flai-thread-new): Open a thread on a document, a heading in it, or a work item
+- [overrule](#flai-thread-overrule): Reverse the delegate's newest decision on a thread with your answer (the operator's)
 - [reply](#flai-thread-reply): Add an entry; answered when someone other than the opener replies, unless it is a recommendation
 - [resolve](#flai-thread-resolve): Close a thread, or every thread left open on a finished item
 - [show](#flai-thread-show): Print a thread with its entries
@@ -6760,6 +6799,56 @@ Flags:
 | `--on` string | repository path or item ID the thread is about |
 | `--operator-only` | the thread's answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository, so flai serve never confirms a recommendation on it after orchestration.permissions.confirm\_after (ADR-0345) |
 
+#### flai thread overrule
+
+Reverse the delegate's newest decision on a thread with your answer (the operator's).
+
+```text
+flai thread overrule <id> "<answer>" [flags]
+```
+
+Reverses the newest decision of the delegate's on a thread with your answer (ADR-0433). flai ledger lists the decisions, and flai ledger &lt;id&gt; shows what was built on one since, what an overrule of it would do, and what it cannot undo. Overruling is the operator's alone: every session flai serve started is refused before the thread is read.
+
+The answer is written on the thread as an entry headed (overrule), which names the decision. What else follows goes by the work the thread is on:
+
+```text
+waiting or in progress   the thread is opened again, and flai serve starts the
+                         agent of a story in progress again, which undoes what
+                         it built on the decision
+in review or validating  the same, and flai serve sends the story back
+done                     the thread stays resolved, and a draft remediation
+                         story quotes the decision and your answer
+cancelled                the thread stays resolved, and nothing more follows
+a document               the thread is opened again, and a draft story is made
+                         for the change
+```
+
+A waiver the decision gave is taken back, unless the item is done. For a write it allowed, the file and the commits that changed it since are named, for the agent to revert. An agreement to an acceptance ends. Your answer becomes a digest entry at once, save on a permission prompt. A draft story and a preference are each committed alone, unless the project sets dashboard.autocommit: false.
+
+With --preference the rule is kept among your standing preferences, as stated. Without one the delegate, while it is on, works a preference out from your answer, and flai ledger lists it with the command that strikes it.
+
+--dry-run prints what the overrule would do and what it cannot undo, and writes nothing. When the overrule stops after it wrote a part, the error says what was written. The same command run again then does the rest and writes nothing twice, unless the error says that the overrule stands.
+
+With --json, an object: thread, title, dry\_run, serve\_runs, and next, what flai serve does next in sentences. A dry run has would, the effects as the card of flai ledger --json has them. An overrule has did, the same of what was done, with thread\_status, preference, draft, waivers\_removed, and digest, where there are any, and stopped when it did not finish. A draft story that flai check refuses exits 4 with refused, which has its findings.
+
+Examples:
+
+```bash
+flai thread overrule TH-0012 "Use the standard library."
+flai thread overrule TH-0012 --decision 2027-01-02T09:30:00Z "Use the standard library." --preference "Add no dependency for one function." --applies "An option would add a dependency"
+flai thread overrule TH-0012 --dry-run "Use the standard library."
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--applies` string | with --preference: when it applies, on one line (default: decisions of the same classes, with the thread as the example) |
+| `--by` string | the operator, by the name the project or the story has as its owner (default: FLAI\_AGENT, then the config author, then the project's owner) |
+| `--decision` string | the time of the decision you read, such as 2027-01-02T09:30:00Z: the overrule is refused when the delegate decided again since |
+| `--dry-run` | print what the overrule would do and what it cannot undo, and write nothing |
+| `--preference` string | a rule in one sentence to keep as your stated preference, which the delegate then decides by |
+
 #### flai thread reply
 
 Add an entry; answered when someone other than the opener replies, unless it is a recommendation.
@@ -6842,7 +6931,7 @@ An entry of flai's own can carry actions, the steps it offers the operator, whic
 
 A thread that asks the operator to waive acceptance criteria (ADR-0408) has each of them printed above its entries with what became of it: ticked, waived by whom and why, reworded or removed since, or neither ticked nor waived. With --json, they are under waiver\_ask.
 
-An entry by which the delegate left the thread to the operator is headed (left), and a decision of its that names an act only they can carry out says so beside its heading while that act waits for them (ADR-0433). With --json, they are under left and waiting\_act while they stand.
+An entry by which the delegate left the thread to the operator is headed (left), and a decision of its that names an act only they can carry out says so beside its heading while that act waits for them (ADR-0433). With --json, they are under left and waiting\_act while they stand. The operator's entry that reverses a decision is headed (overrule), and with --json it carries the decision it reverses, the answer, and any preference as overrule.
 
 A thread that asks the delegate to agree to the acceptance of a story (ADR-0433) says above its entries what became of the request: no decision yet, an agreement that stands, with its files, or one that does not and why. With --json, it is under acceptance\_ask, with the outcome in state.
 

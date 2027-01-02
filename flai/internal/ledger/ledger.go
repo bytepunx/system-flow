@@ -303,6 +303,41 @@ func Read(r execx.Runner, repo *workitem.Repo, in Input) (*Ledger, error) {
 	return l, nil
 }
 
+// Host is what the host knows and the project's files do not say. flai ledger
+// asks the host's configuration and the state flai serve keeps, and the host
+// API the flai serve it runs in.
+type Host struct {
+	// Delegate and Orchestrator say whether the host action that starts each is
+	// on for the project.
+	Delegate, Orchestrator func() (bool, error)
+	// Undecided are the threads the delegate did not decide, as Input has them.
+	// It is asked only while the delegate is on.
+	Undecided func() ([]Undecided, error)
+}
+
+// Open works the ledger out as Read does, with what h says. What h cannot tell
+// is among the Problems, and the rest stands.
+func Open(r execx.Runner, repo *workitem.Repo, now time.Time, h Host) (*Ledger, error) {
+	in, problems := Input{Now: now, Delegate: Off}, []string{}
+	on, err := h.Delegate()
+	if err != nil {
+		in.Delegate = Unknown
+		problems = append(problems, "whether the delegate is on is not known: "+oneLine(err.Error()))
+	} else if on {
+		in.Delegate = On
+		if in.Orchestrator, err = h.Orchestrator(); err != nil {
+			problems = append(problems, "whether the orchestrator is on is not known, so its time to recommend first is not counted: "+oneLine(err.Error()))
+		}
+		in.Undecided, in.UndecidedErr = h.Undecided()
+	}
+	l, err := Read(r, repo, in)
+	if err != nil {
+		return nil, err
+	}
+	l.Problems = append(problems, l.Problems...)
+	return l, nil
+}
+
 func (l *Ledger) problem(format string, args ...any) {
 	l.Problems = append(l.Problems, oneLine(fmt.Sprintf(format, args...)))
 }
