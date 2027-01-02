@@ -6,7 +6,7 @@ status: open
 count: 3
 first_reported: 2026-12-25T05:14:38Z
 last_reported: 2026-12-30T13:51:50Z
-updated: 2026-12-30T13:51:50Z
+updated: 2027-01-02T09:00:31Z
 ---
 
 # I-0547 flai upgrade finish refuses to land over findings main already has, which the upgrade did not cause
@@ -29,3 +29,5 @@ Project: authstar.
 A fully approved upgrade session's finish was refused on one issues.no-story warning that main has too: an issue resolved outside the repository whose closing never reached main because its story was cancelled. Nothing in the upgrade caused it.
 
 ## Remediation
+
+Story S-1214 remediates this issue, created from it at 2027-01-02T09:00:31Z.
