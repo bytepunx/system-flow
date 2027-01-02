@@ -3,12 +3,15 @@ id: S-0998
 type: story
 nature: feature
 title: Every prompt the story's agent gets is rendered from a baseline story role file, byte for byte as today
-status: backlog
+status: ready
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:50Z
-updated: 2027-01-02T12:36:52Z
-transitions: []
+updated: 2027-01-02T12:40:46Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:40:39Z
+    by: orchestrator
 tags: [cli, template]
 topics: [cli, template, go, harness]
 touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/prompt_golden_test.go, flai/internal/harness/testdata, flai/internal/harness/container.go, flai/internal/harness/container_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/baseline.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/role_test.go, flai/internal/serve/container_test.go, flai/internal/pilot/run_test.go, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/workflow-agents.md, design/system/strategic-agents.md, design/system/flai-cli.md, template/CHANGELOG.md, flai/internal/workitem/front-matter-fields.txt]
@@ -67,10 +70,10 @@ cost_of_delay:
   at: 2027-01-02T09:11:49Z
 forecast:
   duration: 2h10m
-  delivery: 2027-01-02T20:37:00Z
-  basis: "Its own forecast of 2h10m; 11th in the pull order with an in-progress limit of 2, behind S-1148, S-1167, S-1159, S-1166, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241 and S-1014."
+  delivery: 2027-01-02T15:10:00Z
+  basis: "Its own forecast of 2h10m; 1st in the pull order with an in-progress limit of 2, behind S-1159 and S-1167."
   by: flai
-  at: 2027-01-02T12:36:52Z
+  at: 2027-01-02T12:40:46Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:05Z
