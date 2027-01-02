@@ -17,6 +17,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/preferences"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
@@ -24,13 +25,22 @@ import (
 )
 
 // The delegate (ADR-0433): a built-in role behind the delegate host action,
-// which flai serve starts for the open threads that await the operator.
+// which flai serve starts for the open threads that await the operator, and for
+// those whose decision of its the operator overruled with no preference.
 //
 // A thread that needs a credential, one the delegate left, and one whose
 // decision left the operator an act are theirs, and the condition holds for
 // none of them. A thread left for its class is taken again once the operator
 // turns that class on: the leave is an entry no run has taken, and the
 // thread's leave no longer stands (threads.Thread.Left).
+//
+// A thread whose newest decision the operator overruled with no preference is
+// a reason of its own, told as an overrule, so that the run works a preference
+// out and decides nothing (ADR-0433 §§ 2, 9). It is open or resolved, and need
+// not await the operator. One that does, since an agent asked again, gives two
+// reasons. The reason is queued once for its overrule, whatever is written on
+// the thread after it, and ends once the record of preferences names the
+// thread. While that record cannot be read, none is queued.
 //
 // A delegate per served project looks whenever the project's launcher does.
 // At each look with the action on it reads the threads that await the
@@ -53,12 +63,14 @@ import (
 // the schedule the role file names comes round, roles.delegate.schedule, it
 // queues them again, and every other thread the condition holds for that no
 // run has taken since its newest entry. A start the budget state holds keeps
-// them queued.
+// them queued. When a run ends, or could not be started, each thread it was
+// for keeps when and why, which DelegateUndecided reads for those still
+// undecided.
 //
 // What is queued, taken, and given back is kept by thread in
 // serve/delegate-threads.json, so that a flai serve started again neither
-// loses a thread nor takes one twice; only threads that await the operator
-// are in it. A file that does not read is replaced, as if the action had just
+// loses a thread nor takes one twice; only threads that give a reason are in
+// it. A file that does not read is replaced, as if the action had just
 // been turned on, so that one run takes the threads waiting; while it cannot
 // be written, no run starts. Turning the action off empties it, and leaves a
 // run going to end. flai serve writes on no thread here.
@@ -80,29 +92,38 @@ const (
 	delegateDone = "done"
 )
 
-// delegateThread is a thread that awaits the operator, as the queue holds it.
+// delegateThread is a reason to start the delegate for a thread, as the queue
+// holds it.
 type delegateThread struct {
-	// Entry is the newest entry it was last queued or taken with (entryKey).
+	// Entry is what it was last queued or taken with: the thread's newest entry
+	// (entryKey), or for an overrule, that one's (overruleKey).
 	Entry string `json:"entry"`
 	State string `json:"state"`
 	// Queued is when it was queued.
 	Queued string `json:"queued"`
 	// Schedule is the schedule that queued it, "" when its event did.
 	Schedule string `json:"schedule,omitempty"`
+	// Ended is when the last run that was told of it with this Entry ended, or
+	// could not be started, and Why is why, as flai serve's journal says it;
+	// empty before.
+	Ended string `json:"ended,omitempty"`
+	Why   string `json:"why,omitempty"`
 }
 
 // delegateQueue is what flai serve keeps of the delegate for one project.
 type delegateQueue struct {
-	// Threads are the threads queued, taken, and given back, by ID.
+	// Threads are the threads queued, taken, and given back, by
+	// operatorThread.key.
 	Threads map[string]delegateThread `json:"threads,omitempty"`
 	// Session is the run's that holds the threads taken, until it is settled.
 	Session string `json:"session,omitempty"`
 }
 
-// gather brings q in step with ths, the threads that await the operator at
-// now: it lets go of every other thread, of one with a new entry, and of one
-// queued that the condition no longer holds for, and queues each the
-// condition holds for that is not in q and whose event starts the delegate.
+// gather brings q in step with ths, the threads that give the delegate a
+// reason at now: it lets go of every other thread, of one with a new entry,
+// and of one queued that the condition no longer holds for, and queues each
+// the condition holds for that is not in q and whose event starts the
+// delegate.
 // round is the schedule that has come round, "" for none: it queues every
 // thread the condition holds for that no run has taken since its newest
 // entry, those given back among them. A queued thread that gets a new entry
@@ -111,10 +132,10 @@ func (q *delegateQueue) gather(ths []operatorThread, round string, now time.Time
 	was, n := q.Threads, 0
 	q.Threads = map[string]delegateThread{}
 	for _, th := range ths {
-		t, known := was[th.id]
+		t, known := was[th.key()]
 		if known && t.Entry != th.entry {
 			known = t.State == delegateQueued
-			t.Entry = th.entry
+			t.Entry, t.Ended, t.Why = th.entry, "", ""
 		}
 		if known && t.State == delegateQueued && !th.due {
 			known = false
@@ -124,11 +145,14 @@ func (q *delegateQueue) gather(ths []operatorThread, round string, now time.Time
 			if !known && th.starts {
 				by = ""
 			}
-			t, known = delegateThread{Entry: th.entry, State: delegateQueued, Queued: now.UTC().Format(time.RFC3339), Schedule: by}, true
+			if !known {
+				t = delegateThread{Entry: th.entry}
+			}
+			t.State, t.Queued, t.Schedule, known = delegateQueued, now.UTC().Format(time.RFC3339), by, true
 			n++
 		}
 		if known {
-			q.Threads[th.id] = t
+			q.Threads[th.key()] = t
 		}
 	}
 	return n
@@ -154,27 +178,50 @@ func delegateFailed(run *AgentRun, warn func(msg string, args ...any)) bool {
 	return last.Failed || last.Result == ""
 }
 
-// settle lets go of the run of session, now that it has ended: its threads
-// are given back when it failed, and done otherwise. It returns how many it
-// gave back; none for another session's run.
-func (q *delegateQueue) settle(session string, failed bool) int {
+// delegateEnd is how a run of the delegate's ended, or why one could not be
+// started.
+type delegateEnd struct {
+	// failed is whether it did not take its threads (delegateFailed).
+	failed bool
+	// at is when, and why is why, as flai serve's journal says it.
+	at, why string
+}
+
+// delegateEndOf is how run, which has ended, ended.
+func delegateEndOf(run *AgentRun, warn func(msg string, args ...any)) delegateEnd {
+	end := delegateEnd{failed: delegateFailed(run, warn), at: run.Ended}
+	_, end.why = endEvent(run, func(string, ...any) {}) // delegateFailed warned of its log
+	switch {
+	case !end.failed:
+		end.why += ", without deciding the thread"
+	case run.Outcome != OutcomeFailed && run.Outcome != OutcomeStopped:
+		end.why = withExit("", nil) + ", and its log does not show that its work was done"
+	}
+	return end
+}
+
+// settle lets go of the run of session, now that it has ended as end says:
+// its threads are given back when it failed, and done otherwise. It returns
+// how many it gave back; none for another session's run.
+func (q *delegateQueue) settle(session string, end delegateEnd) int {
 	if session == "" || q.Session != session {
 		return 0
 	}
 	q.Session = ""
-	if failed {
-		return q.turn(delegateTaken, delegateGiven)
+	if end.failed {
+		return q.turn(delegateTaken, delegateGiven, end)
 	}
-	q.turn(delegateTaken, delegateDone)
+	q.turn(delegateTaken, delegateDone, end)
 	return 0
 }
 
-// turn puts each thread of state from in state to, and returns how many.
-func (q *delegateQueue) turn(from, to string) int {
+// turn puts each thread of state from in state to, as end left it, and
+// returns how many.
+func (q *delegateQueue) turn(from, to string, end delegateEnd) int {
 	n := 0
 	for id, t := range q.Threads {
 		if t.State == from {
-			t.State = to
+			t.State, t.Ended, t.Why = to, end.at, end.why
 			q.Threads[id] = t
 			n++
 		}
@@ -183,9 +230,9 @@ func (q *delegateQueue) turn(from, to string) int {
 }
 
 // settleSeen settles a run st records as ended that nothing settled, as when
-// flai serve stopped in between, by how failed says it went, and one st does
-// not record, as one that failed.
-func (q *delegateQueue) settleSeen(st AgentState, failed func(*AgentRun) bool) int {
+// flai serve stopped in between, by how ended says it went, and one st does
+// not record, as one that failed by now.
+func (q *delegateQueue) settleSeen(st AgentState, now time.Time, ended func(*AgentRun) delegateEnd) int {
 	if q.Session == "" {
 		return 0
 	}
@@ -194,10 +241,10 @@ func (q *delegateQueue) settleSeen(st AgentState, failed func(*AgentRun) bool) i
 			if run.live() {
 				return 0
 			}
-			return q.settle(q.Session, failed(run))
+			return q.settle(q.Session, ended(run))
 		}
 	}
-	return q.settle(q.Session, true)
+	return q.settle(q.Session, delegateEnd{failed: true, at: now.UTC().Format(time.RFC3339), why: "ended, and flai serve keeps no record of the run"})
 }
 
 // dueAt is when the threads queued are due a run, by coalesce after the
@@ -229,18 +276,78 @@ var delegateQueuesMu sync.Mutex
 
 // delegateQueues reads the delegate's queue of every project, by root: none
 // with no file, and with err when the file does not read.
-func (d Dir) delegateQueues() (all map[string]delegateQueue, err error) {
-	data, err := os.ReadFile(d.delegateQueuesFile())
+func (d Dir) delegateQueues() (map[string]delegateQueue, error) {
+	all, err := d.readDelegateQueues()
 	if errors.Is(err, os.ErrNotExist) {
-		return map[string]delegateQueue{}, nil
-	}
-	if err == nil {
-		err = json.Unmarshal(data, &all)
+		err = nil
 	}
 	if err != nil || all == nil {
 		return map[string]delegateQueue{}, err
 	}
 	return all, nil
+}
+
+// readDelegateQueues is delegateQueues, with os.ErrNotExist for no file.
+func (d Dir) readDelegateQueues() (all map[string]delegateQueue, err error) {
+	data, err := os.ReadFile(d.delegateQueuesFile())
+	if err == nil {
+		err = json.Unmarshal(data, &all)
+	}
+	return all, err
+}
+
+// UndecidedThread is a thread the delegate was given and has not decided.
+type UndecidedThread struct {
+	Thread string `json:"thread"`
+	// At is when a run that was told of it ended without deciding it, or when
+	// the delegate could not be started for it, the last time either happened.
+	At string `json:"at"`
+	// Why is why, as flai serve's journal says it.
+	Why string `json:"why"`
+}
+
+// DelegateUndecided are the threads of repo's project that the delegate was
+// given and that still await the operator as it was given them, by ID
+// (ADR-0433 §8). One with a newer entry, such as a decision or a leave, is not
+// among them, and nor is one told to the delegate only as an overrule, or one
+// whose first start is still held, as by the usage limit. on is whether the
+// delegate host action is on for the project: with it off there are none. With
+// no file of the delegate's threads (os.ErrNotExist), or one that does not
+// read, there are none and the error says so.
+func (d Dir) DelegateUndecided(repo *workitem.Repo, on bool) ([]UndecidedThread, error) {
+	if !on {
+		return nil, nil
+	}
+	all, err := d.readDelegateQueues()
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("what became of the delegate's runs is not known, since flai serve has kept nothing of them on this host yet: %w", err)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("what became of the delegate's runs is not known, since %s, where flai serve keeps it, does not read: %w", d.delegateQueuesFile(), err)
+	}
+	root := repo.Root
+	if repo.MainRoot != "" {
+		root = repo.MainRoot
+	}
+	given := all[root].Threads
+	if len(given) == 0 {
+		return nil, nil
+	}
+	ths, err := threads.List(repo)
+	if err != nil {
+		return nil, fmt.Errorf("which threads the delegate left undecided is not known: %w", err)
+	}
+	var out []UndecidedThread
+	for _, th := range ths {
+		t := given[th.ID]
+		if t.Ended == "" {
+			continue
+		}
+		if since, _, ok := awaitsOperator(repo, th); ok && entryKey(th, since) == t.Entry {
+			out = append(out, UndecidedThread{Thread: th.ID, At: t.Ended, Why: t.Why})
+		}
+	}
+	return out, nil
 }
 
 // updateDelegateQueue changes the delegate's queue of the project at root
@@ -273,7 +380,7 @@ func (d Dir) updateDelegateQueue(root string, must bool, change func(*delegateQu
 func (l *launcher) updateDelegate(must bool, change func(*delegateQueue)) (delegateQueue, error) {
 	q, lost, err := l.dir.updateDelegateQueue(l.entry.Root, must, change)
 	if lost != nil && err == nil {
-		l.warn("delegate threads file not read, and replaced: the threads that await the operator are queued again while the host action is on", "file", l.dir.delegateQueuesFile(), "err", lost)
+		l.warn("delegate threads file not read, and replaced: the threads the delegate is due on are queued again while the host action is on", "file", l.dir.delegateQueuesFile(), "err", lost)
 	}
 	return q, err
 }
@@ -281,8 +388,8 @@ func (l *launcher) updateDelegate(must bool, change func(*delegateQueue)) (deleg
 // delegateEnded settles the delegate's queue once its run has ended as run
 // records: one that failed gives its threads back (delegateFailed).
 func (l *launcher) delegateEnded(run *AgentRun) {
-	given, failed := 0, delegateFailed(run, l.warn)
-	if _, err := l.updateDelegate(false, func(q *delegateQueue) { given = q.settle(run.Session, failed) }); err != nil {
+	given, end := 0, delegateEndOf(run, l.warn)
+	if _, err := l.updateDelegate(false, func(q *delegateQueue) { given = q.settle(run.Session, end) }); err != nil {
 		l.warn("delegate threads not kept", "err", err) // the next look settles it
 	}
 	l.givenBack(given)
@@ -295,13 +402,16 @@ func (l *launcher) givenBack(n int) {
 	}
 }
 
-// operatorThread is an open thread that awaits the operator, as the
-// delegate's condition judges it now.
+// operatorThread is a thread that gives the delegate a reason, as its
+// condition judges it now: an open one that awaits the operator, or one whose
+// newest decision they overruled.
 type operatorThread struct {
 	id, title string
-	// entry tells its newest entry from any other.
+	// overrule is whether the reason is the overrule, on which nothing is to
+	// be decided.
+	overrule bool
+	// entry tells its newest entry, or its overrule, from any other.
 	entry string
-	since time.Time
 	// due is whether awaits-delegate holds, and starts whether the role
 	// file's trigger starts the delegate for it then.
 	due, starts bool
@@ -310,14 +420,41 @@ type operatorThread struct {
 	in time.Duration
 }
 
+// key names the reason in the delegate's queue: the thread's ID, with a mark
+// for an overrule, which a thread to decide may have too.
+func (t operatorThread) key() string {
+	if t.overrule {
+		return t.id + " overruled"
+	}
+	return t.id
+}
+
+// line is the reason in one line, for the run's FLAI_REASONS. An overrule's
+// says itself that nothing is to be decided, for a role file that does not.
+func (t operatorThread) line() string {
+	if !t.overrule {
+		return orchestrateReason{Kind: inbox.Thread, ID: t.id, Title: t.title, To: "operator"}.line()
+	}
+	return oneLine("overrule on " + t.id + ", where nothing is to be decided: the operator reversed your decision and gave no preference, so write the one their answer shows with flai preference add, or none when no rule holds beyond that thread: " + t.title)
+}
+
+// trigger is what the run was started by, when the reason's event started it.
+func (t operatorThread) trigger() string {
+	if t.overrule {
+		return "overrule " + t.id
+	}
+	return inbox.Thread + " " + t.id
+}
+
 // operatorThreads are the threads of repo's project that await the operator
-// at now, by ID, judged for the delegate under its role file f and cfg. A
-// roles.delegate.after that does not parse is passed to warn, and read as its
-// default.
-func operatorThreads(repo *workitem.Repo, cfg AgentConfig, f roles.Role, now time.Time, warn func(error)) ([]operatorThread, error) {
+// at now, and those whose overrule is the delegate's to work a preference out
+// from (overruledThreads), by ID, judged for the delegate under its role file f
+// and cfg. A roles.delegate.after that does not parse is passed to warn, and
+// read as its default.
+func operatorThreads(repo *workitem.Repo, cfg AgentConfig, f roles.Role, now time.Time, warn func(msg string, err error)) ([]operatorThread, error) {
 	after, err := repo.Manifest.DelegateAfter()
 	if err != nil {
-		warn(err)
+		warn("delegate's wait not valid, and read as its default", err)
 		after = manifest.DefaultDelegateAfter
 	}
 	listens := slices.ContainsFunc(f.Trigger, func(t roles.Trigger) bool {
@@ -327,7 +464,7 @@ func operatorThreads(repo *workitem.Repo, cfg AgentConfig, f roles.Role, now tim
 	if err != nil {
 		return nil, err
 	}
-	var out []operatorThread
+	out := overruledThreads(repo, all, listens, now, warn)
 	for _, th := range all {
 		since, _, ok := awaitsOperator(repo, th)
 		if !ok {
@@ -339,16 +476,81 @@ func operatorThreads(repo *workitem.Repo, cfg AgentConfig, f roles.Role, now tim
 		if rec := th.PendingRecommendation(); rec != nil {
 			state.RecommendedBy = rec.Author
 		}
-		o := operatorThread{id: th.ID, title: th.Title, entry: entryKey(th, since), since: since}
+		o := operatorThread{id: th.ID, title: th.Title, entry: entryKey(th, since)}
 		var in time.Duration
 		if o.due, in = roles.DelegateDue(roles.Occurrence{Event: inbox.Thread, Awaits: "operator", Thread: &state}); listens {
 			o.starts, o.in = o.due, in
 		}
 		out = append(out, o)
 	}
-	slices.SortFunc(out, func(a, b operatorThread) int { return strings.Compare(a.id, b.id) })
+	slices.SortFunc(out, func(a, b operatorThread) int { return strings.Compare(a.key(), b.key()) })
 	return out, nil
 }
+
+// overruledThreads are the threads among all whose newest decision the
+// operator overruled and that awaits-delegate holds for, so that the delegate
+// works a preference out, each due, and starting a run when listens. While the
+// record of preferences, or the item a thread is on, cannot be read, whether it
+// holds is not known: that is passed to warn, and the thread is there and not
+// due, so that one a run has taken is not queued again once it can be.
+func overruledThreads(repo *workitem.Repo, all []*threads.Thread, listens bool, now time.Time, warn func(msg string, err error)) []operatorThread {
+	named := sync.OnceValues(func() (map[string]bool, error) { return preferredThreads(repo) })
+	var out []operatorThread
+	for _, th := range all {
+		ds := th.Decisions()
+		if len(ds) == 0 || ds[len(ds)-1].OverruledBy == nil {
+			continue
+		}
+		by := ds[len(ds)-1].OverruledBy
+		at, err := time.Parse(workitem.TimeFormat, by.At)
+		if err != nil {
+			continue
+		}
+		state := roles.OverruleState{Ago: now.Sub(at), Preference: by.Overrule.Preference != ""}
+		holds := func() bool {
+			due, _ := roles.DelegateDue(roles.Occurrence{Event: inbox.Thread, Thread: &roles.ThreadState{Overruled: &state}})
+			return due
+		}
+		if !holds() { // with no need to read its item or the record
+			continue
+		}
+		on, _, err := th.Standing(repo)
+		if err != nil {
+			warn("delegate not started for an overrule, since its item could not be read", err)
+		}
+		recorded, unread := named()
+		if unread != nil {
+			warn("delegate not started for an overrule, since the operator's preferences could not be read", unread)
+		}
+		state.Cancelled, state.Recorded = on == threads.OnCancelledItem, recorded[th.ID]
+		if !holds() {
+			continue
+		}
+		due := err == nil && unread == nil
+		out = append(out, operatorThread{id: th.ID, title: th.Title, overrule: true, entry: overruleKey(by), due: due, starts: due && listens})
+	}
+	return out
+}
+
+// preferredThreads are the IDs of the threads the entries of the operator's
+// preferences name, those of the struck ones included.
+func preferredThreads(repo *workitem.Repo) (map[string]bool, error) {
+	rec, err := preferences.Read(repo)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, e := range slices.Concat(rec.Entries, rec.Struck) {
+		for _, id := range e.Threads {
+			out[threads.CanonicalID(id)] = true
+		}
+	}
+	return out, nil
+}
+
+// overruleKey tells an overrule from any other on its thread: by when it was
+// written, and the decision it reversed.
+func overruleKey(e *threads.Entry) string { return "overrule " + e.At + " of " + e.Overrule.Of.At }
 
 // entryKey tells th's newest entry, written at since, from any other: how
 // many entries it has, since two may share a second, and since.
@@ -423,7 +625,7 @@ func (d *delegate) look(ctx context.Context) {
 		d.warnOnce("delegate could not read the project", err)
 		return
 	}
-	ths, err := operatorThreads(repo, cfg, f, now, func(err error) { d.warnOnce("delegate's wait not valid, and read as its default", err) })
+	ths, err := operatorThreads(repo, cfg, f, now, d.warnOnce)
 	if err != nil {
 		d.warnOnce("delegate could not read the threads", err)
 		return
@@ -431,7 +633,7 @@ func (d *delegate) look(ctx context.Context) {
 	round := d.rounds(f, repo.Manifest, now)
 	queued, given := 0, 0
 	q, err := d.starter.updateDelegate(false, func(q *delegateQueue) {
-		given = q.settleSeen(d.o.Dir.AgentStates()[d.e.Root], func(run *AgentRun) bool { return delegateFailed(run, d.starter.warn) })
+		given = q.settleSeen(d.o.Dir.AgentStates()[d.e.Root], now, func(run *AgentRun) delegateEnd { return delegateEndOf(run, d.starter.warn) })
 		queued = q.gather(ths, round, now)
 	})
 	if d.unkept(err) {
@@ -510,7 +712,7 @@ func (d *delegate) start(ctx context.Context, cfg AgentConfig, repo *workitem.Re
 	off := agentOff("the delegate", "roles."+roles.Delegate+".agent", repo.Manifest.Roles[roles.Delegate].Agent)
 	if _, err := l.updateDelegate(true, func(q *delegateQueue) {
 		if off != nil {
-			q.turn(delegateQueued, delegateGiven)
+			q.turn(delegateQueued, delegateGiven, delegateEnd{at: d.o.Now().UTC().Format(time.RFC3339), why: "could not be started: " + off.Error()})
 		}
 	}); d.unkept(err) {
 		return
@@ -551,12 +753,13 @@ func (d *delegate) warnOnce(msg string, err error) {
 // holds no lock of the delegate's, since a start made again takes none.
 type delegateStart struct {
 	d *delegate
-	// threads are the newest entries of the threads the start is for, by ID.
+	// threads are the entries of the threads the start is for, by
+	// operatorThread.key.
 	threads map[string]string
 }
 
 // reasons reads the project's threads again, lets go of those queued that no
-// longer await the operator, and returns what the start is for: a line for
+// longer give a reason, and returns what the start is for: a line for
 // each thread queued, and for each given back the condition still holds for,
 // oldest queued first, and the trigger that names the threads and schedules
 // that queued them. None when no thread queued is left, or the host action
@@ -571,7 +774,7 @@ func (s *delegateStart) reasons() (lines []string, trigger string) {
 	repo, f, err := d.project()
 	var ths []operatorThread
 	if err == nil {
-		ths, err = operatorThreads(repo, cfg, f, now, func(error) {})
+		ths, err = operatorThreads(repo, cfg, f, now, func(string, error) {})
 	}
 	var q delegateQueue
 	if err == nil {
@@ -582,19 +785,21 @@ func (s *delegateStart) reasons() (lines []string, trigger string) {
 		return nil, ""
 	}
 	ths = slices.DeleteFunc(ths, func(th operatorThread) bool {
-		t := q.Threads[th.id]
+		t := q.Threads[th.key()]
 		return !th.due || t.State != delegateQueued && t.State != delegateGiven
 	})
-	slices.SortStableFunc(ths, func(a, b operatorThread) int { return cmp.Compare(q.Threads[a.id].Queued, q.Threads[b.id].Queued) })
+	slices.SortStableFunc(ths, func(a, b operatorThread) int {
+		return cmp.Compare(q.Threads[a.key()].Queued, q.Threads[b.key()].Queued)
+	})
 	var by []string
 	for _, th := range ths {
-		s.threads[th.id] = th.entry
-		lines = append(lines, orchestrateReason{Kind: inbox.Thread, ID: th.id, Title: th.title, To: "operator"}.line())
-		t := q.Threads[th.id]
+		s.threads[th.key()] = th.entry
+		lines = append(lines, th.line())
+		t := q.Threads[th.key()]
 		if t.State != delegateQueued {
 			continue
 		}
-		if said := cmp.Or(t.Schedule, inbox.Thread+" "+th.id); !slices.Contains(by, said) {
+		if said := cmp.Or(t.Schedule, th.trigger()); !slices.Contains(by, said) {
 			by = append(by, said)
 		}
 	}
@@ -617,7 +822,13 @@ func (s *delegateStart) made(run *AgentRun) {
 		}
 		for id, entry := range s.threads {
 			t := q.Threads[id]
+			if t.Entry != entry {
+				t.Ended, t.Why = "", ""
+			}
 			t.Entry, t.State = entry, state
+			if state == delegateGiven {
+				t.Ended, t.Why = run.Ended, run.Why
+			}
 			q.Threads[id] = t
 		}
 		if state == delegateTaken {

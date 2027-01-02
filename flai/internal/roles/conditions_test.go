@@ -2,6 +2,7 @@ package roles
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -232,6 +233,15 @@ func TestAwaitsDelegate(t *testing.T) {
 		return s
 	}
 	recommended := state(func(s *ThreadState) { s.RecommendedBy = Orchestrator })
+	// overruled is a thread whose decision was overruled an hour ago with no
+	// preference, changed by change when it is not nil.
+	overruled := func(change func(*OverruleState)) *ThreadState {
+		o := &OverruleState{Ago: time.Hour}
+		if change != nil {
+			change(o)
+		}
+		return state(func(s *ThreadState) { s.Overruled = o })
+	}
 	cases := []struct {
 		name   string
 		awaits string
@@ -270,6 +280,15 @@ func TestAwaitsDelegate(t *testing.T) {
 		{"answered by the operator, awaiting no one", "", recommended, false, 0},
 		{"answered by the operator during the wait", "", state(func(s *ThreadState) { s.Waited = after - time.Second }), false, 0},
 		{"a thread not read", "operator", nil, false, 0},
+		{"overruled with no preference", "", overruled(nil), true, 0},
+		{"overruled, awaiting a story's agent", "agent-S-0001", overruled(nil), true, 0},
+		{"overruled, and asked on again", "operator", overruled(nil), true, 0},
+		{"overruled, exactly as old as it may be", "", overruled(func(s *OverruleState) { s.Ago = OverruleWithin }), true, 0},
+		{"overruled, a second too old", "", overruled(func(s *OverruleState) { s.Ago = OverruleWithin + time.Second }), false, 0},
+		{"overruled with a preference", "", overruled(func(s *OverruleState) { s.Preference = true }), false, 0},
+		{"overruled, the record naming it", "", overruled(func(s *OverruleState) { s.Recorded = true }), false, 0},
+		{"overruled, its item cancelled", "", overruled(func(s *OverruleState) { s.Cancelled = true }), false, 0},
+		{"overruled with a preference, and asked on again", "operator", overruled(func(s *OverruleState) { s.Preference = true }), false, after},
 	}
 	c := cond(t, "awaits-delegate")
 	for _, tc := range cases {
@@ -293,6 +312,20 @@ func TestAwaitsDelegate(t *testing.T) {
 		if holds, implemented := c.Matches(o); holds || !implemented {
 			t.Errorf("awaits-delegate.Matches on event %q, schedule %q = %v, %v; want false, true", o.Event, o.Schedule, holds, implemented)
 		}
+	}
+}
+
+// The condition's line of help names each thing it asks of an overrule, and
+// that nothing is decided there.
+func TestAwaitsDelegateSaysItsCaseOfAnOverrule(t *testing.T) {
+	help := cond(t, "awaits-delegate").Allows
+	for _, want := range []string{"decide nothing", "overruled in the last 30 days with no preference", "a struck one included", "not cancelled"} {
+		if !strings.Contains(help, want) {
+			t.Errorf("the help does not say %q:\n%s", want, help)
+		}
+	}
+	if OverruleWithin != 30*24*time.Hour {
+		t.Errorf("OverruleWithin is %v, and the help says 30 days", OverruleWithin)
 	}
 }
 

@@ -111,6 +111,7 @@ domains:
       - internal/forge
       - internal/inbox
       - internal/kluster
+      - internal/ledger
       - internal/mergequeue
       - internal/overrule
       - internal/preview

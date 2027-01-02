@@ -2,6 +2,7 @@ package serve
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/preferences"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -134,7 +136,8 @@ func (lab *delegateLab) wants(when string, n int) {
 func (lab *delegateLab) last() *AgentRun { return lab.state().Roles[roles.Delegate][""] }
 
 // told fails the test unless the newest run was told the threads, and no
-// other, each as its reason's line, in role decide.
+// other, each as its reason's line, in role decide. An ID that ends in
+// asOverrule is told as an overrule.
 func (lab *delegateLab) told(when string, ids ...string) {
 	lab.t.Helper()
 	path := filepath.Join(lab.outDir, "reasons-"+strconv.Itoa(lab.last().PID))
@@ -142,6 +145,10 @@ func (lab *delegateLab) told(when string, ids ...string) {
 	data, _ := os.ReadFile(path)
 	want := []string{"decide as delegate"}
 	for _, id := range ids {
+		if on, ok := strings.CutSuffix(id, asOverrule); ok {
+			want = append(want, "overrule on "+on+", where nothing is to be decided: the operator reversed your decision and gave no preference, so write the one their answer shows with flai preference add, or none when no rule holds beyond that thread: "+lab.threadNow(on).Title)
+			continue
+		}
 		want = append(want, "thread "+id+" awaits the operator: "+lab.threadNow(id).Title)
 	}
 	if got := strings.Split(strings.TrimRight(string(data), "\n"), "\n"); !slices.Equal(got, want) {
@@ -812,7 +819,7 @@ func TestADelegateRunIsSettledAfterARestart(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if _, err := lab.l.updateDelegate(false, func(q *delegateQueue) { q.Session = c.session; q.turn(lab.queue()[id], delegateTaken) }); err != nil {
+		if _, err := lab.l.updateDelegate(false, func(q *delegateQueue) { q.Session = c.session; q.turn(lab.queue()[id], delegateTaken, delegateEnd{}) }); err != nil {
 			t.Fatal(err)
 		}
 		lab.o.Dir.updateAgent(lab.root, func(s *AgentState) {
@@ -1180,4 +1187,459 @@ func TestAManifestThatCannotBeReadStartsNothingForALeftThread(t *testing.T) {
 	if n := lab.logged("delegate could not read the project"); n != 1 {
 		t.Errorf("logged %d times, want once:\n%s", n, lab.logText())
 	}
+}
+
+// asOverrule ends the key of a thread's overrule in the delegate's queue.
+const asOverrule = " overruled"
+
+// decides has the delegate decide thread, a second later.
+func (lab *delegateLab) decides(thread string) {
+	lab.t.Helper()
+	lab.clock.add(time.Second)
+	if _, err := threads.Decide(lab.repo, thread, threads.DecideOptions{Answer: "The first.", Verdict: "Take the first way.", Classes: []string{"routine"}, Reason: "It is shorter."}, lab.clock.now()); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// overrules has the operator overrule the newest decision on thread, with the
+// preference numbered preference, "" for none, a second later.
+func (lab *delegateLab) overrules(thread, preference string) {
+	lab.t.Helper()
+	lab.clock.add(time.Second)
+	if _, err := threads.OverruleDecision(lab.repo, thread, threads.OverruleOptions{By: "alex", Answer: "The second.", Preference: preference}, lab.clock.now()); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// overruled is a thread on the lab's story that the delegate decided and the
+// operator overruled with no preference.
+func (lab *delegateLab) overruled() string {
+	lab.t.Helper()
+	id := lab.asks("planner-"+lab.story, "First")
+	lab.decides(id)
+	lab.overrules(id, "")
+	return id
+}
+
+// prefers adds a preference that came from thread.
+func (lab *delegateLab) prefers(thread string) string {
+	lab.t.Helper()
+	e, err := preferences.Add(lab.repo, preferences.AddOptions{Rule: "Take the second way", Applies: "when there are two", Threads: []string{thread}, Kind: preferences.Inferred, Now: lab.clock.now()})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return e.ID
+}
+
+// overruledOnDone is a resolved thread on a story that is done, decided and
+// overruled as overruled's is, and the story.
+func (lab *delegateLab) overruledOnDone() (thread, story string) {
+	lab.t.Helper()
+	story = lab.backlog("Shipped", nil)
+	thread = lab.opens(threads.NewOptions{Title: "Second", On: story, Author: "planner-" + story, Text: "Operator: which way?"})
+	lab.decides(thread)
+	it := lab.storyNow(story)
+	data, err := os.ReadFile(it.Path)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(it.Path, []byte(strings.Replace(string(data), "status: "+it.Status, "status: done", 1)), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	if _, err := threads.Resolve(lab.repo, thread, "alex", "Shipped.", lab.clock.now()); err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.overrules(thread, "")
+	if th := lab.threadNow(thread); th.Status != "resolved" {
+		lab.t.Fatalf("the thread on the done story is %s", th.Status)
+	}
+	return thread, story
+}
+
+// ADR-0433 §§ 2, 9: an overrule with no preference starts the delegate to work
+// one out: one run for the one on an open story and the one on a done story,
+// each told as an overrule. Neither is taken again, whatever is written on the
+// thread after it, nor over a restart.
+func TestAnOverruleWithNoPreferenceStartsTheDelegateOnce(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	open := lab.overruled()
+	done, _ := lab.overruledOnDone()
+	lab.due()
+	lab.wants("both overruled", 1)
+	lab.told("the run", open+asOverrule, done+asOverrule)
+	if run := lab.ends(OutcomeWorked); run.Trigger != "overrule "+open+"; overrule "+done {
+		t.Errorf("the run's trigger %q, want both overrules", run.Trigger)
+	}
+	lab.due()
+	lab.hour()
+	lab.wants("at the next look and the schedule", 1)
+	lab.holds("taken", done+asOverrule, delegateDone)
+	lab.says(open, "alex", threads.Marks{})
+	lab.serveAgain()
+	lab.hour()
+	lab.wants("written on, and served again", 1)
+
+	// the rule written, the queue lets go of it
+	lab.prefers(open)
+	lab.hour()
+	lab.holds("with its rule written", open+asOverrule, "")
+	lab.wants("with its rule written", 1)
+}
+
+// An overrule that is the operator's alone, or that nothing is left to work
+// out from, starts nothing, and neither does their plain reply.
+func TestNoOtherOverruleStartsTheDelegate(t *testing.T) {
+	t.Parallel()
+	for name, overruled := range map[string]func(lab *delegateLab){
+		"with a preference": func(lab *delegateLab) {
+			id := lab.asks("curator", "First")
+			lab.decides(id)
+			lab.overrules(id, "P-07")
+		},
+		"an entry names the thread": func(lab *delegateLab) { lab.prefers(lab.overruled()) },
+		"a struck entry names the thread": func(lab *delegateLab) {
+			entry := lab.prefers(lab.overruled())
+			if _, err := preferences.Strike(lab.repo, preferences.StrikeOptions{ID: entry, By: "alex", Now: lab.clock.now()}); err != nil {
+				lab.t.Fatal(err)
+			}
+		},
+		"on a cancelled story": func(lab *delegateLab) {
+			lab.overruled()
+			if _, err := lab.repo.Transition(lab.storyNow(lab.story), workitem.Cancelled, "alex", "Not wanted.", lab.clock.now()); err != nil {
+				lab.t.Fatal(err)
+			}
+		},
+		"older than 30 days": func(lab *delegateLab) {
+			lab.overruled()
+			lab.clock.add(roles.OverruleWithin + time.Second)
+		},
+		"the operator's plain reply": func(lab *delegateLab) {
+			id := lab.asks("curator", "First")
+			lab.decides(id)
+			lab.clock.add(time.Second)
+			lab.says(id, "alex", threads.Marks{})
+		},
+		"decided again since": func(lab *delegateLab) {
+			id := lab.overruled()
+			lab.clock.add(time.Second)
+			lab.says(id, "planner-"+lab.story, threads.Marks{})
+			lab.decides(id)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			lab := newDelegateLab(t)
+			overruled(lab)
+			lab.due()
+			lab.hour()
+			if lab.wants("overruled", 0); len(lab.queue()) != 0 {
+				t.Errorf("the queue holds %v, want nothing", lab.queue())
+			}
+		})
+	}
+}
+
+// An overrule close to 30 days old is still taken, and one that is not queued
+// by its event is by the schedule.
+func TestAnOverruleIsTakenByTheScheduleAndUpTo30DaysOn(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	lab.roleFile("  - {event: thread, when: awaits-delegate}\n", "")
+	id := lab.overruled()
+	lab.clock.add(roles.OverruleWithin - 2*time.Hour)
+	lab.serveAgain()
+	lab.due()
+	lab.wants("before the schedule came round", 0)
+	lab.hour()
+	lab.wants("at the schedule", 1)
+	lab.told("the run", id+asOverrule)
+	if run := lab.ends(OutcomeWorked); run.Trigger != "schedule 0 * * * *" {
+		t.Errorf("the run's trigger %q, want the schedule", run.Trigger)
+	}
+}
+
+// A thread an agent asks on again after its overrule gives two reasons, one to
+// decide and one to work a preference out, which are taken and let go apart.
+func TestAnOverruledThreadAskedOnAgainGivesTwoReasons(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	id := lab.overruled()
+	lab.clock.add(time.Second)
+	lab.says(id, "planner-"+lab.story, threads.Marks{})
+	lab.hold()
+	lab.due()
+	lab.wants("asked on again", 1)
+	lab.told("the run", id, id+asOverrule)
+	lab.prefers(id)
+	lab.ends(OutcomeWorked)
+	lab.after(0)
+	lab.holds("with its rule written", id+asOverrule, "")
+	lab.holds("still undecided", id, delegateDone)
+	lab.clock.add(time.Second)
+	lab.says(id, "planner-"+lab.story, threads.Marks{})
+	lab.due()
+	lab.wants("asked once more", 2)
+	lab.told("the second run", id)
+}
+
+// A run that fails gives an overrule back as any reason, and the schedule takes
+// it. A flai serve started again between the overrule and the run neither loses
+// it nor takes it twice, and the host action turned off lets it go.
+func TestAnOverruleIsKeptForTheNextRun(t *testing.T) {
+	t.Parallel()
+	t.Run("after a run that failed", func(t *testing.T) {
+		t.Parallel()
+		lab := newDelegateLab(t)
+		id := lab.overruled()
+		lab.fails()
+		lab.due()
+		lab.ends(OutcomeFailed)
+		lab.works()
+		lab.due()
+		lab.wants("before the schedule", 1)
+		lab.holds("after the failure", id+asOverrule, delegateGiven)
+		if got, err := lab.o.Dir.DelegateUndecided(lab.repo, true); err != nil || len(got) != 0 {
+			t.Errorf("the overrule is read as a thread left undecided: %+v, %v", got, err)
+		}
+		lab.hour()
+		lab.wants("at the schedule", 2)
+		lab.told("the second run", id+asOverrule)
+		lab.ends(OutcomeWorked)
+		lab.hour()
+		lab.wants("after a run that ended well", 2)
+	})
+	t.Run("over a restart", func(t *testing.T) {
+		t.Parallel()
+		lab := newDelegateLab(t)
+		id := lab.overruled()
+		lab.after(0)
+		lab.holds("overruled", id+asOverrule, delegateQueued)
+		lab.serveAgain()
+		lab.after(manifest.DefaultCoalesce)
+		lab.wants("served again", 1)
+		lab.told("the run", id+asOverrule)
+		lab.ends(OutcomeWorked)
+		lab.serveAgain()
+		lab.hour()
+		lab.wants("served once more", 1)
+	})
+	t.Run("with the host action off", func(t *testing.T) {
+		t.Parallel()
+		lab := newDelegateLab(t)
+		id := lab.overruled()
+		lab.after(0)
+		lab.holds("overruled", id+asOverrule, delegateQueued)
+		lab.cfg.Delegate = false
+		lab.due()
+		lab.hour()
+		if lab.wants("off", 0); len(lab.queue()) != 0 {
+			t.Errorf("off, the queue holds %v", lab.queue())
+		}
+		lab.cfg.Delegate = true
+		lab.due()
+		lab.wants("on again", 1)
+		lab.told("the run", id+asOverrule)
+	})
+}
+
+// While the record of preferences, or the item, cannot be read, whether a rule
+// is left to work out is not known: nothing starts for an overrule, which is
+// logged once, other threads go on, and one a run has taken is not taken again
+// once it can be read.
+func TestAnOverruleWaitsWhileWhatItRestsOnCannotBeRead(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		logged string
+		breaks func(lab *delegateLab, story string) (mend func())
+	}{
+		"the record": {"delegate not started for an overrule, since the operator's preferences could not be read", func(lab *delegateLab, story string) func() {
+			// a folder in the record's place does not read
+			path := filepath.Join(lab.root, filepath.FromSlash(preferences.Path(lab.repo.Manifest)))
+			if err := os.MkdirAll(path, 0o755); err != nil {
+				lab.t.Fatal(err)
+			}
+			return func() { _ = os.Remove(path) }
+		}},
+		"its item": {"delegate not started for an overrule, since its item could not be read", func(lab *delegateLab, story string) func() {
+			path := lab.storyNow(story).Path
+			was, err := os.ReadFile(path)
+			if err == nil {
+				err = os.WriteFile(path, []byte("---\nid: [cut\n---\n"), 0o644)
+			}
+			if err != nil {
+				lab.t.Fatal(err)
+			}
+			return func() { _ = os.WriteFile(path, was, 0o644) }
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			lab := newDelegateLab(t)
+			id, story := lab.overruledOnDone()
+			mend := c.breaks(lab, story)
+			lab.due()
+			lab.hour()
+			lab.wants("unread", 0)
+			other := lab.opens(threads.NewOptions{Title: "Third", On: manifest.File, Author: "curator", Text: "Operator: which way?"})
+			lab.due()
+			lab.wants("another thread", 1)
+			lab.told("its run", other)
+			lab.ends(OutcomeWorked)
+			if n := lab.logged(c.logged); n != 1 {
+				t.Errorf("logged %d times, want once:\n%s", n, lab.logText())
+			}
+			mend()
+			lab.due()
+			lab.wants("read again", 2)
+			lab.told("the run", id+asOverrule)
+			lab.ends(OutcomeWorked)
+			mend = c.breaks(lab, story)
+			lab.hour()
+			mend()
+			lab.due()
+			lab.hour()
+			lab.wants("unread after it was taken", 2)
+		})
+	}
+}
+
+// undecided fails the test unless the reading holds thread alone, at at and
+// with why, or nothing for at "".
+func (lab *delegateLab) undecided(when, thread, at, why string) {
+	lab.t.Helper()
+	got, err := lab.o.Dir.DelegateUndecided(lab.repo, true)
+	var want []UndecidedThread
+	if at != "" {
+		want = []UndecidedThread{{Thread: thread, At: at, Why: why}}
+	}
+	if err != nil || !slices.Equal(got, want) {
+		lab.t.Errorf("%s: undecided are\n%+v (%v), want\n%+v", when, got, err, want)
+	}
+}
+
+// ADR-0433 §8: a thread a run was told of and did not decide is read with when
+// the run ended and why, and so is one the delegate could not be started for,
+// until the delegate decides it, leaves it, or somebody writes there.
+func TestTheThreadsARunLeftUndecidedAreReadWithWhy(t *testing.T) {
+	t.Parallel()
+	ways := map[string]struct {
+		before  func(lab *delegateLab)
+		outcome string // "" for a start refused
+		why     string
+	}{
+		"ended without a decision": {before: func(*delegateLab) {}, outcome: OutcomeWorked,
+			why: "ended with its work done, without deciding the thread"},
+		"failed on its exit": {before: func(lab *delegateLab) { lab.fails() }, outcome: OutcomeFailed,
+			why: "ended (exit 1) running the role delegate " + onItem("")},
+		"stopped by the usage limit": {before: func(lab *delegateLab) {
+			lab.fails()
+			lab.put("stream", strings.Join(limitStream, "\n")+"\n")
+		}, outcome: OutcomeFailed, why: "ended on the harness's usage limit (usage_limit_reached, 429); it resets at 2026-10-28T08:00:00Z (exit 1)"},
+		"its agent off in the manifest": {before: func(lab *delegateLab) {
+			lab.manifestAdds("roles:\n  delegate:\n    agent:\n      enabled: false\n")
+		}, why: "could not be started: the delegate's agent is turned off: roles.delegate.agent.enabled is false in " + manifest.File},
+		"a start that failed": {before: func(lab *delegateLab) {
+			lab.manifestAdds("roles:\n  delegate:\n    agent:\n      harness: nowhere\n")
+		}, why: "could not be started: "},
+	}
+	nexts := map[string]func(lab *delegateLab, id string){
+		"decided": func(lab *delegateLab, id string) { lab.decides(id) },
+		"left": func(lab *delegateLab, id string) {
+			lab.leaves(id, threads.LeaveOptions{Reason: "It asks to widen my own role file."})
+		},
+		"asked on again": func(lab *delegateLab, id string) { lab.says(id, "planner-"+lab.story, threads.Marks{}) },
+		"answered":       func(lab *delegateLab, id string) { lab.says(id, "alex", threads.Marks{}) },
+	}
+	for name, way := range ways {
+		for then, next := range nexts {
+			t.Run(name+", then "+then, func(t *testing.T) {
+				t.Parallel()
+				lab := newDelegateLab(t)
+				way.before(lab)
+				id := lab.asks("planner-"+lab.story, "First")
+				lab.after(0)
+				lab.undecided("before a run", id, "", "")
+				lab.after(manifest.DefaultCoalesce)
+				at, why := lab.clock.now().Format(time.RFC3339), way.why
+				if way.outcome != "" {
+					at = lab.ends(way.outcome).Ended
+				} else if run := lab.last(); run != nil {
+					if why = run.Why; !strings.HasPrefix(why, way.why) {
+						t.Errorf("the start failed for %q", why)
+					}
+				}
+				lab.undecided("after it", id, at, why)
+				lab.after(0)
+				lab.undecided("at the next look", id, at, why)
+				lab.serveAgain()
+				lab.after(0)
+				lab.undecided("served again", id, at, why)
+				next(lab, id)
+				lab.undecided("once "+then, id, "", "")
+				lab.after(0)
+				lab.undecided("at the look after", id, "", "")
+			})
+		}
+	}
+}
+
+// A thread queued again after a failure is still read as the failure left it,
+// until the next run has ended.
+func TestAThreadQueuedAgainKeepsWhyItWasLeftUndecided(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	id := lab.asks("planner-"+lab.story, "First")
+	lab.fails()
+	lab.due()
+	first := lab.ends(OutcomeFailed)
+	lab.works()
+	lab.hold()
+	lab.hour()
+	lab.wants("the second run", 2)
+	lab.undecided("while it goes", id, first.Ended, first.Why)
+	second := lab.ends(OutcomeWorked)
+	lab.undecided("once it ended", id, second.Ended, "ended with its work done, without deciding the thread")
+}
+
+// With the host action off, or no such thread, the reading is empty. With no
+// file, or one that does not read, it is empty and says so, and it writes
+// nothing.
+func TestTheReadingOfTheDelegatesRunsWithNothingToRead(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	dir, file := lab.o.Dir, lab.o.Dir.delegateQueuesFile()
+	none := func(when string, on bool, want string) {
+		t.Helper()
+		got, err := dir.DelegateUndecided(lab.repo, on)
+		if len(got) != 0 || (err != nil) != (want != "") || err != nil && !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: read %+v, %v; want nothing, and %q said", when, got, err, want)
+		}
+	}
+	none("with no file", true, "has kept nothing of them on this host")
+	if _, err := dir.DelegateUndecided(lab.repo, true); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("with no file the error is %v, want os.ErrNotExist in it", err)
+	}
+	none("with no file, the action off", false, "")
+	lab.asks("planner-"+lab.story, "First")
+	lab.due()
+	lab.ends(OutcomeWorked)
+	if got, err := dir.DelegateUndecided(lab.repo, true); err != nil || len(got) != 1 {
+		t.Fatalf("after a run: %+v, %v", got, err)
+	}
+	none("the action off, flai serve not having looked since", false, "")
+	if err := os.WriteFile(file, []byte(`{"cut`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	none("with a file that is cut", true, "does not read")
+	if data, err := os.ReadFile(file); err != nil || string(data) != `{"cut` {
+		t.Errorf("the reading wrote the file: %s, %v", data, err)
+	}
+	if err := os.WriteFile(file, []byte(`{"/another": {"session": "s"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	none("with nothing of this project", true, "")
+	lab.cfg.Delegate = false
+	lab.after(0)
+	none("off at a look", true, "")
 }

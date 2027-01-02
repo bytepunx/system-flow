@@ -181,6 +181,32 @@ type ThreadState struct {
 	// it, and ActWaits whether the act of a decision on it waits for the
 	// operator (ADR-0433 §§ 6, 7).
 	NeedsCredential, Left, ActWaits bool
+	// Overruled is the operator's overrule of the newest decision on it, nil
+	// when that decision stands or there is none.
+	Overruled *OverruleState
+}
+
+// OverruleState is an overrule of a decision of the delegate's as
+// awaits-delegate judges it (ADR-0433 §§ 2, 9).
+type OverruleState struct {
+	// Ago is how long ago the operator wrote it.
+	Ago time.Duration
+	// Preference is whether they gave a standing preference with it, and
+	// Recorded whether the record of preferences has an entry, struck or not,
+	// that names the thread.
+	Preference, Recorded bool
+	// Cancelled is whether the item the thread is on is cancelled.
+	Cancelled bool
+}
+
+// OverruleWithin is how old an overrule may be for the delegate still to work
+// a preference out from it.
+const OverruleWithin = 30 * 24 * time.Hour
+
+// wantsPreference reports whether the delegate is to work a preference out
+// from the overrule.
+func (s *OverruleState) wantsPreference() bool {
+	return s != nil && s.Ago <= OverruleWithin && !s.Preference && !s.Recorded && !s.Cancelled
 }
 
 // theOperators reports whether the thread is the operator's, whatever else is
@@ -196,15 +222,22 @@ func (s ThreadState) orchestratorAnswers() bool {
 
 // DelegateDue reports whether the delegate is due on o's thread now, and,
 // when it is not, how long until it is if nothing else changes: 0 for a
-// thread that waiting alone does not make due (ADR-0433 §2). It is due only
-// on a thread that awaits the operator and was read, and never on one that
+// thread that waiting alone does not make due (ADR-0433 §2). To decide, it is
+// due only on a thread that awaits the operator and was read, and never on one that
 // needs a credential, that the delegate left, or whose decision left the
 // operator an act that waits for them: at once on one with
 // another author's recommendation, a permission prompt, one that asks for a
 // waiver, one the orchestrator opened, and any other while the orchestrator
 // may not answer threads; else once After has passed. The delegate's own
-// recommendation counts as none. It does not look at o's event.
+// recommendation counts as none. It is also due at once, whomever the thread
+// awaits and whatever else is on it, on one whose newest decision the operator
+// overruled within OverruleWithin with no preference, while no entry of the
+// record names the thread and its item is not cancelled: there it works a
+// preference out and decides nothing. It does not look at o's event.
 func DelegateDue(o Occurrence) (holds bool, in time.Duration) {
+	if o.Thread != nil && o.Thread.Overruled.wantsPreference() {
+		return true, 0
+	}
 	if o.Awaits != "operator" || o.Thread == nil || o.Thread.theOperators() {
 		return false, 0
 	}
@@ -436,7 +469,7 @@ var Conditions = []Cond{
 	{Name: "each-ready-story", Schedule: true, Allows: "once for every ready story, in pull order"},
 	{Name: "draft-changed", Events: []string{"edited"}, Allows: "only an edit of a story that is a draft after the edit"},
 	{Name: "awaits-orchestrator", Events: []string{"thread"}, Allows: "only a thread that awaits the orchestrator, or the operator when its newest entry is by a story's agent or a planner (ADR-0181, ADR-0350)"},
-	{Name: "awaits-delegate", Events: []string{"thread"}, Role: Delegate, Allows: "only a thread that awaits the operator: at once when it has another author's recommendation, is a permission prompt, asks for a waiver, was opened by the orchestrator, or the orchestrator may not answer threads, and else once roles.delegate.after has passed; never one that needs a credential, one the delegate left to the operator, save for a class since turned on, or one whose decided act waits for the operator (ADR-0433)"},
+	{Name: "awaits-delegate", Events: []string{"thread"}, Role: Delegate, Allows: "only a thread that awaits the operator: at once when it has another author's recommendation, is a permission prompt, asks for a waiver, was opened by the orchestrator, or the orchestrator may not answer threads, and else once roles.delegate.after has passed; never one that needs a credential, one the delegate left to the operator, save for a class since turned on, or one whose decided act waits for the operator; and, to work out a preference and decide nothing, a thread whose newest decision the operator overruled in the last 30 days with no preference, while no standing preference names the thread, a struck one included, and its item is not cancelled (ADR-0433)"},
 	{Name: "passed-in-review", Events: []string{"verified"}, Allows: "only a job flai serve ran that passed, not a verdict answered from the verify record, on a story in a state of the workflow's waiting kind, other than a validating lane's, when flai serve looks (ADR-0329, ADR-0394)"},
 }
 
