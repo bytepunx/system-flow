@@ -3,11 +3,11 @@ id: T-4975
 type: task
 nature: remediation
 title: The auto-upgrade waits for the assistant's turns that run in flai serve, and none starts once the host is asked
-status: in-progress
+status: done
 parent: S-1148
 owner: alex
 created: 2027-01-02T10:26:28Z
-updated: 2027-01-02T11:44:43Z
+updated: 2027-01-02T11:47:16Z
 transitions:
   - to: ready
     at: 2027-01-02T11:44:42Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2027-01-02T11:44:43Z
     by: agent-S-1148
+  - to: done
+    at: 2027-01-02T11:47:15Z
+    by: agent-S-1148
 stream: S-1148
 tags: [cli, go, tests]
-touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/serve.go]
+touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/serve.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go]
 after: [T-4974]
+usage:
+  source: log
+  seconds: 140
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 26
+      cache_read: 337157
+      cache_write: 11345
+      cost: 0.2902
 ---
 # T-4975 The auto-upgrade waits for the assistant's turns that run in flai serve, and none starts once the host is asked
 

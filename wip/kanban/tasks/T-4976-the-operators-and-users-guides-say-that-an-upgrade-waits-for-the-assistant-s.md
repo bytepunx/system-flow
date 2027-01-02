@@ -19,6 +19,18 @@ stream: S-1148
 tags: [docs]
 touches: [docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md]
 after: [T-4974]
+usage:
+  source: log
+  seconds: 140
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 26
+      cache_read: 337157
+      cache_write: 11345
+      cost: 0.2902
 ---
 # T-4976 The operators' and users' guides say that an upgrade waits for the assistant's answer, and what a cut answer says
 

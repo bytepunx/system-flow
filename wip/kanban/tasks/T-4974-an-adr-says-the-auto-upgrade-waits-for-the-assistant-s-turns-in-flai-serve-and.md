@@ -23,7 +23,7 @@ tags: [cli, adr]
 touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/adrs/0441-the-auto-upgrade-waits-for-the-assistant-s-turns-from-the-dashboard-as-it-waits.md]
 usage:
   source: log
-  seconds: 110
+  seconds: 117
   estimated: true
   priced_by: estimate
   models:

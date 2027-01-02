@@ -6,7 +6,7 @@ title: flai serve's auto-upgrade restart kills an assistant turn in progress and
 status: in-progress
 owner: alex
 created: 2027-01-02T08:59:06Z
-updated: 2027-01-02T11:44:39Z
+updated: 2027-01-02T11:47:16Z
 transitions:
   - to: ready
     at: 2027-01-02T10:29:54Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-1148
 tags: [cli]
 topics: [assistant, agents]
-touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/serve.go, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md, design/adrs/0441-the-auto-upgrade-waits-for-the-assistant-s-turns-from-the-dashboard-as-it-waits.md]
+touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/serve.go, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md, design/adrs/0441-the-auto-upgrade-waits-for-the-assistant-s-turns-from-the-dashboard-as-it-waits.md, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -27,19 +27,20 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 337
+  seconds: 489
   estimated: true
   priced_by: estimate
   turns:
     - day: 2027-01-02
-      work: 18
+      test_runs: 3
+      work: 19
   models:
     - model: claude-opus-5-6
-      input: 40
-      output: 203
-      cache_read: 2373719
-      cache_write: 492988
-      cost: 2.3874
+      input: 48
+      output: 253
+      cache_read: 3048032
+      cache_write: 515677
+      cost: 2.9679
   strategic:
     - kind: planner
       seconds: 237

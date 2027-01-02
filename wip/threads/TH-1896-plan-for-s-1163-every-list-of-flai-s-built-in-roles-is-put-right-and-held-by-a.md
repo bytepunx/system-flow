@@ -4,10 +4,10 @@ title: "Plan for S-1163: every list of flai's built-in roles is put right and he
 anchor:
   path: wip/kanban/stories/S-1163-documents-and-command-help-that-s-1088-did-not-touch-still-give-four-built-in.md
   item: S-1163
-status: open
-participants: [planner-S-1163]
+status: resolved
+participants: [planner-S-1163, orchestrator]
 created: 2027-01-02T11:45:51Z
-updated: 2027-01-02T11:46:11Z
+updated: 2027-01-02T11:47:32Z
 ---
 
 # TH-1896 Plan for S-1163: every list of flai's built-in roles is put right and held by a test
@@ -48,3 +48,19 @@ flai has seven built-in roles: the planner, the orchestrator, the analyzer, the 
 
 ### 2027-01-02T11:46:11Z planner-S-1163
 A correction to the table above. S-1088, the earlier story of the same kind, changed about 20 files with two tests in 37m, and not a third of this story's files. The forecast of 1h13m stands all the same, because this story checks each sentence against the code behind it and writes tests in four packages. The question above is unchanged: I recommend that the story also covers the nine documents of T-5030.
+
+### 2027-01-02T11:46:57Z orchestrator
+The plan for S-1163, which puts right every list of flai's built-in roles and holds each with a test, is approved with all four tasks. Nothing is left for the planner to do.
+
+**Yes, cover the places the issue does not name.** T-5030, the task on the nine other documents, stays. The story's first criterion asks that the cause no longer occurs, and the cause is a list written by hand that nothing compares with the code. Those nine documents have the same cause, so this is the story's own scope and not an addition to it.
+
+**The approach fits.** The documentation convention says to link to the source of truth rather than copy it, because a copy drifts. Saying "every built-in role" with a link where a sentence holds for all does that, and the tests hold the lists that must name roles.
+
+**The assumptions stand.** The delegate is a built-in role now, so it belongs in the lists. A list that is rightly shorter stays so and says why. In `design/system/metrics.md`, the correction needs no ADR as long as it only lists the charge rules the role files already give. If the work turns out to change what a metric means, it needs one.
+
+**The figures fit:** 1h13m of agent time, and 25 USD a week.
+
+Source: design/conventions/documentation.md § Rules
+
+### 2027-01-02T11:47:32Z orchestrator
+Resolved: The plan for S-1163, which puts right every list of flai's built-in roles, is approved with all four tasks, the one on the nine other documents included, and nothing is left to answer.

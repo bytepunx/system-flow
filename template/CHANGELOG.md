@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.2.0 - 2027-01-02
+
+- S-1115 Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood (minor).
 - S-1115 `.claude/agents/cold-reader.md`, a third sub-agent: it is given one text a story's agent wrote for the operator, and nothing else about the story, and says what it understood and what it could not follow (ADR-0439). It runs on `sonnet`; change the `model` line to have another. A project role named `cold-reader` has to take another name from the flai release that carries S-1115, which reserves it.
 - S-1115 `design/conventions/delegation.md` and `design/conventions/work-management.md`: a story's agent has a cold reader read each thread entry before it posts it, and the report the operator reads at review once the last close-out has passed. It revises the text, and records in the narrative what the reader missed. The read never holds a story.
 
