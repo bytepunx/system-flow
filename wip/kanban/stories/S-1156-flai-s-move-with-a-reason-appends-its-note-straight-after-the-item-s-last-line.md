@@ -6,7 +6,7 @@ title: flai's move with a reason appends its note straight after the item's last
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:14Z
-updated: 2027-01-02T11:11:16Z
+updated: 2027-01-02T11:12:49Z
 transitions: []
 tags: [flai, workflow]
 topics: [workflow]
@@ -45,10 +45,10 @@ cost_of_delay:
   at: 2027-01-02T11:11:16Z
 forecast:
   duration: 40m
-  delivery: 2027-01-04T05:43:00Z
-  basis: "Median 240 s per unit of size over 4 done remediation stories on claude-opus-5-6 in the medium band, times size 10 (2 criteria, 8 touches); S-0906 and S-0928, in the same code with as many touches, took 45m and 46m"
-  by: planner-S-1156
-  at: 2027-01-02T11:11:16Z
+  delivery: 2027-01-04T06:06:00Z
+  basis: "Its own forecast of 40m; 35th in the pull order with an in-progress limit of 2, behind S-1115, S-1240, S-1152, S-0997, S-1148, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154 and S-1155."
+  by: flai
+  at: 2027-01-02T11:12:49Z
 ---
 # S-1156 flai's move with a reason appends its note straight after the item's last line, so Notes that end in a table fail MD058 and Notes that end in a paragraph fail MD032
 

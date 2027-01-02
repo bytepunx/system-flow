@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2027-01-02T11:12:44Z
+updated: 2027-01-02T11:12:49Z
 ---
 
 # Active streams
@@ -9,7 +9,7 @@ updated: 2027-01-02T11:12:44Z
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | ready | agent-S-1014 | 2026-12-21T04:37:26Z |
 | [S-1115](S-1115.md) | Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood | in-progress | agent-S-1115 | 2027-01-02T11:12:26Z |
-| [S-1240](S-1240.md) | The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself | in-progress | agent-S-1240 | 2027-01-02T11:06:49Z |
+| [S-1240](S-1240.md) | The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself | in-progress | agent-S-1240 | 2027-01-02T11:12:49Z |
 
 ## Strategic agents
 

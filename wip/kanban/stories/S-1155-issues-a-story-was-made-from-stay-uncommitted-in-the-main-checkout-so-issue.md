@@ -6,7 +6,7 @@ title: Issues a story was made from stay uncommitted in the main checkout, so is
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:13Z
-updated: 2027-01-02T11:10:37Z
+updated: 2027-01-02T11:12:49Z
 transitions: []
 tags: [flai]
 topics: [issues, git]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2027-01-02T11:08:41Z
 forecast:
   duration: 1h
-  delivery: 2027-01-04T05:34:00Z
-  basis: "flai's 49m, the median of 20 large improvement stories times size 23, raised to 1h: S-0911 and S-0912, which built the two parts this story extends, took 74 and 107 minutes on an earlier model."
-  by: planner-S-1155
-  at: 2027-01-02T11:08:41Z
+  delivery: 2027-01-04T06:09:00Z
+  basis: "Its own forecast of 1h; 34th in the pull order with an in-progress limit of 2, behind S-1115, S-1240, S-1152, S-0997, S-1148, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151 and S-1154."
+  by: flai
+  at: 2027-01-02T11:12:49Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:10:37Z
