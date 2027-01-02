@@ -3,15 +3,36 @@ id: T-4974
 type: task
 nature: remediation
 title: An ADR says the auto-upgrade waits for the assistant's turns in flai serve, and that a turn flai serve's stop cuts says so
-status: backlog
+status: done
 parent: S-1148
 owner: alex
 created: 2027-01-02T10:26:16Z
-updated: 2027-01-02T10:26:16Z
-transitions: []
+updated: 2027-01-02T11:44:39Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:42:42Z
+    by: agent-S-1148
+  - to: in-progress
+    at: 2027-01-02T11:42:42Z
+    by: agent-S-1148
+  - to: done
+    at: 2027-01-02T11:44:39Z
+    by: agent-S-1148
 stream: S-1148
 tags: [cli, adr]
-touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md]
+touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/adrs/0441-the-auto-upgrade-waits-for-the-assistant-s-turns-from-the-dashboard-as-it-waits.md]
+usage:
+  source: log
+  seconds: 110
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 16
+      output: 56
+      cache_read: 866686
+      cache_write: 89527
+      cost: 0.7963
 ---
 # T-4974 An ADR says the auto-upgrade waits for the assistant's turns in flai serve, and that a turn flai serve's stop cuts says so
 

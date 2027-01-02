@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 743.0303
-accrued_seconds: 133290
-tasks_completed: 524
-last_run: 2027-01-02T11:38:21Z
+accrued_cost: 744.2259
+accrued_seconds: 133581
+tasks_completed: 525
+last_run: 2027-01-02T11:43:51Z
 ---
 
 # Curator activity
@@ -4202,3 +4202,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0595, D-0617, D-0690, D-0791, D-0835, D-0869, D-0874, D-0875
 - Seconds: 553
 - Cost: 1.7361 USD, estimated
+
+### 2027-01-02T11:43:51Z
+
+- Summary: Curation is finished: took in S-1152 (the kluster request tests that failed on a loaded host), the only story with candidates since the last run; wrote D-0876 (a flai Go test that expects an answer from a stand-in for `flai serve` waits 30 seconds, and only a test where nobody takes the request uses the 50 ms wait, with I-0632 and T-4993); merged S-1152 into D-0844 (a test's helper goroutine is waited for in the test's cleanup, now with the stand-ins of `flai/internal/kluster` and `flai/internal/closeout`, and I-0632) and D-0554 (a story's agent works short tasks itself); left out its task plan, which is progress; absorbed nothing, having run a design search on all 141 titles active at the start, judged most by the headings it returned, and compared only D-0750, D-0757, D-0771, D-0772, D-0779, D-0821 and D-0826 with the text of their closest sections; `flai digest compact` compacted nothing and changed no citers.
+- Trigger: accepted S-1152
+- Items: D-0554, D-0844, D-0876
+- Seconds: 291
+- Cost: 1.1956 USD, estimated

@@ -3,10 +3,10 @@ id: E-0047
 type: epic
 nature: improvement
 title: Agents write prose a reader arriving cold can follow
-status: validate
+status: done
 owner: alex
 created: 2026-12-31T05:01:13Z
-updated: 2027-01-02T11:39:16Z
+updated: 2027-01-02T11:46:42Z
 transitions:
   - to: ready
     at: 2027-01-02T09:25:47Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2027-01-02T11:39:16Z
     by: flai
+  - to: done
+    at: 2027-01-02T11:46:42Z
+    by: orchestrator
 tags: [template, cli]
 topics: [communication, documentation]
 usage:
@@ -73,15 +76,15 @@ usage:
           cache_write: 1547329
           cost: 19.4526
     - kind: orchestrator
-      seconds: 1433
+      seconds: 1483
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 200
-          output: 1267
-          cache_read: 9548240
-          cache_write: 1545317
-          cost: 14.1135
+          input: 204
+          output: 1294
+          cache_read: 9806393
+          cache_write: 1558634
+          cost: 14.4554
         - model: claude-sonnet-5-6
           input: 22
           output: 134
@@ -147,3 +150,4 @@ flai's own prompts and tool descriptions are written in long chained clauses wit
 - 2027-01-02T10:15:35Z: moved to in-progress: follows S-1116, which moved to in-progress
 - 2027-01-02T11:39:16Z: moved to review: follows S-1115, which moved to validate
 - 2027-01-02T11:39:16Z: moved to validate: follows S-1115, which moved to validate
+- 2027-01-02T11:46:42Z: moved to done: follows S-1115, which moved to done

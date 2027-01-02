@@ -3,12 +3,18 @@ id: T-4976
 type: task
 nature: remediation
 title: The operators' and users' guides say that an upgrade waits for the assistant's answer, and what a cut answer says
-status: backlog
+status: in-progress
 parent: S-1148
 owner: alex
 created: 2027-01-02T10:26:33Z
-updated: 2027-01-02T10:26:33Z
-transitions: []
+updated: 2027-01-02T11:44:43Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:44:43Z
+    by: agent-S-1148
+  - to: in-progress
+    at: 2027-01-02T11:44:43Z
+    by: agent-S-1148
 stream: S-1148
 tags: [docs]
 touches: [docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md]

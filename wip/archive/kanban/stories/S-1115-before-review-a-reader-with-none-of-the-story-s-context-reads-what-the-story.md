@@ -3,11 +3,11 @@ id: S-1115
 type: story
 nature: feature
 title: Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
-status: validate
+status: done
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:41Z
-updated: 2027-01-02T11:39:16Z
+updated: 2027-01-02T11:46:42Z
 transitions:
   - to: ready
     at: 2027-01-02T10:05:55Z
@@ -21,6 +21,9 @@ transitions:
   - to: validate
     at: 2027-01-02T11:39:16Z
     by: flai
+  - to: done
+    at: 2027-01-02T11:46:42Z
+    by: orchestrator
 blocked:
   - from: 2027-01-02T10:52:36Z
     until: 2027-01-02T10:54:26Z
@@ -99,15 +102,15 @@ usage:
           cache_write: 847237
           cost: 10.5741
     - kind: orchestrator
-      seconds: 577
+      seconds: 627
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 90
-          output: 544
-          cache_read: 4278207
-          cache_write: 690873
-          cost: 6.3245
+          input: 94
+          output: 571
+          cache_read: 4536360
+          cache_write: 704190
+          cost: 6.6664
         - model: claude-sonnet-5-6
           input: 22
           output: 134
@@ -261,3 +264,21 @@ The story names no other in `after`, because it reads no other story's output. T
 - **Forecast, 46m:** flai's figure for the 20 touches, unchanged. It was 52m for 19 touches on 2026-12-31. flai's measured pace has since got quicker, which outweighs the added file. Two stories that changed nearly the same files took 32m (S-1090, the verifier's review beside the close-out) and 1h52m (S-1069, the verifier's review before every move), so the figure lies between them.
 - **Cost of delay, 87.71 USD a week:** flai's figure, unchanged. It is this story's share of the 225 USD a week on its epic, E-0047: 46m of the 1h58m forecast for the epic's three open stories. The epic's figure comes from the 1h30m a week of lost time decided on TH-1798, the plan of S-1114, at 150 USD an hour. The story has no input of its own, so that `flai cod` keeps working its share out from the epic. The share changes when a forecast in the epic does; this is the one of 2027-01-02.
 - 2027-01-02T11:39:16Z: moved to validate: approved by orchestrator at 2027-01-02T11:26:36Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 48965217a4c2576ba150c3ea52ab817807669619
+- Lane: S-1115-20270102T113925Z
+- Enqueued verified: f7dbd11e5e6d075c8b4b32606c7faf3760c26d72
+- Protected paths: delegate agreed on TH-1892 at 2027-01-02T11:24:34Z, as commit f7dbd11e5e6d075c8b4b32606c7faf3760c26d72 has them
+- At: 2027-01-02T11:46:42Z
+
+Verdict: all seven criteria are met at f7dbd11e5e6d075c8b4b32606c7faf3760c26d72, and nothing found stands against acceptance. The delegate agreed on TH-1892 to the two protected files. What the read missed and cost rests on the story's own narrative, not on a run by the verifier.
+
+- 1: flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/conventions/delegation.md, template/root/design/conventions/delegation.md, .claude/agents/cold-reader.md
+- 2: design/conventions/delegation.md, template/root/design/conventions/delegation.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, flai/internal/harness/harness.go
+- 3: .claude/agents/cold-reader.md, template/root/.claude/agents/cold-reader.md, design/conventions/delegation.md, flai/internal/harness/harness.go
+- 4: design/conventions/delegation.md, template/root/design/conventions/delegation.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go
+- 5: design/conventions/delegation.md, design/conventions/work-management.md, design/system/workflow.md, flai/internal/harness/harness.go
+- 6: design/conventions/delegation.md, template/root/design/conventions/delegation.md, design/adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md, design/adrs/README.md
+- 7: design/system/agent-context.md

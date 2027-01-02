@@ -3,12 +3,18 @@ id: T-4975
 type: task
 nature: remediation
 title: The auto-upgrade waits for the assistant's turns that run in flai serve, and none starts once the host is asked
-status: backlog
+status: in-progress
 parent: S-1148
 owner: alex
 created: 2027-01-02T10:26:28Z
-updated: 2027-01-02T10:26:28Z
-transitions: []
+updated: 2027-01-02T11:44:43Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:44:42Z
+    by: agent-S-1148
+  - to: in-progress
+    at: 2027-01-02T11:44:43Z
+    by: agent-S-1148
 stream: S-1148
 tags: [cli, go, tests]
 touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/serve.go]
