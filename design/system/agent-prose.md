@@ -7,9 +7,16 @@ topics: [cli, template, communication]
 
 # Simplifying agent-produced prose
 
-The finding of S-0413. The operator asked for research on making the prose flai's agents write simpler and shorter, so that the operator and other agents read less and read it faster. The operator named two means: a natural language linter, such as Vale or proselint, and a small model hosted locally and fitted with LoRA or a similar method, which rewrites verbose agent text until it passes that linter. This document says what prose flai's agents write today and what checks it, then covers prose linters, a local rewriting model, and the alternatives, and ends with a recommendation. Nothing here is built.
+How to make the prose flai's agents write easier to read. **The texts name things by ID and do not say what those things are, and that, more than their length, is what loses a reader who arrives without context.** In a small trial, readers found 21 of the 28 facts they needed in three texts as agents had written them, and 27 once a few words beside each ID said what it was.
 
-Every figure about this repository comes from a command run on 2026-10-16. Design documents and ADRs are linked; code is named by its path.
+The [recommendation](#recommendation) at the end follows from that. It asks the operator to choose which of four changes become stories: words beside each ID in two agents' closing summaries, titles shown on the dashboard's links, a check that counts bare IDs, and threads with a field for the question. Two more are planned already: conventions that describe the reader, and a cold read before review. It drops the word budgets and the rewriting model that this document recommended at first.
+
+Two research stories have looked at the question:
+
+- **The first, S-0413, in October 2026, asked how to make the prose simpler and shorter**, so that the operator and other agents read less and read it faster. The operator named two means: a natural language linter, such as Vale or proselint, and a small model hosted locally and fitted with LoRA or a similar method, which rewrites verbose agent text until it passes that linter. The sections from [Today](#today) to [Alternatives](#alternatives) hold that finding, as it was written. Every figure about this repository in them comes from a command run on 2026-10-16, and where they propose word budgets or a rewriting model, the recommendation now says otherwise.
+- **The second, S-1116, in January 2027, asked why the prose is hard to follow for someone who arrives without context.** The section [Why a reader arriving cold cannot follow it](#why-a-reader-arriving-cold-cannot-follow-it) holds it: samples and counts, what Anthropic's guidance and reading research say, the trial, and whether flai's own prompts shape the style.
+
+Design documents and ADRs are linked; code is named by its path.
 
 ## Today
 
@@ -567,17 +574,17 @@ Not verified: the latency of a Haiku rewrite; the cost of a retry turn on a real
 
 ## Why a reader arriving cold cannot follow it
 
-The finding of S-1116, a second research story on this subject. The first finding, above, counted length and looked for filler. This one asks a different question: when the operator, or an agent with no history, opens a thread, a narrative, or a report for the first time, what stops them from understanding it? Measured and read on 2027-01-02. The samples come from the repository as it stood at commit `c98c3970`, on 2026-12-30, the evening before this research was proposed, so nothing in them was written with it in mind.
+The first finding, above, counted length and looked for filler. This one asks a different question: when the operator, or an agent with no history, opens a thread, a narrative, or a report for the first time, what stops them from understanding it? Measured and read on 2027-01-02. The samples come from the repository as it stood at commit `c98c3970`, on 2026-12-30, the evening before this research was proposed, so nothing in them was written with it in mind.
 
 The operator had already described the problem, in an answer on 2026-10-31 to a question about the nine steps recommended at the end of this document: "provide the steps in question - referring to them by number only means nothing to me without the reference" ([digest entry D-0435](../digest/D-0435-which-of-s-0413-s-nine-prose-steps-become-stories-provide-the-steps-in-question.md)).
 
 ### What the samples show
 
-The assistant that proposed this research named three causes: IDs stand where a description should be, the words that connect one sentence to the next are missing, and everything is given the same weight. The samples confirm the first everywhere, and the other two only in part.
+The operator's assistant, which proposed this research in a conversation with the operator on 2026-12-30, named three causes: IDs stand where a description should be, the words that connect one sentence to the next are missing, and everything is given the same weight. The samples confirm the first everywhere, and the other two only in part.
 
 #### IDs stand where a description should be
 
-About half of the IDs a reader meets for the first time come with nothing that says what they are.
+More than half of the IDs a reader meets for the first time leave a gap: the reader needs to know what the thing is, and nothing beside the ID says so.
 
 | Kind of text | Pieces | Words | IDs per 1,000 words | First mentions | Sampled | Explained | Citation only | Bare |
 |---|---|---|---|---|---|---|---|---|
@@ -593,7 +600,7 @@ About half of the IDs a reader meets for the first time come with nothing that s
 
 A second rater, a sub-agent that saw the definitions and the excerpts but not the first rater's labels, gave the same label to 140 of the 150, and counted 21, 29, and 33 bare. With 50 per kind, each percentage could be off by about 14 points, so the gap between threads and the other two is likely but not certain.
 
-#### Connecting words are missing from narratives and reports, but not from threads
+#### Connecting words are rare in narratives, but not in threads
 
 A connecting word is one that tells the reader how two statements relate: because, so, but, although, therefore, unless, and a few like them. The table gives the share of sentences that hold at least one. Two sets of pages written for outside readers, counted the same way, give a comparison.
 
@@ -605,15 +612,15 @@ A connecting word is one that tells the reader how two statements relate: becaus
 | United States plain-language pages | 336 | 11.6% | 14 |
 | Anthropic's prompting guides | 1,501 | 8.4% | 15 |
 
-Threads give reasons as often as the comparison pages do. Narratives almost never do: they are lists of events, and the reader has to work out which one caused which. The count is rough, because a colon or a new line can carry the same link, and because tables were left out.
+Threads give reasons as often as the comparison pages do, and reports somewhat less often. Narratives almost never do: they are lists of events, and the reader has to work out which one caused which. The count is rough, because a colon or a new line can carry the same link, and because tables were left out.
 
 #### The point comes first in fewer than half of the threads
 
-Of the 391 threads, 343 use words that ask for, recommend, or settle something (a question mark, "recommend", "confirm", "decide", and the like), or that say no answer is needed. Only 166 use them in the first paragraph. The median thread is 329 words long. In the rest, the reader learns what is wanted from them partway down, after details whose importance they could not yet judge. This is a count of words, not a judgement of each thread, so it shows the size of the problem and no more.
+Of the 391 threads, 343 use words that ask for, recommend, or settle something (a question mark, "recommend", "confirm", "decide", and the like), or that say no answer is needed. Only 166 use them in the first paragraph. In the other 177, the reader learns what is wanted of them partway down, after details whose importance they could not yet judge. The median thread is 329 words long. This is a count of words, not a judgement of each thread, so it shows the size of the problem and no more.
 
-#### A fourth cause: working records written into the text
+#### A possible fourth cause: working records written into the text
 
-Commit hashes, job names, and criterion numbers add to the load in the same way as bare IDs, and the assistant did not name them. Of 227 narratives, 213 carry a commit hash in Current state or Next steps, and 91 cite a criterion by its number alone. An agent resuming the work needs the hash. A person reading to learn how the work stands does not.
+Commit hashes and criterion numbers may add to the load in the same way as bare IDs. The assistant did not name them, and nothing here measures their effect. Of 227 narratives, 213 carry a commit hash in Current state or Next steps, and 91 cite a criterion by its number alone. An agent resuming the work needs the hash. A person reading to learn how the work stands does not.
 
 #### Three samples
 
@@ -645,13 +652,13 @@ Some prose here already works. A thread of 2026-12-30 (`wip/threads/TH-1794-reco
 
 ### What the sources say about the seven remedies
 
-The assistant proposed seven remedies. They are checked here against two kinds of source: what Anthropic publishes about prompting its models, and what reading research and plain-language guidelines say about readers without context. All were read on 2027-01-02. A source that could not be opened is left out.
+The assistant proposed seven remedies in the same conversation. They are checked here against two kinds of source: what Anthropic publishes about prompting its models, and what reading research and plain-language guidelines say about readers without context. All were read on 2027-01-02. A source that could not be opened is left out.
 
 Anthropic's guidance supports two remedies outright and three in part, and does not cover two. Research and guidelines support five, one of them with a condition, and say nothing about the two that concern prompting a model. No remedy is contradicted outright, but the fourth needs rewording.
 
 | Remedy | Anthropic's guidance | Research and plain-language guidelines |
 |---|---|---|
-| 1. Describe the reader, instead of listing rules | **Supported.** Its text for reports begins by describing the reader: "intelligent but low-context", and has "not seen your tool calls". That text goes on to list rules as well, so "instead of" goes too far | **Supported.** How much a text must spell out depends on what its reader knows (studies) |
+| 1. Describe the reader, instead of listing rules | **Supported, but beside rules, not instead of them.** Its text for reports begins by describing the reader: "intelligent but low-context", and has "not seen your tool calls". It goes on to list rules as well | **Supported.** How much a text must spell out depends on what its reader knows (studies) |
 | 2. Give each rule its reason | **Supported.** A reason helps the model give "more targeted responses", and it "can generalize from the explanation" | **Not covered.** The sources are about readers, not about instructing a writer |
 | 3. An ID never stands alone: words beside its first mention say what it is | **Supported in part.** The text asks for self-contained messages, no "undefined references", and to "say what the thing is". It does not name IDs | **Supported.** A cross-reference must describe what it points to, and abbreviations should be replaced or defined (guidelines). Unexplained abbreviations made a text feel harder (one experiment) |
 | 4. Ask for full sentences that say why, not for short sentences | **Supported in part.** It asks for full sentences, and for prose "where ideas connect". It asks for short sentences too | **Supported in part.** Words such as *because* and *but* help readers, above all in difficult texts (studies). Guidelines ask for short sentences as well, provided the link between them survives |
@@ -664,7 +671,7 @@ Anthropic's guidance supports two remedies outright and three in part, and does 
 Two pages matter most, and they are about different models.
 
 - **The guide to Opus 5.6**, the model flai's agents run on here, says what to do when its writing is hard to follow: "remove outdated style rules from your system prompt, such as rules that tell the model to drop grammar for brevity". In Anthropic's testing the model "wrote more naturally without such rules, which made its writing easier to read". It also says this model already writes more concisely than Opus 5.5, and is in rare cases too terse ([guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6)).
-- **The guide to Fable 5.2** describes this document's problem exactly: after long agentic work, the people who read the final report "usually haven't seen the tool calls or files behind it, so the report needs to make sense on its own". It gives a text of two paragraphs to add to the system prompt. In testing, that text made reports less dense and cut the number of semicolons ([guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2)). The guide for Opus 5.6 does not repeat it, so whether it works there has to be tried.
+- **The guide to Fable 5.2** describes a problem close to this one: after long agentic work, the people who read the final report "usually haven't seen the tool calls or files behind it, so the report needs to make sense on its own". It gives a text of two paragraphs to add to the system prompt. In testing, that text made reports less dense and cut the number of semicolons ([guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2)). The guide for Opus 5.6 does not repeat it, so whether it works there has to be tried.
 
 Three more points come from the general advice. Giving the reason behind an instruction helps, saying what to do works better than saying what not to do, and matching the prompt's style to the output wanted is listed as one way to steer formatting ([best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)). The guide to Opus 5 adds that the first sentence should answer "what happened" or "what did you find", and that examples of the style wanted tend to work better than prohibitions ([guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5)). Claude Code's documentation says that short, specific standing instructions are followed more consistently ([memory](https://code.claude.com/docs/en/memory)).
 
@@ -697,54 +704,61 @@ These are the United States government's guidelines. They rest on practice more 
 
 The sources say what should help. This trial, run on 2027-01-02, tried it on three pieces that agents had written for the operator in December 2026. Fresh agents rewrote each piece, and other fresh agents, who had not seen the work, read one version each and said what they understood.
 
-Readers understood the rewrites better than the originals: of 28 facts they needed, they found 21 from the originals and 26.5 to 27.5 from the rewrites. Most of that gain came from the writer being told what each ID stood for, not from the new instructions. Rewriting under today's communication convention, with the same notes, did almost as well. The style of the instructions made no difference to what readers understood.
+Saying what each ID stands for made most of the difference. Readers needed 28 facts from the three pieces. They found 21 in the originals, and 27 once a few words had been put beside each ID and nothing else had been changed. Full rewrites did no better on facts, whether under today's convention (26.5) or under new instructions (27.5). They did cure a fault that the added words caused: two readers complained of long brackets in the middle of sentences. Plain or chained wording in the instructions made no difference that the trial could detect.
 
 #### How it was run
 
 The three pieces were:
 
 - **A thread**: an agent asks whether the last task of its story may move to a story of its own (`wip/threads/TH-1433-s-0917-waits-only-on-th-1419-may-t-3888-move-to-a-story-of-its-own-with-after-s.md`, title and first entry).
-- **A narrative**: the Current state and Next steps quoted in the samples above (`wip/archive/agents/S-1038.md`).
-- **A report**: the finding that the board had run out of ready work (`design/analysis/2026-12-07-all.md`, Finding 2).
+- **A narrative**: the Current state quoted in the samples above, with its Next steps (`wip/archive/agents/S-1038.md`).
+- **A report**: the finding that the board had run out of ready work while 18 open issues had no story (`design/analysis/2026-12-07-all.md`, Finding 2).
 
-Each piece was read in four versions:
+Each piece was read in five versions:
 
 - **Original**, as the agent wrote it.
+- **IDs explained**: the original, word for word, with a few words added beside each ID to say what it is.
 - **Today's convention**: rewritten under the whole text of `design/conventions/communication.md`, as it stood at commit `50abdb80c`.
-- **Candidate, plain**: rewritten under new instructions in full sentences.
-- **Candidate, chained**: rewritten under the same instructions, worded in the clauses joined by semicolons that flai's prompts use.
+- **New instructions, plain**: rewritten under instructions made from the remedies above, in full sentences.
+- **New instructions, chained**: rewritten under the same instructions, worded as one long chain of clauses, the way flai's tool descriptions are.
 
-For each piece, the facts its reader needs were written down before any rewriting: 10 for the thread, and 9 each for the other two. Each of the nine rewrites was made by a fresh sub-agent, given the original, one set of instructions, and notes saying in a line or so what each ID is. Each of the twelve versions was then read by another fresh sub-agent, which saw that version and the questions and nothing else of the trial. A last sub-agent marked the answers against the list of facts, one point for each fact found and half for a part of it. It saw the answers under random codes and was not told that the versions differed in their instructions. Every agent ran on Opus 5.6.
+The facts each reader would need were written down before any rewriting: 10 for the thread, and 9 each for the other two. Each rewrite was made by a fresh sub-agent, given the original, one set of instructions, and notes saying in a line or so what each ID is. Each version was then read by one fresh sub-agent, which saw that version and the questions, and nothing else of the trial. Another marked the answers against the facts, with one point for each fact found and half for a part of it. It saw the answers under random codes and was not told how the versions differed. Every agent ran on Opus 5.6.
+
+The version with only its IDs explained was added after the others, to find out which part of a rewrite did the work. A second marker then marked all fifteen answers under new codes. It gave the first twelve the same number of facts as the first marker had, and the table shows its figures.
 
 #### What the readers understood
 
 | Piece | Version | Words | Facts found | References not followed | Reader's own score, 1 to 5 |
 |---|---|---|---|---|---|
 | Thread | Original | 211 | 8.5 of 10 | 20 | 3 |
+| | IDs explained | 369 | 10 | 5 | 4 |
 | | Today's convention | 378 | 10 | 7 | 4 |
-| | Candidate, plain | 462 | 10 | 8 | 4 |
-| | Candidate, chained | 408 | 10 | 13 | 4 |
+| | New instructions, plain | 462 | 10 | 7 | 4 |
+| | New instructions, chained | 408 | 10 | 13 | 4 |
 | Narrative | Original | 87 | 5 of 9 | 18 | 2 |
+| | IDs explained | 269 | 9 | 8 | 4 |
 | | Today's convention | 277 | 9 | 8 | 4 |
-| | Candidate, plain | 406 | 9 | 8 | 4 |
-| | Candidate, chained | 396 | 9 | 3 | 4 |
+| | New instructions, plain | 406 | 9 | 8 | 4 |
+| | New instructions, chained | 396 | 9 | 3 | 4 |
 | Report | Original | 312 | 7.5 of 9 | 40 | 3 |
+| | IDs explained | 665 | 8 | 17 | 3 |
 | | Today's convention | 939 | 7.5 | 23 | 4 |
-| | Candidate, plain | 1,153 | 8.5 | 16 | 4 |
-| | Candidate, chained | 1,091 | 8.5 | 22 | 3 |
+| | New instructions, plain | 1,153 | 8.5 | 15 | 4 |
+| | New instructions, chained | 1,091 | 8.5 | 21 | 3 |
 | **All three** | **Original** | **610** | **21 of 28** | **78** | |
+| | **IDs explained** | **1,303** | **27** | **30** | |
 | | **Today's convention** | **1,594** | **26.5** | **38** | |
-| | **Candidate, plain** | **2,021** | **27.5** | **32** | |
-| | **Candidate, chained** | **1,895** | **27.5** | **38** | |
+| | **New instructions, plain** | **2,021** | **27.5** | **30** | |
+| | **New instructions, chained** | **1,895** | **27.5** | **37** | |
 
-The marker found no wrong statement in any reader's answers. A reader who could not follow a text said so, and did not guess.
+Neither marker found a wrong statement in any reader's answers. A reader who could not follow a text said so, and did not guess.
 
-- **The narrative gained most.** The original's reader wrote: "I can tell that the work is ready and waiting on the operator, but not what the work is, why it came back, or what the operator should weigh." All three rewrites told their readers all nine facts.
-- **Words beside an ID are what helped.** All three sets of writers had the notes and used them, including those who worked under today's convention, which asks for no such words outside a decision summary. The original authors knew what their IDs meant and did not say.
-- **The candidate instructions added little that this trial can show.** They led by one fact in 28, which is less than chance could produce with one reader for each version. They did put commit hashes and bare lists of IDs at the end, under a heading of their own.
-- **The style of the instructions did not change what was understood.** The two candidate sets tied. The one trace of style in the output was in the report: 24 pairs of parentheses in the version written under chained clauses, and 1 in the other. Semicolons stayed rare in both.
-- **Clarity cost length.** The rewrites are about three times as long as the originals. Without the closing record, the candidate narratives have about 290 words against 87. A word budget set from today's lengths would forbid the version that readers understood.
-- **Explaining is not the same as advising.** Two of the report's four readers said they could not choose among the 18 issues, and a third that nothing told them which mattered most. No version said so, because the original did not.
+- **The narrative gained most.** The reader of the original wrote: "I can tell that the work is ready and waiting on the operator, but not what the work is, why it came back, or what the operator should weigh." Every other version told its reader all nine facts. The thread and the report lost their readers less to begin with.
+- **Explaining the IDs cost about 700 words, and everything past that bought little.** That version is twice as long as the original. The new instructions made the texts longer by half again, for half a fact more.
+- **Words put into brackets are a crude cure.** The reader of the thread said the brackets "slowed me down", and the reader of the narrative had to read the first paragraph twice. The full rewrites put the same words into sentences, and nobody complained of them.
+- **Explaining is not the same as asking.** The report with its IDs explained still left its reader to "infer what the reader is meant to do". The full rewrites said it.
+- **Nor is it the same as advising.** Two of the report's five readers said they could not choose among the 18 issues, and a third that nothing told them which mattered most. No version said so, because the original did not.
+- **Today's convention did well here because its writers had the notes.** It asks for no words beside an ID, except in a decision made for the operator. The writers were handed those words and used them.
 
 #### One piece in every version
 
@@ -758,6 +772,19 @@ S-1038 is back up for review after TH-1640. The rebase over S-1037 is resolved a
 ## Next steps
 
 1. flai serve resolves TH-1640 once S-1038 is in validate, and runs the state's job again.
+2. The operator accepts or sends back S-1038.
+```
+
+With its IDs explained:
+
+```text
+## Current state
+
+S-1038 (this story: one component, with an Upgrade flai button, for every dashboard notice that says this version of flai cannot do something yet) is back up for review after TH-1640 (the thread that sent the story back from review, because its automatic rebase onto main stopped on a conflict in Actions.svelte). The rebase over S-1037 (the story that landed first and gave the notices about a switched-off host action one component with a Turn on button) is resolved as MS-0840 (the conversation between the two stories' agents, which agreed that S-1038 keeps S-1037's change whole and adds its own lines on top) agreed, and the PlannerPanel test (a test of S-1037's that counted Turn on buttons, on a page where S-1038 adds more) is scoped to its host-action notices. The close-out passed every step at 5ae9ae8, and the branch merges cleanly with S-1014 (a comparison of work before and after a process change), S-1035 (refusals that carry their steps as buttons), and S-1039 (clearing a budget hold from the dashboard). The doc files are shared with S-1040 (moves host-wide checks into the dashboard), S-1041 (moves reminder settings there), and S-1042 (moves pushing a branch there) (MS-0842 to MS-0844, the conversations that agreed who changes which part of those files, so the three waiting stories can start now).
+
+## Next steps
+
+1. flai serve resolves TH-1640 once S-1038 is in validate (the state after review, in which flai serve rebases the story and runs its checks again before the operator accepts it), and runs the state's job again.
 2. The operator accepts or sends back S-1038.
 ```
 
@@ -795,7 +822,7 @@ S-1038 is ready for review again. It turns every dashboard notice that says this
 2. The operator then accepts S-1038 or sends it back.
 ```
 
-Under the candidate instructions in plain sentences:
+Under the new instructions in plain sentences:
 
 ```text
 ## Current state
@@ -827,7 +854,7 @@ Three stories waiting to start change the same two documentation files as this o
 - Waiting stories that share the two documentation files: S-1040, S-1041, and S-1042, which move host-wide checks, reminder settings, and pushing a branch into the dashboard. The agreements on who changes which part are MS-0842 to MS-0844.
 ```
 
-Under the candidate instructions in chained clauses:
+Under the new instructions in chained clauses:
 
 ```text
 ## Current state
@@ -858,7 +885,13 @@ With both changes in, the story's close-out passed every step, and its branch me
 
 #### The instructions and the questions, word for word
 
-The candidate instructions in plain sentences:
+For the version with its IDs explained:
+
+```text
+Leave the text as it is, word for word, with one change: where an ID first appears, add a few words beside it that say what it is, taken from the notes. Treat commands, field names, and tool names the same way where the notes explain them. Do not reorder, join, split, or cut anything else, and add nothing that the notes do not say.
+```
+
+The new instructions in plain sentences:
 
 ```text
 Write for someone who has just arrived. They are intelligent and know software, but they have not followed this work, they have opened none of its files, and this may be the only text about it that they read.
@@ -897,15 +930,14 @@ Answer in your own words, without copying sentences:
 
 #### The limits of the trial
 
-- **It is small.** One writer and one reader made each version's result. A gap of a fact or two between the rewrites means nothing. The gap between the originals and the rewrites is larger. It goes the same way for every rewrite on references not followed, and for every rewrite but one on facts.
-- **It cannot separate the notes from the instructions.** Every writer had the notes, so the trial does not show what today's convention yields when the writer has to remember to explain an ID. The samples above show that: about half are left bare.
-- **The writers only wrote.** An agent at the end of a long story has much else in mind. Instructions that work here may be followed less often there.
+- **It is small.** One writer and one reader made each version's result, so a gap of a fact or two between the four later versions means nothing. The gap between the originals and the rest is larger, but four to four and a half of its facts come from the narrative alone.
+- **The writers only wrote, and were handed what each ID is.** An agent at the end of a long story has to remember to explain an ID, with much else in mind. The samples above show how often that fails.
 - **The readers were models, and not wholly cold.** Claude Code gives each sub-agent this repository's `CLAUDE.md`, which explains stories, tasks, and the board. They were told to use only the text. A person with no such background would probably follow less, and the operator, who knows the project, would follow more.
-- **The marker could tell some versions apart**, because a reader of an original lists many IDs it could not follow.
+- **The markers could tell some versions apart**, because a reader of an original lists many IDs it could not follow.
 
 ### Whether flai's own prompts shape how agents write
 
-What flai's prompts ask for shapes what agents write. How the prompts themselves are worded does not, as far as this evidence goes. Rewriting them in plain sentences is therefore not worth a story for the sake of the agents' prose. Changing the few lines that ask for IDs is.
+What flai's prompts ask for seems to shape what agents write, most clearly where flai refuses the opposite. No sign was found that the wording of the prompts themselves does. Rewriting them in plain sentences is therefore not worth a story for the sake of the agents' prose. Changing the few lines that ask for IDs is.
 
 Agents read these texts from flai before they write a word, or while they work. They were measured on 2027-01-02, at commit `a4e271fe` on main, by the sentence rule used for the samples above. A sentence counts as long when it has more than 40 words.
 
@@ -921,20 +953,21 @@ Agents read these texts from flai before they write a word, or while they work. 
 | Narratives | 15,912 | 11 | 1% | 5.0 | 13.5 |
 | The analyzer's reports | 22,096 | 17 | 5% | 9.3 | 16.5 |
 
-The first text is the prompt that started this story's agent. The role prompts come from `flai role show <role> --json`, the tool descriptions from a `tools/list` request to `flai mcp`, and the conventions from `design/conventions/`. Words are counted here as runs of text between spaces, so the agents' totals differ a little from those above.
+The first text is the prompt that started this story's agent. The role prompts come from `flai role show <role> --json`, the tool descriptions from a `tools/list` request to `flai mcp`, and the conventions from `design/conventions/`. Words are counted here as runs of text between spaces, so the agents' totals are 7 to 14 percent lower than those above.
 
 #### The evidence that wording does not carry over
 
 - **The repository.** The prompts are written in long chained sentences, and the agents do not write that way. In the start prompt about one sentence in three has more than 40 words. In threads it is one in 200. What the agents' sentences do match is the instruction: the communication convention asks for short sentences, and they write short sentences.
-- **The trial.** Two sets of instructions said the same thing in plain sentences and in chained clauses. Readers understood the results equally well. The chained set left one visible trace, more parentheses in the longest text.
+- **The trial.** Two sets of instructions said the same thing in plain sentences and in chained clauses. Readers found the same number of facts in the results. The chained set left one visible trace: in the report, 24 pairs of parentheses against 1.
 - **Anthropic's guidance** says only that a prompt's formatting "might" influence the output's.
 
-One likeness points the other way. The analyzer's reports use semicolons and parentheses nearly as often as the tool descriptions do. A likeness is not a cause: a report is also the text with the most figures to fit in.
+One likeness points the other way. The analyzer's reports use parentheses nearly as often as the tool descriptions do, and semicolons more often than other agents' texts. A likeness is not a cause: a report is also the text with the most figures to fit in.
 
-#### The evidence that instructions do carry over
+#### The evidence that instructions carry over, and where they fall short
 
-- **Agents use bare IDs because they are told to refer to things by ID.** The communication convention says: "Refer to things via item ID, the file path, or the person." The planner's prompt asks for a summary "that names by ID" the stories and tasks it created, and the curator's asks the same for its entries. Neither asks for words beside the ID.
-- **Where the rule is the opposite, agents follow it.** Since 2027-01-01 the convention says that, in a decision made for the operator, no ID stands "without words beside it that say what it is", and it gives the reason. flai refuses a decision with an ID in its verdict, and `flai check` looks for an ID that stands alone. Agents have written 35 such decisions. The check finds no ID standing alone in any, and one verdict that is a word too long. The rule, its reason, and the check came together, so this does not show which of them did the work.
+- **Agents are told to refer to things by ID, and they do.** That does not prove that the one causes the other. The communication convention says: "Refer to things via item ID, the file path, or the person." The planner's prompt asks for a summary "that names by ID" the stories and tasks it created, and the curator's asks the same for its entries. Neither asks for words beside the ID.
+- **Where flai refuses an ID, none is written.** Since 2027-01-01 the communication convention has a stricter rule for a decision made for the operator. No ID may stand in the verdict, the one line the operator reads first, and flai refuses a verdict that has one. None of the 35 verdicts written since has one.
+- **Where the rule only asks, bare IDs remain.** In the rest of such a decision, no ID may stand "without words beside it that say what it is", and the convention gives the reason. Of 50 first mentions drawn from those 35 decisions, 19 are explained, 15 are citations only, and 16 (32%) are bare. In threads at large 42% are bare, a difference that could be chance at this size. One rater judged these. `flai check` has a test for the rule, but it finds only a sentence that holds nothing except IDs and words that join them, so it reported none of the 16.
 
 #### Whether a rewrite is worth a story
 
@@ -946,20 +979,55 @@ There may be another reason to rewrite the tool descriptions. Claude Code's docu
 
 ## Recommendation
 
-Go cheapest and surest first, and measure before and after each step. The trial found little filler to remove; the length is in long sentences, chained clauses, ID lists, and volume. Budgets, structure rules, and shorter inputs reach that without a model. A rewriter, hosted or local, is the last step, taken only on evidence.
+Revised on 2027-01-02, after the second finding. The first version had nine steps, and most of them aimed at shorter text. The second finding says that shortness is not what helps a reader with no context. In the trial they missed a quarter of what they needed in texts that were already short, and nearly all of it came back once a few words beside each ID said what it was. Those words doubled the length.
 
-| Step | What it needs | Follow-on story |
-|------|---------------|-----------------|
-| 1. Measure | Nothing | flai stats reports words per artefact, words per sentence, and prose alerts per 1,000 words |
-| 2. Prompts and conventions | A template release | The harness prompt and the communication convention give each artefact a word budget, with one good and one bad example |
-| 3. Budgets | Nothing | flai refuses a thread entry, log entry, Current state, or title over its word budget, naming the budget |
-| 4. The linter | Vale, pinned | flai test runs Vale with the Flow style on what a story changes, as an advisory prose tier |
-| 5. Self-revision | Step 4 | flai refuses a wip write with prose-lint errors, returning each finding with its line |
-| 6. Reader summaries | Nothing | The review and activity pages show each entry's first sentence and fold the rest |
-| 7. Read less | A template release | The inbox in a tool's answer lists only the threads on the agent's own story, and the conventions drop what they repeat |
-| 8. Structured threads | An ADR | thread_open takes the question, the recommendation, and the options as fields |
-| 9. Rewriter experiment | Steps 1, 4 | experiment: a hosted small model rewrites wip text that fails the prose lint, keeping every ID and path |
+So make every ID arrive with a few words that say what it is. Have someone with no context read the text before the operator does. Then measure whether both helped. Word budgets and the rewriting model are dropped.
 
-Run step 9 only if, after steps 1 to 5, alerts per 1,000 words stay above target, or more than one write in ten needs two or more retries, or retry turns cost more than a hosted rewrite would. Judge it on a blind sample by the evaluation in [A local rewriting model](#a-local-rewriting-model). Train a local LoRA model only if the hosted rewrite passes that test and a reason other than money applies: offline work, privacy, or independence from a provider. At Haiku 5.5's prices, money alone does not justify one.
+### What becomes of the nine steps
 
-The operator chooses at review which of these become stories. None is created by this story.
+| Step, as first recommended | What becomes of it | Why |
+|---|---|---|
+| 1. Measure: `flai stats` reports the words in each kind of text, the words per sentence, and the linter's findings | **Changed** | Those figures would have shown nothing wrong: agents' sentences are already short. Sample instead the share of IDs left bare, the sentences with a connecting word, and how early the request stands |
+| 2. Prompts and conventions: give each kind of text a word budget, with one good and one bad example | **Changed** | The examples stand. In place of the budget come a description of the reader and a reason for each rule |
+| 3. Budgets: flai refuses an entry, a Current state, or a title that is over its word budget | **Dropped**, except for single lines | The shortest narrative that a reader understood had 269 words, against 87 in the original, so a budget drawn from today's texts would have refused it. Anthropic warns against rules that drop grammar for brevity. A limit still suits a line read in a list, such as a title. flai already has one for the line that sums up a decision made for the operator, 25 words ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)) |
+| 4. The linter: Vale checks the prose that a story changes, and its findings block nothing | **Put off** | Two of its proposed rules work against this finding. One allows a single parenthesis in a sentence, and one objects to more than three IDs in a sentence whether or not they are explained. Most of the others look for filler, hedging, and praise, which are not what stops readers |
+| 5. Self-revision: flai refuses a text that fails the linter | **Changed** | A refusal works for what a program can judge, such as whether a line holds an ID. Whether a text can be understood is not such a thing. A cold read takes this step's place, and refuses nothing |
+| 6. Reader summaries: the review and activity pages show the first sentence and fold the rest | **Stands, but later** | It helps only when the first lines say what matters. Of 343 threads that seem to ask for or settle something, 166 say so in the first paragraph |
+| 7. Read less: an agent's inbox lists only its own story's threads, and the conventions drop what they repeat | **Half built, half stands** | The inbox an agent gets when it starts a story or closes a task is built ([ADR-0179](../adrs/0179-task-done-and-story-start-carry-an-inbox-that-lists-the-story-s-threads-and.md)). The conventions have grown from 16,345 words to about 27,000. This step saves agents' reading, and does not help the operator follow a text |
+| 8. Structured threads: the question, the recommendation, and the options are separate fields | **Stands** | It puts the request where the reader finds it. Decisions made for the operator have such fields already (ADR-0433) |
+| 9. Rewriter experiment: a small hosted model rewrites text that fails the linter | **Dropped** | What the reader lacks is not in the text, so a model that gets the text alone can only shorten it. flai would have to hand it what each ID stands for, and flai can show that to the reader without a model. The same holds for a locally trained model |
+
+### What to do instead, in order
+
+Stories for the first and third are already planned, and the finding corrects each in a few points. This story creates none. The operator chooses at review which of the others become stories. The first two together are the cheapest and go straight to the main cause.
+
+1. **Describe the reader in the communication and documentation conventions, give each rule its reason, and ask for words beside every ID.** *A story is planned.*
+   - *Needs:* a template release.
+   - *Worked if:* three weeks after, a sample drawn as above, with 150 first mentions of each kind, shows at most 40% of IDs bare in narratives, against 62% now, and at most 30% in threads, against 42%. Take the other two measures of step 1 above from the same texts.
+   - *Corrections to the plan:*
+     - The line "Refer to things via item ID, the file path, or the person" has to be replaced. Adding a rule beside it would leave two that disagree.
+     - The rule that asks for full sentences should not speak against short ones. The sources want both, and what is missing is the link between sentences.
+     - The words beside an ID belong in the sentence, or in a few words of parenthesis. Long brackets made two readers stumble.
+     - Commit hashes, job names, and bare lists of IDs go at the end, under a heading of their own.
+2. **Ask for words beside each ID in the closing lines of the planner's and the curator's prompts.**
+   - *Needs:* nothing. It changes a few words, and could join the step above.
+   - *Worked if:* ten summaries in those two agents' logs, read after the change, leave no ID bare.
+3. **Have a reader with no context read what a story wrote for the operator, before review.** *A story is planned.*
+   - *Needs:* an ADR, which the plan has.
+   - *Worked if:* over the first ten stories, the read leads to a change in the text in at least three. If it does not, drop it.
+   - *Corrections to the plan:*
+     - Act first on the reader's list of what it could not follow. In the trial that list fell from 78 references to between 30 and 38, a far clearer sign than the count of facts.
+     - The plan gives the read to Haiku, a smaller model. Every reader in the trial ran on Opus 5.6, so nothing here shows that Haiku notices as much. Try both on the same text.
+     - A sub-agent is given the repository's `CLAUDE.md`, so it knows what a story and a board are, and will miss some of what a stranger would stumble on.
+4. **Let the dashboard supply the words.** flai knows the title of every item, and the dashboard already turns an ID into a link. It could show the title when the reader points at the link, or beside the ID's first mention.
+   - *Needs:* nothing. Titles here are long, so the display has to shorten them.
+   - *Worked if:* the operator says they open fewer items only to learn what they are.
+   - This helps with every text already written, which no rule for writers can do.
+5. **Count bare IDs in `flai check`, as advice.** The test it has for decisions finds only a sentence made of nothing but IDs and joining words, and would miss most of what the samples show.
+   - *Needs:* a better test for "words beside it". The 150 mentions judged here can serve to try it on.
+   - *Worked if:* it agrees with a reader's judgement on at least 8 of 10 mentions. Below that, leave the counting to an occasional sample.
+6. **Make the question, the recommendation, and the options fields of a thread, then show first sentences and fold the rest.** These are the earlier steps 8 and 6.
+   - *Needs:* an ADR, and the first step's result, since fields full of bare IDs would be no clearer.
+   - *Worked if:* every thread that asks for something shows it in its first lines.
+
+Dropping what the conventions repeat, the open half of step 7, is worth doing for the agents' sake whenever a story touches them. Leave the style of flai's prompts and tool descriptions as it is.
