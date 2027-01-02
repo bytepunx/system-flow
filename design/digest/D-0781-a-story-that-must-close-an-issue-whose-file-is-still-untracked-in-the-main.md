@@ -9,7 +9,7 @@ date: 2026-12-21
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1155, T-5007]
 ---
 
 # D-0781 A story that must close an issue whose file is still untracked in the main checkout does not copy the file into its worktree, since the acceptance commits main's copy first and the rebase stops on a file both sides added

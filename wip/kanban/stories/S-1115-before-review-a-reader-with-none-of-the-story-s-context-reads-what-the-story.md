@@ -96,25 +96,31 @@ usage:
           cache_write: 847237
           cost: 10.5741
     - kind: orchestrator
-      seconds: 386
+      seconds: 577
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 76
-          output: 469
-          cache_read: 3283841
-          cache_write: 588976
-          cost: 4.9417
+          input: 90
+          output: 544
+          cache_read: 4278207
+          cache_write: 690873
+          cost: 6.3245
+        - model: claude-sonnet-5-6
+          input: 22
+          output: 134
+          cache_read: 538589
+          cache_write: 132018
+          cost: 0.3277
     - kind: delegate
-      seconds: 226
+      seconds: 258
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 71
-          output: 329
-          cache_read: 2451092
-          cache_write: 561819
-          cost: 3.7729
+          input: 81
+          output: 373
+          cache_read: 2692613
+          cache_write: 630648
+          cost: 4.1827
 cost_of_delay:
   value: 87.71
   by: planner-S-1115

@@ -2,7 +2,7 @@
 id: D-0827
 title: A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
 kind: decision
-sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141, S-1145]
+sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141, S-1145, S-1114]
 topics: [delegation, workflow, acceptance]
 paths: [design/conventions/delegation.md, design/conventions/work-management.md]
 date: 2026-12-30
@@ -45,4 +45,6 @@ S-1141's agent left two optional findings of its review and named both in its De
 
 S-1145's agent left two remarks of its review "as they are, since neither breaks a criterion", and named both in its Decisions (`wip/archive/agents/S-1145.md`). One was a function of `flai/cmd/root.go` that only tests call now. The other was that no test holds `Execute` itself.
 
-Sources: S-1145, S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141.
+S-1114's agent, working under ADR-0416, left two wording suggestions of its second review, "because neither breaks a rule and each would cost another round of review", and named both in its Decisions (`wip/archive/agents/S-1114.md`). They are two sentences of the communication and documentation conventions that could say more plainly what they refer to.
+
+Sources: S-1114, S-1145, S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141.

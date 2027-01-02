@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 738.8456
-accrued_seconds: 132431
-tasks_completed: 522
-last_run: 2027-01-02T10:35:11Z
+accrued_cost: 741.2942
+accrued_seconds: 132737
+tasks_completed: 523
+last_run: 2027-01-02T11:17:56Z
 ---
 
 # Curator activity
@@ -4186,3 +4186,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0492, D-0554, D-0616, D-0846, D-0871, D-0872
 - Seconds: 302
 - Cost: 2.5516 USD, estimated
+
+### 2027-01-02T11:17:56Z
+
+- Summary: Curation is finished: took in S-1116 (the research on why agent prose is hard to follow) and S-1114 (the rewrite of the communication and documentation conventions), the only stories with candidates since the last run; wrote D-0873 (a research story whose finding corrects an open sibling story's plan posts the corrections in full on that story's plan thread before its own review, since the sibling's agent may start first, from TH-1798 and TH-1799); merged both stories into D-0554 (a story's agent works short tasks itself) and S-1114 into D-0827 (a verifier's finding that bears on no criterion is left and named); left out their other decisions, which are progress or already stated in the two conventions or `design/system/agent-prose.md`; absorbed nothing, having run a design search on all 138 active titles, judged most by the headings it returned, and compared only D-0591, D-0734, D-0788 and D-0800 with the text of their closest documents; `flai digest compact` compacted nothing and updated the citers of D-0781, D-0844 and D-0850.
+- Trigger: accepted S-1114
+- Items: D-0554, D-0781, D-0827, D-0844, D-0850, D-0873
+- Seconds: 306
+- Cost: 2.4486 USD, estimated

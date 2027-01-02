@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2645.2288
-accrued_seconds: 306101
-tasks_completed: 677
-last_run: 2027-01-02T11:11:30Z
+accrued_cost: 2660.3056
+accrued_seconds: 306899
+tasks_completed: 681
+last_run: 2027-01-02T11:25:35Z
 ---
 
 # Planner activity
@@ -5402,3 +5402,35 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1156, T-5008, T-5009
 - Seconds: 147
 - Cost: 2.5731 USD, estimated
+
+### 2027-01-02T11:16:43Z
+
+- Summary: Planned S-1157: created T-5010, T-5011, T-5012, T-5013, and T-5014 in four layers (no existing tasks to revisit); set the story's 58 file touches, tags, topics, a 2h30m forecast, and a cost of delay of 20 USD a week; recorded the reasoning under `### Planning`; and opened TH-1889 with the plan, which needs no input to go on.
+- Trigger: backlog
+- Items: S-1157, T-5010, T-5011, T-5012, T-5013, T-5014
+- Seconds: 307
+- Cost: 5.2359 USD, estimated
+
+### 2027-01-02T11:20:36Z
+
+- Summary: Planned S-1158 (the buttons lost when a kluster step is skipped or refused): I created T-5015 and T-5016 (layer 1) and T-5017 (layer 2), and revisited no tasks as it had none; I set its tags, topics, 23 file touches, a 1h20m forecast, and a cost of delay of 20 USD a week, and summarised the plan on TH-1890, which asks for no input.
+- Trigger: backlog
+- Items: S-1158, T-5015, T-5016, T-5017
+- Seconds: 218
+- Cost: 4.4926 USD, estimated
+
+### 2027-01-02T11:22:57Z
+
+- Summary: Planned S-1159 (a refused Retry on a story's page vanishes once the agent host action is off): created its one task, T-5018, which keeps the refusal and its **Turn on agent** button on the page; revisited no tasks; set the story's touches, tags, topics, a 32m forecast, and a cost of delay of 25 USD a week; the plan is on TH-1891, and the draft is ready to finalize with no question open.
+- Trigger: backlog
+- Items: S-1159, T-5018
+- Seconds: 134
+- Cost: 2.6793 USD, estimated
+
+### 2027-01-02T11:25:35Z
+
+- Summary: Planned S-1160 (`agent.test.ts` fails under load): created T-5019, T-5020, and T-5021 in three layers, revisited no tasks as it had none, wrote its touches, tags, topic, a 20m forecast, and a 25 USD a week cost of delay, and opened TH-1893 with the plan and one scope choice to confirm, whether to keep T-5020.
+- Trigger: backlog
+- Items: S-1160, T-5019, T-5020, T-5021
+- Seconds: 139
+- Cost: 2.6690 USD, estimated

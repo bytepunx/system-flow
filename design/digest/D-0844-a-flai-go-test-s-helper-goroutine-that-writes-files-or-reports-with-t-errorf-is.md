@@ -9,7 +9,7 @@ date: 2026-12-31
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1152, T-4993, TH-1880]
 ---
 
 # D-0844 A flai Go test's helper goroutine that writes files or reports with t.Errorf is waited for in a t.Cleanup, as standIn does, since one that outlives its test panics the whole test binary (I-0541)

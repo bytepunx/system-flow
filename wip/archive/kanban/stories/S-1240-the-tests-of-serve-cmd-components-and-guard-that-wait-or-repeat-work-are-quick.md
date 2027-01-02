@@ -3,11 +3,11 @@ id: S-1240
 type: story
 nature: improvement
 title: The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself
-status: review
+status: done
 parent: E-0048
 owner: alex
 created: 2027-01-02T09:26:53Z
-updated: 2027-01-02T11:13:18Z
+updated: 2027-01-02T11:29:03Z
 transitions:
   - to: ready
     at: 2027-01-02T09:42:28Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2027-01-02T11:13:18Z
     by: agent-S-1240
+  - to: validate
+    at: 2027-01-02T11:22:35Z
+    by: flai
+  - to: done
+    at: 2027-01-02T11:29:03Z
+    by: orchestrator
 tags: [cli]
 topics: [testing, architecture, devex]
 touches: [flai/internal/serve/agents_test.go, flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_shell.go, flai/internal/guard/update_test.go, flai/internal/guard/push_test.go, design/system/code-domains.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, design/issues/I-0609-flai-guard-refuses-a-verifier-git-range-diff-which-delegation-md-and-the.md]
@@ -63,15 +69,21 @@ usage:
       cost: 0.946
   strategic:
     - kind: orchestrator
-      seconds: 6
+      seconds: 141
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 1
-          output: 1
-          cache_read: 30142
-          cache_write: 827
-          cost: 0.0395
+          input: 7
+          output: 19
+          cache_read: 488267
+          cache_write: 25086
+          cost: 0.6481
+        - model: claude-sonnet-5-6
+          input: 16
+          output: 113
+          cache_read: 456340
+          cache_write: 114702
+          cost: 0.279
 cost_of_delay:
   value: 270
   by: system-flow
@@ -168,3 +180,20 @@ Planned on 2027-01-02 by planner-E-0048, as the delegate decided for the operato
   - By S-1117's measure it saves about 26 of the 87 s a story that changes flai is expected to gain from the whole epic. That is 40 s for the 90 of 170 stories that changed `serve`, 7 s for the 120 that changed `cmd`, and 50 s for the 28 that changed `guard`.
   - The other 630 USD are shared among the epic's nine other stories by their forecasts.
   - `flai cod` shares by forecast alone, which would put this story last.
+- 2027-01-02T11:22:35Z: moved to validate: approved by orchestrator at 2027-01-02T11:21:40Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 94a10743f65b4096a8154731d914ff8cc39cbf84
+- Lane: S-1240-20270102T112236Z
+- Enqueued verified: a6c25b4e63843582198c2d61f8e2e66960cb2520
+- At: 2027-01-02T11:29:03Z
+
+Verdict: all six criteria are met at a6c25b4e63843582198c2d61f8e2e66960cb2520, and nothing found stands against acceptance. The measured times and the comparison of guard verdicts rest on the story's record, not on a run by the verifier.
+
+- 1: flai/internal/serve/agents_test.go
+- 2: flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go
+- 3: flai/internal/guard/roles.go, flai/internal/guard/roles_test.go
+- 4: flai/cmd/release_lock_test.go, flai/internal/components/devserver_test.go, flai/internal/guard/roles_test.go, flai/internal/serve/agents_test.go, flai/internal/storygit/indexlock_test.go
+- 5: design/system/code-domains.md
+- 6: design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md

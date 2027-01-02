@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3176.7598
-accrued_seconds: 1709906
-tasks_completed: 7680
-last_run: 2027-01-02T11:14:45Z
+accrued_cost: 3183.2956
+accrued_seconds: 1710682
+tasks_completed: 7695
+last_run: 2027-01-02T11:28:14Z
 ---
 
 # Orchestrator activity
@@ -53815,6 +53815,111 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 47
 - Cost: 0.5731 USD, estimated
 
+### 2027-01-02T11:15:27Z
+
+- Summary: S-1156, the fix that puts a blank line before a move's note, is planned, finalized, and in `ready`. S-1155 is finalized too, but still waits in the backlog.
+- Items: none
+- Seconds: 42
+- Cost: 0.2440 USD, estimated
+
+### 2027-01-02T11:16:15Z
+
+- Summary: Published template 1.1.116 (from 1.1.115, pushed to system-flow-template, 428ecd7) with S-1114, the conventions that describe the reader and give each writing rule its reason. Threshold policy met: 1 accepted story pending, at the count threshold of 1; value 70.55 of 1000. No component tags were made.
+- Items: S-1114
+- Seconds: 42
+- Cost: 0.6113 USD, estimated
+
+### 2027-01-02T11:17:01Z
+
+- Summary: Answered TH-1889, citing no source
+- Items: S-1157
+- Seconds: 46
+- Cost: 0.5357 USD, estimated
+
+### 2027-01-02T11:17:43Z
+
+- Summary: Approved the plan for S-1157, which puts the Make the image button wherever a start, close-out, or checks run is refused, resolved its thread TH-1889, and finalized the draft. Its five tasks, touches, 2h30m forecast, and value of 20 USD a week fit its criteria, and flai promote --drafts lists it as complete.
+- Items: S-1157
+- Seconds: 42
+- Cost: 0.1886 USD, estimated
+
+### 2027-01-02T11:18:16Z
+
+- Summary: Applied the wsjf order to the ready column: nothing changed, with S-0997, the ADR on the story agent's role files, first at 88.23/h. Promoted nothing, because ready is full at 10 of 10; the first candidate is S-1151, the fix for flai accept failing to remove a worktree, at 27.5/h. flai guard refused one call, flai serve agents, which the orchestrator never runs; not retried.
+- Items: S-0997, S-1151
+- Seconds: 33
+- Cost: 0.1906 USD, estimated
+
+### 2027-01-02T11:18:54Z
+
+- Summary: All three reasons for this run are settled: a release is out, one draft is finalized, and the ready column was already in the right order. No new stories can be pulled until one of the two in review is accepted or sent back.
+- Items: none
+- Seconds: 38
+- Cost: 0.1496 USD, estimated
+
+### 2027-01-02T11:19:31Z
+
+- Summary: Asked flai serve for the close-out of S-1115, the cold read of a story's text before review: its last verify passed at 9e49e7e38, but the head of its branch is f7dbd11e5, which the rebase and resolve job committed after it. The job runs as S-1115-20270102T111918Z, so the story stays in review for the run its verdict starts. Did nothing more for S-1157, the Make the image button: its plan was approved, its thread TH-1889 resolved, and its draft finalized at 2027-01-02T11:17:40Z, and it waits at 8/h by wsjf, fourth of the candidates, since ready is full at 10 of 10.
+- Items: S-1115, S-1157
+- Seconds: 33
+- Cost: 0.8576 USD, estimated
+
+### 2027-01-02T11:21:46Z
+
+- Summary: Enqueued S-1240, which makes the slow tests of serve, cmd, components, and guard quick, verified at a6c25b4e6: first in the queue, for the validating lane to land. The verifier found all six criteria met and every changed file under its touches; the measured times rest on the story's own record. Its value is 270 USD a week over a forecast of 1h45m. Taken though no reason of this run named it, since it waited unverified and review is full at 2 of 2, which holds every pull.
+- Items: S-1240
+- Seconds: 135
+- Cost: 0.8876 USD, estimated
+
+### 2027-01-02T11:23:29Z
+
+- Summary: Asked the delegate on TH-1892 to agree to the acceptance of S-1115, the cold read of a story's text before review, verified at f7dbd11e5: its close-out passed there, the verifier found all seven criteria met, and the one blocker is protected_paths, for the two copies of the cold-reader sub-agent's definition. The story stays in review until the decision. Its value is 87.71 USD a week over a forecast of 46m.
+- Items: S-1115
+- Seconds: 103
+- Cost: 0.7322 USD, estimated
+
+### 2027-01-02T11:24:19Z
+
+- Summary: S-1115, the story that has a reader with no context read a story's text before you see it, passed all its checks but isn't accepted yet. It adds a sub-agent definition under `.claude/agents/`, a path Claude Code protects, so I asked the delegate to agree (TH-1892). The delegate has started on it, and you don't need to do anything.
+- Items: none
+- Seconds: 50
+- Cost: 0.1960 USD, estimated
+
+### 2027-01-02T11:25:22Z
+
+- Summary: Answered TH-1890, citing design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md
+- Items: S-1158
+- Seconds: 40
+- Cost: 1.1050 USD, estimated
+
+### 2027-01-02T11:25:58Z
+
+- Summary: Answered TH-1891, citing design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md
+- Items: S-1159
+- Seconds: 36
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:27:09Z
+
+- Summary: Enqueued S-1115, the cold read of a story's text before review, verified at f7dbd11e5: second in the queue, behind S-1240, for the validating lane to land. The delegate agreed on TH-1892 to its two protected files, and that thread is resolved. Its value is 87.71 USD a week over a forecast of 46m.
+- Items: S-1115
+- Seconds: 71
+- Cost: 0.5495 USD, estimated
+
+### 2027-01-02T11:27:37Z
+
+- Summary: Approved the plans and finalized the drafts of two dashboard fixes, and resolved their threads. S-1158, the buttons of a skipped cluster step (TH-1890), has three tasks, a 1h20m forecast, and 20 USD a week, 15/h by wsjf. S-1159, a refused Retry that vanishes from a story's page (TH-1891), has one task, a 32m forecast, and 25 USD a week, 46.88/h by wsjf.
+- Items: S-1158, S-1159
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:28:14Z
+
+- Summary: Enqueued S-1152, the fix for a request test that fails on a loaded host, verified at 6d289e0a8: third in the queue, behind S-1240 and S-1115. The verifier found both criteria met; the runs under load rest on the story's own record. Its value is 30 USD a week over a forecast of 20m. No reason of this run named it, but it waited verified while review, full at 2 of 2, holds every pull. Promoted nothing, since ready is full at 10 of 10; S-1159, the refused Retry, is now the first candidate at 46.88/h by wsjf. The ready order already follows wsjf.
+- Items: S-1152, S-1159
+- Seconds: 37
+- Cost: 0.2881 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -55640,4 +55745,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T10:53:38Z
 
 - Call: `$F promote --drafts`
+- Needs: none
+
+### 2027-01-02T11:16:11Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T11:19:17Z
+
+- Call: `flai serve agents`
 - Needs: none

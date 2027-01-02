@@ -3,11 +3,11 @@ id: T-4993
 type: task
 nature: remediation
 title: The kluster and close-out request tests that expect an answer give flai serve's stand-in 30 seconds to take the request, and the stand-in ends with its test
-status: in-progress
+status: done
 parent: S-1152
 owner: alex
 created: 2027-01-02T10:54:04Z
-updated: 2027-01-02T11:14:15Z
+updated: 2027-01-02T11:18:32Z
 transitions:
   - to: ready
     at: 2027-01-02T11:14:15Z
@@ -15,9 +15,30 @@ transitions:
   - to: in-progress
     at: 2027-01-02T11:14:15Z
     by: agent-S-1152
+  - to: done
+    at: 2027-01-02T11:18:32Z
+    by: agent-S-1152
 stream: S-1152
 tags: [flai, tests]
 touches: [flai/internal/kluster/request_test.go, flai/internal/closeout/closeout_test.go]
+usage:
+  source: log
+  seconds: 257
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 2955
+      cache_read: 866851
+      cache_write: 69290
+      cost: 0.7868
+    - model: claude-sonnet-5-6
+      input: 12
+      output: 5750
+      cache_read: 235416
+      cache_write: 90350
+      cost: 0.3069
 ---
 # T-4993 The kluster and close-out request tests that expect an answer give flai serve's stand-in 30 seconds to take the request, and the stand-in ends with its test
 
@@ -43,3 +64,7 @@ It waits for no task.
 - `flai test` passes on the two files.
 
 ## Notes
+
+- The reproducing test, `TestAskIsAnsweredByAFlaiServeThatLooksLate`, was run in each package against `quick` first. Both runs failed with "did not take the request ... within 50ms", the words of I-0632.
+- `go test -race -count=20` on both packages passed at a load average of 12.8 to 18.8. It passed again at 20 to 22, run as five test binaries at once (four of kluster with 5 repeats each, one of closeout with 20). Other work on the host made most of that load, so the integration suite was not started beside it. I-0632 was seen at a load average above 15.
+- `take` lost its `story` argument, since golangci-lint's `unparam` found that every test gives it `S-0001`.

@@ -3,16 +3,19 @@ id: S-1152
 type: story
 nature: remediation
 title: TestAskAsksForAChecksRun fails on a loaded host, since flai serve's stand-in has 50ms to take the request
-status: in-progress
+status: review
 owner: alex
 created: 2027-01-02T08:59:10Z
-updated: 2027-01-02T11:13:25Z
+updated: 2027-01-02T11:20:07Z
 transitions:
   - to: ready
     at: 2027-01-02T10:59:47Z
     by: orchestrator
   - to: in-progress
     at: 2027-01-02T11:13:25Z
+    by: agent-S-1152
+  - to: review
+    at: 2027-01-02T11:20:07Z
     by: agent-S-1152
 tags: []
 topics: [testing]
@@ -26,9 +29,34 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 409
+  priced_by: harness
+  turns:
+    - day: 2027-01-02
+      ceremony: 1
+      test_runs: 3
+      hand_edits: 1
+      work: 11
+  subagents:
+    - type: verifier
+      runs: 1
+      calls: 5
+      cost: 0.3069
+      last: 2027-01-02T11:19:12Z
+  models:
+    - model: claude-opus-5-6
+      input: 40
+      output: 14352
+      cache_read: 4209503
+      cache_write: 336477
+      cost: 3.8209
+    - model: claude-sonnet-5-6
+      input: 12
+      output: 5750
+      cache_read: 235416
+      cache_write: 90350
+      cost: 0.3069
   strategic:
     - kind: planner
       seconds: 95
@@ -41,15 +69,15 @@ usage:
           cache_write: 195402
           cost: 2.1866
     - kind: orchestrator
-      seconds: 54
+      seconds: 73
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 12
-          output: 75
-          cache_read: 581199
-          cache_write: 140396
-          cost: 0.9158
+          input: 13
+          output: 78
+          cache_read: 685265
+          cache_write: 150576
+          cost: 1.0599
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 12m
@@ -67,6 +95,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T10:58:59Z
+evidence:
+  - criterion: The cause I-0632 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 6d289e0a8a03d28a8968cb174892494bf49f1783
+    files: [flai/internal/kluster/request_test.go, flai/internal/closeout/closeout_test.go]
+    test: "TestAskIsAnsweredByAFlaiServeThatLooksLate in both packages, seen to fail with the 50ms wait; go test -race -count=20 of both at a load average of about 20"
+    by: agent-S-1152
+    at: 2027-01-02T11:20:02Z
+  - criterion: "I-0632 is closed with `flai issue close I-0632 --reason` saying what fixed it"
+    commit: 6d289e0a8a03d28a8968cb174892494bf49f1783
+    files: [design/issues/I-0632-testaskasksforachecksrun-fails-on-a-loaded-host-since-flai-serve-s-stand-in-has.md, design/issues/summary.md]
+    test: "I-0632 reads status closed with the reason, and summary.md no longer lists it; flai check --strict in the close-out"
+    by: agent-S-1152
+    at: 2027-01-02T11:20:02Z
 ---
 # S-1152 TestAskAsksForAChecksRun fails on a loaded host, since flai serve's stand-in has 50ms to take the request
 
@@ -75,8 +116,8 @@ finalized:
 This story remediates [I-0632](../../../design/issues/I-0632-testaskasksforachecksrun-fails-on-a-loaded-host-since-flai-serve-s-stand-in-has.md), "TestAskAsksForAChecksRun fails on a loaded host, since flai serve's stand-in has 50ms to take the request". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0632 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0632 is closed with `flai issue close I-0632 --reason` saying what fixed it
+- [x] The cause I-0632 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0632 is closed with `flai issue close I-0632 --reason` saying what fixed it
 
 ## Tasks
 - T-4993 The kluster and close-out request tests that expect an answer give flai serve's stand-in 30 seconds to take the request, and the stand-in ends with its test

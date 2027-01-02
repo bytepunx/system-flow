@@ -9,7 +9,7 @@ date: 2026-12-31
 status: absorbed
 absorbed_by: "design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md#decision"
 asked_again: []
-cited: []
+cited: [T-4982, TH-1878]
 ---
 
 # D-0850 Plan for S-1096: eleven tasks in nine layers, forecast 5h, 75 USD a week, and three choices to confirm: Recommended: confirm all three choices as the planner recommends, with the eleven tasks as…
