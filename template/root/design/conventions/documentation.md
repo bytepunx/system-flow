@@ -26,13 +26,13 @@ Where documents live, what every file carries, how it is written, and how it sta
 - Prefer editing an existing document over writing a new one, because a second document on a subject drifts from the first. A new file needs a reason a reader would agree with.
 - Give every design and docs file at least `title`, `updated`, and `status` in its front matter, because flai and the dashboard read them. `updated` is an ISO date, changed on every meaningful edit. `README.md` files are indexes and are exempt.
 - Double quote a title that contains a colon followed by a space, or that starts with a YAML-special character, because YAML misreads it otherwise.
-- Write dates in ISO 8601 and UTC, and timestamps as `YYYY-MM-DDTHH:MM:SSZ`, so that they sort and compare. Timestamps are real: never write a time you did not observe.
+- Write dates in ISO 8601 and UTC, and timestamps as `YYYY-MM-DDTHH:MM:SSZ`, so that they sort and compare. Timestamps are real: never write a time you did not observe, because flai computes durations from them.
 - Name files and folders in lowercase kebab-case, work items `<ID>-<slug>.md`, and ADRs `NNNN-slug.md`, because flai finds items and ADRs by their names.
 - Link between documents with relative paths, so that a link works in git hosting and in the dashboard alike.
 - Do not link to line numbers, because they move with the next edit.
 - Give every folder a reader might land in a `README.md` that says what it is for, because they may arrive there from a link.
 - When behavior changes, change the documentation in the same commit, so that the two never disagree: `docs/` for users, `design/system` for builders, the convention file for agents.
-- Write plainly: say what is, not what might be, because a reader acts on a document as fact. Use tables for parallel facts and prose for argument, and leave out filler and marketing, which tell the reader nothing. [communication.md](communication.md) says who the reader is, how to mention an ID, and how sentences relate, and its rules hold for documents too.
+- Write plainly: say what is, not what might be, because a reader acts on a document as fact. Use tables for parallel facts and prose for argument, and leave out filler and marketing, which tell the reader nothing. [communication.md](communication.md) says how to mention an ID and how sentences relate, and both hold in documents too, because a document's reader, the audience of its folder, arrives just as cold.
 - Do not duplicate content. Link to the source of truth instead, because a copied paragraph is a future contradiction.
 - Keep `design/tech` honest, because readers take it for what the system runs on: add a file when a dependency is added, change the version when it moves, and remove the file when the dependency goes.
 - Cover every configuration setting in the operator documentation, with an index, so that an operator finds a setting quickly whether it is an argument, an environment variable, stored configuration, or a stored secret.
@@ -40,7 +40,7 @@ Where documents live, what every file carries, how it is written, and how it sta
 
 ## When in doubt
 
-- If you cannot name the audience, you have not found the folder.
+- If you cannot name the audience, you have not found the folder, because the folder follows from who reads the document.
 - If a document has grown past what its audience will read, split it by audience and not by length, because a part cut by length still holds what its reader does not need.
 
 <!-- system-flow:end-of-baseline -->

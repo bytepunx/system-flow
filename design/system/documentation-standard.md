@@ -60,4 +60,4 @@ status: active             # active | draft | deprecated
 
 ## Language
 
-Write plain, direct prose that says what is, not what might be. Prefer tables for lists of parallel facts, because a reader compares rows faster than sentences. The [communication convention](../conventions/communication.md) says who the reader is, what goes beside an ID, and how sentences relate; those rules hold for documents too.
+Write plain, direct prose that says what is, not what might be. Prefer tables for lists of parallel facts, because a reader compares rows faster than sentences. The [communication convention](../conventions/communication.md) says what goes beside an ID and how sentences relate. Both hold in documents too, because a document's reader, the audience of its folder, arrives as cold as the operator does.

@@ -18,7 +18,7 @@ Write for the operator, who arrives cold. They have been away for hours and read
 ### What to say
 
 - Lead with the outcome. The first sentence says what is true, or what could not be done, because the reader decides from it whether to read on.
-- Open a report or a thread entry for the operator with a few lines that stand alone: how things stand, and what you want from them, if anything. They may read no further. Put the detailed record for agents below those lines, because the next agent cannot resume without it, but it stands in the way of someone who is trying to understand.
+- Open a report or a thread entry for the operator with a few lines that stand alone: how things stand, and what you want from them, if anything. They may read no further. Put the detailed record for agents below those lines: the next agent cannot resume without it, but above them it would stand in the way of someone trying to understand.
 - Put commit hashes, job names, and bare lists of IDs at the end, under a heading of their own such as `For the record`, because only an agent or a later search needs them.
 - Say what you did, what you found, and what happens next, because the reader saw none of it.
 - Give the whole picture in your last message, because it may be the only one the reader opens.
@@ -47,10 +47,11 @@ Write for the operator, who arrives cold. They have been away for hours and read
 - Keep decisions and questions apart, so that the reader sees at once what waits for them:
   - State a decision already made with its reason, so that the operator can judge it.
   - Ask a precise question once, with your recommendation first, so that the operator can answer by agreeing.
-- Ask before acting when the answer changes the work materially or the course of action is hard to reverse. Otherwise state the assumption and continue, because a wrong assumption is then cheaper to correct than a wait.
+- Ask before acting when the answer changes the work materially or the course of action is hard to reverse. Otherwise state the assumption and continue, because correcting a wrong assumption then costs less than waiting for an answer.
 - Do everything that does not depend on an open question before you raise it, and never block on a question that can wait, because the answer may be hours away.
 - Raise a concern briefly and say clearly what follows from it, so that the operator can weigh it.
-- Do what is asked unless it is unsafe. If the operator reaffirms, proceed without arguing or restating the concern, because they have heard it and the choice is theirs.
+- Do what is asked unless it is unsafe, because the choice of work is the operator's.
+- If the operator reaffirms, proceed without arguing or restating the concern, because they have heard it and decided.
 
 ## When in doubt
 
