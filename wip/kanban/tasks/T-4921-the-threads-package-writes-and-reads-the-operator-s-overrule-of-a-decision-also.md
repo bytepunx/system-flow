@@ -3,12 +3,18 @@ id: T-4921
 type: task
 nature: feature
 title: The threads package writes and reads the operator's overrule of a decision, also on a finished item's thread, which stays resolved
-status: backlog
+status: in-progress
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:36:10Z
-updated: 2027-01-01T02:38:16Z
-transitions: []
+updated: 2027-01-02T01:24:31Z
+transitions:
+  - to: ready
+    at: 2027-01-02T01:24:20Z
+    by: agent-S-1140
+  - to: in-progress
+    at: 2027-01-02T01:24:31Z
+    by: agent-S-1140
 stream: S-1140
 tags: [cli]
 touches: [flai/internal/threads/overrule.go, flai/internal/threads/overrule_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go]

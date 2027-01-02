@@ -3,10 +3,10 @@ id: S-1144
 type: story
 nature: remediation
 title: The operator-text guards do not run when only a page, a refusal's source, or the shell list changes
-status: review
+status: done
 owner: alex
 created: 2027-01-01T15:21:21Z
-updated: 2027-01-02T01:11:53Z
+updated: 2027-01-02T01:38:27Z
 transitions:
   - to: ready
     at: 2027-01-01T15:27:47Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2027-01-02T01:11:53Z
     by: agent-S-1144
+  - to: validate
+    at: 2027-01-02T01:30:08Z
+    by: flai
+  - to: done
+    at: 2027-01-02T01:38:27Z
+    by: alex
 blocked:
   - from: 2027-01-01T17:20:36Z
     until: 2027-01-02T00:57:11Z
@@ -78,15 +84,15 @@ usage:
           cache_write: 333802
           cost: 3.8809
     - kind: orchestrator
-      seconds: 143
+      seconds: 165
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 26
-          output: 204
-          cache_read: 1320417
-          cache_write: 127200
-          cost: 1.8557
+          input: 36
+          output: 251
+          cache_read: 1666046
+          cache_write: 221318
+          cost: 2.4177
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 36m
@@ -158,3 +164,4 @@ Cost of delay inputs set by flai from I-0555. time_lost_per_cycle 36m: 18m per o
 **Cost of delay: 90 USD a week**, flai's figure, unchanged: 36m a week at 150 USD an hour. The second occurrence and the 18m average are on S-1139's branch, not yet on main, where I-0555 still counts one.
 
 **After: none.** No story writes anything this one reads. S-1137, S-1138, and S-1139 are in progress and change some of the same documents, which a trial merge judges.
+- 2027-01-02T01:30:08Z: moved to validate: approved by alex at 2027-01-02T01:13:35Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

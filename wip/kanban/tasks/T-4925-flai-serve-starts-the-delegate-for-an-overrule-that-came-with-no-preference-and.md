@@ -7,12 +7,12 @@ status: backlog
 parent: S-1140
 owner: alex
 created: 2027-01-01T02:36:59Z
-updated: 2027-01-01T02:36:59Z
+updated: 2027-01-02T01:24:19Z
 transitions: []
 stream: S-1140
 tags: [cli]
 touches: [flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go]
-after: [T-4921]
+after: [T-4921, T-4922]
 ---
 # T-4925 flai serve starts the delegate for an overrule that came with no preference, and can say which threads a run of it left undecided
 

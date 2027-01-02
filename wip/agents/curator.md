@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 726.5278
-accrued_seconds: 129257
-tasks_completed: 515
-last_run: 2027-01-02T00:40:01Z
+accrued_cost: 729.1064
+accrued_seconds: 129966
+tasks_completed: 516
+last_run: 2027-01-02T01:34:48Z
 ---
 
 # Curator activity
@@ -4130,3 +4130,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0591, D-0592
 - Seconds: 369
 - Cost: 1.6995 USD, estimated
+
+### 2027-01-02T01:34:48Z
+
+- Summary: Curation is finished: took in S-1137, the only story with candidates since the last run; wrote D-0866 (`storygit.StoryDiff` gives paths from the repository's root, so a check on a project in a folder finds that folder first, from I-0638) and D-0867 (`design/workflows/board.md` and its two copies still say only the operator waives a criterion, left so because only the operator accepts a story that changes that file); merged S-1137 into D-0729 (`threads` cannot read git through `storygit`) and D-0863 (the operator alone accepts a story that changes `roles.delegate`, now built); absorbed D-0863 by `design/system/strategic-agents.md` § What stays the operator's; left out S-1137's other decisions, which are its task plan, one-off notes, or already in the design; ran a design search on every active title and judged the rest by the headings it returned, without reading those sections; `flai digest compact` compacted nothing and changed no citers.
+- Trigger: accepted S-1137
+- Items: D-0729, D-0863, D-0866, D-0867
+- Seconds: 709
+- Cost: 2.5786 USD, estimated

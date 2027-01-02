@@ -2,9 +2,9 @@
 id: D-0729
 title: storygit cannot import verify or cmd, since verify imports storygit, so the sync's install run type and hook live in storygit and verify.InstallRun aliases them
 kind: decision
-sources: [S-0914]
+sources: [S-0914, S-1137]
 topics: [go, flai, git, code]
-paths: [flai/internal/storygit/install.go, flai/internal/storygit/sync.go, flai/internal/verify/install.go]
+paths: [flai/internal/storygit/install.go, flai/internal/storygit/sync.go, flai/internal/verify/install.go, flai/internal/agreement/agreement.go, flai/internal/threads/acceptask.go, flai/domains.yaml]
 date: 2026-12-09
 status: active
 absorbed_by: ""
@@ -30,4 +30,10 @@ T-3886 then moved the run type down into storygit, since the sync needs its LogA
 
 So `storygit.InstallRun`, `storygit.CommandLine`, and the hook type `storygit.InstallFunc` live in `flai/internal/storygit/install.go`. `SyncOptions.Install` takes the hook. `verify.SyncInstall` builds it from the manifest's projects, and `verify.InstallRun` is a type alias. Code that both the sync and `flai accept` need goes in `storygit`, or is passed in as a func, as `Fix` is. D-0447 records the same cycle with `issues`.
 
-Source: S-0914 (Decisions).
+`storygit` also imports `threads`, so `threads` cannot read git through it. S-1137 met this with the delegate's agreement to an acceptance, which is an entry on a thread judged against a story's branch. From its Decisions (`wip/archive/agents/S-1137.md`):
+
+> `storygit` imports `threads`, so `threads` cannot read git: it holds the request's mark and the agreement's data and words, and the new package `flai/internal/agreement` judges both and says whether an agreement stands.
+
+So code that weighs a thread against a branch goes in a package above both. `flai/domains.yaml` says which way each import may go.
+
+Sources: S-0914, S-1137 (Decisions).
