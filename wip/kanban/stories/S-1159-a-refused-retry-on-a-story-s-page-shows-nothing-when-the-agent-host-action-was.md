@@ -6,7 +6,7 @@ title: A refused Retry on a story's page shows nothing when the agent host actio
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:18Z
-updated: 2027-01-02T11:26:39Z
+updated: 2027-01-02T11:29:08Z
 transitions: []
 tags: [flaiover]
 topics: [agents, dashboard]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2027-01-02T11:22:47Z
 forecast:
   duration: 32m
-  delivery: 2027-01-04T09:07:00Z
-  basis: "flai's own figure for one task and six touches: 240 s per unit of size over 4 done remediation stories on claude-opus-5-6 in the medium band, times size 8. S-1146, one dashboard test file, took 27m."
-  by: planner-S-1159
-  at: 2027-01-02T11:22:47Z
+  delivery: 2027-01-04T08:46:00Z
+  basis: "Its own forecast of 32m; 37th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157 and S-1158."
+  by: flai
+  at: 2027-01-02T11:29:08Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:26:39Z

@@ -6,7 +6,7 @@ title: The image refusals carry Make the image as an action, but a refused agent
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:15Z
-updated: 2027-01-02T11:17:40Z
+updated: 2027-01-02T11:29:08Z
 transitions: []
 tags: [cli, flaiover]
 topics: [agents, dashboard]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2027-01-02T11:16:32Z
 forecast:
   duration: 2h30m
-  delivery: 2027-01-04T10:14:00Z
-  basis: "Five tasks over four layers and 58 touches: flai's own figure of 2h5m, raised because S-1043 took 2h29m over 50 touches and S-1071 5h46m over 64, on the same kind of work."
-  by: planner-S-1157
-  at: 2027-01-02T11:16:32Z
+  delivery: 2027-01-04T09:39:00Z
+  basis: "Its own forecast of 2h30m; 35th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154 and S-1155."
+  by: flai
+  at: 2027-01-02T11:29:08Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:17:40Z

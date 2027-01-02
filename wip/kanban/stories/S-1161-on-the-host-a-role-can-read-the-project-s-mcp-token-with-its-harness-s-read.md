@@ -6,7 +6,7 @@ title: On the host a role can read the project's MCP token with its harness's Re
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:20Z
-updated: 2027-01-02T11:29:01Z
+updated: 2027-01-02T11:29:08Z
 transitions: []
 tags: [cli]
 topics: [mcp, security]
@@ -30,10 +30,10 @@ cost_of_delay:
   at: 2027-01-02T11:29:01Z
 forecast:
   duration: 1h15m
-  delivery: 2027-01-04T10:38:00Z
-  basis: "Three tasks in three layers and 19 touches: flai's own figure of 53m, raised because no two tasks run together and the first tries the rule on a live Claude Code and writes an ADR before the code."
-  by: planner-S-1161
-  at: 2027-01-02T11:29:01Z
+  delivery: 2027-01-04T10:26:00Z
+  basis: "Its own forecast of 1h15m; 39th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158, S-1159 and S-1160."
+  by: flai
+  at: 2027-01-02T11:29:08Z
 ---
 # S-1161 On the host a role can read the project's MCP token with its harness's Read tool, which no hook sees, and be served over HTTP as the operator's own session, unjudged
 
