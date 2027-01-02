@@ -3,16 +3,37 @@ id: T-5021
 type: task
 nature: remediation
 title: I-0584 is closed, naming the cause, the waits replaced, and the tests that hold it
-status: backlog
+status: done
 parent: S-1160
 owner: alex
 created: 2027-01-02T11:25:11Z
-updated: 2027-01-02T11:25:11Z
-transitions: []
+updated: 2027-01-02T12:14:17Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:14:10Z
+    by: agent-S-1160
+  - to: in-progress
+    at: 2027-01-02T12:14:10Z
+    by: agent-S-1160
+  - to: done
+    at: 2027-01-02T12:14:17Z
+    by: agent-S-1160
 stream: S-1160
 tags: [dashboard, tests]
 touches: [design/issues/I-0584-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md, design/issues/summary.md]
 after: [T-5019, T-5020]
+usage:
+  source: log
+  seconds: 7
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2
+      output: 573
+      cache_read: 330130
+      cache_write: 7910
+      cost: 0.1408
 ---
 # T-5021 I-0584 is closed, naming the cause, the waits replaced, and the tests that hold it
 

@@ -1,9 +1,9 @@
 ---
 kind: delegate
-accrued_cost: 20.1373
-accrued_seconds: 1861
-tasks_completed: 58
-last_run: 2027-01-02T11:24:57Z
+accrued_cost: 23.8716
+accrued_seconds: 2089
+tasks_completed: 64
+last_run: 2027-01-02T12:21:37Z
 ---
 
 # Delegate activity
@@ -431,3 +431,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 19
 - Cost: 0.1569 USD, estimated
+
+### 2027-01-02T11:53:16Z
+
+- Summary: Decided TH-1897, the plan for S-1164 (a permission thread's answer after a resolve): confirmed the orchestrator's recommendation that a resolve with no reason neither allows nor refuses the write and the next reply decides, with the four tasks and figures kept; classes design, scope, figures; no source, since ADR-0420 leaves the question open and no preference covers it; no issue filed, as I-0597 records the fault already
+- Items: S-1164
+- Seconds: 31
+- Cost: 0.6425 USD, estimated
+
+### 2027-01-02T11:53:33Z
+
+- Summary: I'm finishing up: the one thread I was started for is decided and logged, so this run ends here.
+- Trigger: thread TH-1897
+- Items: none
+- Seconds: 17
+- Cost: 0.3453 USD, estimated
+
+### 2027-01-02T11:56:36Z
+
+- Summary: Decided TH-1898 (six choices on making the story's agent and its sub-agents role files), classes design and scope, source ADR-0207 section 7: agreed with the draft as the orchestrator recommended it, with flai upgrade replacing files a project never changed and README.md index files outside the operator-only rule. Given as an answer of its own, not a confirmation, so as to decide nothing about the delegate's own role file, settings, or powers, which stay with the operator under ADR-0433. Weighed P-02; no preference covers the upgrade rule, the templates, or the loop. No issue filed.
+- Items: S-0997
+- Seconds: 83
+- Cost: 0.8560 USD, estimated
+
+### 2027-01-02T11:56:52Z
+
+- Summary: Decided TH-1898, the six choices on making the story's agent and its sub-agents role files (for story S-0997), and left no threads to the operator; I wrote no preferences, filed or counted no issues, and made no drafts.
+- Trigger: thread TH-1898
+- Items: none
+- Seconds: 16
+- Cost: 0.3687 USD, estimated
+
+### 2027-01-02T12:21:23Z
+
+- Summary: Decided TH-1905 (may a task sub-agent run any script its task names, git included): no, overruling the orchestrator's yes. The guard stays strict, three read-only git commands become reads, and a new script's test runs through flai test, for which this repository gains a tier. Classes design and scope, on the operator's preference P-02. No issue filed: the question came once.
+- Items: S-1171, TH-1905
+- Seconds: 67
+- Cost: 1.1612 USD, estimated
+
+### 2027-01-02T12:21:37Z
+
+- Summary: Decided TH-1905 (may a task sub-agent run any script its task names, git commands included): no, overruling the orchestrator's yes on your preference P-02 (keep a rule strict), so new scripts are tested through `flai test` instead; I left no threads, wrote no preferences, filed or counted no issues, and made no drafts.
+- Trigger: thread TH-1905
+- Items: none
+- Seconds: 14
+- Cost: 0.3606 USD, estimated

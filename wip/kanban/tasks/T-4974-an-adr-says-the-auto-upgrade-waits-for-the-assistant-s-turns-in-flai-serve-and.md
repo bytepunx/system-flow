@@ -32,7 +32,7 @@ usage:
       output: 56
       cache_read: 866686
       cache_write: 89527
-      cost: 0.7963
+      cost: 0.7961
 ---
 # T-4974 An ADR says the auto-upgrade waits for the assistant's turns in flai serve, and that a turn flai serve's stop cuts says so
 

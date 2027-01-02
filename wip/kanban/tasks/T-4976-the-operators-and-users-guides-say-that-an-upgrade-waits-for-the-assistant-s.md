@@ -3,11 +3,11 @@ id: T-4976
 type: task
 nature: remediation
 title: The operators' and users' guides say that an upgrade waits for the assistant's answer, and what a cut answer says
-status: in-progress
+status: done
 parent: S-1148
 owner: alex
 created: 2027-01-02T10:26:33Z
-updated: 2027-01-02T11:44:43Z
+updated: 2027-01-02T11:49:06Z
 transitions:
   - to: ready
     at: 2027-01-02T11:44:43Z
@@ -15,22 +15,25 @@ transitions:
   - to: in-progress
     at: 2027-01-02T11:44:43Z
     by: agent-S-1148
+  - to: done
+    at: 2027-01-02T11:49:06Z
+    by: agent-S-1148
 stream: S-1148
 tags: [docs]
-touches: [docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md]
+touches: [docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/runbooks/update.md]
 after: [T-4974]
 usage:
   source: log
-  seconds: 140
+  seconds: 263
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 26
-      cache_read: 337157
-      cache_write: 11345
-      cost: 0.2902
+      input: 12
+      output: 112
+      cache_read: 1102496
+      cache_write: 26661
+      cost: 0.9402
 ---
 # T-4976 The operators' and users' guides say that an upgrade waits for the assistant's answer, and what a cut answer says
 

@@ -3,16 +3,37 @@ id: T-5020
 type: task
 nature: remediation
 title: agent.test.ts checks what the hub heard once the hub has handled it, not after a fixed wait
-status: backlog
+status: done
 parent: S-1160
 owner: alex
 created: 2027-01-02T11:25:03Z
-updated: 2027-01-02T11:25:03Z
-transitions: []
+updated: 2027-01-02T12:13:51Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:12:33Z
+    by: agent-S-1160
+  - to: in-progress
+    at: 2027-01-02T12:12:33Z
+    by: agent-S-1160
+  - to: done
+    at: 2027-01-02T12:13:51Z
+    by: agent-S-1160
 stream: S-1160
 tags: [dashboard, tests]
 touches: [flaiover/src/lib/server/agent.test.ts]
 after: [T-5019]
+usage:
+  source: log
+  seconds: 78
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 1135
+      cache_read: 654162
+      cache_write: 15673
+      cost: 0.2789
 ---
 # T-5020 agent.test.ts checks what the hub heard once the hub has handled it, not after a fixed wait
 

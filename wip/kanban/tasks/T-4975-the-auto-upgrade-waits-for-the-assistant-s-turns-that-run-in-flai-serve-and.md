@@ -24,7 +24,7 @@ touches: [flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, f
 after: [T-4974]
 usage:
   source: log
-  seconds: 140
+  seconds: 152
   estimated: true
   priced_by: estimate
   models:

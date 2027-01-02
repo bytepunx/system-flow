@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 744.2259
-accrued_seconds: 133581
-tasks_completed: 525
-last_run: 2027-01-02T11:43:51Z
+accrued_cost: 745.6836
+accrued_seconds: 133889
+tasks_completed: 526
+last_run: 2027-01-02T11:52:03Z
 ---
 
 # Curator activity
@@ -4210,3 +4210,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0844, D-0876
 - Seconds: 291
 - Cost: 1.1956 USD, estimated
+
+### 2027-01-02T11:52:03Z
+
+- Summary: Curation is finished: took in S-1115 (the cold reader, a sub-agent that reads what an agent wrote for the operator before they see it), the only story with candidates since the last run; wrote D-0877 (a story that adds or changes a sub-agent's definition tries it through a general-purpose sub-agent given the definition's body and model, since a session offers only the definitions that were there when it began); merged S-1115 into D-0554 (a story's agent works short tasks itself) and D-0827 (a verifier's finding that bears on no criterion is left and named); left out its task plan, its choice of `sonnet` and the results of its two reads, which are progress or already in ADR-0439 and `design/system/agent-context.md`, and its `git range-diff` check, which `design/conventions/delegation.md` already states; absorbed nothing, having run a design search on all 142 titles active at the start, judged most by the headings it returned, and compared only D-0468, D-0678, D-0720, D-0736, D-0744, D-0766 and D-0843 with the text of their closest ADRs; `flai digest compact` compacted nothing and updated the citers of D-0843.
+- Trigger: accepted S-1115
+- Items: D-0554, D-0827, D-0843, D-0877
+- Seconds: 308
+- Cost: 1.4577 USD, estimated

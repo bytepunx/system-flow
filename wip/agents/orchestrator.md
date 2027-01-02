@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3190.6474
-accrued_seconds: 1711473
-tasks_completed: 7714
-last_run: 2027-01-02T11:48:21Z
+accrued_cost: 3209.1608
+accrued_seconds: 1713466
+tasks_completed: 7759
+last_run: 2027-01-02T12:25:06Z
 ---
 
 # Orchestrator activity
@@ -54053,6 +54053,321 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 45
 - Cost: 0.5699 USD, estimated
 
+### 2027-01-02T11:49:14Z
+
+- Summary: Published flai 1.144.7 (from 1.144.6, tag flai/v1.144.7) and the template 1.2.0 (from 1.1.116), both pushed, with S-1115, the cold read of a story's prose before review. The threshold policy was met: count 1 of 1 (value 87.71 USD a week, under the value threshold of 1000).
+- Items: S-1115
+- Seconds: 53
+- Cost: 0.6468 USD, estimated
+
+### 2027-01-02T11:49:52Z
+
+- Summary: S-1163, the story that corrects flai's lists of its built-in roles, is approved and no longer a draft. I also published flai 1.144.7 and template 1.2.0. Nothing from this run needs you, but two older threads, listed below, still do.
+- Items: none
+- Seconds: 38
+- Cost: 0.3112 USD, estimated
+
+### 2027-01-02T11:50:29Z
+
+- Summary: Nothing left to do for this run's five reasons; the last run had acted on each. S-1163, which puts right every list of flai's built-in roles, has its plan approved, its thread TH-1896 resolved, and its draft finalized (25 USD a week over a forecast of 1h13m). It is the third candidate for ready at 20.55/h by wsjf and stays in the backlog, since ready is full at 10 of 10. The ready order already follows wsjf, S-1160 first at 75/h. Published nothing: S-1115, the cold read before review, is out in flai 1.144.7, and release_evaluate gives count 0 of 1 and value 0 of 1000 USD a week, not met.
+- Items: S-1163, S-1115
+- Seconds: 32
+- Cost: 0.6437 USD, estimated
+
+### 2027-01-02T11:51:17Z
+
+- Summary: Nothing needed doing this run: the previous run had already handled all five reasons, so I changed nothing except the activity log.
+- Items: none
+- Seconds: 48
+- Cost: 0.2303 USD, estimated
+
+### 2027-01-02T11:51:58Z
+
+- Summary: Recommended an answer on TH-1897, citing design/adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md § Consequences
+- Items: S-1164
+- Seconds: 34
+- Cost: 0.6159 USD, estimated
+
+### 2027-01-02T11:52:35Z
+
+- Summary: Recommended on TH-1897 that a resolve with no reason on a permission thread is no answer, and endorsed S-1164's four tasks, touches, 35m forecast, and 25 USD a week; it changes what counts as the owner's answer, which ADR-0420 left undecided, so the thread stays open and S-1164, first of the complete drafts by wsjf, stays a draft until it is answered. Promoted nothing: ready is full at 10 of 10. The ready order already matches wsjf.
+- Items: S-1164, TH-1897
+- Seconds: 37
+- Cost: 0.1802 USD, estimated
+
+### 2027-01-02T11:53:14Z
+
+- Summary: S-1164, the story that stops flai from reading your plain "Resolved." as a refused write, stays a draft until one question about its plan is answered.
+- Items: none
+- Seconds: 39
+- Cost: 0.2092 USD, estimated
+
+### 2027-01-02T11:54:34Z
+
+- Summary: Recommended an answer on TH-1898, citing design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md § 7. The baseline, and how the file changes
+- Items: S-0997
+- Seconds: 74
+- Cost: 0.8735 USD, estimated
+
+### 2027-01-02T11:55:12Z
+
+- Summary: Settled TH-1897, the plan of S-1164 (a resolve without a reason no longer refuses a held write), on the delegate's decision, and finalized S-1164: four tasks, forecast 35m, value 25 USD a week, first in flai promote --drafts. It is candidate 1 at 42.86/h under wsjf, but stays in the backlog because ready is full, 10 of 10.
+- Items: S-1164
+- Seconds: 38
+- Cost: 0.2383 USD, estimated
+
+### 2027-01-02T11:55:40Z
+
+- Summary: Recommended an answer on TH-1898, the six choices of ADR-0440 on role files for the story's agent: agree to all but the upgrade rule of choice 2, where flai upgrade should replace a file the project never changed; leave README.md files out of the operator-only rule; and have the ADR name the repair of a broken story.md. No policy figure applies: it is a design decision not yet recorded.
+- Items: S-0997
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:56:15Z
+
+- Summary: Both threads are dealt with. One is settled, and the other has my recommendation and waits for a decision, which the delegate has already started on. You don't need to do anything unless you want to answer that one yourself.
+- Items: none
+- Seconds: 35
+- Cost: 0.2988 USD, estimated
+
+### 2027-01-02T11:56:57Z
+
+- Summary: Changed nothing. S-1164 (a resolve without a reason no longer refuses a held write) was already finalized and its plan settled on TH-1897; it is candidate 1 at 42.86/h under wsjf and stays in the backlog because ready is full, 10 of 10, in wsjf order. Left the draft S-1165 (the merger started under a role file that does not cover a story's rebase) alone: flai promote --drafts lists it without a forecast or a cost of delay value, its tasks were written within the last minutes, and the planner has logged no end to its run, so no thread was opened. flai guard refused me "flai serve agents", which is never the orchestrator's; not retried.
+- Items: S-1164, S-1165
+- Seconds: 37
+- Cost: 0.7322 USD, estimated
+
+### 2027-01-02T11:57:32Z
+
+- Summary: I changed nothing on the board this run. S-1164 is ready to promote but has no room, and S-1165's plan was finished only as I was ending.
+- Items: none
+- Seconds: 35
+- Cost: 0.1688 USD, estimated
+
+### 2027-01-02T11:58:18Z
+
+- Summary: Answered TH-1899, citing design/adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md § 1. What starts a rebase merge
+- Items: S-1165
+- Seconds: 40
+- Cost: 0.7568 USD, estimated
+
+### 2027-01-02T11:58:58Z
+
+- Summary: Approved the plan of S-1165, which keeps the merger off a story's rebase while the project's merger role file is too old, resolved its thread TH-1899, and finalized the draft: its six tasks, touches, forecast of 1h8m, and value of 25 USD a week are consistent, and flai promote --drafts listed it complete. It now ranks fourth of the candidates at 22.06/h by wsjf, and stays in the backlog because ready is full at 10 of 10. The ready column's order already matches the policy.
+- Items: S-1165, TH-1899
+- Seconds: 40
+- Cost: 0.5324 USD, estimated
+
+### 2027-01-02T11:59:29Z
+
+- Summary: Changed nothing on TH-1898, the six choices for ADR-0440 on making the story's agent and its sub-agents role files. The delegate decided it at 2027-01-02T11:56:33Z, in place of my recommendation and along its lines, and left no act to the operator. S-0997's agent carries the answer out and resolves its own thread.
+- Items: S-0997, TH-1898
+- Seconds: 31
+- Cost: 0.0000 USD
+
+### 2027-01-02T12:00:05Z
+
+- Summary: S-1165, the story that stops flai from handing a story's rebase conflicts to a merger with outdated instructions, is planned and no longer a draft. Nothing here needs an answer from you now.
+- Items: none
+- Seconds: 36
+- Cost: 0.1602 USD, estimated
+
+### 2027-01-02T12:01:17Z
+
+- Summary: Answered TH-1900, citing design/adrs/0061-flai-lints-the-markdown-it-writes-in-wip-with-its-own-implementation-of-the.md § Consequences
+- Items: S-1166
+- Seconds: 50
+- Cost: 0.7898 USD, estimated
+
+### 2027-01-02T12:01:53Z
+
+- Summary: Answered TH-1901, citing design/issues/I-0633-two-more-guard-tests-inherit-claude-project-dir-from-the-harness-so-the-mcp.md
+- Items: S-1167
+- Seconds: 36
+- Cost: 0.1768 USD, estimated
+
+### 2027-01-02T12:02:28Z
+
+- Summary: Approved the plan of S-1166 (flai's markdown lint ignores enabled: false on a rule) on TH-1900, resolved the thread, and finalized the story: two tasks, touches, a 32m forecast, and 25 USD a week agree; candidate rank 2 by wsjf at 46.88/h
+- Items: S-1166
+- Seconds: 35
+- Cost: 0.3688 USD, estimated
+
+### 2027-01-02T12:02:55Z
+
+- Summary: Approved the plan of S-1167 (guard tests inherit CLAUDE_PROJECT_DIR from the harness) on TH-1901, resolved the thread, and finalized the story: two tasks, touches, an 18m forecast, and 25 USD a week agree; candidate rank 1 by wsjf at 83.33/h
+- Items: S-1167
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2027-01-02T12:03:26Z
+
+- Summary: Promoted nothing: the ready column is at its limit, 10 of 10, so S-1165 (merger role file check; plan approved and story finalized in the run before, rank 6 by wsjf at 22.06/h), S-1166, and S-1167 wait in the backlog. flai guard refused one read, flai serve agents, as never the orchestrator's; not retried
+- Items: S-1165, S-1166, S-1167
+- Seconds: 31
+- Cost: 0.0000 USD
+
+### 2027-01-02T12:04:02Z
+
+- Summary: Three small fixes are now planned, approved, and finalized. None could be promoted, because the ready column is full at 10 of 10, so they wait in the backlog. None of the three needs anything from you.
+- Items: none
+- Seconds: 36
+- Cost: 0.1644 USD, estimated
+
+### 2027-01-02T12:05:21Z
+
+- Summary: Changed nothing: S-1167 (guard tests inherit CLAUDE_PROJECT_DIR) was already approved on TH-1901 and finalized by the run before, and waits in the backlog, rank 1 by wsjf at 83.33/h, since the ready column is full at 10 of 10. Left the draft S-1168 (publish a template component from the dashboard) alone: its planner is still running, and it has no forecast or value yet. The ready column is already in wsjf order. flai guard refused one read, flai serve agents, as never the orchestrator's; not retried
+- Items: S-1167, S-1168
+- Seconds: 43
+- Cost: 0.7248 USD, estimated
+
+### 2027-01-02T12:05:56Z
+
+- Summary: I changed nothing on the board in this run, and neither story I was started for needs anything from you now.
+- Items: none
+- Seconds: 35
+- Cost: 0.1655 USD, estimated
+
+### 2027-01-02T12:07:05Z
+
+- Summary: Answered TH-1902, citing design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md § Decision
+- Items: S-1168
+- Seconds: 51
+- Cost: 1.1709 USD, estimated
+
+### 2027-01-02T12:07:35Z
+
+- Summary: Answered TH-1903, citing design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md § Decision
+- Items: S-1169
+- Seconds: 30
+- Cost: 0.0000 USD
+
+### 2027-01-02T12:08:17Z
+
+- Summary: Approved and resolved the plan of S-1168 (publish a template whose own push failed from the board) on TH-1902, T-5049 included, since ADR-0402 makes such a shell step a button, and finalized the draft: complete in flai promote --drafts, forecast 2h15m, 10 USD a week, 4.44/h by wsjf, rank 14 of the candidates.
+- Items: S-1168, TH-1902
+- Seconds: 42
+- Cost: 0.7994 USD, estimated
+
+### 2027-01-02T12:08:51Z
+
+- Summary: Approved and resolved the plan of S-1169 (a button that removes a story's retired provider) on TH-1903, its three assumptions included, and finalized the draft: complete in flai promote --drafts, forecast 41m, 10 USD a week, 14.63/h by wsjf, rank 11 of the candidates.
+- Items: S-1169, TH-1903
+- Seconds: 34
+- Cost: 0.0000 USD
+
+### 2027-01-02T12:09:25Z
+
+- Summary: Promoted S-1167 (guard tests that inherit CLAUDE_PROJECT_DIR) to ready, rank 1 of the candidates at 83.33/h, in the place S-1160 left when it started, and applied the wsjf order: S-1167 is now first and the column is full at 10 of 10.
+- Items: S-1167
+- Seconds: 34
+- Cost: 0.0000 USD
+
+### 2027-01-02T12:10:11Z
+
+- Summary: Two more stories are planned and can be worked, and the next story is in ready. Nothing here needs an answer from you.
+- Items: none
+- Seconds: 46
+- Cost: 0.2882 USD, estimated
+
+### 2027-01-02T12:13:52Z
+
+- Summary: Enqueued S-0997 (the decision record, ADR-0440, that makes the story's agent and its sub-agents role files) at 92d4f7a0b, first and only in the queue, for the validating lane to land: the close-out passed at that head, the accept preview lists no blocker, and a verifier found all eight criteria met. Value 30.88 USD a week, forecast 21m.
+- Items: S-0997
+- Seconds: 204
+- Cost: 1.8688 USD, estimated
+
+### 2027-01-02T12:14:28Z
+
+- Summary: Recorded I-0663 (ADR-0440's table of what the guard always refuses leaves out the assistant's exception for the kluster commands), for S-1002 to keep to. S-1169 (a button that removes a story's retired provider) and its plan thread TH-1903 were approved, resolved, and finalized by the run before, so nothing was left there; it waits in the backlog, rank 10 by wsjf at 14.63/h. Applied the wsjf order, S-1167 first at 83.33/h. Promoted nothing: ready is full at 10 of 10.
+- Items: S-0997, S-1002, S-1169
+- Seconds: 36
+- Cost: 0.0000 USD
+
+### 2027-01-02T12:15:16Z
+
+- Summary: S-0997, the decision record that makes the story's agent and its sub-agents role files, is approved and on its way to main. It was verified at the head of its branch, all eight criteria are met, and flai has already moved it into the validating lane. Nothing here needs you now.
+- Items: none
+- Seconds: 48
+- Cost: 0.4927 USD, estimated
+
+### 2027-01-02T12:15:50Z
+
+- Summary: Answered TH-1904, citing design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md § Decision
+- Items: S-1170
+- Seconds: 27
+- Cost: 0.4341 USD, estimated
+
+### 2027-01-02T12:16:37Z
+
+- Summary: Approved the plan for S-1170 (a button in place of git init for a project with no git or no .git/config) on TH-1904, resolved the thread, and finalized the draft: complete by flai promote --drafts, value 10 USD a week, forecast 1h45m. Not promoted: the ready column is full, 10 of 10, and it ranks 13th among the candidates by wsjf at 5.71/h.
+- Items: S-1170, TH-1904
+- Seconds: 47
+- Cost: 0.3214 USD, estimated
+
+### 2027-01-02T12:17:21Z
+
+- Summary: S-1170 is planned and finalized, and it waits in the backlog for room in the ready column. This is the story that puts a button in place of running `git init` in a shell, for a project whose missing git repository or `.git/config` keeps a containerised agent from starting.
+- Items: none
+- Seconds: 44
+- Cost: 0.3133 USD, estimated
+
+### 2027-01-02T12:19:36Z
+
+- Summary: Recommended an answer on TH-1905, citing design/adrs/0361-flai-guard-reads-a-command-substitution-inside-double-quotes-removes-a.md § Decision
+- Items: S-1171
+- Seconds: 61
+- Cost: 0.9755 USD, estimated
+
+### 2027-01-02T12:20:17Z
+
+- Summary: Recommended yes on TH-1905, the plan for S-1171 (a task sub-agent may run a script its task names, git commands included), with two corrections to T-5060 and T-5062; left it to the operator because it widens ADR-0361. Left S-1171 a draft, though flai promote --drafts lists it complete (rank 2 by wsjf, value 10 USD a week, forecast 1h), until that is decided and the tasks are corrected; opened no second thread.
+- Items: S-1171, T-5060, T-5062
+- Seconds: 41
+- Cost: 0.1882 USD, estimated
+
+### 2027-01-02T12:21:17Z
+
+- Summary: S-1171, the story that would let a task helper run its own new git script, now has a complete plan, but it stays a draft until one question is decided. The delegate is already working on that question, so you need to do nothing unless you want to answer it yourself on TH-1905.
+- Items: none
+- Seconds: 60
+- Cost: 0.4782 USD, estimated
+
+### 2027-01-02T12:21:56Z
+
+- Summary: Left S-1171 (flai guard refuses a helper's new git script) a draft, though flai promote --drafts lists it complete (rank 2 by wsjf, value 10 USD a week, forecast 1h15m): the delegate's decision of 2027-01-02T12:21:20Z on TH-1905 overruled my recommendation, and the tasks T-5060, T-5062, and T-5063 still plan the exemption it refused. Left TH-1905 open with no reply, so that flai serve starts the story's planner on the decision to plan it again; finalizing waits for that plan. Promoted nothing: ready is full, 10 of 10, and its order already matches wsjf. flai guard refused me two reads, flai serve agents and flai board limit; not retried, and I read the limits from flai board --json instead.
+- Items: S-1171
+- Seconds: 34
+- Cost: 0.7751 USD, estimated
+
+### 2027-01-02T12:22:31Z
+
+- Summary: S-1171, the story about `flai guard` refusing a helper's new script that holds git commands, is still a draft because its plan is being redone. You have nothing to do.
+- Items: none
+- Seconds: 35
+- Cost: 0.1730 USD, estimated
+
+### 2027-01-02T12:24:00Z
+
+- Summary: Answered TH-1905, citing design/system/operator-preferences.md
+- Items: S-1171
+- Seconds: 85
+- Cost: 0.8103 USD, estimated
+
+### 2027-01-02T12:24:28Z
+
+- Summary: Enqueued S-1160, the fix for agent.test.ts failing under load, for the validating lane at 92ced7ef1163: second in the queue, behind S-0997. Its close-out passed at that commit, and the verifier matched both criteria to changed files. Value 25 USD a week, forecast 20m.
+- Items: S-1160
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2027-01-02T12:25:06Z
+
+- Summary: Approved the plan of S-1171, which lets a task sub-agent test its own new git script through flai test, resolved its thread TH-1905, and finalized the story. Its four tasks make every change the delegate decided, and the guard stays strict. Forecast 54m, value 10 USD a week. Flai guard refused me flai board limit, a command the orchestrator never runs; I did not retry it, since the board tool gives the limits.
+- Items: S-1171
+- Seconds: 38
+- Cost: 0.4359 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -55906,6 +56221,36 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Needs: none
 
 ### 2027-01-02T11:46:11Z
+
+- Call: `flai board limit`
+- Needs: none
+
+### 2027-01-02T11:56:48Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T12:01:05Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T12:05:04Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-02T12:21:42Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T12:21:46Z
+
+- Call: `flai board limit`
+- Needs: none
+
+### 2027-01-02T12:25:01Z
 
 - Call: `flai board limit`
 - Needs: none

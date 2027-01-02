@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2673.3511
-accrued_seconds: 308183
-tasks_completed: 684
-last_run: 2027-01-02T11:47:38Z
+accrued_cost: 2706.2787
+accrued_seconds: 310231
+tasks_completed: 692
+last_run: 2027-01-02T12:23:09Z
 ---
 
 # Planner activity
@@ -5458,3 +5458,67 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1163, T-5028, T-5029, T-5030, T-5031
 - Seconds: 889
 - Cost: 5.8774 USD, estimated
+
+### 2027-01-02T11:53:39Z
+
+- Summary: Planned S-1164 (a resolve with no reason on a permission thread no longer refuses the write): created T-5032 (the ADR), T-5033 (code and tests) and T-5034 (guide and design) together after it, then T-5035 (closes I-0597), and revisited no tasks since it had none; set 12 file touches, a 35m forecast and a cost of delay of 25 USD a week; the delegate confirmed the plan on TH-1897, which is still open for the orchestrator to resolve because flai guard refuses the planner that command, and the story is still a draft to finalize.
+- Trigger: backlog
+- Items: S-1164, T-5032, T-5033, T-5034, T-5035
+- Seconds: 353
+- Cost: 5.2471 USD, estimated
+
+### 2027-01-02T11:57:20Z
+
+- Summary: Planned S-1165 (the merger no longer takes a story's rebase merge its role file does not cover): created T-5036, T-5037, T-5038, T-5039, T-5040, and T-5041 in four layers, revisited no tasks since it had none, set its touches, a 1h8m forecast, and a 25 USD a week cost of delay, and summarised the plan on TH-1899, which needs no answer.
+- Trigger: backlog
+- Items: S-1165, T-5036, T-5037, T-5038, T-5039, T-5040, T-5041
+- Seconds: 208
+- Cost: 3.9246 USD, estimated
+
+### 2027-01-02T11:59:16Z
+
+- Summary: Planned S-1166 (flai's markdown lint ignores `enabled: false` on a rule): created T-5042 (the fix, its test, and the docs) and then T-5043 (closes I-0615), with no earlier tasks to revisit; set 6 file touches, topics, a 32m forecast, and a 25 USD a week cost of delay; the plan is on TH-1900 and asks no question.
+- Trigger: backlog
+- Items: S-1166, T-5042, T-5043
+- Seconds: 101
+- Cost: 2.5399 USD, estimated
+
+### 2027-01-02T12:01:06Z
+
+- Summary: Planned S-1167 (guard tests that inherit `CLAUDE_PROJECT_DIR`): set its tags, topics, six touches, forecast (18m), and cost of delay (25 USD a week); created T-5044 (clear the variable in `TestMain`, with a test that reproduces the failures) and T-5045 (close I-0633, after T-5044); revisited no tasks, since it had none; summarised the plan on TH-1901, which asks no question.
+- Trigger: backlog
+- Items: S-1167, T-5044, T-5045
+- Seconds: 102
+- Cost: 2.3367 USD, estimated
+
+### 2027-01-02T12:05:40Z
+
+- Summary: Planned S-1168 (a template whose own push failed is published from the board): set its touches, topics, forecast of 2h15m and cost of delay of 10 USD a week, created T-5046, T-5047, T-5048, T-5049, T-5050 and T-5051 in five layers, revisited no tasks since it had none, and opened TH-1902 with the plan, which needs no answer.
+- Trigger: backlog
+- Items: S-1168, T-5046, T-5047, T-5048, T-5049, T-5050, T-5051
+- Seconds: 254
+- Cost: 6.2524 USD, estimated
+
+### 2027-01-02T12:06:42Z
+
+- Summary: Planned S-1169 (clear a story's retired provider from the dashboard, not a shell): created T-5052 (`item.edit` takes `clear_provider`), T-5053 (the refused start carries **Remove the provider**, then **Restart the agent**) and T-5054 (guides and design updated, I-0522 closed), in three layers, revisited no tasks as it had none, set 17 file touches, a 41m forecast and a cost of delay of 10 USD a week, and summarised the plan on TH-1903, which asks no question.
+- Trigger: backlog
+- Items: S-1169, T-5052, T-5053, T-5054
+- Seconds: 62
+- Cost: 1.4942 USD, estimated
+
+### 2027-01-02T12:14:29Z
+
+- Summary: Planned S-1170 (a button replaces `git init` when git keeps a containerised agent from starting): created tasks T-5055, T-5056, T-5057, T-5058 and T-5059 in four layers, revisited none, set its tags, topics, 28 file touches, a 1h45m forecast and a cost of delay of 10 USD a week, and opened TH-1904 with the plan, which needs no answer.
+- Trigger: backlog
+- Items: S-1170, T-5055, T-5056, T-5057, T-5058, T-5059
+- Seconds: 461
+- Cost: 4.4450 USD, estimated
+
+### 2027-01-02T12:23:09Z
+
+- Summary: Planned S-1171 (`flai guard` refuses a task sub-agent's own new git script) as the delegate decided on TH-1905, keeping the guard strict: created T-5060 (a test tier that runs a changed script's own test), T-5061 (three read-only git commands pass), T-5062 (the refusal names `flai test`), and T-5063 (documents updated, I-0529 closed) in three layers, revisited no earlier tasks since it had none, and set its touches, topics, a 54m forecast, and a cost of delay of 10 USD a week; it is still a draft, ready to finalize.
+- Trigger: backlog
+- Items: S-1171, T-5060, T-5061, T-5062, T-5063
+- Seconds: 507
+- Cost: 6.6877 USD, estimated

@@ -3,11 +3,11 @@ id: T-4224
 type: task
 nature: feature
 title: Write the ADR, proposed, that makes the story's agent and its sub-agents built-in role files
-status: in-progress
+status: done
 parent: S-0997
 owner: alex
 created: 2026-12-17T21:07:23Z
-updated: 2027-01-02T11:39:20Z
+updated: 2027-01-02T11:50:45Z
 transitions:
   - to: ready
     at: 2027-01-02T11:39:20Z
@@ -15,13 +15,30 @@ transitions:
   - to: in-progress
     at: 2027-01-02T11:39:20Z
     by: agent-S-0997
+  - to: done
+    at: 2027-01-02T11:50:45Z
+    by: agent-S-0997
 stream: S-0997
 tags: [conventions]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0440-the-story-s-agent-the-explorer-and-the-verifier-are-built-in-role-files-in-adr.md]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 685
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 85
+      output: 43489
+      cache_read: 6864514
+      cache_write: 206535
+      cost: 3.5817
+    - model: claude-sonnet-5-6
+      input: 45
+      output: 24631
+      cache_read: 1293372
+      cache_write: 263290
+      cost: 1.034
   strategic:
     - kind: orchestrator
       seconds: 43

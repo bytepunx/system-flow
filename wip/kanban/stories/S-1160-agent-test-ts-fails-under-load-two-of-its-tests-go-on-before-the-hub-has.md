@@ -3,14 +3,23 @@ id: S-1160
 type: story
 nature: remediation
 title: "agent.test.ts fails under load: two of its tests go on before the hub has handled a closed connection"
-status: ready
+status: validate
 owner: alex
 created: 2027-01-02T08:59:19Z
-updated: 2027-01-02T11:48:22Z
+updated: 2027-01-02T12:25:00Z
 transitions:
   - to: ready
     at: 2027-01-02T11:48:16Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T12:06:18Z
+    by: agent-S-1160
+  - to: review
+    at: 2027-01-02T12:21:42Z
+    by: agent-S-1160
+  - to: validate
+    at: 2027-01-02T12:25:00Z
+    by: flai
 tags: [dashboard, tests]
 topics: [testing]
 touches: [flaiover/src/lib/server/agent.test.ts, design/issues/I-0584-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md, design/issues/summary.md]
@@ -23,9 +32,38 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 931
+  priced_by: harness
+  turns:
+    - day: 2027-01-02
+      ceremony: 1
+      test_runs: 2
+      work: 42
+  subagents:
+    - type: cold-reader
+      runs: 1
+      calls: 0
+      cost: 0
+      last: 2027-01-02T12:21:23Z
+    - type: verifier
+      runs: 1
+      calls: 6
+      cost: 0.509
+      last: 2027-01-02T12:14:31Z
+  models:
+    - model: claude-opus-5-6
+      input: 94
+      output: 25035
+      cache_read: 14428916
+      cache_write: 345707
+      cost: 6.1525
+    - model: claude-sonnet-5-6
+      input: 18
+      output: 12316
+      cache_read: 467512
+      cache_write: 135637
+      cost: 0.509
   strategic:
     - kind: planner
       seconds: 139
@@ -64,6 +102,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T11:31:15Z
+evidence:
+  - criterion: The cause I-0584 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 92ced7ef1163c6ed09dba3eebf62b6daec0f6a68
+    files: [flaiover/src/lib/server/agent.test.ts]
+    test: "the four tests named (I-0584) in agent.test.ts, which fail on the old waits; the file passed ten runs under load and the close-out passed"
+    by: agent-S-1160
+    at: 2027-01-02T12:21:19Z
+  - criterion: "I-0584 is closed with `flai issue close I-0584 --reason` saying what fixed it"
+    commit: 92ced7ef1163c6ed09dba3eebf62b6daec0f6a68
+    files: [design/issues/I-0584-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md, design/issues/summary.md]
+    test: the issue's status is closed with its reason under Remediation, and flai check --strict passed in the close-out
+    by: agent-S-1160
+    at: 2027-01-02T12:21:19Z
 ---
 # S-1160 agent.test.ts fails under load: two of its tests go on before the hub has handled a closed connection
 
@@ -74,8 +125,8 @@ This story remediates [I-0584](../../../design/issues/I-0584-agent-test-ts-fails
 The file's `connect` also goes on a fixed 30 ms after its proof, whether or not the registry has taken the flai up, the cause of I-0600. S-1112 fixed that wait in `projects.test.ts` and `project-events.test.ts` with `connectedWithin` and left it here, since some of this file's tests connect a flai that is meant to be refused. The story for this issue is to take it.
 
 ## Acceptance criteria
-- [ ] The cause I-0584 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0584 is closed with `flai issue close I-0584 --reason` saying what fixed it
+- [x] The cause I-0584 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0584 is closed with `flai issue close I-0584 --reason` saying what fixed it
 
 ## Tasks
 - T-5019 agent.test.ts goes on only once the registry has taken a flai up, refused it, or let it go
@@ -106,3 +157,4 @@ No touch is a folder. What co-change lists, such as `flai/internal/hostapi/write
 - **Forecast, 20m:** raised from flai's 13m. The file holds about twenty fixed waits, and S-1112, which fixed the same wait in two smaller files, took 12m of agent time. Delivery moves by the same 7m.
 - **Cost of delay, 25 USD a week:** flai's figure from the inputs, unchanged. The race is still on main, and one loss of 10m is all there is to go by.
 - **No `after`:** the story reads no other open story's output. `connectedWithin` is on main already.
+- 2027-01-02T12:25:00Z: moved to validate: approved by orchestrator at 2027-01-02T12:23:51Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

@@ -3,15 +3,42 @@ id: T-5019
 type: task
 nature: remediation
 title: agent.test.ts goes on only once the registry has taken a flai up, refused it, or let it go
-status: backlog
+status: done
 parent: S-1160
 owner: alex
 created: 2027-01-02T11:24:53Z
-updated: 2027-01-02T11:24:53Z
-transitions: []
+updated: 2027-01-02T12:12:05Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:06:49Z
+    by: agent-S-1160
+  - to: in-progress
+    at: 2027-01-02T12:06:49Z
+    by: agent-S-1160
+  - to: done
+    at: 2027-01-02T12:12:05Z
+    by: agent-S-1160
 stream: S-1160
 tags: [dashboard, tests]
 touches: [flaiover/src/lib/server/agent.test.ts]
+usage:
+  source: log
+  seconds: 316
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 2111
+      cache_read: 1216677
+      cache_write: 29151
+      cost: 0.5188
+    - model: claude-sonnet-5-6
+      input: 18
+      output: 12316
+      cache_read: 467512
+      cache_write: 135637
+      cost: 0.509
 ---
 # T-5019 agent.test.ts goes on only once the registry has taken a flai up, refused it, or let it go
 

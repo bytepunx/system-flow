@@ -3,16 +3,43 @@ id: T-4225
 type: task
 nature: feature
 title: Settle the ADR's six choices with the operator and accept it
-status: backlog
+status: done
 parent: S-0997
 owner: alex
 created: 2026-12-17T21:07:28Z
-updated: 2027-01-02T09:09:05Z
-transitions: []
+updated: 2027-01-02T11:58:12Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:51:19Z
+    by: agent-S-0997
+  - to: in-progress
+    at: 2027-01-02T11:51:20Z
+    by: agent-S-0997
+  - to: done
+    at: 2027-01-02T11:58:11Z
+    by: agent-S-0997
 stream: S-0997
 tags: [conventions]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0440-the-story-s-agent-the-explorer-and-the-verifier-are-built-in-role-files-in-adr.md]
 after: [T-4224]
+usage:
+  source: log
+  seconds: 125
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 24
+      output: 12122
+      cache_read: 1913425
+      cache_write: 57570
+      cost: 0.9984
+    - model: claude-sonnet-5-6
+      input: 7
+      output: 3924
+      cache_read: 206057
+      cache_write: 41947
+      cost: 0.1647
 ---
 # T-4225 Settle the ADR's six choices with the operator and accept it
 

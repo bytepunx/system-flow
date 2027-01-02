@@ -18,8 +18,41 @@ tags: [cli, template, conventions]
 touches: [flai/internal/harness, flai/internal/roles, flai/internal/guard, flai/internal/serve, flai/internal/taskdone, design/workflows/roles, template/root/design/workflows/roles, template/root/.claude/agents, design/adrs]
 usage:
   source: sum
-  seconds: 0
-  models: []
+  seconds: 1361
+  priced_by: harness
+  turns:
+    - day: 2027-01-02
+      ceremony: 2
+      work: 54
+  subagents:
+    - type: cold-reader
+      runs: 1
+      calls: 0
+      cost: 0
+      last: 2027-01-02T12:05:48Z
+    - type: general-purpose
+      runs: 1
+      calls: 41
+      cost: 3.2444
+      last: 2027-01-02T11:40:12Z
+    - type: verifier
+      runs: 4
+      calls: 23
+      cost: 1.3829
+      last: 2027-01-02T12:05:04Z
+  models:
+    - model: claude-opus-5-5
+      input: 208
+      output: 106954
+      cache_read: 16882166
+      cache_write: 507940
+      cost: 8.8085
+    - model: claude-sonnet-5-6
+      input: 60
+      output: 32944
+      cache_read: 1729886
+      cache_write: 352151
+      cost: 1.3829
   strategic:
     - kind: planner
       seconds: 20702
@@ -44,7 +77,7 @@ usage:
           cache_write: 4814287
           cost: 64.9054
     - kind: orchestrator
-      seconds: 3571
+      seconds: 3849
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -54,11 +87,11 @@ usage:
           cache_write: 3881375
           cost: 9.5062
         - model: claude-opus-5-6
-          input: 506
-          output: 3457
-          cache_read: 20616876
-          cache_write: 4382121
-          cost: 31.6124
+          input: 532
+          output: 3594
+          cache_read: 21933971
+          cache_write: 4686317
+          cost: 33.6514
         - model: claude-sonnet-5-5
           input: 6
           output: 43
@@ -66,21 +99,21 @@ usage:
           cache_write: 37985
           cost: 0.0715
         - model: claude-sonnet-5-6
-          input: 18
-          output: 110
-          cache_read: 699779
-          cache_write: 155563
-          cost: 0.461
+          input: 42
+          output: 260
+          cache_read: 1953900
+          cache_write: 334857
+          cost: 1.1643
     - kind: delegate
-      seconds: 548
+      seconds: 631
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 72
-          output: 272
-          cache_read: 6198241
-          cache_write: 811666
-          cost: 6.0979
+          input: 84
+          output: 324
+          cache_read: 6666627
+          cache_write: 975078
+          cost: 6.9539
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10h

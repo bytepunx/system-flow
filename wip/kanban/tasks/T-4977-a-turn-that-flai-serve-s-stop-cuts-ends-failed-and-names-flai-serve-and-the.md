@@ -3,16 +3,37 @@ id: T-4977
 type: task
 nature: remediation
 title: A turn that flai serve's stop cuts ends failed and names flai serve and the upgrade, never the operator, and I-0536 is closed
-status: backlog
+status: done
 parent: S-1148
 owner: alex
 created: 2027-01-02T10:26:45Z
-updated: 2027-01-02T10:26:45Z
-transitions: []
+updated: 2027-01-02T11:52:26Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:49:11Z
+    by: agent-S-1148
+  - to: in-progress
+    at: 2027-01-02T11:49:11Z
+    by: agent-S-1148
+  - to: done
+    at: 2027-01-02T11:52:25Z
+    by: agent-S-1148
 stream: S-1148
 tags: [cli, go, tests, issues]
-touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/serve.go, design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md]
+touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/serve.go, design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md, design/adrs/0441-the-auto-upgrade-waits-for-the-assistant-s-turns-from-the-dashboard-as-it-waits.md]
 after: [T-4975]
+usage:
+  source: log
+  seconds: 187
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 16
+      output: 59
+      cache_read: 1671902
+      cache_write: 22435
+      cost: 1.4107
 ---
 # T-4977 A turn that flai serve's stop cuts ends failed and names flai serve and the upgrade, never the operator, and I-0536 is closed
 
