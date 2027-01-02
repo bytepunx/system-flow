@@ -161,6 +161,16 @@ func TestLedgerPrintsTheCardOfAThreadAskedOnAgain(t *testing.T) {
 		"Answer it with:\n  flai thread reply TH-0002 \"<answer>\"\n",
 		"Decided here before, at 2026-09-15T21:03:00Z by the delegate (protected paths, routine):\n  Once a day.\n",
 		"To overrule that one:\n  flai thread overrule TH-0002 --decision 2026-09-15T21:03:00Z \"<answer>\"\n")
+
+	if _, err := threads.Reply(repo, "TH-0001", "agent-S-0001", "Both, then?", answerAt(5)); err != nil {
+		t.Fatal(err)
+	}
+	decideAs(t, repo, 6, "TH-0001", "--needs-credential", "A login for both.")
+	again := ledgerIn(t, repo.Root, "TH-0001")
+	contains(t, "the card after an overruled decision", again, "Both, then?", "Decided here before, at ", "\nOverruled by alex at 2026-09-15T21:04:00Z:\n  The CLI, after all.\n")
+	if strings.Contains(again, "To overrule that one") {
+		t.Errorf("an overruled decision is offered to be overruled:\n%s", again)
+	}
 }
 
 func TestLedgerOfAProjectWithNoThreads(t *testing.T) {

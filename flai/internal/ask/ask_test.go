@@ -564,7 +564,8 @@ func TestHoldOpensAThreadThatChecksRecommendations(t *testing.T) {
 // overruled asks for f's write, has the delegate decide it with permission, and
 // makes the write again, which takes the decision and resolves the thread; then
 // the operator overrules the decision with answer, and a note of flai's own. It
-// answers the thread.
+// answers the thread. The operator is alex, or the designer where no owner is
+// named.
 func (f *fixture) overruled(t *testing.T, permission, answer string) string {
 	t.Helper()
 	if ok, _ := f.asker.Hold(context.Background(), f.req, 0); ok {
@@ -579,7 +580,19 @@ func (f *fixture) overruled(t *testing.T, permission, answer string) string {
 		t.Fatalf("the write after the delegate's %s: %v %q", permission, ok, why)
 	}
 	f.settled(t, id, "by the delegate")
-	th, err := threads.OverruleDecision(f.repo, id, threads.OverruleOptions{By: "alex", Answer: answer, Notes: []string{"allow: flai let .claude/settings.json through."}}, t0.Add(4*time.Minute))
+	by := "alex"
+	if f.req.Owner == "" {
+		by = "designer"
+		story, err := f.repo.Get(f.req.Story)
+		if err != nil {
+			t.Fatal(err)
+		}
+		story.Owner = ""
+		if err := f.repo.Save(story); err != nil {
+			t.Fatal(err)
+		}
+	}
+	th, err := threads.OverruleDecision(f.repo, id, threads.OverruleOptions{By: by, Answer: answer, Notes: []string{"allow: flai let .claude/settings.json through."}}, t0.Add(4*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -622,33 +635,64 @@ func TestAnOverruleAnswersTheSameWriteInTheDecisionsPlace(t *testing.T) {
 	}
 }
 
-// What the operator replies after their overrule changes its answer when it
-// begins with a word that allows or refuses, and no other reply does.
+// What the operator writes after their overrule changes its answer when it
+// allows or refuses, a reply by its first word and a confirmation by the
+// recommendation's. No other entry does, by whoever it is.
 func TestAReplyAfterAnOverruleChangesItsAnswer(t *testing.T) {
+	const refused = "the operator refused: "
 	for _, c := range []struct {
-		name, answer string
-		replies      []string
-		by           string
-		allowed      bool
-		why          string
+		name, owner, answer string
+		after               func(f *fixture, id string)
+		allowed             bool
+		why                 string
 	}{
-		{"allowed after all", "The hooks stay as they are.", []string{"allow"}, "alex", true, ""},
-		{"refused after all", "Allow: the story needs it.", []string{"No, leave it."}, "alex", false, "the operator refused: No, leave it."},
-		{"the newest counts", "No.", []string{"allow", "No, on second thought."}, "alex", false, "the operator refused: No, on second thought."},
-		{"a remark", "Allow: the story needs it.", []string{"Keep the change small."}, "alex", true, ""},
-		{"somebody else's", "No.", []string{"allow"}, "agent-S-0999", false, "the operator refused: No."},
+		{"allowed after all", "alex", "The hooks stay as they are.", func(f *fixture, id string) { f.reply(t, id, "alex", "allow", 5*time.Minute) }, true, ""},
+		{"refused after all", "alex", "Allow: the story needs it.", func(f *fixture, id string) { f.reply(t, id, "alex", "No, leave it.", 5*time.Minute) }, false, refused + "No, leave it."},
+		{"the newest counts", "alex", "No.", func(f *fixture, id string) {
+			f.reply(t, id, "alex", "allow", 5*time.Minute)
+			f.reply(t, id, "alex", "No, on second thought.", 6*time.Minute)
+		}, false, refused + "No, on second thought."},
+		{"a remark", "alex", "Allow: the story needs it.", func(f *fixture, id string) { f.reply(t, id, "alex", "Keep the change small.", 5*time.Minute) }, true, ""},
+		{"somebody else's", "alex", "No.", func(f *fixture, id string) { f.reply(t, id, "agent-S-0999", "allow", 5*time.Minute) }, false, refused + "No."},
+		{"somebody else's, with no owner named", "", "No.", func(f *fixture, id string) { f.reply(t, id, "agent-S-0999", "allow", 5*time.Minute) }, false, refused + "No."},
+		{"the operator's, with no owner named", "", "No.", func(f *fixture, id string) { f.reply(t, id, "designer", "allow", 5*time.Minute) }, true, ""},
+		{"a recommendation", "alex", "No.", func(f *fixture, id string) { f.recommended(t, id, "alex", "allow") }, false, refused + "No."},
+		{"a confirmation that refuses", "alex", "Allow: the story needs it.", func(f *fixture, id string) {
+			f.recommended(t, id, "orchestrator", "refuse, it is not needed")
+			f.confirmed(t, id)
+		}, false, refused + "refuse, it is not needed"},
+		{"a confirmation by the timeout", "alex", "No.", func(f *fixture, id string) {
+			f.recommended(t, id, "orchestrator", "allow")
+			if _, err := threads.ConfirmByTimeout(f.repo, id, time.Minute, t0.Add(8*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+		}, false, refused + "No."},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			f := setup(t, "alex", "")
+			f := setup(t, c.owner, "")
 			id := f.overruled(t, threads.PermissionDeny, c.answer)
-			for i, text := range c.replies {
-				f.reply(t, id, c.by, text, time.Duration(5+i)*time.Minute)
-			}
+			c.after(f, id)
 			f.clock.set(t0.Add(10 * time.Minute))
 			if ok, why := f.asker.Hold(context.Background(), f.req, 0); ok != c.allowed || why != c.why {
 				t.Errorf("the write after it: %v %q, want %v %q", ok, why, c.allowed, c.why)
 			}
 		})
+	}
+}
+
+// recommended writes a recommendation on the thread after its overrule, and
+// confirmed has the operator confirm it.
+func (f *fixture) recommended(t *testing.T, id, by, text string) {
+	t.Helper()
+	if _, err := threads.ReplyWith(f.repo, id, by, text, t0.Add(6*time.Minute), threads.Marks{Recommendation: true}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *fixture) confirmed(t *testing.T, id string) {
+	t.Helper()
+	if _, err := threads.Confirm(f.repo, id, "alex", t0.Add(7*time.Minute)); err != nil {
+		t.Fatal(err)
 	}
 }
 

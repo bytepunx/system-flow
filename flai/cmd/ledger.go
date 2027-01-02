@@ -309,13 +309,15 @@ func printHowToAnswer(w io.Writer, ln *ledger.Line) {
 }
 
 // printDecidedBefore prints the decision on the thread that came before what it
-// asks now, nil for none, and how to overrule it where that can be done.
+// asks now, nil for none, and its overrule, or how to overrule it.
 func printDecidedBefore(w io.Writer, ln *ledger.Line) {
 	if ln == nil {
 		return
 	}
 	fmt.Fprintf(w, "\nDecided here before, at %s by the delegate (%s):\n%s\n", ln.Decision, classesOf(ln), indented(ln.Verdict))
-	if ln.Overrulable {
+	if o := ln.Overrule; o != nil {
+		fmt.Fprintf(w, "Overruled by %s at %s:\n%s\n", o.By, o.At, indented(o.Answer))
+	} else if ln.Overrulable {
 		fmt.Fprintf(w, "To overrule that one:\n  flai thread overrule %s --decision %s \"<answer>\"\n", ln.Thread, ln.Decision)
 	}
 }

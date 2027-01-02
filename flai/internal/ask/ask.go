@@ -103,7 +103,8 @@ type Asker struct {
 // delegate's that allows or denies the write answers as an owner does, and the
 // first answer wins (ADR-0433 §5), save that the operator's overrule of a
 // decision wins over what was written before it (§ 10): it opens the thread
-// again, and the same write made again is let through or refused as it says. It
+// again, and the same write made again is let through or refused as it says, or
+// as the operator's newest reply after it does, where that allows or refuses. It
 // asks on the open thread in which the agent asked the same request before, and
 // opens one only when there is none, so an answer given after an earlier call
 // stopped waiting is taken (ADR-0124).
@@ -320,36 +321,23 @@ func (a Asker) look(id string, asked int, agent string, who []string, reasked bo
 }
 
 // answerOn finds the answer in th: the newest overrule of a decision after the
-// first asked entries, by one of who, which decides by the first word of the
-// operator's own answer (ADR-0433 § 10), unless an owner replied after it with
-// a word that allows or refuses: the newest such reply decides. Where there is
-// no overrule, it is the first
-// entry after them that decides, by one of who, never the agent (by anyone but
-// the agent when who is empty), or by the delegate. The delegate's decides only
-// as a decision flai wrote that allows or denies the write, by that mark and
-// never by its words (ADR-0433 §5); it stands for this write even if the
-// operator has turned its class off since. An owner's confirmation decides as
-// the recommendation it confirms begins, and one that begins with neither word,
-// or is not found after the request, is passed over, as is every confirmation
-// by flai serve's timeout and every recommendation (ADR-0420). Any other entry
-// of an owner's decides by its own first word.
+// first asked entries, by one of who, as overruled reads it (ADR-0433 § 10).
+// Where there is none, it is the first entry after them that decides, by one of
+// who, never the agent (by anyone but the agent when who is empty), or by the
+// delegate. The delegate's decides only as a decision flai wrote that allows or
+// denies the write, by that mark and never by its words (ADR-0433 §5); it
+// stands for this write even if the operator has turned its class off since. An
+// owner's confirmation decides as the recommendation it confirms begins, and
+// one that begins with neither word, or is not found after the request, is
+// passed over, as is every confirmation by flai serve's timeout and every
+// recommendation (ADR-0420). Any other entry of an owner's decides by its own
+// first word.
 func answerOn(th *threads.Thread, asked int, agent string, who []string) reading {
 	var got reading
 	entries := th.Entries()
-	var since *answer // the newest reply after the overrule that allows or refuses
 	for i := len(entries) - 1; i >= asked; i-- {
-		e := entries[i]
-		if e.Author == agent || e.Author == threads.Delegate || len(who) > 0 && !slices.Contains(who, e.Author) {
-			continue
-		}
-		if o := e.Overrule; o != nil {
-			if since == nil {
-				since = &answer{allows: threads.ReadPermission(o.Answer) == threads.Allows, by: e.Author, words: o.Answer}
-			}
-			return reading{answer: since}
-		}
-		if says := threads.ReadPermission(e.Text); since == nil && !e.Recommendation && !e.OpensConfirming() && says != threads.NoPermissionAnswer {
-			since = &answer{allows: says == threads.Allows, by: e.Author, words: e.Text}
+		if e := entries[i]; e.Overrule != nil && e.Author != agent && (len(who) == 0 || slices.Contains(who, e.Author)) {
+			return reading{answer: overruled(entries, i, agent, who)}
 		}
 	}
 	for i := asked; i < len(entries); i++ {
@@ -367,20 +355,51 @@ func answerOn(th *threads.Thread, asked int, agent string, who []string) reading
 		mayAnswer := (len(who) == 0 || slices.Contains(who, e.Author)) && !e.ConfirmsByTimeout()
 		if !e.OpensConfirming() {
 			if mayAnswer {
-				return reading{answer: &answer{allows: threads.ReadPermission(e.Text) == threads.Allows, by: e.Author, words: e.Text}}
+				_, a := said(entries, asked, i)
+				return reading{answer: a}
 			}
 			continue
 		}
 		if mayAnswer {
-			rec, _ := threads.ConfirmedRecommendation(entries, asked, i)
-			if says := threads.ReadPermission(rec.Text); says != threads.NoPermissionAnswer {
-				return reading{answer: &answer{allows: says == threads.Allows, by: fmt.Sprintf("%s, who confirmed %s's recommendation", e.Author, rec.Author), words: rec.Text}}
+			if says, a := said(entries, asked, i); says != threads.NoPermissionAnswer {
+				return reading{answer: a}
 			}
 			got.unclear = e.Author
 		}
 		got.stranded = th.Open()
 	}
 	return got
+}
+
+// overruled is the answer of the overrule at index at: the first word of the
+// operator's own answer there, or the newest entry after it that allows or
+// refuses, by who wrote the overrule or one of who. Nobody else's changes it,
+// even where nobody is named the owner.
+func overruled(entries []threads.Entry, at int, agent string, who []string) *answer {
+	o := entries[at]
+	for i := len(entries) - 1; i > at; i-- {
+		e := entries[i]
+		if e.Author == agent || e.Author != o.Author && !slices.Contains(who, e.Author) || e.Recommendation || e.ConfirmsByTimeout() {
+			continue
+		}
+		if says, a := said(entries, at, i); says != threads.NoPermissionAnswer {
+			return a
+		}
+	}
+	return &answer{allows: threads.ReadPermission(o.Overrule.Answer) == threads.Allows, by: o.Author, words: o.Overrule.Answer}
+}
+
+// said is what the entry at index i says of the write by its first word, and
+// the answer that makes: for a confirmation, the first word of the
+// recommendation it confirms, among the entries from index from up to it.
+func said(entries []threads.Entry, from, i int) (threads.PermissionAnswer, *answer) {
+	by, words := entries[i].Author, entries[i].Text
+	if entries[i].OpensConfirming() {
+		rec, _ := threads.ConfirmedRecommendation(entries, from, i)
+		by, words = fmt.Sprintf("%s, who confirmed %s's recommendation", by, rec.Author), rec.Text
+	}
+	says := threads.ReadPermission(words)
+	return says, &answer{allows: says == threads.Allows, by: by, words: words}
 }
 
 // askAgain asks for the owner's plain answer, as the agent, on a thread whose
