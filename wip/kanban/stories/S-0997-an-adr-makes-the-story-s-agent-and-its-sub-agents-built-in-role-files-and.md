@@ -3,15 +3,18 @@ id: S-0997
 type: story
 nature: feature
 title: An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator
-status: ready
+status: in-progress
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2027-01-02T11:38:52Z
+updated: 2027-01-02T11:38:59Z
 transitions:
   - to: ready
     at: 2027-01-02T09:13:41Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T11:38:59Z
+    by: agent-S-0997
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
 touches: [design/adrs/README.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md]

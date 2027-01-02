@@ -3,10 +3,10 @@ id: E-0047
 type: epic
 nature: improvement
 title: Agents write prose a reader arriving cold can follow
-status: in-progress
+status: validate
 owner: alex
 created: 2026-12-31T05:01:13Z
-updated: 2027-01-02T10:15:35Z
+updated: 2027-01-02T11:39:16Z
 transitions:
   - to: ready
     at: 2027-01-02T09:25:47Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2027-01-02T10:15:35Z
     by: agent-S-1116
+  - to: review
+    at: 2027-01-02T11:39:16Z
+    by: flai
+  - to: validate
+    at: 2027-01-02T11:39:16Z
+    by: flai
 tags: [template, cli]
 topics: [communication, documentation]
 usage:
@@ -139,3 +145,5 @@ An earlier research story (S-0413) wrote `design/system/agent-prose.md`. It meas
 flai's own prompts and tool descriptions are written in long chained clauses with inline ADR citations, and models copy the style of what they are given. Rewriting them in the prose the conventions ask for is a likely later story. The research story's findings should say whether it is worth it.
 - 2027-01-02T09:25:47Z: moved to ready: follows S-1114, which moved to ready
 - 2027-01-02T10:15:35Z: moved to in-progress: follows S-1116, which moved to in-progress
+- 2027-01-02T11:39:16Z: moved to review: follows S-1115, which moved to validate
+- 2027-01-02T11:39:16Z: moved to validate: follows S-1115, which moved to validate

@@ -3,14 +3,17 @@ id: S-1148
 type: story
 nature: remediation
 title: flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator
-status: ready
+status: in-progress
 owner: alex
 created: 2027-01-02T08:59:06Z
-updated: 2027-01-02T11:38:52Z
+updated: 2027-01-02T11:38:57Z
 transitions:
   - to: ready
     at: 2027-01-02T10:29:54Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T11:38:57Z
+    by: agent-S-1148
 tags: [cli]
 topics: [assistant, agents]
 touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/serve.go, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md]

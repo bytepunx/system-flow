@@ -3,14 +3,17 @@ id: E-0040
 type: epic
 nature: feature
 title: "Configure the story's agent through data files: its prompts, sub-agents, grants, starts, and task loop"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-17T20:58:06Z
-updated: 2027-01-02T09:13:41Z
+updated: 2027-01-02T11:38:59Z
 transitions:
   - to: ready
     at: 2027-01-02T09:13:41Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T11:38:59Z
+    by: agent-S-0997
 tags: [cli, template, conventions]
 touches: [flai/internal/harness, flai/internal/roles, flai/internal/guard, flai/internal/serve, flai/internal/taskdone, design/workflows/roles, template/root/design/workflows/roles, template/root/.claude/agents, design/adrs]
 usage:
@@ -163,3 +166,4 @@ The assistant's analysis of 2026-12-17 found more of the SDLC in Go than the sto
 
 Each could be a later epic.
 - 2027-01-02T09:13:41Z: moved to ready: follows S-0997, which moved to ready
+- 2027-01-02T11:38:59Z: moved to in-progress: follows S-0997, which moved to in-progress

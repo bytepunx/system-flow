@@ -3,12 +3,18 @@ id: T-4224
 type: task
 nature: feature
 title: Write the ADR, proposed, that makes the story's agent and its sub-agents built-in role files
-status: backlog
+status: in-progress
 parent: S-0997
 owner: alex
 created: 2026-12-17T21:07:23Z
-updated: 2027-01-02T09:08:51Z
-transitions: []
+updated: 2027-01-02T11:39:20Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:39:20Z
+    by: agent-S-0997
+  - to: in-progress
+    at: 2027-01-02T11:39:20Z
+    by: agent-S-0997
 stream: S-0997
 tags: [conventions]
 touches: [design/adrs/README.md]

@@ -3,11 +3,11 @@ id: S-1115
 type: story
 nature: feature
 title: Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
-status: review
+status: validate
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:41Z
-updated: 2027-01-02T11:14:50Z
+updated: 2027-01-02T11:39:16Z
 transitions:
   - to: ready
     at: 2027-01-02T10:05:55Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2027-01-02T11:14:50Z
     by: agent-S-1115
+  - to: validate
+    at: 2027-01-02T11:39:16Z
+    by: flai
 blocked:
   - from: 2027-01-02T10:52:36Z
     until: 2027-01-02T10:54:26Z
@@ -257,3 +260,4 @@ The story names no other in `after`, because it reads no other story's output. T
 
 - **Forecast, 46m:** flai's figure for the 20 touches, unchanged. It was 52m for 19 touches on 2026-12-31. flai's measured pace has since got quicker, which outweighs the added file. Two stories that changed nearly the same files took 32m (S-1090, the verifier's review beside the close-out) and 1h52m (S-1069, the verifier's review before every move), so the figure lies between them.
 - **Cost of delay, 87.71 USD a week:** flai's figure, unchanged. It is this story's share of the 225 USD a week on its epic, E-0047: 46m of the 1h58m forecast for the epic's three open stories. The epic's figure comes from the 1h30m a week of lost time decided on TH-1798, the plan of S-1114, at 150 USD an hour. The story has no input of its own, so that `flai cod` keeps working its share out from the epic. The share changes when a forecast in the epic does; this is the one of 2027-01-02.
+- 2027-01-02T11:39:16Z: moved to validate: approved by orchestrator at 2027-01-02T11:26:36Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
