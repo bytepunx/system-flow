@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- S-1114 `design/conventions/communication.md`: the rules open with the reader, the operator who arrives cold, and each gives its reason. An ID gets a few words beside it where it first appears, and sentences say how they relate, in place of "one idea per sentence", "short sentences", and "refer to things via item ID". A report or a thread entry for the operator opens with a few lines that stand alone, and hashes, job names, and bare lists of IDs go at the end.
+- S-1114 `design/conventions/documentation.md`: each rule gives its reason, and "write plainly" points to the communication convention for the reader, the IDs, and the sentences. No rule changes its meaning.
+- S-1114 `design/conventions/README.md`: a rule gives its reason in a few words, and only a longer reason is a link. Word your own rules below the marker the same way when you next change them.
+
 ## 1.1.115 - 2027-01-02
 
 - S-1140 flai ledger lists what needs the operator, what was decided for them, and what is done, and flai thread overrule reverses a decision (patch).
