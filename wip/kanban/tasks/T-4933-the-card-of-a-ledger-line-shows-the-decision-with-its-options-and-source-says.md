@@ -3,16 +3,37 @@ id: T-4933
 type: task
 nature: feature
 title: The card of a ledger line shows the decision with its options and source, says what an overrule would do, and takes one without losing what was typed
-status: backlog
+status: done
 parent: S-1141
 owner: alex
 created: 2027-01-01T02:43:16Z
-updated: 2027-01-01T02:43:16Z
-transitions: []
+updated: 2027-01-02T07:00:55Z
+transitions:
+  - to: ready
+    at: 2027-01-02T06:45:45Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-02T06:45:46Z
+    by: system-flow
+  - to: done
+    at: 2027-01-02T07:00:55Z
+    by: agent-S-1141
 stream: S-1141
 tags: [dashboard]
 touches: [flaiover/src/lib/components/LedgerCard.svelte, flaiover/src/lib/components/LedgerCard.svelte.test.ts, design/components/flaiover/src/lib/components/LedgerCard.examples.json]
 after: [T-4932]
+usage:
+  source: log
+  seconds: 909
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 39
+      output: 165
+      cache_read: 2208599
+      cache_write: 230499
+      cost: 2.0201
 ---
 # T-4933 The card of a ledger line shows the decision with its options and source, says what an overrule would do, and takes one without losing what was typed
 

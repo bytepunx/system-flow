@@ -3,16 +3,37 @@ id: T-4935
 type: task
 nature: feature
 title: The Ledger page shows the three lists as lines that open in place, follows changes, and says when the delegate is off
-status: backlog
+status: done
 parent: S-1141
 owner: alex
 created: 2027-01-01T02:43:37Z
-updated: 2027-01-01T02:43:37Z
-transitions: []
+updated: 2027-01-02T07:10:38Z
+transitions:
+  - to: ready
+    at: 2027-01-02T07:01:09Z
+    by: agent-S-1141
+  - to: in-progress
+    at: 2027-01-02T07:01:09Z
+    by: agent-S-1141
+  - to: done
+    at: 2027-01-02T07:10:38Z
+    by: agent-S-1141
 stream: S-1141
 tags: [dashboard]
 touches: [flaiover/src/routes/ledger/+page.svelte, flaiover/src/routes/ledger/ledger.svelte.test.ts]
 after: [T-4933, T-4934]
+usage:
+  source: log
+  seconds: 567
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 28
+      output: 133
+      cache_read: 1657296
+      cache_write: 234702
+      cost: 1.567
 ---
 # T-4935 The Ledger page shows the three lists as lines that open in place, follows changes, and says when the delegate is off
 

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 730.0477
-accrued_seconds: 130354
-tasks_completed: 517
-last_run: 2027-01-02T01:45:05Z
+accrued_cost: 731.6833
+accrued_seconds: 130808
+tasks_completed: 518
+last_run: 2027-01-02T06:40:19Z
 ---
 
 # Curator activity
@@ -4146,3 +4146,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0842
 - Seconds: 388
 - Cost: 0.9413 USD, estimated
+
+### 2027-01-02T06:40:19Z
+
+- Summary: Curation is finished: took in S-1140, the only story with candidates since the last run; wrote no new entry; merged S-1140 into D-0690 (two tasks that change one Go package go in different layers) and D-0805 (the operator's reply sends a waiting story back, and the story does not land before that); left out S-1140's other decisions, on how an overrule is written, on a block set by hand, and on permission threads, since the design already states them; absorbed nothing, having run a design search on all 133 active titles, judged most by the headings it returned, and compared only D-0720, D-0750, D-0766, D-0781 and D-0805 with passages of the closest documents; `flai digest compact` compacted nothing and updated the citers of D-0679 and D-0821.
+- Trigger: accepted S-1140
+- Items: D-0679, D-0690, D-0805, D-0821
+- Seconds: 454
+- Cost: 1.6356 USD, estimated

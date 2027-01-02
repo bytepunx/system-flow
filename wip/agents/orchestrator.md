@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3113.5340
-accrued_seconds: 1702189
-tasks_completed: 7522
-last_run: 2027-01-02T06:24:40Z
+accrued_cost: 3116.2505
+accrued_seconds: 1702391
+tasks_completed: 7527
+last_run: 2027-01-02T07:06:05Z
 ---
 
 # Orchestrator activity
@@ -52708,6 +52708,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 33
 - Cost: 0.2011 USD, estimated
+
+### 2027-01-02T06:33:49Z
+
+- Summary: Published S-1140 under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1 (value 182.8 of 1000). Tagged and pushed flai 1.143.1 to 1.144.0 (flai/v1.144.0) and flaiover 0.78.34 to 0.78.35 (flaiover/v0.78.35), and published template 1.1.114 to 1.1.115 (v1.1.115, e7e688d).
+- Items: S-1140
+- Seconds: 33
+- Cost: 0.4223 USD, estimated
+
+### 2027-01-02T06:34:31Z
+
+- Summary: S-1140, which adds `flai ledger` and `flai thread overrule`, is tagged and pushed. **I expect the flai part not to reach the host**, because its GitHub release run will probably fail. That run was still queued when I last looked.
+- Items: none
+- Seconds: 42
+- Cost: 0.1244 USD, estimated
+
+### 2027-01-02T07:04:37Z
+
+- Summary: ready-empty: promoted nothing, since flai promote --candidates lists no candidate by wsjf: none of the 26 backlog stories has a cost of delay value. Those values wait for epic inputs only the operator sets: E-0040 on TH-1527, E-0047 on TH-1798, and E-0048 on TH-1802. The ready column already stands in wsjf order (S-0241 12.5/h, then S-1014, no value), so I applied no order; both are blocked. Finalized no draft: all 15 lack a value. Started no planner for E-0048: the operator's entry on TH-1827 only says "Resolved."
+- Items: S-0241, S-1014
+- Seconds: 39
+- Cost: 0.9683 USD, estimated
+
+### 2027-01-02T07:05:28Z
+
+- Summary: review S-1143, the story on how often the operator overrules the delegate: enqueued nothing, since alex approved it at 2027-01-02T07:04:03Z while the verifier was reading, and flai serve pulled it into the validating lane at 07:05:14Z. queue_add refused my enqueue: "S-1143 is not approved: it is in the validating lane validate already, past its approval, so it needs none". The close-out had passed at fc8e942997f2, the verifier found all five criteria met there with no defect, and the accept preview listed no blocker. Value 62.69 USD a week, forecast 1h4m. Opened no thread. Evaluated no release, since the story has not landed yet.
+- Items: S-1143
+- Seconds: 51
+- Cost: 1.0382 USD, estimated
+
+### 2027-01-02T07:06:05Z
+
+- Summary: S-1143, the overrule rate in `flai stats` and on the dashboard, is in the validating lane, and nothing could be promoted to ready.
+- Items: none
+- Seconds: 37
+- Cost: 0.1633 USD, estimated
 
 ## Refusals
 

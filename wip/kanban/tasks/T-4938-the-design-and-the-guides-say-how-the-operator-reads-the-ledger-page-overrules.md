@@ -3,12 +3,18 @@ id: T-4938
 type: task
 nature: feature
 title: The design and the guides say how the operator reads the Ledger page, overrules from a card, and strikes a preference
-status: backlog
+status: in-progress
 parent: S-1141
 owner: alex
 created: 2027-01-01T02:44:01Z
-updated: 2027-01-01T02:44:01Z
-transitions: []
+updated: 2027-01-02T07:10:58Z
+transitions:
+  - to: ready
+    at: 2027-01-02T07:10:58Z
+    by: agent-S-1141
+  - to: in-progress
+    at: 2027-01-02T07:10:58Z
+    by: agent-S-1141
 stream: S-1141
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flaiover.md, docs/operators/index.md]

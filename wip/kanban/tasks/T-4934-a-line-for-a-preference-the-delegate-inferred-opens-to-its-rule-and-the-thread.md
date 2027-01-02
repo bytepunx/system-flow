@@ -3,16 +3,37 @@ id: T-4934
 type: task
 nature: feature
 title: A line for a preference the delegate inferred opens to its rule and the thread it came from, and the operator strikes it there
-status: backlog
+status: done
 parent: S-1141
 owner: alex
 created: 2027-01-01T02:43:22Z
-updated: 2027-01-01T02:43:22Z
-transitions: []
+updated: 2027-01-02T07:00:35Z
+transitions:
+  - to: ready
+    at: 2027-01-02T06:45:46Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-02T06:45:46Z
+    by: system-flow
+  - to: done
+    at: 2027-01-02T07:00:35Z
+    by: agent-S-1141
 stream: S-1141
 tags: [dashboard]
 touches: [flaiover/src/lib/components/LedgerPreference.svelte, flaiover/src/lib/components/LedgerPreference.svelte.test.ts, design/components/flaiover/src/lib/components/LedgerPreference.examples.json]
 after: [T-4932]
+usage:
+  source: log
+  seconds: 889
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 37
+      output: 146
+      cache_read: 1911940
+      cache_write: 224372
+      cost: 1.7693
 ---
 # T-4934 A line for a preference the delegate inferred opens to its rule and the thread it came from, and the operator strikes it there
 

@@ -9,7 +9,7 @@ date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [E-0047, S-1092, S-1095, S-1096, S-1098, S-1099, S-1100, S-1102, S-1104, S-1105, S-1109, S-1114, T-4797]
+cited: [E-0047, S-1092, S-1095, S-1096, S-1098, S-1099, S-1100, S-1102, S-1104, S-1105, S-1109, S-1114]
 ---
 
 # D-0821 When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions

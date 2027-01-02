@@ -3,15 +3,42 @@ id: T-4945
 type: task
 nature: feature
 title: An ADR and the metrics document define the overrule rate for each class of decision, with what counts, when, and what the report gives
-status: backlog
+status: done
 parent: S-1143
 owner: alex
 created: 2027-01-01T02:53:04Z
-updated: 2027-01-01T02:53:33Z
-transitions: []
+updated: 2027-01-02T06:35:05Z
+transitions:
+  - to: ready
+    at: 2027-01-02T06:34:18Z
+    by: agent-S-1143
+  - to: in-progress
+    at: 2027-01-02T06:34:19Z
+    by: agent-S-1143
+  - to: done
+    at: 2027-01-02T06:35:05Z
+    by: agent-S-1143
 stream: S-1143
 tags: [cli, dashboard]
-touches: [design/system/metrics.md, design/adrs/README.md]
+touches: [design/system/metrics.md, design/adrs/README.md, design/adrs/0438-flai-stats-reports-for-each-class-of-decision-the-decisions-the-delegate-made.md]
+usage:
+  source: log
+  seconds: 46
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 195
+      output: 9861
+      cache_read: 1070753
+      cache_write: 85276
+      cost: 0.9978
+    - model: claude-sonnet-5-6
+      input: 30
+      output: 11013
+      cache_read: 985372
+      cache_write: 160373
+      cost: 0.6097
 ---
 # T-4945 An ADR and the metrics document define the overrule rate for each class of decision, with what counts, when, and what the report gives
 

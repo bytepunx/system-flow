@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:59Z
-updated: 2027-01-02T06:33:00Z
+updated: 2027-01-02T07:00:59Z
 transitions:
   - to: ready
     at: 2027-01-01T03:00:33Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-1141
 tags: [dashboard]
 topics: [threads]
-touches: [flaiover/src/routes/ledger/+page.svelte, flaiover/src/lib/ledger.ts, flaiover/src/lib/ledger.test.ts, flaiover/src/lib/components/LedgerCard.svelte, flaiover/src/lib/components/LedgerCard.svelte.test.ts, flaiover/src/lib/sitemenu.ts, design/components/LedgerCard.examples.json, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flaiover.md, design/components/flaiover/src/lib/components/LedgerCard.examples.json, flaiover/src/routes/ledger/ledger.svelte.test.ts, flaiover/src/routes/api/ledger/+server.ts, flaiover/src/routes/api/ledger/ledger.test.ts, "flaiover/src/routes/api/threads/[id]/overrule/+server.ts", "flaiover/src/routes/api/preferences/[id]/strike/+server.ts", flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo-forget.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/components/LedgerPreference.svelte, flaiover/src/lib/components/LedgerPreference.svelte.test.ts, design/components/flaiover/src/lib/components/LedgerPreference.examples.json, flaiover/src/lib/ledger.svelte.ts, flaiover/src/lib/ledger.svelte.test.ts, flaiover/src/lib/components/LedgerBadge.svelte, flaiover/src/lib/components/NavRail.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/routes/+layout.svelte, flaiover/src/routes/layout.svelte.test.ts, flaiover/e2e/ledger.e2e.ts, docs/operators/index.md]
+touches: [flaiover/src/routes/ledger/+page.svelte, flaiover/src/lib/ledger.ts, flaiover/src/lib/ledger.test.ts, flaiover/src/lib/components/LedgerCard.svelte, flaiover/src/lib/components/LedgerCard.svelte.test.ts, flaiover/src/lib/sitemenu.ts, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flaiover.md, design/components/flaiover/src/lib/components/LedgerCard.examples.json, flaiover/src/routes/ledger/ledger.svelte.test.ts, flaiover/src/routes/api/ledger/+server.ts, flaiover/src/routes/api/ledger/ledger.test.ts, "flaiover/src/routes/api/threads/[id]/overrule/+server.ts", "flaiover/src/routes/api/preferences/[id]/strike/+server.ts", flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo-forget.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/components/LedgerPreference.svelte, flaiover/src/lib/components/LedgerPreference.svelte.test.ts, design/components/flaiover/src/lib/components/LedgerPreference.examples.json, flaiover/src/lib/ledger.svelte.ts, flaiover/src/lib/ledger.svelte.test.ts, flaiover/src/lib/components/LedgerBadge.svelte, flaiover/src/lib/components/NavRail.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/routes/+layout.svelte, flaiover/src/routes/layout.svelte.test.ts, flaiover/e2e/ledger.e2e.ts, docs/operators/index.md, design/issues/I-0639-an-overrule-s-effects-and-errors-tell-the-operator-to-type-a-flai-command-which.md, design/issues/summary.md]
 after: [S-1140]
 agent:
   harness: claude-code
@@ -28,9 +28,27 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2275
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-02
+      hand_edits: 2
+      work: 26
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 58
+      cost: 7.1094
+      last: 2027-01-02T07:01:27Z
+  models:
+    - model: claude-opus-5-6
+      input: 180
+      output: 887
+      cache_read: 12279693
+      cache_write: 1292639
+      cost: 11.2407
   strategic:
     - kind: planner
       seconds: 327

@@ -3,16 +3,37 @@ id: T-4946
 type: task
 nature: feature
 title: flai's metrics count, for each class, the decisions the delegate made in the window and those the operator overruled
-status: backlog
+status: done
 parent: S-1143
 owner: alex
 created: 2027-01-01T02:53:18Z
-updated: 2027-01-01T02:53:18Z
-transitions: []
+updated: 2027-01-02T06:46:41Z
+transitions:
+  - to: ready
+    at: 2027-01-02T06:36:05Z
+    by: agent-S-1143
+  - to: in-progress
+    at: 2027-01-02T06:36:06Z
+    by: agent-S-1143
+  - to: done
+    at: 2027-01-02T06:46:41Z
+    by: agent-S-1143
 stream: S-1143
 tags: [cli]
 touches: [flai/internal/metrics/overrules.go, flai/internal/metrics/overrules_test.go, flai/internal/metrics/metrics.go, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/metrics/testdata/windows.golden.json, flai/internal/statsread/testdata/good-report.json]
 after: [T-4945]
+usage:
+  source: log
+  seconds: 635
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 138
+      output: 6964
+      cache_read: 756188
+      cache_write: 60223
+      cost: 0.7046
 ---
 # T-4946 flai's metrics count, for each class, the decisions the delegate made in the window and those the operator overruled
 

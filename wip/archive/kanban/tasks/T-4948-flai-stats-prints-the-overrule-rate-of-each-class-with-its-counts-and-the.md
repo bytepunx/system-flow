@@ -3,16 +3,37 @@ id: T-4948
 type: task
 nature: feature
 title: flai stats prints the overrule rate of each class with its counts, and the design and the guides say how to read it before turning a class off
-status: backlog
+status: done
 parent: S-1143
 owner: alex
 created: 2027-01-01T02:53:41Z
-updated: 2027-01-01T02:53:41Z
-transitions: []
+updated: 2027-01-02T06:52:34Z
+transitions:
+  - to: ready
+    at: 2027-01-02T06:47:08Z
+    by: agent-S-1143
+  - to: in-progress
+    at: 2027-01-02T06:47:08Z
+    by: agent-S-1143
+  - to: done
+    at: 2027-01-02T06:52:34Z
+    by: agent-S-1143
 stream: S-1143
 tags: [cli]
 touches: [flai/cmd/stats.go, flai/cmd/stats_test.go, docs/users/flai-reference.md, docs/users/flai.md, design/system/flai-cli.md, design/system/strategic-agents.md, docs/operators/index.md]
 after: [T-4946, T-4947]
+usage:
+  source: log
+  seconds: 326
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 147
+      output: 7410
+      cache_read: 804603
+      cache_write: 64079
+      cost: 0.7498
 ---
 # T-4948 flai stats prints the overrule rate of each class with its counts, and the design and the guides say how to read it before turning a class off
 

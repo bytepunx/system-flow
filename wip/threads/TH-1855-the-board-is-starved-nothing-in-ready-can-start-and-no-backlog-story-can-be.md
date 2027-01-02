@@ -3,10 +3,10 @@ id: TH-1855
 title: "The board is starved: nothing in ready can start and no backlog story can be promoted"
 anchor:
   path: wip/kanban/board.md
-status: open
+status: resolved
 participants: [flai serve]
 created: 2027-01-01T20:29:08Z
-updated: 2027-01-02T05:19:19Z
+updated: 2027-01-02T06:48:02Z
 ---
 
 # TH-1855 The board is starved: nothing in ready can start and no backlog story can be promoted
@@ -82,3 +82,6 @@ Each backlog story, in the pull order, and the decision it waits on:
 - S-1127 flai serve's close-out, rebase, and lane jobs and its merge queue pass are a package of their own: a draft; finalize it.
 - S-1128 The strategic roles' runs leave flai serve for a package of their own, and serve only starts its parts and wires them together: a draft; finalize it.
 - S-1129 Compare tests run, close-out time, holds, and send-backs in the weeks before and after flai's code was divided, and recommend what to divide next: a draft; finalize it.
+
+### 2027-01-02T06:48:02Z flai serve
+Resolved: Every in-progress lane is taken, so the board is no longer starved.

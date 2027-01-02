@@ -3,15 +3,36 @@ id: T-4932
 type: task
 nature: feature
 title: The dashboard serves the ledger, its count, the overrule, and the striking of a preference, and the page's model reads what flai answers
-status: backlog
+status: done
 parent: S-1141
 owner: alex
 created: 2027-01-01T02:43:03Z
-updated: 2027-01-01T02:43:03Z
-transitions: []
+updated: 2027-01-02T06:45:27Z
+transitions:
+  - to: ready
+    at: 2027-01-02T06:34:24Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-02T06:34:25Z
+    by: system-flow
+  - to: done
+    at: 2027-01-02T06:45:27Z
+    by: system-flow
 stream: S-1141
 tags: [dashboard]
 touches: [flaiover/src/lib/ledger.ts, flaiover/src/lib/ledger.test.ts, flaiover/src/routes/api/ledger/+server.ts, flaiover/src/routes/api/ledger/ledger.test.ts, "flaiover/src/routes/api/threads/[id]/overrule/+server.ts", "flaiover/src/routes/api/preferences/[id]/strike/+server.ts", flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo-forget.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts]
+usage:
+  source: log
+  seconds: 662
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 48
+      output: 289
+      cache_read: 4287097
+      cache_write: 279025
+      cost: 3.7817
 ---
 # T-4932 The dashboard serves the ledger, its count, the overrule, and the striking of a preference, and the page's model reads what flai answers
 

@@ -3,16 +3,37 @@ id: T-4947
 type: task
 nature: feature
 title: The charts page shows the classes side by side with their rates and counts, and says that a decision nobody looked at counts as not overruled
-status: backlog
+status: done
 parent: S-1143
 owner: alex
 created: 2027-01-01T02:53:29Z
-updated: 2027-01-01T02:53:29Z
-transitions: []
+updated: 2027-01-02T06:47:00Z
+transitions:
+  - to: ready
+    at: 2027-01-02T06:36:06Z
+    by: agent-S-1143
+  - to: in-progress
+    at: 2027-01-02T06:36:06Z
+    by: agent-S-1143
+  - to: done
+    at: 2027-01-02T06:47:00Z
+    by: agent-S-1143
 stream: S-1143
 tags: [dashboard]
 touches: [flaiover/src/lib/strategic.ts, flaiover/src/lib/strategic.test.ts, flaiover/src/lib/viz/catalog.ts, flaiover/src/lib/viz/catalog.test.ts, flaiover/src/lib/viz/charts.ts, flaiover/src/lib/viz/charts.test.ts, flaiover/src/lib/viz/explain.ts, flaiover/src/lib/viz/explain.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4945]
+usage:
+  source: log
+  seconds: 654
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 657
+      output: 33157
+      cache_read: 3600404
+      cache_write: 286739
+      cost: 3.355
 ---
 # T-4947 The charts page shows the classes side by side with their rates and counts, and says that a decision nobody looked at counts as not overruled
 
