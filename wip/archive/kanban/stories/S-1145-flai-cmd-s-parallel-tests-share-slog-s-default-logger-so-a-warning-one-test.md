@@ -3,10 +3,10 @@ id: S-1145
 type: story
 nature: remediation
 title: flai/cmd's parallel tests share slog's default logger, so a warning one test logs is written to another test's buffer and the race tier fails now and then
-status: validate
+status: done
 owner: alex
 created: 2027-01-02T08:59:03Z
-updated: 2027-01-02T09:55:08Z
+updated: 2027-01-02T10:06:34Z
 transitions:
   - to: ready
     at: 2027-01-02T09:04:22Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2027-01-02T09:55:08Z
     by: flai
+  - to: done
+    at: 2027-01-02T10:06:34Z
+    by: orchestrator
 tags: [cli, tests]
 topics: [testing, logging]
 touches: [flai/cmd/root.go, flai/cmd/root_test.go, design/issues/I-0634-flai-cmd-s-parallel-tests-share-slog-s-default-logger-so-a-warning-one-test.md, design/issues/summary.md]
@@ -148,3 +151,15 @@ The story declared no touches. Co-change adds none: the files it lists most, suc
 
 **After:** none. The story reads no other story's output.
 - 2027-01-02T09:55:08Z: moved to validate: approved by orchestrator at 2027-01-02T09:53:42Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: b37ad6134b3682619285333f6a0c71d935f85f6a
+- Lane: S-1145-20270102T095509Z
+- Enqueued verified: b8f428edc55363e30c8f43d5e4462dc88ff082bd
+- At: 2027-01-02T10:06:34Z
+
+Verdict: pass. Both criteria are met at b8f428edc, every changed file is within the story's touches, and the close-out passed there.
+
+- 1: flai/cmd/root.go, flai/cmd/root_test.go
+- 2: design/issues/I-0634-flai-cmd-s-parallel-tests-share-slog-s-default-logger-so-a-warning-one-test.md, design/issues/summary.md
