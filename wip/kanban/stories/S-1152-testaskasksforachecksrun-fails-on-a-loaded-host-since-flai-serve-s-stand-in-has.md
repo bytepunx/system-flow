@@ -3,10 +3,10 @@ id: S-1152
 type: story
 nature: remediation
 title: TestAskAsksForAChecksRun fails on a loaded host, since flai serve's stand-in has 50ms to take the request
-status: review
+status: validate
 owner: alex
 created: 2027-01-02T08:59:10Z
-updated: 2027-01-02T11:20:07Z
+updated: 2027-01-02T11:31:27Z
 transitions:
   - to: ready
     at: 2027-01-02T10:59:47Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2027-01-02T11:20:07Z
     by: agent-S-1152
+  - to: validate
+    at: 2027-01-02T11:31:27Z
+    by: flai
 tags: []
 topics: [testing]
 touches: [flai/internal/kluster/request_test.go, flai/internal/closeout/closeout_test.go, design/issues/I-0632-testaskasksforachecksrun-fails-on-a-loaded-host-since-flai-serve-s-stand-in-has.md, design/issues/summary.md]
@@ -151,3 +154,4 @@ Two parts go beyond the one test the issue names:
 **Forecast.** flai gives 15m. It is raised to 20m, since S-1110, S-1112, and S-1146, which fixed like faults in tests, took 22, 12, and 27 minutes of agent time. The delivery is flai's, 5 minutes later.
 
 **Cost of delay.** flai's 30 USD a week stands: 12 minutes lost per weekly cycle at 150 USD an hour. It rests on one occurrence, counted over less than a day.
+- 2027-01-02T11:31:27Z: moved to validate: approved by orchestrator at 2027-01-02T11:27:08Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

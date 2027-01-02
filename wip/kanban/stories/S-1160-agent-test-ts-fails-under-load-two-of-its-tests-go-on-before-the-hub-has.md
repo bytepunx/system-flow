@@ -6,7 +6,7 @@ title: "agent.test.ts fails under load: two of its tests go on before the hub ha
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:19Z
-updated: 2027-01-02T11:29:08Z
+updated: 2027-01-02T11:31:15Z
 transitions: []
 tags: [dashboard, tests]
 topics: [testing]
@@ -34,7 +34,16 @@ usage:
           cache_read: 2154653
           cache_write: 240751
           cost: 2.669
-draft: true
+    - kind: orchestrator
+      seconds: 113
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 20
+          output: 181
+          cache_read: 1192586
+          cache_write: 137704
+          cost: 1.677
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -49,6 +58,9 @@ forecast:
   basis: "Its own forecast of 20m; 38th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158 and S-1159."
   by: flai
   at: 2027-01-02T11:29:08Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T11:31:15Z
 ---
 # S-1160 agent.test.ts fails under load: two of its tests go on before the hub has handled a closed connection
 

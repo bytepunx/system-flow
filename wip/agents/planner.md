@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2660.3056
-accrued_seconds: 306899
-tasks_completed: 681
-last_run: 2027-01-02T11:25:35Z
+accrued_cost: 2667.4737
+accrued_seconds: 307294
+tasks_completed: 683
+last_run: 2027-01-02T11:32:42Z
 ---
 
 # Planner activity
@@ -5434,3 +5434,19 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1160, T-5019, T-5020, T-5021
 - Seconds: 139
 - Cost: 2.6690 USD, estimated
+
+### 2027-01-02T11:29:09Z
+
+- Summary: Planned S-1161, which keeps agents on the host from reading the project's MCP token file: wrote its touches, a 1h15m forecast, and a cost of delay of 25 USD a week; created T-5022 (Claude Code deny rule and its ADR), T-5023 (the guard refuses OpenCode reads) and T-5024 (the guides, and closing I-0590), in three layers; revisited no tasks, since it had none; the plan is on TH-1894, which also proposes an issue for shell commands run through Claude Code's Monitor tool, which the guard's hook does not match.
+- Trigger: backlog
+- Items: S-1161, T-5022, T-5023, T-5024
+- Seconds: 208
+- Cost: 3.5935 USD, estimated
+
+### 2027-01-02T11:32:42Z
+
+- Summary: Planned S-1162 (the orchestrator's MCP tools read its permissions from `system-flow.yaml` only at server start): created tasks T-5025 (permission checks read the file at each call), T-5026 (the order and release policies too, which goes past the issue's words and can be dropped) and T-5027 (design and guides corrected, I-0591 closed), in three layers in that order; revisited no tasks, since it had none; set its touches, tags, topics, a 53m forecast and a cost of delay value of 25 USD a week; the plan awaits approval on TH-1895.
+- Trigger: backlog
+- Items: S-1162, T-5025, T-5026, T-5027
+- Seconds: 187
+- Cost: 3.5746 USD, estimated

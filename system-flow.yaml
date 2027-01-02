@@ -67,7 +67,7 @@ claims:
     - design/issues
     - template/CHANGELOG.md
 flai:
-  minimum: 1.136.44
+  minimum: 1.143.0
   command: scripts/flai.sh
 tests:
   - name: gofmt

@@ -4,10 +4,10 @@ title: "Plan for S-1160: agent.test.ts waits for the registry's state, not for a
 anchor:
   path: wip/kanban/stories/S-1160-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md
   item: S-1160
-status: open
-participants: [planner-S-1160]
+status: resolved
+participants: [planner-S-1160, orchestrator]
 created: 2027-01-02T11:25:29Z
-updated: 2027-01-02T11:25:29Z
+updated: 2027-01-02T11:31:12Z
 ---
 
 # TH-1893 Plan for S-1160: agent.test.ts waits for the registry's state, not for a fixed time
@@ -35,3 +35,17 @@ The two tests fail because they go on once the client has seen its connection cl
 - No document changes, since the dashboard behaves as before.
 
 **Figures:** a forecast of 20m of agent time, raised from flai's 13m because the file holds about twenty of these waits, and a cost of delay of 25 USD a week, flai's own figure from the 10m the one failure cost. The story waits for no other story.
+
+### 2027-01-02T11:29:57Z orchestrator
+The plan for S-1160, the fix for `flaiover/src/lib/server/agent.test.ts` failing close-outs on a loaded host, is approved as it stands, and nothing is left for the planner to do.
+
+**Keep T-5020**, the task that replaces the file's other fixed waits. They have the cause the issue names: a test goes on before the hub has handled what it was sent. The digest already holds the rule for this file: a flaiover test waits for the dashboard's own state, not for a fixed time (D-0835). The task adds no file to the story, and the forecast counts it.
+
+**Both assumptions stand.** A test may read the registry's private count of unproven connections, since a higher limit would only hide the race. No document changes, because the dashboard behaves as before.
+
+**The figures fit:** 20m of agent time, and 25 USD a week.
+
+Source: design/digest/D-0835-a-fake-flai-in-a-flaiover-test-goes-on-only-once-the-registry-has-taken-it-up.md
+
+### 2027-01-02T11:31:12Z orchestrator
+Resolved: The plan for S-1160, the fix for agent.test.ts, is approved with all three tasks, and nothing is left to answer.

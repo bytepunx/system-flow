@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096, S-1105, S-1130, S-1140]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096, S-1105, S-1130, S-1140, S-1240]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi, flai/internal/upgrade, flai/internal/workitem]
 date: 2026-11-29
@@ -211,4 +211,10 @@ S-1130 worked its four tasks itself, one after the other, for this reason among 
 
 S-1140 kept the planner's eleven tasks in seven layers, and changed one order. From its narrative (`wip/archive/agents/S-1140.md`, Decisions): "T-4925 now waits for T-4922 too. Both edit and test the Go package `flai/internal/serve`, and a half-done edit of one would fail the other's tests. It adds no layer." So the tasks of each of its layers shared no path and no Go package, and ran together in the story's worktree.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096, S-1105, S-1130, S-1140.
+S-1240 gave the task on `flai/internal/guard` a worktree of its own, as S-1067 did for `flai/internal/workitem`, while its two siblings stayed in the story's. From its narrative (`wip/archive/agents/S-1240.md`, Decisions):
+
+> T-4963 is worked in a worktree of its own, on task/T-4963. serve and cmd build against guard, so a half-done edit there would fail the other two tasks' tests, and the guard that judges this session's calls is built from the story's worktree.
+
+So a task that changes the guard has a second reason to be apart: a half-done guard in the story's worktree would judge the story's own agents.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056, S-1072, S-1063, S-1067, S-1087, S-1089, S-1091, S-1102, S-1096, S-1105, S-1130, S-1140, S-1240.

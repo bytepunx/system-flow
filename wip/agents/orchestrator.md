@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3183.2956
-accrued_seconds: 1710682
-tasks_completed: 7695
-last_run: 2027-01-02T11:28:14Z
+accrued_cost: 3185.4429
+accrued_seconds: 1710946
+tasks_completed: 7701
+last_run: 2027-01-02T11:32:42Z
 ---
 
 # Orchestrator activity
@@ -53920,6 +53920,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 37
 - Cost: 0.2881 USD, estimated
 
+### 2027-01-02T11:28:48Z
+
+- Summary: Both stories in review are now approved and queued to land, and the two new dashboard plans are approved. Nothing here needs you.
+- Items: none
+- Seconds: 34
+- Cost: 0.2802 USD, estimated
+
+### 2027-01-02T11:29:58Z
+
+- Summary: Answered TH-1893, citing design/digest/D-0835-a-fake-flai-in-a-flaiover-test-goes-on-only-once-the-registry-has-taken-it-up.md
+- Items: S-1160
+- Seconds: 66
+- Cost: 0.8391 USD, estimated
+
+### 2027-01-02T11:30:35Z
+
+- Summary: Answered TH-1894, citing design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md § Decision
+- Items: S-1161
+- Seconds: 37
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:31:22Z
+
+- Summary: Approved the plan of S-1160, the fix for agent.test.ts failing on a loaded host, keeping the task that replaces the file's other fixed waits, as D-0835 already rules. Resolved its thread TH-1893 and finalized the draft, listed complete by flai promote --drafts (forecast 20m, 25 USD a week). It is the first candidate for ready at 75/h by wsjf, but was not moved: the ready column is full at 10 of 10.
+- Items: S-1160
+- Seconds: 47
+- Cost: 0.8379 USD, estimated
+
+### 2027-01-02T11:31:57Z
+
+- Summary: Approved the plan of S-1161, which keeps agents from reading the project's MCP token with their file tools, after checking it against ADR-0413. Resolved its thread TH-1894 and finalized the draft, listed complete by flai promote --drafts (forecast 1h15m, 25 USD a week). It is the fourth candidate for ready at 20/h by wsjf, but was not moved: the ready column is full at 10 of 10. Recorded the gap its planner found, that flai guard's hook does not match Claude Code's Monitor tool, as I-0661 (commit 2f2a2c45a). One refusal: flai guard refused the shell call flai serve agents, which the orchestrator never runs; not retried.
+- Items: S-1161, I-0661
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:32:42Z
+
+- Summary: Two bug-fix stories are planned, approved, and out of draft, but neither can start yet because the ready column is full at 10 of 10. Nothing here needs an answer from you.
+- Items: none
+- Seconds: 45
+- Cost: 0.1901 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -55755,4 +55797,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T11:19:17Z
 
 - Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T11:29:39Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-02T11:33:35Z
+
+- Call: `git fetch --dry-run`
 - Needs: none

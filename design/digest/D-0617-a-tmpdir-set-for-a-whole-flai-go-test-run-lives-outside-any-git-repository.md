@@ -2,7 +2,7 @@
 id: D-0617
 title: A TMPDIR set for a whole flai go test run lives outside any git repository, under /tmp from mktemp -d, never under the worktree's bin/, since about 150 tests fail when their temp folders sit inside a git repository and under a system-flow.yaml
 kind: decision
-sources: [S-0777, I-0371, S-0781, I-0370, S-0841, S-0928, S-1133]
+sources: [S-0777, I-0371, S-0781, I-0370, S-0841, S-0928, S-1133, S-1240]
 topics: [flai, go, testing, code, cli]
 paths: [flai, flai/cmd/cmd_test.go, flai/internal/mcpserver/server_test.go, flai/cmd/story_start_test.go, design/issues/I-0370-scripts-flai-test-sh-s-repository-check-fails-on-this-host-while-story-s-0001-s.md]
 date: 2026-11-13
@@ -38,4 +38,6 @@ S-0928 followed this for its own macOS fix. From its Decisions (`wip/archive/age
 
 S-1133 followed it too, from its Decisions (`wip/archive/agents/S-1133.md`): "The linked `TMPDIR` was under `/tmp`, from `mktemp -d`, not under `bin/S-1133/`, and was removed after the runs (D-0616, D-0617)."
 
-Sources: S-0777 (wip/archive/agents/S-0777.md, Decisions); I-0371 and S-0781 (wip/archive/agents/S-0781.md); I-0370 and S-0841 (wip/archive/agents/S-0841.md, Decisions); S-0928 (wip/archive/agents/S-0928.md, Decisions); S-1133 (wip/archive/agents/S-1133.md, Decisions).
+S-1240 found a second reason, speed. From its Decisions (`wip/archive/agents/S-1240.md`): "The first run of `scripts/test-cost.sh` was thrown away. It had `TMPDIR` in the worktree, on the disk, where the tests' scratch repositories are up to five times slower than in `/tmp`, which is in memory." `design/system/code-domains.md` warns of it for measurements.
+
+Sources: S-0777 (wip/archive/agents/S-0777.md, Decisions); I-0371 and S-0781 (wip/archive/agents/S-0781.md); I-0370 and S-0841 (wip/archive/agents/S-0841.md, Decisions); S-0928 (wip/archive/agents/S-0928.md, Decisions); S-1133 (wip/archive/agents/S-1133.md, Decisions); S-1240 (wip/archive/agents/S-1240.md, Decisions).
