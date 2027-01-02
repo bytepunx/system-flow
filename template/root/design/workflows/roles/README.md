@@ -18,6 +18,20 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 | [merger.md](merger.md) | `merge` | `template-upgrade` | Asked: a template upgrade session starts it on the session's worktree, `.flai-cache/upgrade/worktree/`, its one `files` entry ([ADR-0398](../../adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)), and a message on a block's conversation starts it again. It records each block with `flai upgrade resolve`, and answers a block's conversation with `flai upgrade block --say` |
 | [delegate.md](delegate.md) | `decide` | `delegate` | A thread that awaits the operator, at once or after `roles.delegate.after`; a decision of the delegate's that the operator overruled with no preference; `roles.delegate.schedule`, every hour when unset, for the threads it missed ([ADR-0433](../../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). Each run decides its threads or leaves them to the operator, works a preference out from an overrule, logs which, and ends. It has no `asked` |
 
+## The story role and its sub-agents
+
+[ADR-0440](../../adrs/0440-the-story-s-agent-the-explorer-and-the-verifier-are-built-in-role-files-in-adr.md) makes the story's agent and its two sub-agents built-in role files here, beside the strategic roles. The stories of E-0040 build them. Until a flai release carries them, flai keeps the story's agent's prompts, grants, starts, and task loop in Go, and the template ships the sub-agents as `.claude/agents/explorer.md` and `verifier.md`.
+
+| File | Role | Name | What it is |
+|------|------|------|------------|
+| `story.md` | `story` | `story` | The story's agent. Its front matter names one start template per situation `flai serve` starts or resumes it in (`starts`) and the paragraphs they share (`parts`), the sub-agents it may hand work to (`sub_agents`), its grants (`tools`, `commands`, `files`), the starts it takes (`trigger`), its `auto_restarts`, the steps `task_done` runs (`loop`), and the hand-off before review (`hand_off`). Its body is its definition's prompt, and a project adds to one situation's prompt under `### Start prompt: <situation>` below the marker |
+| `explore.md` | `explore` | `explorer` | The read-only search sub-agent, with `sub_agent: true`. flai generates its harness definition into `.flai-cache/agents/explorer.md` |
+| `verify.md` | `verify` | `verifier` | The sub-agent that reviews a story's diff against its criteria before review, with `sub_agent: true`. flai generates its harness definition into `.flai-cache/agents/verifier.md` |
+
+These files stay out of the strategic roles' list: they have no action, no `start`, and no launcher of their own. A project may define further story roles, each with `role: story`, and further sub-agents, and chooses which story role works a story by the item's `role` field, which only the operator changes, or by the manifest's mapping, with `story` the default. Every reader takes the main branch's copy, so an edit in a story's worktree changes nothing until the story lands. A floor in `flai guard` holds whatever a file grants. A project with no file runs the baseline flai carries, which tells the agent exactly what it is told today.
+
+`flai upgrade` adds each of the three files when it is missing, replaces one the project never changed, and keeps one it changed, text below the marker included, reporting when the template's baseline moved. A story that changes any file in this folder but this README is accepted by the operator alone.
+
 ## The indicator
 
 `indicator` is optional: `{hue: <hue>, icon: <icon>, label: <words>}`. The dashboard draws a run of the role under way on an item as a dot in the hue with the icon centred in it, and gives the label to a screen reader and a tooltip. A role you define names its own here, with no change to flai or the dashboard.
