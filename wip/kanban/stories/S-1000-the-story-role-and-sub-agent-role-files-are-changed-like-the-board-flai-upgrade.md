@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:38Z
-updated: 2027-01-02T09:09:45Z
+updated: 2027-01-02T09:13:49Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go, dashboard]
-touches: [flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/cmd/accept.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/workflow/operatoronly.go, flai/internal/workflow/operatoronly_test.go, design/system/template.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/preview/accept_test.go, flai/cmd/accept_workflow_file_test.go, flai/cmd/accept_approve_test.go, flai/cmd/upgrade_diff.go, flai/cmd/upgrade_diff_test.go, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/system/workflow.md, docs/users/flai-reference.md, design/workflows/README.md, template/root/design/workflows/README.md, template/CHANGELOG.md]
+touches: [flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/cmd/accept.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/workflow/operatoronly.go, flai/internal/workflow/operatoronly_test.go, design/system/template.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/preview/accept_test.go, flai/cmd/accept_workflow_file_test.go, flai/cmd/accept_approve_test.go, flai/cmd/upgrade_diff.go, flai/cmd/upgrade_diff_test.go, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/system/workflow.md, docs/users/flai-reference.md, design/workflows/README.md, template/root/design/workflows/README.md, template/CHANGELOG.md, flai/internal/preview/operator_only.go, flai/internal/preview/operator_only_test.go, flai/internal/storygit/workflow_file.go, flai/internal/storygit/workflow_file_test.go, flai/internal/agreement/changes.go, flai/internal/agreement/agreement.go, flai/internal/agreement/agreement_test.go, flai/cmd/accept_agreement_test.go, flai/cmd/queue.go, design/system/strategic-agents.md]
 after: [S-0997]
 agent:
   harness: claude-code
@@ -61,12 +61,16 @@ usage:
           cache_read: 4272
           cache_write: 3453
           cost: 0.0065
+cost_of_delay:
+  value: 136.76
+  by: planner-E-0040
+  at: 2027-01-02T09:12:19Z
 forecast:
-  duration: 1h13m
-  delivery: 2027-01-02T16:34:00Z
-  basis: "Its own forecast of 1h13m; 7th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241, S-1014, S-0997, S-0998 and S-0999."
+  duration: 1h33m
+  delivery: 2027-01-02T16:01:00Z
+  basis: "Its own forecast of 1h33m; 6th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241, S-1014, S-0998 and S-0999."
   by: flai
-  at: 2027-01-02T09:09:45Z
+  at: 2027-01-02T09:13:49Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:00Z
@@ -101,13 +105,18 @@ The files that define the story's agent and its sub-agents are code the operator
 
 ### Planning
 
+- Revisited on 2027-01-02 by planner-E-0040, against main at `f26ff7b8f`, once the epic had its cost of delay input (TH-1527). The value is new, ten touches are added, and the forecast goes up to 1h33m. The six tasks and the `after` stand; T-4239 now waits for T-4237 too. The goal and criteria are as they stood.
+  - **S-1137 moved the rule.** The Notes above name `operatorOnly` in `accept.go`, which is gone. The rule is now in `flai/internal/preview/operator_only.go`, and the preview, the merge queue, and the agreement of the delegate all judge the files through `storygit.WorkflowFileIn`. T-4236 has the detail.
+  - **The delegate can now agree to an acceptance** (ADR-0433 §7), so these files must be held in `flai/internal/agreement` too, as the workflow file is.
+  - **I-0637**, on the role file of the delegate, is fixed here if the ADR of S-0997 holds every file under `design/workflows/`. S-1234 was drafted for it alone.
 - Revisited on 2026-12-31 by planner-S-1000, its fifth pass. It reworded criteria 2 and 3 and the goal's sentence on the merge queue. The orchestrator recommended those words on TH-1532 on 2026-12-29, and `flai serve` confirmed them on 2026-12-31 after 48h with no answer from the operator (ADR-0206). The operator, who finalized this story on 2026-12-23, can still overrule them there.
 - Why the words changed: the old ones could not be met without treating these files differently from `board.md`.
   - Criterion 2 and the goal: on a board with the validating lane, as this repository's is, the queue lists such a story eligible, and the lane lands it on the operator's approval (ADR-0394 §4).
   - Criterion 3: `flai file save` refuses every markdown file, on main and on a story's branch (`FileReach` in `flai/internal/docedit/file.go`). Only the document save takes these files on a branch.
 - Checked on 2026-12-31: `flai/internal/preview/accept.go`, `flai/cmd/accept.go`, and `Review.svelte` have changed since the last pass, and the rule's functions and fields these Notes name for acceptance, the queue, the save, and the review page are still in the same files.
 - The operator-only files and the files upgrade keeps may be two sets. T-4224 recommends that the ADR hold every file under `design/workflows/` for the operator (I-0514). Upgrade must still merge the strategic roles' files there, so T-4236's helper gives each set its own function.
-- Touches, all files, unchanged in this pass:
+- Touches, all files:
+  - Added on 2027-01-02, layout: `flai/internal/preview/operator_only.go` and its test, `flai/internal/storygit/workflow_file.go` and its test, `flai/internal/agreement/changes.go`, `agreement.go`, and `agreement_test.go`, and `flai/cmd/accept_agreement_test.go` (T-4236); `flai/cmd/queue.go`, whose help states the rule (T-4239). From design: `design/system/strategic-agents.md`, whose section on what stays with the operator lists the files (T-4240).
   - `flai/internal/workflow/operatoronly.go`, `operatoronly_test.go`: layout. The lists, beside `workflow.Rel`. `flai/internal/preview` imports `flai/internal/mergequeue`, so the queue cannot call a helper in `preview` without a cycle. `workflow` is imported by `preview`, `mergequeue`, `docedit`, `upgrade`, and `roles` already, and imports none of them. `roles.Folder` is in `roles`, so the helper spells the roles folder itself.
   - `flai/internal/upgrade/upgrade.go`, `upgrade_test.go`: declared. The board's `kept()` rule and the marker merge.
   - `flai/cmd/upgrade_diff.go`, `upgrade_diff_test.go`: layout. `flai upgrade diff` says of every kept file that it is the board's workflow file.
@@ -123,12 +132,13 @@ The files that define the story's agent and its sub-agents are code the operator
   - `design/workflows/README.md`, `template/root/design/workflows/README.md`: design. Each names `board.md` as the file only the operator accepts a change to, and no other story of E-0040 touches them.
   - `template/CHANGELOG.md`: co-change. The template's README changes, so the changelog takes a line.
   - `design/system/template.md`, `docs/users/flai.md`: declared (criterion 6). `design/system/flai-cli.md`: declared, § The acceptance gate.
-  - Left out from `flai touches suggest`: `docs/operators/index.md` and `docs/operators/settings.md` (15% each), since the story adds no setting and neither states the rule; `design/adrs/README.md` and `design/system/strategic-agents.md` (8% each), which S-0997 and the stories that build the files change; and the rest, 7% or less.
+  - Left out from `flai touches suggest`: `docs/operators/index.md` and `docs/operators/settings.md` (15% each), since the story adds no setting and neither states the rule; `design/adrs/README.md` (8%), which S-0997 changes; and the rest, 7% or less.
   - No folder touch.
 - `after`: S-0997. This story implements the rules S-0997's ADR decides in choice 2: which files are operator-only, and whether upgrade keeps them or merges them at the marker. It matches the files by path and reads no file another story writes, so it may land before or after S-0998 and S-1001 create them.
-- Tasks, in three layers, unchanged:
+- Tasks, in four layers:
   - T-4236 (acceptance and the helper) and T-4238 (the `files` check).
-  - T-4237 (upgrade), T-4239 (the queue and the save), and T-4652 (the review page), each after T-4236.
+  - T-4237 (upgrade) and T-4652 (the review page), each after T-4236.
+  - T-4239 (the queue and the save), after T-4237, since both change `flai/cmd` and generate the reference.
   - T-4240 (the documents), after T-4237, T-4238, T-4239, and T-4652, whose two dashboard documents it adds to.
-- Forecast 1h13m, kept, as `flai forecast` gives it for size 37 (118 s per unit over 197 done feature stories in the large band). The new words add no criterion and no touch. S-0844, which built these rules for the board's file, took 1h5m of agent time, and S-0898, which built the review page's box for it, took 16m. The delivery is flai's playout, 8th in the pull order. It counts no wait for the operator's answers.
-- Cost of delay: no value yet. `flai cod` refuses, since neither S-1000 nor E-0040 has inputs. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended, and is still open. Once they are set, this story's value is its share of E-0040's by forecast.
+- Forecast 1h33m, as `flai forecast` gives it for size 47 (118 s per unit over 197 done feature stories in the large band). It was 1h13m before the ten touches. S-0844, which built these rules for the file of the board, took 1h5m of agent time, and S-0898, which built the box on the review page for it, took 16m. Delivery 2027-01-02T17:07Z is the playout of flai, which counts no wait for the operator.
+- Cost of delay 136.76 USD a week: its 1h33m of the 17h forecast over the eleven open stories, of the 1500 USD a week E-0040 costs (`time_lost_per_cycle: 10h`, decided on TH-1527).

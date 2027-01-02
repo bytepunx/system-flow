@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:50Z
-updated: 2027-01-02T09:09:45Z
+updated: 2027-01-02T09:13:49Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go, harness]
-touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/prompt_golden_test.go, flai/internal/harness/testdata, flai/internal/harness/container.go, flai/internal/harness/container_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/baseline.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/role_test.go, flai/internal/serve/container_test.go, flai/internal/pilot/run_test.go, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/workflow-agents.md, design/system/strategic-agents.md, design/system/flai-cli.md, template/CHANGELOG.md]
+touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/prompt_golden_test.go, flai/internal/harness/testdata, flai/internal/harness/container.go, flai/internal/harness/container_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/baseline.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/role_test.go, flai/internal/serve/container_test.go, flai/internal/pilot/run_test.go, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/workflow-agents.md, design/system/strategic-agents.md, design/system/flai-cli.md, template/CHANGELOG.md, flai/internal/workitem/front-matter-fields.txt]
 after: [S-0997]
 agent:
   harness: claude-code
@@ -61,12 +61,16 @@ usage:
           cache_read: 4272
           cache_write: 3454
           cost: 0.0065
+cost_of_delay:
+  value: 191.18
+  by: planner-E-0040
+  at: 2027-01-02T09:11:49Z
 forecast:
-  duration: 2h
-  delivery: 2027-01-02T15:27:00Z
-  basis: "Its own forecast of 2h; 5th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241, S-1014 and S-0997."
+  duration: 2h10m
+  delivery: 2027-01-02T14:33:00Z
+  basis: "Its own forecast of 2h10m; 4th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241 and S-1014."
   by: flai
-  at: 2027-01-02T09:09:45Z
+  at: 2027-01-02T09:13:49Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:05Z
@@ -103,6 +107,10 @@ The story's agent is told what it is told today, but from a file. flai carries a
 
 ### Planning
 
+- Revisited on 2027-01-02 by planner-E-0040, against main at `f26ff7b8f`, once the epic had its cost of delay input (TH-1527). The value is new, one touch is added, and the forecast goes up to 2h10m. The six tasks, their four layers, and the `after` stand.
+  - `flai/internal/workitem/front-matter-fields.txt`: design (ADR-0427), added for T-4228. The delegate confirmed on TH-1536 that an older flai passes over a name it does not know in `story.md`, and that the field names join this list. T-4228 and T-4230 have both in their Notes, and S-0997 decides it in the ADR.
+  - T-4227 lists the cases `Prompt` gained since 2026-12-29: a send back with no thread, a decision of the delegate, an act that is done, and a stopped rebase in a container.
+  - T-4651 reads the copy of `story.md` on the main branch, with git, as confirmed on TH-1534.
 - Revisited on 2026-12-29 by planner-S-0998, against main at `ba366f8ac`, after planner-E-0040's pass of the same day. The five tasks and the `after` stand. This pass adds T-4651, nine touches, and the topic `harness`. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
 - Found on this pass: no task put a project's own `story.md` in front of `Prompt`, so criterion 4 would have held in a test and not in a real start. T-4651 does it.
   - On the host, `builtinFile` in `flai/internal/serve/agents_start.go` gives a role file to the strategic roles alone and nothing to a story's agent.
@@ -128,6 +136,6 @@ The story's agent is told what it is told today, but from a file. flai carries a
 - `after`: S-0997. This story writes the file in the format S-0997's ADR fixes: its fields, its situations, and the template fields.
 - Five open stories name this one in `after` (S-0999, S-1001, S-1003, S-1004, S-1006), and `flai check` warns `wip.after-hub`. Each adds to the file and parser this story writes, so each `after` stands.
 - Tasks, in four layers: T-4227 (the golden test) and T-4228 (the parser) together, sharing no path; then T-4229 (the baseline file, which the parser must pass); then T-4230 (the render, against the golden test and the baseline); then T-4231 (the design) and T-4651 (the project's file at the start) together, sharing no path.
-- Forecast 2h, over the 1h5m `flai forecast` gave for size 33 (118 s per unit over 197 done feature stories in the large band). Two done stories did the same for the strategic roles, moving prompts from Go into role files: S-0419 took 1h38m of agent time and S-0554 1h17m. This one has some 30 prompts to match byte for byte, and T-4651's start in a container, for which S-0705 did the like for a defined role in 50m with its own request field and refusals. It was 1h45m before T-4651.
-- Delivery 2026-12-30T03:45Z is `flai forecast`'s 02:44Z plus the time added. It counts no wait for the operator, whose answers S-0997 needs first.
-- Cost of delay: no value yet. `flai cod S-0998` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended, and TH-1530 asks again. Once they are set, this story's value is its share of E-0040's by forecast.
+- Forecast 2h10m, over the 1h9m `flai forecast` gives for size 35 (118 s per unit over 197 done feature stories in the large band). Two done stories did the same for the strategic roles, moving prompts from Go into role files: S-0419 took 1h38m of agent time and S-0554 1h17m. This one has some 30 prompts to match byte for byte, and T-4651's start in a container, for which S-0705 did the like for a defined role in 50m with its own request field and refusals. It was 2h on 2026-12-29. The 10m added are for the new prompt cases and the unknown names of TH-1536.
+- Delivery 2027-01-02T15:31Z is flai's playout plus the time added. It counts no wait for the operator, whose answers S-0997 needs first.
+- Cost of delay 191.18 USD a week: its 2h10m of the 17h forecast over the eleven open stories, of the 1500 USD a week E-0040 costs (`time_lost_per_cycle: 10h`, decided on TH-1527).

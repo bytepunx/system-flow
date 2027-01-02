@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:27Z
-updated: 2027-01-02T09:09:45Z
+updated: 2027-01-02T09:13:49Z
 transitions: []
 tags: [cli, template, dashboard]
 topics: [cli, template, go, dashboard]
-touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/check/roles_test.go, flai/internal/roles/baseline/story.md, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, flai/internal/serve/agents.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents_trigger_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/cmd/serve_agent.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/manifest/settings.go, flaiover/src/lib/storyagents.ts, flaiover/src/lib/storyagents.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/strategic-agents.md, design/system/project-manifest.md, docs/operators/settings.md, template/CHANGELOG.md, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, design/system/flai-cli.md, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, docs/users/flai-reference.md, docs/operators/runbooks/migrate.md]
+touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/check/roles_test.go, flai/internal/roles/baseline/story.md, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, flai/internal/serve/agents.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents_trigger_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/cmd/serve_agent.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/manifest/settings.go, flaiover/src/lib/storyagents.ts, flaiover/src/lib/storyagents.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/strategic-agents.md, design/system/project-manifest.md, docs/operators/settings.md, template/CHANGELOG.md, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, design/system/flai-cli.md, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, docs/users/flai-reference.md, docs/operators/runbooks/migrate.md, flai/internal/workitem/front-matter-fields.txt, flai/internal/serve/sendback_record.go, flai/internal/serve/sendback_record_test.go]
 after: [S-0998]
 agent:
   harness: claude-code
@@ -61,12 +61,16 @@ usage:
           cache_read: 4271
           cache_write: 3453
           cost: 0.0065
+cost_of_delay:
+  value: 145.59
+  by: planner-E-0040
+  at: 2027-01-02T09:12:52Z
 forecast:
-  duration: 1h33m
-  delivery: 2027-01-02T19:54:00Z
-  basis: "Its own forecast of 1h33m; 10th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001 and S-1002."
+  duration: 1h39m
+  delivery: 2027-01-02T19:10:00Z
+  basis: "Its own forecast of 1h39m; 9th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001 and S-1002."
   by: flai
-  at: 2027-01-02T09:09:45Z
+  at: 2027-01-02T09:13:49Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:53Z
@@ -102,6 +106,12 @@ When `flai serve` starts or resumes a story's agent is data. The story role's `t
 
 ### Planning
 
+Revisited on 2027-01-02 by planner-E-0040, against main at `f26ff7b8f`, once the epic had its cost of delay input (TH-1527). The value is new, three touches are added, and the forecast goes up to 1h39m. The six tasks, their layers, and the `after` stand.
+
+- **A start path the plan lacked.** `startRecordSentBack` starts the agent of a story sent back with no thread (ADR-0432). `flai/internal/serve/sendback_record.go` and `sendback_record_test.go` joined the touches, from layout, and T-4252 gates the path on the entry of the send back.
+- **No other new start needs an entry**: a decision of the delegate and an act that is done follow the path they take, and a dated block ends in the pull (ADR-0418, ADR-0433, ADR-0436).
+- `flai/internal/workitem/front-matter-fields.txt` joined the touches, from design (ADR-0427), for `trigger` and `auto_restarts` (T-4250, TH-1536).
+
 Revisited on 2026-12-31 by planner-S-1003, against main at `342f203e4`, after TH-1535 confirmed the two answers of 2026-12-29. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood. The six tasks, their layers, and `after` stand. This pass adds two touches and changes no title.
 
 - Done as TH-1535 confirmed:
@@ -135,9 +145,9 @@ Revisited on 2026-12-31 by planner-S-1003, against main at `342f203e4`, after TH
   - Left out from `flai touches suggest`: `design/system/workflow.md` (10%), whose rules stay true on the baseline; `design/adrs/README.md` (7%), since S-0997 writes the ADR; the work-management and strategic conventions (3% to 5%), which S-1006 changes; the harness (4%), whose prompts S-0998 renders; `flai/internal/mcpserver/folder.go` (5%), `flai/cmd/serve_actions.go`, `flai/internal/hostapi/writes.go`, and their tests (3% to 4%), which hold neither the wait nor the restart limit.
 - `after`: S-0998. This story adds `trigger` and `auto_restarts` to the story role file and parser S-0998 writes (`flai/internal/roles/story.go`, `baseline/story.md`), and reads the story role through the loader S-0998 gives it, not through `roles.Load`. S-0997's ADR, which names the trigger vocabulary, comes before S-0998 through S-0998's own `after`.
 - The restart limit's order, recommended to S-0997's ADR, which settles it with the operator: the manifest's `agent.auto_restarts`; the project's `story.md` where its value differs from the baseline's; the host's; the baseline's 2. The host's value then stays the fallback after an upgrade, as criterion 5 and ADR-0368 ask, and a project that edits its file is heard. One limit: a project that wants exactly 2 over its host's value sets it in the manifest. The other way is the role's value under the host's.
-- Three starts came after the epic was written: `startOnReplies` (ADR-0407 §3), `startReplySentBack` (S-1061), and `startRebaseStopped` (ADR-0401 §3). S-0997's ADR says which trigger entry each falls under. What landed since 2026-12-29 adds no other start.
+- Three starts came after the epic was written: `startOnReplies` (ADR-0407 §3), `startReplySentBack` (S-1061), and `startRebaseStopped` (ADR-0401 §3). S-0997's ADR says which trigger entry each falls under. S-1130 added a fourth, above.
 - The usage-limit retry (`afterLimit`) and the operator's start, restart, and Retry are no trigger entries and stay ungated: the first spends no restart, and the others are the operator's word. A start made again once its image job or the MCP server is ready (`storyAgain`) passed the gate already.
 - Tasks, in four layers: T-4250 (the vocabulary); T-4251 (the baseline entries it validates); T-4252 (the launcher and the restart limit) beside T-4653 (the wait), which share no file; T-4253 (the documents, after both) beside T-4269 (`project.info`, the settings catalog, and the dashboard), which share no file.
-- Forecast 1h33m, as `flai forecast` gives it for size 47 (118 s per unit over 197 done feature stories in the large band). It was 1h29m at size 45: the two added files raise it. It stands with no addition by hand.
-- Delivery 2027-01-01T20:28Z is flai's playout, 12th in the pull order. It counts no wait for the operator.
-- Cost of delay: no value yet. `flai cod S-1003` finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.
+- Forecast 1h39m, as `flai forecast` gives it for size 50 (118 s per unit over 197 done feature stories in the large band). It was 1h33m before the three touches. It stands with no addition by hand.
+- Delivery 2027-01-02T20:15Z is the playout of flai. It counts no wait for the operator.
+- Cost of delay 145.59 USD a week: its 1h39m of the 17h forecast over the eleven open stories, of the 1500 USD a week E-0040 costs (`time_lost_per_cycle: 10h`, decided on TH-1527).

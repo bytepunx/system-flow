@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:16Z
-updated: 2027-01-02T09:09:45Z
+updated: 2027-01-02T09:13:49Z
 transitions: []
 tags: [template, conventions]
 topics: [template, conventions, cli, harness]
@@ -61,12 +61,16 @@ usage:
           cache_read: 4271
           cache_write: 3453
           cost: 0.0065
+cost_of_delay:
+  value: 154.41
+  by: planner-E-0040
+  at: 2027-01-02T09:13:02Z
 forecast:
   duration: 1h45m
-  delivery: 2027-01-02T23:18:00Z
-  basis: "Its own forecast of 1h45m; 13th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
+  delivery: 2027-01-02T22:32:00Z
+  basis: "Its own forecast of 1h45m; 12th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
   by: flai
-  at: 2027-01-02T09:09:45Z
+  at: 2027-01-02T09:13:49Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:45Z
@@ -97,6 +101,7 @@ Each rule the story's agent follows is written once. Today the story agent's pro
 
 ### Planning
 
+- Revisited on 2027-01-02 by planner-E-0040, against main at `f26ff7b8f`, once the epic had its cost of delay input (TH-1527). The value is new. The three tasks, the touches, the forecast, and the `after` stand. Since 2026-12-29 the prompt and `work-management.md` both gained what a decision of the delegate means to the agent (ADR-0433) and when the review of the diff runs (ADR-0416), so T-4264 lists those rules too.
 - Revisited on 2026-12-29 by planner-S-1006, after planner-E-0040's pass of the same day. T-4264, T-4265, and the `after` stand. This pass adds T-4654, four touches, and the topic `harness`, and raises the forecast. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
 - Found on this pass: no task kept the prompt's own tests passing. The earlier plans left `harness_test.go` out as holding no prompt text once S-0998 lands. It holds none, but it asserts the prompt's rules by their phrases, in tests such as `TestThePromptSaysHowCriteriaAreTicked`, and S-0998 keeps those tests. Each rule dropped from the prompt fails them. T-4654 moves them with the rules.
 - On the second note above: all eight conventions reach the story's agent whole, since flai never cuts a convention's `all` sections to fit the budget. The budget is therefore no reason to keep a rule in the prompt. A rule that holds in one situation only is, such as the container's. T-4264's Notes say which.
@@ -114,6 +119,6 @@ Each rule the story's agent follows is written once. Today the story agent's pro
   - Left out from `flai touches suggest`: `docs/users/flai.md` and `design/system/flai-cli.md` (46% and 40%), which describe commands this story does not change; `design/system/strategic-agents.md` and the convention `strategic-agents.md` (15% to 16%), which hold the strategic roles' rules, not the story prompt's; `docs/operators/`, `template/template.yaml`, `workflow.md`, `project-manifest.md`, `docs/users/flai-reference.md` (12% to 18%), which no moved rule reaches; `harness.go` (10%), which holds no prompt text once S-0998 lands. `design-system.md` names the verifier and `documentation.md` the rebase, but neither carries a rule of the prompt, so both are left out.
 - `after`: S-0998. This story reads the baseline `story.md` and the golden prompts S-0998 writes, and changes both. `flai check` warns `wip.after-hub` on S-0998; this `after` is one it keeps.
 - Tasks, in two layers: T-4264 (the table and the moves), then T-4265 (the golden prompts recorded again) and T-4654 (the prompt tests and the design) together, sharing no path. One task holds every move, since each changes the baseline `story.md`.
-- Forecast 1h45m, over the 1h4m `flai forecast` gives for size 31 (124 s per unit over 265 done improvement stories in the large band). S-1069 changed one rule in the prompt, its tests, and two conventions, and took 1h52m of agent time against a forecast of 42m. This story weighs every shared rule across eight conventions, but writes no new behavior. It was 1h before T-4654.
-- Delivery 2026-12-30T08:17Z is `flai forecast`'s 07:36Z plus the time added. It counts no wait for the operator.
-- Cost of delay: no value yet. `flai cod S-1006` still finds no inputs on the story or on E-0040; TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.
+- Forecast 1h45m, over the 1h5m `flai forecast` gives for size 31 (125 s per unit over 271 done improvement stories in the large band). S-1069 changed one rule in the prompt, its tests, and two conventions, and took 1h52m of agent time against a forecast of 42m. This story weighs every shared rule across eight conventions, but writes no new behavior. It was 1h before T-4654.
+- Delivery 2027-01-02T23:23Z is the playout of flai plus the time added. It counts no wait for the operator.
+- Cost of delay 154.41 USD a week: its 1h45m of the 17h forecast over the eleven open stories, of the 1500 USD a week E-0040 costs (`time_lost_per_cycle: 10h`, decided on TH-1527).

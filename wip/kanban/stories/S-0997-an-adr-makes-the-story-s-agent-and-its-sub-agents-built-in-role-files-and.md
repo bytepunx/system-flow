@@ -3,12 +3,15 @@ id: S-0997
 type: story
 nature: feature
 title: An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator
-status: backlog
+status: ready
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2027-01-02T09:09:45Z
-transitions: []
+updated: 2027-01-02T09:13:49Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:13:41Z
+    by: orchestrator
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
 touches: [design/adrs/README.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md]
@@ -60,12 +63,16 @@ usage:
           cache_read: 4272
           cache_write: 3454
           cost: 0.0065
+cost_of_delay:
+  value: 30.88
+  by: planner-E-0040
+  at: 2027-01-02T09:11:48Z
 forecast:
   duration: 21m
-  delivery: 2027-01-02T13:13:00Z
-  basis: "Its own forecast of 21m; 4th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241 and S-1014."
+  delivery: 2027-01-02T12:08:00Z
+  basis: "Its own forecast of 21m; 1st in the pull order with an in-progress limit of 2, behind S-1145 and S-1146."
   by: flai
-  at: 2027-01-02T09:09:45Z
+  at: 2027-01-02T09:13:49Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:10Z
@@ -100,22 +107,23 @@ Before any code reads a story role file, one accepted ADR settles what the file 
 
 ### Planning
 
+- Revisited on 2027-01-02 by planner-E-0040, against main at `f26ff7b8f`, once the epic had its cost of delay input (TH-1527). The value is new. The touches, the three tasks, the forecast, and no `after` stand. T-4224 gained a section of Notes: the starts and variations `Prompt` gained since 2026-12-29 (ADR-0418, ADR-0428, ADR-0432, ADR-0433, ADR-0436), and the answers the delegate confirmed on TH-1531, TH-1534, TH-1536, and TH-1721. T-4225 says how a decision of the delegate counts toward criterion 6.
 - Revisited on 2026-12-29 by planner-S-0997, its third pass, after planner-E-0040's of the same day. The touches, the three tasks, and no `after` stand. The forecast goes down to 21m. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
 - What the ADR must settle beyond the epic's list:
   - T-4224's Work, from planner-E-0040: three more starts of a story's agent (ADR-0401 §3, ADR-0407 §3, and S-1061's send back on a reply), the review of the diff (ADR-0405), the evidence at the head (ADR-0404), the operator's waivers (ADR-0379), and I-0514's question of whether the operator-only rule covers every file under `design/workflows/`.
   - T-4224's Notes, from this pass: the starts and variations in `harness.Prompt` that neither the Work nor criterion 2 names, and the points S-0998, S-0999, S-1001, S-1002, S-1003, and S-1005 assume the ADR decides. One is new: what runs when a project's `story.md` does not parse. A strategic role then runs the baseline (`roles.Builtin`), which could grant more than the project's file does.
   - Criterion 2 says every situation, so it covers all of them.
-  - TH-1721, on S-1005, asks who may change which role works a story. It awaits the operator, and its answer goes into choices 3 and 4.
+  - TH-1721, on S-1005, asks who may change which role works a story. The delegate confirmed on 2027-01-02 that the operator alone does, and T-4224 has it under choices 3 and 4.
 - Touches, all files:
   - `design/adrs/README.md`: declared, and co-change. `flai adr new` and `flai adr accept` write the index again.
   - `design/workflows/roles/README.md` and its template copy: declared, and design (criterion 8).
   - `template/CHANGELOG.md`: declared, and co-change. The template's README changes, so the changelog takes a line under `## Unreleased`.
-  - No folder touch on `design/adrs`. The ADR file takes the number `flai adr new` gives it when the story runs, and `--commit` adds it to the touches. The last on main is ADR-0408; S-1078's branch holds ADR-0409 and S-1067's ADR-0410. The ADRs it refines do not change: the new one names them in `refines`.
+  - No folder touch on `design/adrs`. The ADR file takes the number `flai adr new` gives it when the story runs, and `--commit` adds it to the touches. The ADRs it refines do not change: the new one names them in `refines`.
   - Left out from `flai touches suggest`: `docs/users/flai.md` (27%), `design/system/flai-cli.md` (26%), and the other guides, designs, and conventions (10% or less). They describe what is built, and the stories that build it change them. `flai/internal/harness/harness.go` (4%) is read for the situations, not changed.
 - No `after`: the story reads no other story's output. TH-1721's answer is an input to it, not a story's output.
 - Tasks, one per layer, since each reads the one before: T-4224 (the ADR, proposed), T-4225 (the operator's answers and the acceptance), T-4226 (the README). This pass added Notes to T-4224 and T-4225 and changed no title, Work, or Done when.
 - Forecast 21m, as `flai forecast` gives it for size 12 (101 s per unit over 6 done feature stories in the medium band). The earlier 45m rested on S-0736's forecast, not on what it took. The eight ADR stories done so far took this much agent time, each less than its forecast:
   - S-0576 11m, S-0659 10m, S-0733 12m, S-0736 11m
   - S-0883 6m, S-1008 15m, S-1015 7m, S-1030 30m
-- Delivery 2026-12-30T01:25Z is flai's playout. It counts no wait: not for the operator's answers in T-4225, nor for the cost of delay input this story needs before it is promoted.
-- Cost of delay: no value yet. `flai cod` refuses, since neither S-0997 nor E-0040 has inputs. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.
+- Delivery 2027-01-02T13:13Z is flai's playout of the pull order. It counts no wait for the answers in T-4225.
+- Cost of delay 30.88 USD a week: its 21m of the 17h forecast over the eleven open stories, of the 1500 USD a week E-0040 costs (`time_lost_per_cycle: 10h`, decided on TH-1527). Each share follows the forecast, so the eleven stories rank alike under `wsjf`. This one alone can start: the other ten wait for it, directly or through each other.

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:29Z
-updated: 2027-01-02T09:09:45Z
+updated: 2027-01-02T09:13:49Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -67,12 +67,16 @@ usage:
           cache_read: 699779
           cache_write: 155563
           cost: 0.461
+cost_of_delay:
+  value: 88.24
+  by: planner-E-0040
+  at: 2027-01-02T09:13:04Z
 forecast:
   duration: 1h
-  delivery: 2027-01-03T07:14:00Z
-  basis: "Its own forecast of 1h; 14th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005 and S-1006."
+  delivery: 2027-01-03T07:03:00Z
+  basis: "Its own forecast of 1h; 13th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005 and S-1006."
   by: flai
-  at: 2027-01-02T09:09:45Z
+  at: 2027-01-02T09:13:49Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:39Z
@@ -102,6 +106,7 @@ E-0040's outcome, shown end to end: a project's own `story.md`, changed in a sto
 
 ### Planning
 
+- Revisited on 2027-01-02 by planner-E-0040, against main at `f26ff7b8f`, once the epic had its cost of delay input (TH-1527). The value is new. The two tasks, the touches, the forecast, and the `after` stand. T-4267 tells in the runbook, too, who may change the mapping (S-1005) and that the delegate cannot agree to a change of these files (S-1000).
 - Revisited on 2026-12-29 by planner-S-1007, after planner-E-0040 the same day, against main at `ba366f8ac`. The two tasks, their one layer, the seven touches, and `after` stand. The forecast went up to 1h, and both tasks gained Notes. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
 - Found on this pass:
   - **The test needs the built flai, so it cannot run under `-short`.** The hook loads a role file in `guardRole` in `flai/cmd/guard.go`, which a test in `serve` cannot call, since `flai/cmd` imports `serve`. The earlier plans had the test call the guard in process, which would skip the load it is there to show. T-4266's Done when asked for `-short` too, and was changed as agreed on TH-1728.
@@ -117,5 +122,5 @@ E-0040's outcome, shown end to end: a project's own `story.md`, changed in a sto
   - S-1000: the runbook tells how `flai upgrade` and acceptance treat the files, as S-1000 builds them.
   - Not S-1006, which moves rules between the conventions and the baseline `story.md`. The test compares with the baseline's own render, and the runbook names no rule that may move, so neither reads what S-1006 writes.
 - Tasks: T-4266 (the test) and T-4267 (the runbook and the overview), one layer, sharing no path.
-- Forecast 1h, up from 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). S-0815 wrote end-to-end tests in this package and a runbook section, had the same size and the same 45m forecast, and took 1h20m of agent time (4775 s). It also covered `flai/cmd` and the dashboard and fixed two issues, so this story should take less. Delivery 2026-12-30T13:58Z is flai's 13:19Z, 13th in the pull order, plus the 39m added. It counts no wait for the operator.
-- Cost of delay: no value yet. `flai cod S-1007` finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.
+- Forecast 1h, up from 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). S-0815 wrote end-to-end tests in this package and a runbook section, had the same size and the same 45m forecast, and took 1h20m of agent time (4775 s). It also covered `flai/cmd` and the dashboard and fixed two issues, so this story should take less. Delivery 2027-01-03T03:36Z is the playout of flai plus the 39m added. It counts no wait for the operator.
+- Cost of delay 88.24 USD a week: its 1h of the 17h forecast over the eleven open stories, of the 1500 USD a week E-0040 costs (`time_lost_per_cycle: 10h`, decided on TH-1527).

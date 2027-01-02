@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:57Z
-updated: 2027-01-02T09:09:45Z
+updated: 2027-01-02T09:13:49Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
-touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/definition.go, flai/internal/roles/definition_test.go, flai/internal/roles/baseline.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, flai/internal/roles/baseline/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, template/root/design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md, design/workflows/roles/story.md, flai/internal/harness/adapters.go, flai/internal/harness/harness_test.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/cmd/guard.go, flai/cmd/role.go, flai/cmd/role_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, docs/users/flai-reference.md, template/root/.claude/agents/explorer.md, template/root/.claude/agents/verifier.md, ".claude/agents/explorer.md", ".claude/agents/verifier.md", design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/workflow-agents.md, docs/users/flai.md, design/system/flai-cli.md, template/CHANGELOG.md, design/system/agent-context.md, design/system/agent-adapters.md, docs/operators/index.md, flai/internal/harness/harness.go, design/conventions/delegation.md, flai/internal/serve/orchestrate_test.go, flai/internal/serve/agents_test.go, docs/operators/settings.md]
+touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/definition.go, flai/internal/roles/definition_test.go, flai/internal/roles/baseline.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, flai/internal/roles/baseline/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, template/root/design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md, design/workflows/roles/story.md, flai/internal/harness/adapters.go, flai/internal/harness/harness_test.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/cmd/guard.go, flai/cmd/role.go, flai/cmd/role_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, docs/users/flai-reference.md, template/root/.claude/agents/explorer.md, template/root/.claude/agents/verifier.md, ".claude/agents/explorer.md", ".claude/agents/verifier.md", design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/workflow-agents.md, docs/users/flai.md, design/system/flai-cli.md, template/CHANGELOG.md, design/system/agent-context.md, design/system/agent-adapters.md, docs/operators/index.md, flai/internal/harness/harness.go, design/conventions/delegation.md, flai/internal/serve/orchestrate_test.go, flai/internal/serve/agents_test.go, docs/operators/settings.md, flai/internal/workitem/front-matter-fields.txt]
 after: [S-0998]
 agent:
   harness: claude-code
@@ -61,12 +61,16 @@ usage:
           cache_read: 4272
           cache_write: 3453
           cost: 0.0065
+cost_of_delay:
+  value: 157.35
+  by: planner-E-0040
+  at: 2027-01-02T09:12:21Z
 forecast:
-  duration: 1h45m
-  delivery: 2027-01-02T18:23:00Z
-  basis: "Its own forecast of 1h45m; 8th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241, S-1014, S-0997, S-0998, S-0999 and S-1000."
+  duration: 1h47m
+  delivery: 2027-01-02T17:32:00Z
+  basis: "Its own forecast of 1h47m; 7th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241, S-1014, S-0998, S-0999 and S-1000."
   by: flai
-  at: 2027-01-02T09:09:45Z
+  at: 2027-01-02T09:13:49Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:57Z
@@ -104,6 +108,9 @@ The explorer and the verifier are defined as the strategic roles are: role files
 
 ### Planning
 
+- Revisited on 2027-01-02 by planner-E-0040, against main at `f26ff7b8f`, once the epic had its cost of delay input (TH-1527). The value is new, and one touch is added: `flai/internal/workitem/front-matter-fields.txt`, from design (ADR-0427), for the fields T-4241 adds (TH-1536). The six tasks, their layers, and the `after` stand.
+  - S-1115 plans a third static sub-agent, the cold reader. T-4242 says what to do if it lands first. It is no `after`: neither story reads the output of the other.
+  - The two links under `.claude/` are protected paths. The delegate may now agree to such a story (ADR-0433 §7), but this one also changes `story.md`, which S-1000 holds for the operator alone once it lands.
 - Revisited on 2026-12-29 by planner-S-1001, after planner-E-0040 the same day, against main at `5345d3590`. The six tasks, their layers, and `after` stand. Three touches were added, found by searching the code for what the story removes (`readDefinition`, `claudeCodeRoles`, `explorer.md`, `verifier.md`, `.claude/agents`). The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
   - A strategic run has no story role, but it hands work to the explorer and the verifier too. Once the template ships no copy, it finds them only if `subAgents` passes both generated definitions. T-4243 does so, for a role whose tools hold `Agent`, and denies only sub-agents that have a role file, as agreed on TH-1533.
   - `verifier.md` changed in S-1069. Criterion 2's "today's" is the file as it stands when the story runs.
@@ -138,5 +145,5 @@ The explorer and the verifier are defined as the strategic roles are: role files
     - The accepted ADRs that name them, which are immutable.
 - `after`: S-0998. This story reads the story role file, `baseline/story.md`, and its parser, `flai/internal/roles/story.go`, which S-0998 writes, and adds the sub-agent list to both. S-0998 itself waits for S-0997, whose ADR fixes the format this story's sub-agent files follow, so S-0997 is not named again.
 - Tasks: T-4241 (the parser), then T-4242 (the baseline files it parses), then T-4243 (generation, the adapter, and the guard read them), then T-4244 (the command, the check, and the template's copies), then T-4245 and T-4268 together (the documents, no path in common). All six stand.
-- Forecast 1h45m, as `flai forecast` gives it for size 53 (118 s per unit over 197 done feature stories in the large band), the same at `edac01e15`. The figure stands: no touch or task was added since. The delivery is flai's, from its playout of the pull order.
-- Cost of delay: no value yet. `flai cod S-1001` finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.
+- Forecast 1h47m, as `flai forecast` gives it for size 54 (118 s per unit over 197 done feature stories in the large band). It was 1h45m before the one touch added. Delivery 2027-01-02T18:37Z is the playout of flai, which counts no wait for the operator.
+- Cost of delay 157.35 USD a week: its 1h47m of the 17h forecast over the eleven open stories, of the 1500 USD a week E-0040 costs (`time_lost_per_cycle: 10h`, decided on TH-1527).

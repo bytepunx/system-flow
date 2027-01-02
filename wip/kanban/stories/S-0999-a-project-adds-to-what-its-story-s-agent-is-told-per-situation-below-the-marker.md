@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:24Z
-updated: 2027-01-02T09:09:45Z
+updated: 2027-01-02T09:13:49Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go, harness]
@@ -61,12 +61,16 @@ usage:
           cache_read: 4272
           cache_write: 3453
           cost: 0.0065
+cost_of_delay:
+  value: 88.24
+  by: planner-E-0040
+  at: 2027-01-02T09:11:51Z
 forecast:
   duration: 1h
-  delivery: 2027-01-02T16:33:00Z
-  basis: "Its own forecast of 1h; 6th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241, S-1014, S-0997 and S-0998."
+  delivery: 2027-01-02T15:39:00Z
+  basis: "Its own forecast of 1h; 5th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0997, S-0241, S-1014 and S-0998."
   by: flai
-  at: 2027-01-02T09:09:45Z
+  at: 2027-01-02T09:13:49Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:03Z
@@ -98,10 +102,11 @@ A project tells its story's agent more without changing the baseline: text under
 
 ### Planning
 
+- Revisited on 2027-01-02 by planner-E-0040, against main at `f26ff7b8f`, once the epic had its cost of delay input (TH-1527). The value is new. The four tasks, their layers, the touches, the forecast, and the `after` stand. The delegate confirmed the heading of an addition on TH-1531, `### Start prompt: <situation>`, and T-4232 has it.
 - Revisited on 2026-12-29 by planner-S-0999, against main at `ba366f8ac`, after planner-E-0040's pass of the same day and S-0998's re-plan, which added T-4651. The four tasks, their layers, and the `after` stand. This pass adds three touches, the topic `harness`, and notes on all four tasks. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
 - Found on this pass:
   - In a container pilot renders the prompt, from a start request that carries the project's file as JSON (T-4651). `Role.StartAdditions` is left out of JSON today, so an addition kept the same way could reach the prompt on the host and be lost in a container. T-4232 notes it and T-4234 tests it.
-  - Criteria 1 and 3 hold together only if a situation's heading is recognizable as one. Text under any other heading joins the body, so under a bare `### <situation>` a misspelled situation would join the body and never be reported. Recommended for S-0997's ADR: a fixed prefix, `### Start prompt: <situation>`. Asked on TH-1531.
+  - Criteria 1 and 3 hold together only if a situation's heading is recognizable as one. Text under any other heading joins the body, so under a bare `### <situation>` a misspelled situation would join the body and never be reported. Recommended for S-0997's ADR: a fixed prefix, `### Start prompt: <situation>`. Confirmed on TH-1531 on 2027-01-02.
   - Listing the baseline's story role changes what `flai role list` says of a project with no role files: `no roles` and `[]` today. T-4233 notes it.
 - Touches, all files:
   - `flai/internal/roles/story.go`, `story_test.go`: layout. Where S-0998 parses the story role; the per-situation cut and its validation go beside it.
@@ -120,5 +125,5 @@ A project tells its story's agent more without changing the baseline: text under
   - Left out from `flai touches suggest`: `docs/operators/settings.md` (19%), since the story adds no setting or host action; `docs/operators/index.md` (17%), whose advice on telling a role more S-1007 extends with its runbook; `design/system/flaiover-dashboard.md`, `docs/users/flaiover.md`, and `flai/internal/hostapi/` (3% to 11%), since the dashboard's role list (`hostapi.ProjectRoles`) is S-1005's; `design/system/workflow.md` and `project-manifest.md` (8% to 12%), which the story does not change; and the conventions (4% to 7%), which S-1006 changes.
 - `after`: S-0998. This story adds to the story role parser (`flai/internal/roles/story.go`), the baseline `story.md`, and the render in `harness.Prompt` that S-0998 writes, and it reads the situation names S-0997's ADR fixes through S-0998's parser.
 - Tasks: T-4232 (the cut and its check) and T-4233 (the commands and the story role's definition) together, sharing no path; then T-4234 (the render appends what T-4232 cuts); then T-4235 (the documents, after T-4233 and T-4234, whose behaviour they describe).
-- Forecast 1h, over the 50m `flai forecast` gives for size 25 (118 s per unit over 197 done feature stories in the large band). It was 55m over 44m before the three touches. The reason for the 10m added is as before: the story role has no trigger, action, or charge, so it needs a printer and a definition generator of its own, and the cut runs per situation, each validated over its own fields. S-0553, which built the strategic roles' definitions and `flai role definition` over 41 paths, took 1h24m of agent time. The delivery is flai's 2026-12-30T04:46Z plus those 10m; it counts no wait for the operator, whose answers S-0997 needs first.
-- Cost of delay: no value yet. `flai cod S-0999` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended, and TH-1531 asks again. Once they are set, this story's value is its share of E-0040's by forecast.
+- Forecast 1h, over the 50m `flai forecast` gives for size 25 (118 s per unit over 197 done feature stories in the large band). It was 55m over 44m before the three touches. The reason for the 10m added is as before: the story role has no trigger, action, or charge, so it needs a printer and a definition generator of its own, and the cut runs per situation, each validated over its own fields. S-0553, which built the strategic roles' definitions and `flai role definition` over 41 paths, took 1h24m of agent time. Delivery 2027-01-02T16:44Z is the playout of flai plus those 10m; it counts no wait for the operator, whose answers S-0997 needs first.
+- Cost of delay 88.24 USD a week: its 1h of the 17h forecast over the eleven open stories, of the 1500 USD a week E-0040 costs (`time_lost_per_cycle: 10h`, decided on TH-1527).
