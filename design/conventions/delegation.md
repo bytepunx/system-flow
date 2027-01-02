@@ -1,6 +1,6 @@
 ---
 title: Delegation
-updated: 2027-01-01
+updated: 2027-01-02
 audience: agent
 order: 130
 status: active
@@ -14,18 +14,14 @@ When and how the agent working a story hands work to a sub-agent and what it may
 
 ## Rules
 
-- The template defines two sub-agents for harnesses that have them:
+- The template defines three sub-agents for harnesses that have them:
   - an explorer that finds and reads
   - a verifier that reviews a story's diff against its acceptance criteria and the conventions
-  - neither can change files, work items, or threads
-- Keep your own context for decisions and edits.
-- Hand sub-agents work that you only need the conclusion from:
-  - search across many files
-  - long logs
-  - the review of a story's diff against its acceptance criteria before each move to review
-- Use the explorer to find and read code, designs, and logs
-- Use the verifier to check a diff against the story's acceptance criteria and these conventions, before every move to review. Run the whole suite, the whole lint, and `flai check` yourself, through `flai verify`, as below ([ADR-0110](../adrs/0110-a-story-s-agent-runs-the-close-out-which-runs-flai-verify-itself-before-review.md)).
-- Never hand the explorer or the verifier an edit, and never hand any sub-agent a commit, a transition, or a question for the designer.
+  - a cold reader that is given one text you wrote for the operator, and nothing else, and says what it understood
+  - none of them can change files, work items, or threads
+- Keep your own context for decisions and edits. Hand sub-agents work that you only need the conclusion from: search across many files, long logs, and the review of a story's diff against its acceptance criteria before each move to review
+- Use the explorer to find and read code, designs, and logs. Use the verifier to check a diff against the story's acceptance criteria and these conventions, before every move to review. Run the whole suite, the whole lint, and `flai check` yourself, through `flai verify`, as below ([ADR-0110](../adrs/0110-a-story-s-agent-runs-the-close-out-which-runs-flai-verify-itself-before-review.md)).
+- Never hand the explorer, the verifier, or the cold reader an edit, and never hand any sub-agent a commit, a transition, or a question for the designer.
 - While working:
   - run only the tests for what you changed, yourself, with `flai test` on the paths you changed, or the MCP tool `test` with those paths: it runs the test and lint tiers the manifest's `tests` declare that those paths select, cheapest first, and answers pass or the first findings
   - do not run `go test`, vitest, golangci-lint, or gofmt by hand and read their logs, and do not hand that run to a sub-agent
@@ -56,6 +52,11 @@ When and how the agent working a story hands work to a sub-agent and what it may
   - where the harness has no sub-agents, or the project has turned its verifier off (`agent.roles.verify.enabled` false), review the diff yourself while the close-out runs, in the same order, and a fix as above
   - a formula's instance needs no review: its steps are flai commands, scripts, or roles, and it has no diff to review.
 - Fix what a verifier finds yourself; never delegate a fix to a sub-agent.
+- Before the operator sees a text you wrote for them, have a cold reader read it: you know the work, so you cannot see what your text leaves out ([ADR-0439](../adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md)).
+  - Which text, and when: each thread entry you write to the operator, title included, a question and a reply alike, before you post it, since a posted entry cannot be edited; and the report the operator reads at review, the narrative's `## Current state` and `## Next steps`, once the last close-out has passed, just before the move to `review`, since only then is it finally true. Revising the report changes nothing on the branch, so it needs no new close-out. A thread flai opens itself and a message to another story's agent are not read
+  - Launch one fresh `cold-reader` for each text, in the foreground. Give it the text, whole, and nothing else about the story: no title, goal, or criteria, no narrative, no diff, and no conversation. It answers in its own words what was done, what is true now, and what the operator has to do next. Then it lists each ID, term, or sentence it could not understand from the text alone
+  - Start with that list, which shows what to fix, name by name. Then compare its account with what you meant. Revise the text where the reader got lost or the two differ, and judge each point, since the operator may know a term the reader does not. Record in the narrative's `## Decisions` that the read was done, what the reader missed, and what you changed. One read of a text is enough; a report whose substance changes afterwards, as when the story is sent back, is a new text
+  - The read refuses nothing: move the story to `review` whatever the reader said. Where the harness has no sub-agents, read the text yourself with the same questions, and record that no cold read was done. A project that turned its verifier off still has the cold read, and a formula's instance has none
 - Sub-agents:
   - start with nothing but your prompt, unless a fork, which holds your conversation
   - are given the worktree's path, the story and task IDs, the question, what you already know, and the shape of the answer you want.
@@ -77,8 +78,9 @@ When and how the agent working a story hands work to a sub-agent and what it may
 - Review each one's work as your own before you accept it: read its diff against the task's `## Done when`, run `flai test` on the paths it changed, and fix or finish what falls short yourself. Then commit it and move the task. Tick each acceptance criterion the sub-agent named once your review has verified it (`work-management.md`).
 - Only you commit, sync the stream, move items, keep the narrative, and talk to the designer. Record in the narrative what each task sub-agent did, and the interference it reported.
 
-## As an explorer or a verifier
+## As an explorer, a verifier, or a cold reader
 
+- As a cold reader, answer from the one text you are given, and skip the rules below. Do not prime, open a file, search, or use what you know of the project from elsewhere. Do not guess: what you cannot tell from the text is what the agent that started you needs to hear. Do not score the text, correct its style, or rewrite it.
 - You work for the agent that started you, not for the designer or the board. When your prompt names a story, prime with `prime` and your role (`flai prime --story <id> --role explore` or `--role verify`), reading only the sections you need.
 - Use the worktree specified.
 - Do not edit files.

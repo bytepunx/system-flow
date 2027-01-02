@@ -8,6 +8,8 @@
 - S-1114 `design/conventions/communication.md`: the rules open with the reader, the operator who arrives cold, and each gives its reason. An ID gets a few words beside it where it first appears, and sentences say how they relate, in place of "one idea per sentence", "short sentences", and "refer to things via item ID". A report or a thread entry for the operator opens with a few lines that stand alone, and hashes, job names, and bare lists of IDs go at the end.
 - S-1114 `design/conventions/documentation.md`: each rule gives its reason, and "write plainly" no longer asks for short sentences but points to the communication convention for IDs and sentences. No other rule changes its meaning.
 - S-1114 `design/conventions/README.md`: a rule gives its reason in a few words, and only a longer reason is a link. Word your own rules below the marker the same way when you next change them.
+- S-1115 `.claude/agents/cold-reader.md`, a third sub-agent: it is given one text a story's agent wrote for the operator, and nothing else about the story, and says what it understood and what it could not follow (ADR-0439). It runs on `sonnet`; change the `model` line to have another. A project role named `cold-reader` has to take another name from the flai release that carries S-1115, which reserves it.
+- S-1115 `design/conventions/delegation.md` and `design/conventions/work-management.md`: a story's agent has a cold reader read each thread entry before it posts it, and the report the operator reads at review once the last close-out has passed. It revises the text, and records in the narrative what the reader missed. The read never holds a story.
 
 ## 1.1.115 - 2027-01-02
 
