@@ -115,7 +115,6 @@ var notForTheOperator = opReasons(
 	"flai/cmd.app.enqueuedEvidence", "B4: refuses the orchestrator's enqueue, naming its own commands",
 	"flai/cmd.notOrchestratorsToResume", "B4: refuses the orchestrator an acceptance it did not make; the operator's is Accept",
 	"flai/cmd.operatorWaives", "refuses a waiver to a session flai serve started, since a waiver is the operator's (ADR-0379)",
-	"flai/cmd.operatorOverrules", "refuses an overrule of a decision to a session flai serve started, since overruling is the operator's (ADR-0433)",
 	"flai/cmd.closeOutAnswerText", "the answer flai verify --job gives the story's agent that asked for its close-out",
 	"flai/cmd.app.formulaStop", "refuses flai formula stop, which the agent of a formula's instance runs (ADR-0271)",
 	"flai/cmd.criterionNumbers", "usage: the criterion numbers flai criteria tick and waive were given; the dashboard gives them itself",

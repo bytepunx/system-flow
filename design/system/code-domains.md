@@ -1,13 +1,13 @@
 ---
 title: The domains of flai's code
-updated: 2026-12-31
+updated: 2027-01-02
 status: active
 topics: [cli, back-end, testing, architecture]
 ---
 
 # The domains of flai's code
 
-flai is one Go module of 90 packages. This document groups them into domains. It says what each domain is for, what it offers the others, and which way imports go between them. It also holds what a change to flai costs in tests, and where `serve`, `cmd`, and `hostapi` can be divided.
+flai is one Go module of 96 packages. This document groups them into domains. It says what each domain is for, what it offers the others, and which way imports go between them. It also holds what a change to flai costs in tests, and where `serve`, `cmd`, and `hostapi` can be divided.
 
 [flai/domains.yaml](../../flai/domains.yaml) says which domain each package is in and which domains each may import. It is the authority, and this document does not repeat it. [ADR-0431](../adrs/0431-flai-s-code-is-divided-into-domains-inside-one-go-module-and-one-binary-imports.md) decides why flai is divided this way and when a split is kept.
 

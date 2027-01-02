@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 topics: [planning, orchestration, analysis, assistant, template]
 ---
@@ -1205,19 +1205,21 @@ This is the curator's part of [ADR-0209](../adrs/0209-the-orchestrator-runs-for-
 
 ### Answers written at once (S-0433)
 
-An operator's answer on a thread does not wait for the curator. Once a thread entry is saved, `digest.OnAnswer` (`internal/digest/onanswer.go`) reads the thread's newest entry. When `digest.Answers`, the rule `flai digest seed` uses, takes it for the operator's answer, it writes the entry there and then, in the main checkout's `design/digest/`, as seed would: the same title, body, and kind, the thread as its source, the topics and paths of the thread's anchored item, dated by the answer. The operator is the manifest's `owner`. An answer is their reply on a thread someone else opened (`answer`), their confirmation of a recommendation (`answer`, holding the recommendation's text), or their reply over a pending recommendation (`recommendation`, naming what it overruled). A recommendation, an agent's reply, a resolution, the operator's reply on their own thread, and a thread `permission_prompt` opened write nothing.
+An operator's answer on a thread does not wait for the curator. Once a thread entry is saved, `digest.OnAnswer` (`internal/digest/onanswer.go`) reads the thread's newest entry. When `digest.Answers`, the rule `flai digest seed` uses, takes it for the operator's answer, it writes the entry there and then, in the main checkout's `design/digest/`, as seed would: the same title, body, and kind, the thread as its source, the topics and paths of the thread's anchored item, dated by the answer. The operator is the manifest's `owner`. An answer is their reply on a thread someone else opened (`answer`), their confirmation of a recommendation (`answer`, holding the recommendation's text), their reply over a pending recommendation (`recommendation`, naming what it overruled), or their overrule of a decision by the delegate (`recommendation`, with their answer alone and what the decision had chosen). A recommendation, an agent's reply, a resolution, the operator's reply on their own thread, and a thread `permission_prompt` opened write nothing.
 
 | When | What it does |
 |------|--------------|
 | An entry citing the thread already holds the answer's time | Nothing, so the next `flai digest seed` writes no duplicate. |
 | No entry cites the thread, or only absorbed or compacted ones | Writes a new entry (`written`). |
-| An active entry cites the thread | Adds the answer, and the recommendation it overruled, to the highest-numbered such entry, the one a curator's merge leaves, keeping what its body says, before its source line (`updated`). |
+| An active entry cites the thread | Adds the answer, and the recommendation or the decision it overruled, to the highest-numbered such entry, the one a curator's merge leaves, keeping what its body says, before its source line (`updated`). |
 | The answer has a secret's shape | Nothing. The warning names `digest.secret`, never the text, and the thread is left as it is. |
 | The write fails, or the check refuses it | Nothing. The warning says why. |
 
+An overruled decision stands in the entry, new or added to, under the words `The decision of the delegate's it overruled:`, where an overruled recommendation stands under `The recommendation it overruled:`.
+
 A failure never fails the answer: the answer is saved first, the warning is logged at warn, and the next `flai digest seed` or curator run takes the answer in. Nothing is committed, as a thread entry is not.
 
-Every way of answering runs it: `flai thread reply` and `confirm`, the MCP tool `thread_reply`, and the host API's `thread.reply` and `thread.confirm`, which run the CLI as the owner. Each result names the entry under `digest`: `id`, `path`, and `action` (`written` or `updated`), or `warning` alone ([flai-cli.md](flai-cli.md#commands)). The next story's pack loads the entry, and `doc_search` finds it, before the curator has run. The curator's next run sees the answer's candidate cited by the entry, and merges the entry with what the digest holds as it merges any other.
+Every way of answering runs it: `flai thread reply`, `confirm`, and `overrule`, the MCP tool `thread_reply`, and the host API's `thread.reply`, `thread.confirm`, and `thread.overrule`, which run the CLI as the owner. Each result names the entry under `digest`: `id`, `path`, and `action` (`written` or `updated`), or `warning` alone ([flai-cli.md](flai-cli.md#commands)). The next story's pack loads the entry, and `doc_search` finds it, before the curator has run. The curator's next run sees the answer's candidate cited by the entry, and merges the entry with what the digest holds as it merges any other.
 
 ### Absorption and compaction
 
@@ -1597,7 +1599,7 @@ No convention lists the role in its `roles`. `flai prime --role decide` takes it
 
 **The host action.** The host action `delegate` is off until the operator turns it on. While it is off, `flai serve` starts no run and keeps no thread queued. Turning it off leaves a run under way to end. Turning it on queues every thread the condition holds for then, those a run took before it was turned off included.
 
-**The condition.** `awaits-delegate` holds only for an open thread that awaits the operator, on a document or on an item that is not closed, as the reminder reads it (`awaitsOperator`). It never holds for three of them, which are the operator's: one that needs a credential, one the delegate left, and one where the act of its decision waits for them ([Threads the operator answers or acts on](#threads-the-operator-answers-or-acts-on)). For any other, when it holds depends on the thread (`roles.DelegateDue`):
+**The condition.** For a thread to decide, `awaits-delegate` holds only for an open one that awaits the operator, on a document or on an item that is not closed, as the reminder reads it (`awaitsOperator`). It never holds for three of them, which are the operator's: one that needs a credential, one the delegate left, and one where the act of its decision waits for them ([Threads the operator answers or acts on](#threads-the-operator-answers-or-acts-on)). For any other, when it holds depends on the thread (`roles.DelegateDue`):
 
 | The thread | It holds |
 |------------|----------|
@@ -1609,6 +1611,14 @@ No convention lists the role in its `roles`. `flai prime --role decide` takes it
 
 So where the orchestrator [answers threads](#answering-threads-s-0220), it goes first. Only the role `delegate` may name the condition: `flai check` reports it in any other role file as `roles.file`.
 
+**An overrule with no preference.** The condition also holds, at once, for a thread whose newest decision the operator [overruled](#the-ledger-and-the-overrule) without giving a preference. The delegate then works a preference out and decides nothing. The thread may be resolved, and need not await the operator. All of these have to be so (`OverruleState`, `flai/internal/roles/conditions.go`):
+
+- The overrule is at most 30 days old.
+- No entry of [the operator's preferences](#the-standing-preferences) names the thread, a struck one included.
+- The item the thread is on is not cancelled.
+
+A plain reply after a decision starts no such run. While the record of preferences cannot be read, no overrule starts one either.
+
 **The queue.** A launcher per served project (`flai/internal/serve/delegate.go`) looks at each change, every minute, and when a thread comes due in between. It queues each thread the condition holds for, once for each newest entry. It starts a run `orchestration.coalesce` after the first was queued, 30 seconds when unset, for every thread queued by then. One run goes per project at a time, and threads queued meanwhile wait for the next. The queue is kept by project in `serve/delegate-threads.json`, where each thread that awaits the operator is in one of four states:
 
 | State | What it means | What a new entry on the thread does |
@@ -1618,7 +1628,11 @@ So where the orchestrator [answers threads](#answering-threads-s-0220), it goes 
 | `done` | A run that ended well had it, and no run takes it again | It is queued again |
 | `given-back` | Its start or its run failed. It starts no run by itself | It is queued again |
 
-A thread that no longer awaits the operator leaves the queue. One the delegate left for a class that was off is queued once more when the operator has turned all its classes on, and a restart of `flai serve` does not queue it again. `flai serve` reads each thread again just before it starts the run, so one answered in between is let go, and with none left nothing starts.
+An overrule is a reason of its own in the queue, beside the thread's other one when an agent has asked there again. It is queued once, whatever is written on the thread after it.
+
+A thread that no longer awaits the operator leaves the queue, and an overrule leaves it once the condition no longer holds for it. One the delegate left for a class that was off is queued once more when the operator has turned all its classes on, and a restart of `flai serve` does not queue it again. `flai serve` reads each thread again just before it starts the run, so one answered in between is let go, and with none left nothing starts.
+
+The file also keeps, for each thread, when the last run told of it ended or could not be started, and why. [The ledger](#the-ledger-and-the-overrule) reads that for a thread still undecided (`Dir.DelegateUndecided`).
 
 **The schedule.** Each time `roles.delegate.schedule` comes round, the launcher queues the threads given back, and any other the condition holds for that no run has taken since its newest entry. It starts nothing when there are none. A time that passed while the host action was off, or while `flai serve` was down, does not come round later.
 
@@ -1630,12 +1644,12 @@ The launcher starts it as it starts a defined role (`roleRunFor`), with its role
 
 - **Where.** In the project's main checkout, as every strategic role's session runs.
 - **As whom.** `FLAI_AGENT` is `delegate` and `FLAI_ROLE` is `decide`. It is given no story and no item, and `roleEnv` refuses a request that names one.
-- **Its reasons.** Each thread is one line, such as `thread TH-0042 awaits the operator: <title>`, the one queued first at the top. The threads given back are among them. The session reads the lines in `FLAI_REASONS` and in its start prompt.
+- **Its reasons.** Each thread is one line, such as `thread TH-0042 awaits the operator: <title>`, the one queued first at the top. The line of an overrule begins `overrule on TH-0042` and says that nothing is to be decided. The threads given back are among them. The session reads the lines in `FLAI_REASONS` and in its start prompt.
 - **On which harness.** On `claude-code` it runs with `--agent delegate`, over the definition flai generates from its role file. The `container` harness refuses it, as it refuses the merger, and so does `opencode`.
 
-One run takes every reason it was given. It primes with role `decide`, and reads each thread, what the thread is about, and the sources that bear on it. It [decides the thread](#what-the-delegate-decides) or [leaves it to the operator](#threads-the-operator-answers-or-acts-on), and logs which with `activity_log`. When a question keeps coming back, or a role, a convention, or a setting causes it, it files an issue or counts one more occurrence of the open one. It may make a draft story of an issue, but none about itself. Then it ends.
+One run takes every reason it was given. It primes with role `decide`, and reads each thread, what the thread is about, and the sources that bear on it. It [decides the thread](#what-the-delegate-decides) or [leaves it to the operator](#threads-the-operator-answers-or-acts-on), and logs which with `activity_log`. For an overrule it writes the preference the operator's answer shows, or none when no rule holds beyond that thread, and logs which. When a question keeps coming back, or a role, a convention, or a setting causes it, it files an issue or counts one more occurrence of the open one. It may make a draft story of an issue, but none about itself. Then it ends.
 
-The run is recorded in `serve/agents.json` under `roles`, as `delegate`, on no item, and settled and judged as a defined role's run is ([A defined role's run and how it ended](#a-defined-roles-run-and-how-it-ended)). Its trigger names what queued its threads, such as `thread TH-0042; schedule 0 * * * *`. Its log is `serve/agents/<key>-delegate-<start>.log`. Each start, failure to start, and end is a journal entry under the action `delegate`.
+The run is recorded in `serve/agents.json` under `roles`, as `delegate`, on no item, and settled and judged as a defined role's run is ([A defined role's run and how it ended](#a-defined-roles-run-and-how-it-ended)). Its trigger names what queued its threads, such as `thread TH-0042; overrule TH-0043; schedule 0 * * * *`. Its log is `serve/agents/<key>-delegate-<start>.log`. Each start, failure to start, and end is a journal entry under the action `delegate`.
 
 Its activity is logged in `wip/agents/delegate.md`. The document is made at the first start, so that a project with no role file for the delegate lists it too. What the run logs itself is charged by the `charge` of the project's role file, `named` in the baseline, to the work items the entry names. The run's end is logged with its final line and its trigger. It names no item, so its cost stays in the delegate's project total.
 
@@ -1650,8 +1664,8 @@ With `FLAI_ROLE=decide`, `flai guard` holds the session's own calls to the role 
 | flai commands | flai's reads, and, on a line that runs in the main checkout's root, `flai thread decide`, `flai preference add`, and `flai issue new`, `bump`, and `story` without `--story`, `--commit`, `--autocommit`, and `--upstream` | every other command that writes, on a thread, an item, a criterion, an acceptance, a release, or a setting |
 | git | the reads | every write |
 
-- **Deciding is its own, and confirming the operator's.** One rule judges every caller before any role file (`Guard.threadAnswers`, `internal/guard/decides.go`). It refuses `thread_decide` and `flai thread decide` to every sub-agent, the delegate's included, and to every other session `flai serve` starts. It refuses `flai thread confirm`, and `flai hostapi thread.confirm`, which confirms in the operator's name, to all of them and to the delegate. It refuses a `flai thread` command whose subcommand the shell or `xargs` makes, since it cannot tell which one runs. The refusal says to recommend on the thread or ask there. `flai check` reports `roles.grant` on a role file that names a confirmation, and on any but the delegate's that names a decision.
-- **The preferences are the operator's, and it may add one.** The same kind of rule (`Guard.preferenceRecord`, `internal/guard/preferences.go`) refuses every caller but the operator a write of [the record](#the-standing-preferences), and lets `flai preference add` through for the delegate's own session alone.
+- **Deciding is its own, and confirming the operator's.** One rule judges every caller before any role file (`Guard.threadAnswers`, `internal/guard/decides.go`). It refuses `thread_decide` and `flai thread decide` to every sub-agent, the delegate's included, and to every other session `flai serve` starts. It refuses `flai thread confirm`, and `flai hostapi thread.confirm`, which confirms in the operator's name, to all of them and to the delegate. It refuses `flai thread overrule`, with `--dry-run` too, and `flai hostapi thread.overrule` to the same callers, and says to ask the operator on a thread. The delegate, which opens none, is told to say in its log what is wrong. `flai ledger` and `flai hostapi ledger.get` are reads, open to all. It refuses a `flai thread` command whose subcommand the shell or `xargs` makes, since it cannot tell which one runs. The refusal of a decision or a confirmation says to recommend on the thread or ask there. `flai check` reports `roles.grant` on a role file that names a confirmation or an overrule, and on any but the delegate's that names a decision.
+- **The preferences are the operator's, and it may add one.** The same kind of rule (`Guard.preferenceRecord`, `internal/guard/preferences.go`) refuses every caller but the operator a write of [the record](#the-standing-preferences), and lets `flai preference add` through for the delegate's own session alone. A strike is refused to all of them, as `flai preference strike` and as `flai hostapi preference.strike`.
 - **Its issues stay in the main checkout.** With a story, an issue call would commit on that story's branch and widen its touches, which are its agent's (`mainIssues`).
 - **Its commands that write run in the root.** flai writes in the project of the folder it runs in. So the guard refuses a decision or an issue command on a line that may run it in another folder, such as a story's worktree or another project, and says to begin the line with `cd <root> &&` (`inMain`). When it cannot read the project, it refuses them all, and names the MCP tools.
 - **The line shows what it runs.** A word the shell makes as it runs may be a command that writes, or a flag that has a read write. So the guard refuses the delegate and its sub-agents a line that substitutes a command's output, one whose program is a word the shell makes, and a flai command with such a word or with words from `xargs`. It refuses any program a word a brace expansion may make a flag of, as in `git log {--output=x,}`, and git a word that begins with a variable outside quotes or holds one in a flag's name. It refuses a line with a `$'` quote, which it does not read as the shell does. It judges a script the line gives a shell with `-c` or a heredoc the same way (`madeWords`). It refuses them every script file but the project's own `scripts/flai.sh`, whose words it judges as flai's (`delegatesScript`). A title or a note in one pair of quotes passes, and one that holds a backtick passes in single quotes.
@@ -1695,10 +1709,10 @@ The delegate decides a thread in the operator's place, so that the work does not
 - **The decision is its own.** The entry is headed `delegate (decision)`, whoever the session's environment names, and the operator's name is on none of it. Its paragraphs give the verdict in one line, the classes, the choice, the recommendation it overrules, the options passed over, the reason, and the source. A decision that rests on no source says so. [A decision by the delegate](flai-cli.md#a-decision-by-the-delegate-s-1136) has the entry's form and each refusal.
 - **Each class has to be on.** The delegate names every class the decision is of, and flai reads [the switches](#the-delegates-settings) as it decides. flai sets the class itself where the thread's kind gives it: `waivers` on a thread that asks for a waiver, and `protected_paths` on a permission prompt and on a request for an acceptance. When one of them is off, flai refuses the decision and the thread stays with the operator. So it does while the `delegate` host action is off, for a run that was under way when the operator turned it off. A leave still passes.
 - **A decision is the answer.** Unless it names an act for the operator, the thread becomes `answered` and leaves the operator's list. `flai serve` starts the agent that asked, as it does on the operator's answer, and sends a story in review back to it. An entry by an author named `delegate` that flai did not write as a decision does neither.
-- **The operator's word stands.** flai refuses a decision on a thread the operator answered since the agent that asked last wrote on it, whatever another agent added. When the operator replies on a decided thread, their reply is the newest answer, and `flai serve` starts the agent on it.
+- **The operator's word stands.** flai refuses a decision on a thread the operator answered since the agent that asked last wrote on it, whatever another agent added. When the operator replies on a decided thread, their reply is the newest answer, and `flai serve` starts the agent on it. An [overrule](#the-ledger-and-the-overrule) is such an answer, and also reverses what the decision took effect on.
 - **Deciding is not doing.** It decides about spend, host changes, and acts outside the repository, and the agent that asked or the orchestrator carries them out. An act only the operator can carry out [waits for them](#threads-the-operator-answers-or-acts-on) as something to do.
 
-**A permission prompt** holds an agent that asked to write a path Claude Code protects. The decision answers that agent, for the one path and call, and a denial's reason is what the agent is told. The first answer wins, the operator's or the delegate's. flai refuses the delegate a prompt to write what defines it, and the prompt stays with the operator. Where `auto-approve` is on no prompt is opened, so the delegate is not asked either.
+**A permission prompt** holds an agent that asked to write a path Claude Code protects. The decision answers that agent, for the one path and call, and a denial's reason is what the agent is told. The first answer wins, the operator's or the delegate's, save that the operator's overrule of a decision wins over what was written before it. flai refuses the delegate a prompt to write what defines it, and the prompt stays with the operator. Where `auto-approve` is on no prompt is opened, so the delegate is not asked either.
 
 **A waiver** is written on the story with `by: delegate`, the reason, and the thread, and counts as the operator's does ([workflow.md](workflow.md#a-criterion-the-operator-waives-s-0969)). The delegate waives only criteria the thread names, and may waive some and leave the rest to the agent. flai refuses a confirmation there while a criterion is neither ticked nor waived, since it would read as a waiver and waive nothing.
 
@@ -1787,7 +1801,7 @@ Each entry is a heading with its number, `### P-01`, over a list of fields:
 | `Kind` | `stated`, the operator's own, or `inferred`, the delegate's |
 | `Since` | The day it was written, in UTC |
 
-**Who writes one.** `flai preference add` takes the kind from the session, and no flag gives it. The operator's entry is `stated`. The delegate's is `inferred`, and it applies at once. flai holds the delegate to what it may infer from: each thread it names must hold a decision of its own that the operator answered afterwards, and no entry may name that thread already. So one answer gives one rule, and a struck rule does not come back. Every other session is refused.
+**Who writes one.** `flai preference add` takes the kind from the session, and no flag gives it. The operator's entry is `stated`, and so is one they give with an overrule. The delegate's is `inferred`, and it applies at once. flai holds the delegate to what it may infer from: each thread it names must hold a decision of its own that the operator answered afterwards, and no entry may name that thread already. So one answer gives one rule, and a struck rule does not come back. Every other session is refused.
 
 **What a strike leaves.** `flai preference strike` is the operator's alone. It moves the entry under `## Struck`, with who struck it, when, and why, and with any note written between its heading and its last field. The entry no longer applies and cannot be cited. It keeps its number, which no later entry takes, so a decision that cited it still leads to it.
 
@@ -1798,15 +1812,66 @@ Each entry is a heading with its number, `### P-01`, over a list of fields:
 - **When none covers a design choice.** It decides all the same. It takes the option that is easiest to reverse among those that meet the criteria, and the recommendation when they are equal. It writes "no preference covers this" in the reason.
 - **What a preference cannot do.** It is a rule for decisions and never for powers. One that seems to widen what the delegate may do changes nothing.
 
-**When it infers one.** Only in a run it has for another reason. flai starts no run for an answer that reverses a decision.
+**When it infers one.** In the run that [an overrule with no preference](#how-the-delegate-starts) starts. It infers none from any other answer, and no run starts for a plain reply that reverses a decision. The ledger lists each one it inferred for 30 days, with the command that strikes it.
 
 **What keeps it.** `flai check` reports `preferences.entry` on an entry with a field missing, a number used twice, or a thread the project does not have, and `preferences.secret` on text with the shape of a secret. `flai guard` refuses every write of the record to each session `flai serve` starts and to each sub-agent, but the delegate's add ([The delegate's guard](#the-delegates-guard)). Under the template's Claude Code hook a sub-agent of the operator's own session is held in its commands and not in its edits. The curator neither absorbs an entry into it nor compacts it ([Absorption and compaction](#absorption-and-compaction)). A project without the record has no preferences: the template ships none, and flai makes it with the first entry.
 
 ### The ledger and the overrule
 
-The ledger is what the operator is to read in place of threads. ADR-0433 decides it, and no code builds it yet. It is to have three lists: what needs them, what was decided for them, and what is done. Each decision is to be one line that opens to a card with the question, the options, the reason, the source, and the overrule. flai is to work it out from the threads and the preferences, and store nothing beside them.
+The operator reads the ledger in place of threads, and reverses there what they disagree with ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 10). `flai ledger` prints it, and the host API's `ledger.get` answers it for the dashboard. The package `flai/internal/ledger` works it out from the threads, the items, and the preferences each time it is asked. It keeps and writes nothing, so it cannot disagree with them.
 
-The overrule is decided there too, and no code does it yet. It is to be the operator's answer in place of the delegate's. While the item is open, it is to reopen the thread and start the item's agent again, and to send a story in review back. On a story that is done, it is to draft a remediation story.
+| List | What is in it |
+|------|---------------|
+| Needs you | The threads only the operator can answer, and the acts only they can carry out, each with why |
+| Decided for you | The delegate's decisions that stand, on work that is not finished, and each preference it inferred in the last 30 days |
+| Done | The decisions whose item was done or cancelled in the last 30 days, or whose thread on a document was resolved then, and those the operator overruled in that time |
+
+Each list is newest first. A decision that left an act is in the second list, and in the first too while the act waits.
+
+**Why a thread needs them.** The first reason that fits is given:
+
+| `why.kind` | The thread |
+|------------|------------|
+| `act` | Is decided, and the decision left an act that waits for the operator |
+| `credential` | Needs a credential, as its opener or the delegate marked it |
+| `class_off` | Was left to them for a class that is off |
+| `about_delegate` | Was left to them as about the delegate itself |
+| `delegate_off` | Is any other that awaits them, while the delegate's host action is off |
+| `delegate_unknown` | Is any other, where the host action cannot be read, as in an agent's container |
+| `undecided` | Is one the delegate did not decide, while it is on |
+
+A thread is `undecided` in three cases. The delegate opened it, and does not answer itself. A run that was told of it ended without deciding it, or could not be started, and `why` says so in the words of `flai serve`'s journal. Or the delegate could have taken it for longer than its schedule leaves between two rounds, so `flai serve` may be down. Any other thread is the delegate's still to take. It is in no list, and `to_take` counts it, so that it is never hidden unsaid.
+
+**A line** has the verdict, the classes, what it is about in words, the time, the thread, and its marks. A mark says that the decision rests on no source, or that its reason says "no preference covers this". A line of the first list has the reason and the question in place of the verdict.
+
+**The card** opens from a line. It has the question, the options with the one chosen, the reason, the source, and the act. It has the tasks done and the commits written on the story since the decision. It says what an overrule would do now and what flai cannot undo. What could not be read is named in the card's `missing`, or in the ledger's `problems`, and the rest stands.
+
+**An overrule** is the operator's answer in place of the newest decision on a thread, with `flai thread overrule` or the host API's `thread.overrule`. The package `flai/internal/overrule` carries it out. The card, the dry run, and the overrule itself take what it does from one function (`Reader.Would`), so each says the same. What follows goes by the work the thread is on:
+
+| The work is | The thread | What else follows |
+|-------------|------------|-------------------|
+| Waiting, or in progress | Is answered by it, and opened again when it was resolved | `flai serve` starts the agent that owns the thread again, a planner on a plan's thread. A block written by hand on the story holds its agent until it is lifted |
+| In review or validating | The same | `flai serve` also [sends the story back](workflow.md#a-reply-on-a-thread-of-a-story-waiting-for-its-acceptance-s-1061), unless it is blocked |
+| Done | Stays resolved | A draft remediation story quotes the decision and the answer |
+| Cancelled | Stays resolved | Nothing |
+| None: the thread is on a document | Is answered by it, and opened again when it was resolved | A draft improvement story for the change, and the start of the agent that owns the thread, if one does |
+
+A done task of an open story counts as open work. What the decision took effect on follows too:
+
+| The decision | What its overrule does |
+|--------------|------------------------|
+| Waived criteria | Takes back the waivers it gave that are still there. On a story that is done they stay |
+| Allowed a write | Names the file, and the story's commits that changed it since, for the agent to revert. The same write made again is judged by the first word of the operator's answer |
+| Agreed to an acceptance | Ends the agreement, so that the story lands only once the operator accepts it or the delegate agrees again |
+| Left an act | Ends the wait for the act, or says that flai cannot undo it when it was carried out |
+
+- **What flai cannot undo.** An act the operator carried out, and anything done outside the repository on a decision of the class `outside`. The card and the dry run say so before the overrule, and the entry on the thread after it.
+- **The preference.** The operator may give a rule with the overrule. flai writes it in [the record](#the-standing-preferences) as `stated`. Without one the delegate is [started](#how-the-delegate-starts) to infer it. On a cancelled item it is not.
+- **The agent's part.** The entry tells it to undo what it built on the decision and to go by the answer. It then resolves the thread, as after any answer ([work-management.md](../conventions/work-management.md)).
+- **Who may.** The operator alone. flai and [the guard](#the-delegates-guard) refuse every session `flai serve` started. An agent that disagrees with a decision asks the operator on a thread.
+- **Beside a plain reply.** A reply on a decided thread is the operator's answer too, and starts the agent or sends the story back. It does less: the decision is not listed as overruled, a waiver it gave stays, no story is drafted, and no preference is inferred from it. A finished item's thread takes no reply at all, and takes an overrule.
+
+The command, the entry it writes, and its refusals are in [An overrule of a decision](flai-cli.md#an-overrule-of-a-decision-s-1140).
 
 ### The summary rules
 

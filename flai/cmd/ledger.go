@@ -24,8 +24,8 @@ func newLedgerCmd(a *app) *cobra.Command {
 		Short: "Print what needs the operator, what the delegate decided for them, and what of that is done",
 		Long: `Prints the decision ledger in three lists, each newest first (ADR-0433). It is
 worked out from the threads, the items, and the operator's preferences each
-time it is asked, and nothing keeps it, so it cannot disagree with them. It
-reads and writes nothing, and every session may run it.
+time it is asked, and nothing keeps it, so it cannot disagree with them. It only
+reads, and every session may run it.
 
   Needs you        what only the operator can decide or do, each with why: a
                    credential, a class of decision that is off, a question about
@@ -35,7 +35,8 @@ reads and writes nothing, and every session may run it.
                    each preference it inferred in the last 30 days, with the
                    command that strikes it
   Done             the decisions whose item was done or cancelled in the last 30
-                   days, and those the operator overruled in that time
+                   days, or whose thread on a document was resolved then, and
+                   those the operator overruled in that time
 
 A line has the time, the class of the decision, its verdict or why it needs the
 operator, what it is about, and the thread. Below the lists, flai says how many

@@ -480,6 +480,38 @@ func TestWhatFollowsByTheStateOfTheItem(t *testing.T) {
 	}
 }
 
+// A block written by hand holds the story's agent, and flai serve's own, for a
+// thread that awaits the operator, does not.
+func TestABlockByHandHoldsTheStartOfTheAgent(t *testing.T) {
+	for _, c := range []struct {
+		name, reason string
+		held         bool
+	}{
+		{"by hand", "waits on a key", true},
+		{"by flai serve", workitem.AwaitingOperatorReason("TH-0009"), false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			l := newLab(t)
+			id := l.decided(l.story)
+			l.move(l.story, "in-progress")
+			it := l.item(l.story)
+			it.Blocked = []workitem.Block{{From: l.next().Format(workitem.TimeFormat), Reason: c.reason}}
+			if err := l.repo.Save(it); err != nil {
+				t.Fatal(err)
+			}
+			d := l.overrule(id, not()).Did
+			if d.Starts != agent {
+				t.Errorf("it starts %q", d.Starts)
+			}
+			if c.held {
+				says(t, d.Does, "only once you lift the block: flai unblock "+l.story)
+			} else {
+				says(t, d.Does, "flai serve starts "+agent+" again, unless it runs")
+			}
+		})
+	}
+}
+
 func TestWhatFlaiServeDoesNotDo(t *testing.T) {
 	l := newLab(t)
 	id := l.decided(l.story)
@@ -493,7 +525,7 @@ func TestWhatFlaiServeDoesNotDo(t *testing.T) {
 	if d.SendsBack {
 		t.Error("a blocked story is said to go back")
 	}
-	says(t, d.Does, "sends no blocked story back")
+	says(t, d.Does, "sends no blocked story back", "only once you lift the block: flai unblock "+l.story)
 
 	l = newLab(t)
 	id = l.decided(l.task)

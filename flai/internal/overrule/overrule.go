@@ -45,7 +45,8 @@ type Effects struct {
 	// stays resolved.
 	Reopens bool `json:"reopens"`
 	// Starts is the agent that flai serve starts again for it, by the name it
-	// writes as, empty for none.
+	// writes as, empty for none. On a story blocked by hand it starts once the
+	// block is lifted.
 	Starts string `json:"starts,omitempty"`
 	// SendsBack is whether flai serve sends the story back to its agent.
 	SendsBack bool `json:"sends_back"`
@@ -152,7 +153,7 @@ func (rd *Reader) effects(th *threads.Thread, ds []threads.Decided) *Effects {
 		rd.onOpenWork(e, th)
 	case threads.OnNoItem:
 		e.Drafts = "improvement"
-		e.starts(rd.repo, th)
+		rd.starts(e, th)
 		e.does("A draft story is made for the change the overrule needs.")
 	case threads.OnDoneItem:
 		e.Drafts = "remediation"
@@ -183,9 +184,17 @@ func (e *Effects) onThread(th *threads.Thread) {
 	}
 }
 
-// starts names the agent that flai serve starts for the overrule.
-func (e *Effects) starts(repo *workitem.Repo, th *threads.Thread) {
-	if e.Starts = threads.OwnerOf(repo, th).Name; e.Starts != "" {
+// starts names the agent that flai serve starts for the overrule, and says what
+// holds it.
+func (rd *Reader) starts(e *Effects, th *threads.Thread) {
+	owner := threads.OwnerOf(rd.repo, th)
+	e.Starts = owner.Name
+	story := rd.byID[workitem.CanonicalID(owner.Story)]
+	switch {
+	case e.Starts == "":
+	case owner.Kind == threads.OwnerStory && story != nil && story.BlockedByHand():
+		e.does("%s is blocked, so flai serve starts %s again only once you lift the block: flai unblock %s. An agent that runs finds the overrule in its inbox.", story.ID, e.Starts, story.ID)
+	default:
 		e.does("flai serve starts %s again, unless it runs and finds the overrule in its inbox.", e.Starts)
 	}
 }
@@ -193,7 +202,7 @@ func (e *Effects) starts(repo *workitem.Repo, th *threads.Thread) {
 // onOpenWork adds what flai serve does for an overrule on work that is not
 // finished.
 func (rd *Reader) onOpenWork(e *Effects, th *threads.Thread) {
-	e.starts(rd.repo, th)
+	rd.starts(e, th)
 	work := rd.byID[workitem.CanonicalID(e.Work)]
 	if work.Type != workitem.Story || rd.repo.Flow().Kind(work.Status) != workflow.KindWaiting {
 		return

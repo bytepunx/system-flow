@@ -46,3 +46,16 @@ func (it *Item) AwaitingOperatorOn() string {
 	}
 	return AwaitingThread(reason)
 }
+
+// BlockedByHand reports whether it has an open block that an agent or the
+// operator wrote: any but flai serve's own, whose reason names the thread on it
+// that awaits the operator (AwaitingThread). Such a block holds the story's
+// agent, and flai serve's own does not (ADR-0410 § 3).
+func (it *Item) BlockedByHand() bool {
+	for _, b := range it.Blocked {
+		if b.Until == "" && AwaitingThread(b.Reason) == "" {
+			return true
+		}
+	}
+	return false
+}

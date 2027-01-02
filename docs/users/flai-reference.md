@@ -3458,7 +3458,7 @@ Print what needs the operator, what the delegate decided for them, and what of t
 flai ledger [<thread>]
 ```
 
-Prints the decision ledger in three lists, each newest first (ADR-0433). It is worked out from the threads, the items, and the operator's preferences each time it is asked, and nothing keeps it, so it cannot disagree with them. It reads and writes nothing, and every session may run it.
+Prints the decision ledger in three lists, each newest first (ADR-0433). It is worked out from the threads, the items, and the operator's preferences each time it is asked, and nothing keeps it, so it cannot disagree with them. It only reads, and every session may run it.
 
 ```text
 Needs you        what only the operator can decide or do, each with why: a
@@ -3469,7 +3469,8 @@ Decided for you  the delegate's decisions on items that are not finished, and
                  each preference it inferred in the last 30 days, with the
                  command that strikes it
 Done             the decisions whose item was done or cancelled in the last 30
-                 days, and those the operator overruled in that time
+                 days, or whose thread on a document was resolved then, and
+                 those the operator overruled in that time
 ```
 
 A line has the time, the class of the decision, its verdict or why it needs the operator, what it is about, and the thread. Below the lists, flai says how many threads the delegate is still to take, or that it is off: what awaits the operator is then in the first list. Where the host's actions cannot be read, as in an agent's container, it says that it does not know.

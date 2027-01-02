@@ -252,14 +252,7 @@ func replyStarts(repo *workitem.Repo, st AgentState) []replyStart {
 // that skip a blocked story skip it for such a block alone, so that the
 // awaiting block costs no story an automatic restart, a send back's start,
 // or a start on a reply (ADR-0410 § 3).
-func blockedByHand(it *workitem.Item) bool {
-	for _, b := range it.Blocked {
-		if b.Until == "" && workitem.AwaitingThread(b.Reason) == "" {
-			return true
-		}
-	}
-	return false
-}
+func blockedByHand(it *workitem.Item) bool { return it.BlockedByHand() }
 
 // startRebaseStopped starts the agent of each story waiting before the
 // validating lane, in review with the lane or the baseline

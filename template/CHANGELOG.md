@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- S-1140 `design/workflows/roles/delegate.md` and the roles `README.md`: the operator may overrule a decision of the delegate's (ADR-0433). When they give no preference with it, the delegate is started to work one out from their answer, and decides nothing there. The role file says how to draw the rule, and when to write none. It needs flai 1.144.0 or newer: an older one starts no run for an overrule.
+- S-1140 `design/conventions/work-management.md` and `design/conventions/strategic-agents.md`: an entry headed `(overrule)` is the operator's answer in place of the delegate's. The agent undoes what it built on the decision, goes by the answer, and resolves the thread. No agent overrules one: it asks the operator. `flai thread overrule` and `flai ledger`, which lists the decisions, need flai 1.144.0 or newer.
+
 ## 1.1.114 - 2027-01-02
 
 - S-1137 The delegate waives criteria, answers permission prompts, and agrees to the acceptance of a story that changes a protected path (patch).

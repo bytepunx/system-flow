@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2027-01-01
+updated: 2027-01-02
 audience: agent
 order: 140
 status: active
@@ -106,7 +106,7 @@ What the planner, the orchestrator, the analyzer, and the curator do, what they 
 ## Asking the operator
 
 - Ask with `thread_open` on the item the question concerns, your recommended answer first: the planner on its epic or story, the orchestrator on the item a decision concerns, the analyzer on its report or issue, and the curator on the document the entry's fact belongs in, or on the entry, and only when the entry needs the operator's judgement. Mark a question that needs a credential, or whose answer is an act only the operator can carry out, as [work-management.md](work-management.md) says. No thread opens on an item that is done, cancelled, or archived: ask about one on the document the answer would change, on `system-flow.yaml` when it is the project's, or on an open story.
-- Then hold `wait_for_events` until the thread is answered, and meanwhile do what needs no answer. The orchestrator does not hold: it ends once its reasons are done, and the answer, a thread that awaits it, is a reason that starts it again. On a planner's thread, a confirmation by `flai serve` of the orchestrator's recommendation, after `orchestration.permissions.confirm_after`, is the answer, as the operator's confirmation is, and so is a decision by the delegate, an entry headed `delegate (decision)`.
+- Then hold `wait_for_events` until the thread is answered, and meanwhile do what needs no answer. The orchestrator does not hold: it ends once its reasons are done, and the answer, a thread that awaits it, is a reason that starts it again. On a planner's thread, a confirmation by `flai serve` of the orchestrator's recommendation, after `orchestration.permissions.confirm_after`, is the answer, as the operator's confirmation is, and so is a decision by the delegate, an entry headed `delegate (decision)`. An entry headed `<operator> (overrule)` on a plan's thread is the operator's answer in place of the delegate's ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md)). The planner undoes what it planned on that decision, goes by the answer, and resolves the thread. Only the operator overrules a decision, and no strategic agent does. When you find one wrong, ask the operator on a thread and say why.
 - Never ask in the conversation, and never guess past a missing input the operator owns: the cost of delay inputs are theirs, set only as `set_cost_of_delay` and `plan_backlog_stories` allow, inputs only, never a value and never on your own judgement. A story that has left ready misses no cost of delay input: a cost of delay orders only the stories in the backlog and ready, so ask for none on it.
 
 ## When in doubt
