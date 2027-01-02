@@ -3,10 +3,10 @@ id: S-1159
 type: story
 nature: remediation
 title: A refused Retry on a story's page shows nothing when the agent host action was turned off after the page loaded
-status: review
+status: done
 owner: alex
 created: 2027-01-02T08:59:18Z
-updated: 2027-01-02T12:50:19Z
+updated: 2027-01-02T12:58:11Z
 transitions:
   - to: ready
     at: 2027-01-02T11:48:16Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2027-01-02T12:50:19Z
     by: agent-S-1159
+  - to: validate
+    at: 2027-01-02T12:56:37Z
+    by: flai
+  - to: done
+    at: 2027-01-02T12:58:11Z
+    by: orchestrator
 tags: [flaiover]
 topics: [agents, dashboard]
 touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0582-a-refused-retry-on-a-story-s-page-shows-nothing-when-the-agent-host-action-was.md, design/issues/summary.md]
@@ -168,3 +174,16 @@ No folder touch.
 **Forecast.** 32m, flai's figure, unchanged. S-1146, a fix to one dashboard test file, took 27m.
 
 **Cost of delay.** 25 USD a week, flai's figure from the 10m of time lost per cycle at 150 USD an hour, unchanged. It rests on one occurrence, which a review found by reading the code and no operator reported.
+- 2027-01-02T12:56:37Z: moved to validate: approved by orchestrator at 2027-01-02T12:53:46Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 50e8cad80b10c36c209cad4e1f780b3384d38cc2
+- Lane: S-1159-20270102T125638Z
+- Enqueued verified: 624dc402582b7a7fb8c660304ea13ba74348cba8
+- At: 2027-01-02T12:58:11Z
+
+Verdict: both criteria are met at 624dc402582b7a7fb8c660304ea13ba74348cba8; two minor findings, neither leaving a criterion unmet.
+
+- 1: flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md
+- 2: design/issues/I-0582-a-refused-retry-on-a-story-s-page-shows-nothing-when-the-agent-host-action-was.md, design/issues/summary.md
