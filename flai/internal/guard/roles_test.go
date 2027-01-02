@@ -5,9 +5,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -469,6 +471,70 @@ func builtInFile(t *testing.T, name string, edits ...string) *roles.Role {
 		t.Fatal(problem)
 	}
 	return &r
+}
+
+// S-1240: the baseline role files the guard parses once are those
+// roles.BaselineFor parses anew, under every design folder a project may
+// name, and a verb that is no built-in role's has none.
+func TestTheBaselineRolesParsedOnceAreThoseParsedAnew(t *testing.T) {
+	for _, design := range []string{"design", "", "docs/plans", "plans/", "./design"} {
+		for role := range explains {
+			want, known := roles.BaselineFor(design, role)
+			if got, ok := baselineFor(design, role); !ok || !known || !reflect.DeepEqual(got, want) {
+				t.Errorf("%s under %q: %+v, want %+v", role, design, got, want)
+			}
+		}
+	}
+	for _, role := range []string{"", "review", "planner"} {
+		if got, ok := baselineFor("design", role); ok {
+			t.Errorf("%q has the baseline file %s", role, got.Path)
+		}
+	}
+}
+
+// S-1240: sessions judged side by side, each under its own role, design
+// folder, and permissions, are judged as when each is judged alone, and leave
+// the baseline role files they share as they were parsed.
+func TestSessionsJudgedSideBySideShareNothingOfTheirOwn(t *testing.T) {
+	type judged struct {
+		g Guard
+		c Call
+	}
+	var all []judged
+	for role := range explains {
+		for _, design := range []string{"design", "plans"} {
+			for _, p := range []manifest.Permissions{{}, {CommitRepos: true, RunCommands: true, RunScripts: true, PublishRepos: true, AcceptReviews: true, Publish: true}} {
+				s := Guard{Commands: g.Commands, Role: role, Served: true, Root: t.TempDir(), Design: design, Permissions: p, RolePermissions: p}
+				for _, line := range []string{"flai board", "git push origin main", "echo x > " + design + "/analysis/a.md", "sh -c 'flai move S-0001 ready'", "flai accept S-0001 --by orchestrator", "git -C /srv/other fetch origin"} {
+					all = append(all, judged{s, Call{Role: role, Kind: Shell, Command: line}})
+				}
+				all = append(all, judged{s, Call{Role: role, Kind: FlaiTool, Name: "item_move", Tool: "item_move", Args: Args{ID: "S-0001", To: Ready}}},
+					judged{s, Call{Role: role, Kind: FileWrite, Name: "Write", Path: design + "/analysis/a.md"}})
+			}
+		}
+	}
+	alone := make([]Verdict, len(all))
+	for i, j := range all {
+		alone[i] = Decide(j.g, j.c)
+	}
+	var wg sync.WaitGroup
+	for n := range 4 {
+		wg.Go(func() {
+			for i := range all {
+				at := (i + n*len(all)/4) % len(all)
+				if v := Decide(all[at].g, all[at].c); !reflect.DeepEqual(v, alone[at]) {
+					t.Errorf("%+v side by side: %+v, alone %+v", all[at].c, v, alone[at])
+				}
+			}
+		})
+	}
+	wg.Wait()
+	for role := range explains {
+		want, _ := roles.BaselineFor("design", role)
+		if got, _ := baselineFor("design", role); !reflect.DeepEqual(got, want) {
+			t.Errorf("the baseline file of %s changed as sessions were judged: %+v, want %+v", role, got, want)
+		}
+	}
 }
 
 // S-0416, ADR-0207: the planner is held to its role file, the project's

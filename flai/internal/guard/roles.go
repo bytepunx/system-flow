@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
@@ -150,6 +151,29 @@ type held struct {
 	away *elsewhere
 }
 
+// baselineRoles are flai's baseline role files by their verb, parsed once,
+// since flai embeds their text. They hold nothing of a project: baselineFor
+// gives each the path it has under a project's design folder. Every call
+// shares their lists, so nothing may write to one.
+var baselineRoles = sync.OnceValue(func() map[string]roles.Role {
+	out := map[string]roles.Role{}
+	for _, r := range roles.Baseline("") {
+		out[r.Role] = r
+	}
+	return out
+})
+
+// baselineFor is flai's baseline file of the role whose verb is role, as
+// roles.BaselineFor gives it under the design folder design, without parsing
+// it again; its lists are baselineRoles' own, to read only.
+func baselineFor(design, role string) (roles.Role, bool) {
+	r, ok := baselineRoles()[role]
+	if ok {
+		r.Path = path.Join(roles.Dir(design), path.Base(r.Path))
+	}
+	return r, ok
+}
+
 // roleHeld is the role, by its verb, as g holds it: from RoleFile, else, for
 // a built-in role, from flai's baseline file of it, or, while RoleProblem is
 // set or there is no file, a file that lists nothing, named after the role.
@@ -158,7 +182,7 @@ func (g Guard) roleHeld(role string) held {
 	file := g.RoleFile
 	h := held{g: g, file: roles.Role{Name: role, Role: role}, problem: g.RoleProblem}
 	if BuiltInFromFile(role) {
-		base, _ := roles.BaselineFor(g.Design, role)
+		base, _ := baselineFor(g.Design, role)
 		h.file.Name = base.Name
 		if file == nil {
 			file = &base
