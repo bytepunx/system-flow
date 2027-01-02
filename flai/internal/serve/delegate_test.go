@@ -2,6 +2,7 @@ package serve
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/ledger"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/preferences"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
@@ -1600,6 +1602,44 @@ func TestAThreadQueuedAgainKeepsWhyItWasLeftUndecided(t *testing.T) {
 	lab.undecided("while it goes", id, first.Ended, first.Why)
 	second := lab.ends(OutcomeWorked)
 	lab.undecided("once it ended", id, second.Ended, "ended with its work done, without deciding the thread")
+}
+
+// S-1140 criterion 10: the host API flai serve offers a dashboard has in its
+// ledger.get what the delegate's runs left undecided, and serves the ledger
+// with the problem said when that does not read.
+func TestTheLedgerServedSaysWhatTheDelegatesRunsLeftUndecided(t *testing.T) {
+	t.Parallel()
+	lab := newDelegateLab(t)
+	lab.o.Host.Enabled = func(action, _ string) bool { return action == hostapi.ActionDelegate }
+	id := lab.asks("planner-"+lab.story, "First")
+	read := func() *ledger.Ledger {
+		t.Helper()
+		c := defaultClient(lab.o, lab.l.entry, nil)
+		res, e := c.Methods["ledger.get"](t.Context(), c.Project, json.RawMessage(`{}`))
+		if e != nil {
+			t.Fatalf("ledger.get: %+v", e)
+		}
+		var l ledger.Ledger
+		if err := json.Unmarshal(res.(hostapi.Written).Data, &l); err != nil {
+			t.Fatal(err)
+		}
+		return &l
+	}
+	if l := read(); l.Delegate != ledger.On || len(l.NeedsYou) != 0 || l.ToTake != 1 || len(l.Problems) != 0 {
+		t.Errorf("before a run: %+v", l)
+	}
+	lab.fails()
+	lab.due()
+	run := lab.ends(OutcomeFailed)
+	if l := read(); len(l.NeedsYou) != 1 || l.NeedsYou[0].Thread != id || l.NeedsYou[0].Why.Kind != ledger.WhyUndecided || !strings.Contains(l.NeedsYou[0].Why.Words+l.NeedsYou[0].Why.Said, run.Why) || len(l.Problems) != 0 {
+		t.Errorf("after a run that failed with %q: %+v", run.Why, l)
+	}
+	if err := os.WriteFile(lab.o.Dir.delegateQueuesFile(), []byte(`{"cut`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if l := read(); l.Delegate != ledger.On || len(l.Problems) != 1 || !strings.Contains(l.Problems[0], "does not read") {
+		t.Errorf("with a reading that fails: %+v", l)
+	}
 }
 
 // With the host action off, or no such thread, the reading is empty. With no

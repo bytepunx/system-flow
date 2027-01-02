@@ -100,6 +100,7 @@ var hostAPIWrites = []string{
 	"orchestrate.start",        // start or stop a strategic agent
 	"orchestrate.stop",         // start or stop a strategic agent
 	"plan.run",                 // start an agent
+	"preference.strike",        // strikes one of the operator's preferences, and commits the record
 	"publish.run",              // tags and pushes
 	"queue.add",                // write the merge queue's state
 	"queue.hold",               // write the merge queue's state
@@ -134,6 +135,7 @@ var hostAPIWrites = []string{
 	"test.run",                 // run tiers; verify records its verdict and may commit
 	"thread.confirm",           // write threads
 	"thread.new",               // write threads
+	"thread.overrule",          // reverses a decision of the delegate's on a thread, and may write a story, a preference, and the digest
 	"thread.reply",             // write threads
 	"thread.resolve",           // write threads
 	"upgrade.abandon",          // removes the template upgrade's worktree, branch, and session

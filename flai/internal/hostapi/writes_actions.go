@@ -8,8 +8,10 @@ import (
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/ledger"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // ActionPush is the host action that lets a dashboard publish (S-0078,
@@ -415,6 +417,12 @@ type Host struct {
 	// or the configuration cannot be read, which project.info lays the
 	// project's manifest's over (ADR-0368). Nil reads as unset.
 	AutoRestarts func() *int
+	// Undecided reads the threads of repo's project that the delegate was
+	// given and did not decide, as flai serve keeps them, for ledger.get
+	// (S-1140, ADR-0433 § 10). on is whether the delegate host action is on:
+	// with it off there are none. Nil where no flai serve answers: ledger.get
+	// then says among its problems that they are not known.
+	Undecided func(repo *workitem.Repo, on bool) ([]ledger.Undecided, error)
 }
 
 // Entry is one host action asked for, whatever became of it.

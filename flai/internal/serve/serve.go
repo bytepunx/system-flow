@@ -28,6 +28,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/dashboard"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/ledger"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/watch"
@@ -1083,8 +1084,22 @@ func defaultClient(o Options, e Entry, key []byte) *channel.Client {
 	if h.Notify == nil {
 		h.Notify = c.Notify
 	}
+	// ledger.get lists the threads the delegate's runs left undecided (S-1140)
+	if h.Undecided == nil {
+		h.Undecided = o.Dir.ledgerUndecided
+	}
 	c.Methods = hostapi.MethodsFor(o.Version, o.Now, h)
 	return c
+}
+
+// ledgerUndecided is DelegateUndecided as the ledger takes it.
+func (d Dir) ledgerUndecided(repo *workitem.Repo, on bool) ([]ledger.Undecided, error) {
+	left, err := d.DelegateUndecided(repo, on)
+	out := make([]ledger.Undecided, len(left))
+	for i, u := range left {
+		out[i] = ledger.Undecided(u)
+	}
+	return out, err
 }
 
 // slowPaths are the folders the watcher looks at on its slow tier (S-0606):

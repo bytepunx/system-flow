@@ -228,6 +228,8 @@ export const METHODS: Readonly<Record<string, string>> = {
 	'kluster.teardown': '',
 	'kluster.up': '',
 	'kluster.workloads': '',
+	// S-1140: the decision ledger with each line's card, read under no host action (ADR-0433)
+	'ledger.get': '1.144.0',
 	// S-0785: a log flai wrote for the project, read from an offset, the log viewer's feed
 	'log.read': '',
 	// S-1096: the project's origin added, behind the push host action
@@ -262,6 +264,8 @@ export const METHODS: Readonly<Record<string, string>> = {
 	'paths.complete': '',
 	// S-0208: the planner for an epic or a story, gated by the plan host action
 	'plan.run': '',
+	// S-1140: a standing preference struck, under no host action (ADR-0433)
+	'preference.strike': '1.144.0',
 	'project.info': '',
 	'promote.candidates': '',
 	'publish.preview': '',
@@ -330,6 +334,9 @@ export const METHODS: Readonly<Record<string, string>> = {
 	'tests.manual': '1.127.11',
 	'thread.confirm': '',
 	'thread.new': '',
+	// S-1140: a decision of the delegate's reversed with the operator's answer, under no host action
+	// (ADR-0433)
+	'thread.overrule': '1.144.0',
 	'thread.reply': '',
 	'thread.resolve': '',
 	'threads.list': '',

@@ -483,6 +483,10 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 			})
 		},
 
+		// ledger.get: the decision ledger, with what the host knows of the
+		// delegate (S-1140).
+		methodLedger: ledgerGet(now, host),
+
 		// main.status: how git stands in the main checkout, asked of the clone
 		// alone (S-1096).
 		methodMainStatus: mainStatusRead(host),

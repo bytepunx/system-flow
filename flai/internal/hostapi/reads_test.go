@@ -40,6 +40,8 @@ var readPhase = map[string]struct{ params, phase string }{
 	"forge.status": {`{"id":"S-0001"}`, "forge.status"},
 	// S-1096
 	"main.status": {`{}`, "main.status"},
+	// S-1140
+	"ledger.get": {`{}`, "ledger.get"},
 }
 
 // readRefused is, per read, params refused before anything is read.
@@ -58,6 +60,8 @@ var readRefused = map[string][]string{
 	"forge.status": {`{"id":"T-0001"}`, `{"id":"E-0001"}`, `{"id":"../S-0001"}`, `{"id":"S-0001 --json"}`, `{}`, `[]`},
 	// S-1096
 	"main.status": {`"--all"`, `[1]`},
+	// S-1140
+	"ledger.get": {`"--json"`, `["TH-0001"]`},
 }
 
 func TestEveryReadIsCovered(t *testing.T) {
