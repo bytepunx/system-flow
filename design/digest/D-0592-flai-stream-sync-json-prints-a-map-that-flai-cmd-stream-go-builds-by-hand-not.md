@@ -2,7 +2,7 @@
 id: D-0592
 title: flai stream sync --json prints a map that flai/cmd/stream.go builds by hand, not the JSON of storygit's sync result, so a new result field needs its key added there too
 kind: decision
-sources: [S-0702, S-0689, T-3030, S-0914]
+sources: [S-0702, S-0689, T-3030, S-0914, S-1111, T-4784]
 topics: [cli, go, flai, git]
 paths: [flai/cmd/stream.go, flai/internal/storygit/sync.go]
 date: 2026-11-11
@@ -28,6 +28,8 @@ S-0914 added `installs`, the sub-project install commands the sync ran. Its narr
 installs is in flai stream sync --json's finished map only: installs run only after a clean rebase, as fixed and folded do (D-0592).
 ```
 
+S-1111 added `imports`, the files the sync took a doubled import out of ([ADR-0437](../adrs/0437-after-a-clean-rebase-flai-takes-out-the-branch-s-copy-of-an-import-that-main.md)), the same way (T-4784, commit 65c6fb1e1): the key in the finished map only, and a line for each file in `printSyncChecksOn` in `flai/cmd/stream_sync.go`, through which `flai task done` prints its sync too.
+
 So a result field that only a clean rebase fills goes in the finished map alone, not in the stopped one.
 
-Sources: S-0702, S-0689 (T-3030), S-0914.
+Sources: S-0702, S-0689 (T-3030), S-0914, S-1111 (T-4784).

@@ -3,10 +3,10 @@ id: S-1144
 type: story
 nature: remediation
 title: The operator-text guards do not run when only a page, a refusal's source, or the shell list changes
-status: in-progress
+status: review
 owner: alex
 created: 2027-01-01T15:21:21Z
-updated: 2027-01-01T17:20:36Z
+updated: 2027-01-02T01:11:53Z
 transitions:
   - to: ready
     at: 2027-01-01T15:27:47Z
@@ -14,8 +14,12 @@ transitions:
   - to: in-progress
     at: 2027-01-01T16:51:48Z
     by: agent-S-1144
+  - to: review
+    at: 2027-01-02T01:11:53Z
+    by: agent-S-1144
 blocked:
   - from: 2027-01-01T17:20:36Z
+    until: 2027-01-02T00:57:11Z
     reason: awaiting the operator on TH-1852
 tags: [flai, flaiover, tests]
 topics: [testing, docs, flaiover]
@@ -30,24 +34,38 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 945
+  seconds: 1818
   priced_by: harness
   turns:
     - day: 2027-01-01
       work: 8
+    - day: 2027-01-02
+      test_runs: 3
+      work: 25
   subagents:
     - type: general-purpose
       runs: 1
       calls: 4
       cost: 0.4344
       last: 2027-01-01T16:52:55Z
+    - type: verifier
+      runs: 3
+      calls: 11
+      cost: 0.7019
+      last: 2027-01-02T01:11:17Z
   models:
     - model: claude-opus-5-6
-      input: 28
-      output: 9373
-      cache_read: 1314198
-      cache_write: 372708
-      cost: 3.1664
+      input: 1825
+      output: 42970
+      cache_read: 6347590
+      cache_write: 775196
+      cost: 8.0696
+    - model: claude-sonnet-5-6
+      input: 30
+      output: 15233
+      cache_read: 519885
+      cache_write: 199001
+      cost: 0.7019
   strategic:
     - kind: planner
       seconds: 264
@@ -86,6 +104,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-01T15:27:08Z
+evidence:
+  - criterion: The cause I-0555 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 74ad1127dae04eb904b2b51604b716afccb134bf
+    files: [system-flow.yaml, flai/internal/verify/select_test.go, flai/internal/verify/newcommits_test.go, flai/cmd/suites_e2e_test.go]
+    test: TestRepositoryCloseOutRunsTheOperatorTextGuardWhenAFileItReadsChanges and TestRepositoryManifestRunsTheDashboardTextGuardWhenAFileItReadsChanges failed before the tiers were added and pass with them
+    by: agent-S-1144
+    at: 2027-01-02T01:11:49Z
+  - criterion: "I-0555 is closed with `flai issue close I-0555 --reason` saying what fixed it"
+    commit: 74ad1127dae04eb904b2b51604b716afccb134bf
+    files: [design/issues/I-0555-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md, design/issues/summary.md]
+    test: "I-0555 is closed with a reason naming both tiers; the close-out's check step passed at the head"
+    by: agent-S-1144
+    at: 2027-01-02T01:11:49Z
 ---
 # S-1144 The operator-text guards do not run when only a page, a refusal's source, or the shell list changes
 
@@ -94,8 +125,8 @@ finalized:
 This story remediates [I-0555](../../../design/issues/I-0555-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md), "The operator-text guards do not run when only a page, a refusal's source, or the shell list changes". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0555 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0555 is closed with `flai issue close I-0555 --reason` saying what fixed it
+- [x] The cause I-0555 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0555 is closed with `flai issue close I-0555 --reason` saying what fixed it
 
 ## Tasks
 - T-4950 Two test tiers run the operator-text guards when a file they read changes, with tests that reproduce I-0555

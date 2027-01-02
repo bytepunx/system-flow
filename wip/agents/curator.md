@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 724.8283
-accrued_seconds: 128888
-tasks_completed: 514
-last_run: 2027-01-01T19:33:27Z
+accrued_cost: 726.5278
+accrued_seconds: 129257
+tasks_completed: 515
+last_run: 2027-01-02T00:40:01Z
 ---
 
 # Curator activity
@@ -4122,3 +4122,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0864, D-0865
 - Seconds: 247
 - Cost: 1.5636 USD, estimated
+
+### 2027-01-02T00:40:01Z
+
+- Summary: Curation is finished: took in S-1111, the only accepted story with candidates since the last run; wrote no new entry; merged S-1111 into D-0554 (a story's agent works short tasks itself), D-0591 (a story's own ADR is amended in place before it reaches main), and D-0592 (a new sync result field needs its key in `flai/cmd/stream.go`, here `imports`); left out I-0599's cause and fix and two other S-1111 decisions, since ADR-0437 states them; absorbed nothing, having run a design search on all 132 active titles, judged most by the headings it returned, and read passages for about two dozen of the closest; `flai digest compact` compacted nothing and updated the citers of 1 entry.
+- Trigger: accepted S-1111
+- Items: D-0554, D-0591, D-0592
+- Seconds: 369
+- Cost: 1.6995 USD, estimated

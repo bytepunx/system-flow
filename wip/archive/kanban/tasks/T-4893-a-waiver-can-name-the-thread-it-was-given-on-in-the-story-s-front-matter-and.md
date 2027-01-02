@@ -34,11 +34,11 @@ usage:
       cache_write: 37443
       cost: 0.3206
     - model: claude-sonnet-5-6
-      input: 68
-      output: 43574
-      cache_read: 3975438
-      cache_write: 443931
-      cost: 1.9432
+      input: 77
+      output: 44867
+      cache_read: 3974917
+      cache_write: 466287
+      cost: 2.012
 ---
 # T-4893 A waiver can name the thread it was given on, in the story's front matter and wherever flai shows it
 

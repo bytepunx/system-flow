@@ -3,11 +3,11 @@ id: T-4950
 type: task
 nature: remediation
 title: Two test tiers run the operator-text guards when a file they read changes, with tests that reproduce I-0555
-status: in-progress
+status: done
 parent: S-1144
 owner: alex
 created: 2027-01-01T15:24:42Z
-updated: 2027-01-01T16:52:32Z
+updated: 2027-01-02T01:02:01Z
 transitions:
   - to: ready
     at: 2027-01-01T16:52:32Z
@@ -15,21 +15,30 @@ transitions:
   - to: in-progress
     at: 2027-01-01T16:52:32Z
     by: agent-S-1144
+  - to: done
+    at: 2027-01-02T01:02:01Z
+    by: agent-S-1144
 stream: S-1144
 tags: [flai, flaiover, tests]
 touches: [system-flow.yaml, flai/internal/verify/select_test.go, flai/internal/verify/newcommits_test.go, flai/cmd/suites_e2e_test.go]
 usage:
   source: log
-  seconds: 900
+  seconds: 1174
   estimated: true
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 9
-      output: 3044
-      cache_read: 426855
-      cache_write: 121057
-      cost: 1.0285
+      input: 1029
+      output: 22106
+      cache_read: 3282715
+      cache_write: 349422
+      cost: 3.8104
+    - model: claude-sonnet-5-6
+      input: 19
+      output: 9691
+      cache_read: 330730
+      cache_write: 126597
+      cost: 0.4465
 ---
 # T-4950 Two test tiers run the operator-text guards when a file they read changes, with tests that reproduce I-0555
 

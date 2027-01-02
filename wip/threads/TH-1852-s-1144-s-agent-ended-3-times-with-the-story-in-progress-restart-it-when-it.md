@@ -4,10 +4,10 @@ title: "S-1144's agent ended 3 times with the story in progress; restart it when
 anchor:
   path: wip/kanban/stories/S-1144-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md
   item: S-1144
-status: open
-participants: [flai serve]
+status: resolved
+participants: [flai serve, alex]
 created: 2027-01-01T17:20:36Z
-updated: 2027-01-01T17:20:36Z
+updated: 2027-01-02T00:57:10Z
 ---
 
 # TH-1852 S-1144's agent ended 3 times with the story in progress; restart it when it should go on
@@ -60,3 +60,6 @@ The move of S-1144 to review resolves this thread, since an agent went on to mak
   }
 ]
 ```
+
+### 2027-01-02T00:57:10Z alex
+Resolved.

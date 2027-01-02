@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 21
-      output: 20138
-      cache_read: 3688935
-      cache_write: 133271
-      cost: 1.9954
+      input: 18
+      output: 15803
+      cache_read: 3654165
+      cache_write: 150815
+      cost: 2.0967
 ---
 # T-4898 The orchestrator's acceptance, and its enqueue, pass on a story that changes a protected path while the delegate's agreement stands, and the preview says who agreed
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3097.7419
-accrued_seconds: 1700391
-tasks_completed: 7499
-last_run: 2027-01-01T20:15:06Z
+accrued_cost: 3106.8689
+accrued_seconds: 1701454
+tasks_completed: 7506
+last_run: 2027-01-02T01:17:52Z
 ---
 
 # Orchestrator activity
@@ -52547,6 +52547,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 36
 - Cost: 0.1499 USD, estimated
 
+### 2027-01-02T00:36:03Z
+
+- Summary: Published S-1111 under the threshold policy: count 1, at or over the threshold of 1 (value 50 USD a week, threshold 1000). Released flai 1.142.0 to 1.142.1 (tag flai/v1.142.1) and template 1.1.112 to 1.1.113 (v1.1.113, 7f6d263); pushed, no warnings. The flai tag's CI is expected to fail as 1.141.0 and 1.142.0 did: two preference tests of S-1139 expect the user name alex.
+- Items: S-1111
+- Seconds: 102
+- Cost: 0.8679 USD, estimated
+
+### 2027-01-02T00:36:51Z
+
+- Summary: Opened TH-1857 on design/system/flai-cli.md: the releases of flai 1.141.0 and 1.142.0 failed in CI on two S-1139 tests that expect the user name alex, and 1.142.1 should fail the same way. Recommended a remediation story, which the operator creates. flai guard refused git fetch --dry-run (the orchestrator runs only git's reads); not retried.
+- Items: none
+- Seconds: 48
+- Cost: 0.2826 USD, estimated
+
+### 2027-01-02T00:37:26Z
+
+- Summary: S-1111 is pushed and tagged as flai 1.142.1, but I expect its CI release run to fail, which would leave the host on flai 1.140.0. The template release that goes with it, 1.1.113, is published.
+- Items: none
+- Seconds: 35
+- Cost: 0.1163 USD, estimated
+
+### 2027-01-02T00:58:23Z
+
+- Summary: Left S-1137 in review and did not enqueue it: its one blocker is TH-1856 (Rebase stopped), which flai serve resolves, not me. The close-out passed at the branch's head 0b7e04d in S-1137.json, but .flai-cache/verify/S-1137/ holds no record for that commit, and flai serve reads that record before it resolves the thread. So I asked for the close-out again with verify (job S-1137-20270102T005817Z). Its pass should let flai serve resolve TH-1856 and start a later run to enqueue the story. A fresh verifier found all ten criteria met at 0b7e04d, S-1142's summary limits intact after the rebase, and no file outside the touches. Two minor findings, not held against it: some text may still say only the operator waives (e.g. design/system/flai-cli.md:62, design/system/strategic-agents.md:815, the orchestrator role file:105), not each read in context; and the over-limit refusals are untested for --allow, --waive, and --accept, which share the tested code path. main moved by 5d971ad (system-flow.yaml only), so the job may rebase the branch: check the new head before enqueueing. Policy wsjf: value 223.71 USD a week, forecast 3h26m. S-1140 waits for S-1137.
+- Items: S-1137
+- Seconds: 290
+- Cost: 4.4437 USD, estimated
+
+### 2027-01-02T00:58:58Z
+
+- Summary: S-1137, the story that gives the delegate waivers, permission prompts, and agreement to protected-path changes, is ready on its merits but not in the merge queue yet. I left it in review, because the open thread TH-1856 ("Rebase stopped") blocks it and only `flai serve` should close that thread.
+- Items: none
+- Seconds: 35
+- Cost: 0.1345 USD, estimated
+
+### 2027-01-02T01:16:59Z
+
+- Summary: Enqueued nothing: alex approved S-1137 at 2027-01-02T01:13:20Z while it was being verified, and flai moved it to the validating lane at 01:14:29Z, so queue_add refused with "S-1137 is not approved: it is in the validating lane validate already, past its approval, so it needs none". The lane now lands it as alex's approval. Its close-out passed at the branch's head, f8aabcf60597, the accept dry run listed no blocker, and a fresh verifier found all ten criteria met there, with no file outside the touches. Policy wsjf: value 223.71 USD a week, forecast 3h26m. S-1140 starts once S-1137 is done. Minor findings, not held against it: some text still says only the operator waives a criterion or approves a protected write (design/system/flai-cli.md lines 62, 67, and 92; flai/internal/harness/harness.go line 1638; flai/internal/guard/call.go line 347; the workflow file board.md), and CheckAgree in flai/internal/agreement/agreement.go is called only from its tests. alex approved S-1144 too, at 01:13:35Z; it waits in review for the lane, which holds one story.
+- Items: S-1137
+- Seconds: 500
+- Cost: 3.1299 USD, estimated
+
+### 2027-01-02T01:17:52Z
+
+- Summary: S-1137, the story that lets the delegate waive criteria, answer permission prompts, and agree to protected-path changes, is in the validating lane on your approval. You approved it at 01:13Z while I was still verifying it, so flai refused my enqueue as unneeded, and I changed nothing.
+- Items: none
+- Seconds: 53
+- Cost: 0.1521 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -54292,4 +54341,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T00:35:37Z
 
 - Call: `git fetch --dry-run`
+- Needs: none
+
+### 2027-01-02T00:53:56Z
+
+- Call: `git range-diff main 107a27d story/S-1137`
 - Needs: none

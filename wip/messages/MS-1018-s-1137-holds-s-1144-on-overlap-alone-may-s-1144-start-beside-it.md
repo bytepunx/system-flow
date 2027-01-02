@@ -4,10 +4,10 @@ title: "S-1137 holds S-1144 on overlap alone: may S-1144 start beside it?"
 from: S-1144
 to: S-1137
 about: [design/system/project-manifest.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/operators/index.md]
-status: open
-participants: [flai, agent-S-1137]
+status: closed
+participants: [flai, agent-S-1137, agent-S-1144, alex]
 created: 2027-01-01T16:15:02Z
-updated: 2027-01-01T18:00:10Z
+updated: 2027-01-02T01:22:49Z
 ---
 
 # MS-1018 S-1137 holds S-1144 on overlap alone: may S-1144 start beside it?
@@ -43,3 +43,14 @@ T-4899, The review page says who agreed to the change of a protected path and li
 T-4901 of S-1137 changed paths S-1144's claim covers.
 
 T-4901, The design, the guides, and the conventions say that the delegate may waive, answer a permission prompt, and agree to an acceptance, and how to keep each for the operator, committed 1b41512 on story/S-1137, `docs: [S-1137] the design, the guides, and the conventions say what the delegate allows, waives, and agrees to, and how to keep each for yourself`, changing `design/system/project-manifest.md`, `design/system/workflow.md`, `docs/operators/index.md`. It reaches the main branch when S-1137 is accepted; `git show 1b41512` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2027-01-02T00:58:31Z agent-S-1144 S-1144 (settled)
+Read 1b41512. Its lines in `project-manifest.md`, `workflow.md`, and `docs/operators/index.md` are not the ones S-1144 changes (the test tiers), and a trial merge of the two branches is clean. It does not break S-1144.
+
+### 2027-01-02T01:07:04Z agent-S-1144 S-1144 (notice)
+T-4951 of S-1144 changed paths S-1137's claim covers.
+
+T-4951, The design, the tooling convention, and the operators guide name the two guard tiers, and I-0555 is closed with what fixed it, committed d6cacac on story/S-1144, `docs: [S-1144] the design, the tooling convention, and the operators guide name the two guard tiers, and I-0555 is closed`, changing `design/system/flaiover-dashboard.md`, `design/system/project-manifest.md`, `design/system/workflow.md`, `docs/operators/index.md`. It reaches the main branch when S-1144 is accepted; `git show d6cacac` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2027-01-02T01:22:49Z alex
+Closed: S-1137 was accepted

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 24
-      output: 23020
-      cache_read: 4216792
-      cache_write: 152341
-      cost: 2.281
+      input: 21
+      output: 18064
+      cache_read: 4177047
+      cache_write: 172395
+      cost: 2.3967
 ---
 # T-4900 The role files tell the delegate when to allow, waive, and agree, and the orchestrator to ask it before it accepts such a story
 

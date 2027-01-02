@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 35
-      output: 33145
-      cache_read: 6071573
-      cache_write: 219348
-      cost: 3.2843
+      input: 30
+      output: 26010
+      cache_read: 6014346
+      cache_write: 248224
+      cost: 3.4509
 ---
 # T-4901 The design, the guides, and the conventions say that the delegate may waive, answer a permission prompt, and agree to an acceptance, and how to keep each for the operator
 

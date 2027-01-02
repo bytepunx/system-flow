@@ -35,11 +35,11 @@ usage:
       cache_write: 538951
       cost: 4.6148
     - model: claude-sonnet-5-6
-      input: 19
-      output: 12102
-      cache_read: 1104108
-      cache_write: 123294
-      cost: 0.5397
+      input: 21
+      output: 12461
+      cache_read: 1103963
+      cache_write: 129503
+      cost: 0.5588
 ---
 # T-4896 A thread can ask for the acceptance of a story that changes a protected path, and a decision can agree to it for those files as they were read
 

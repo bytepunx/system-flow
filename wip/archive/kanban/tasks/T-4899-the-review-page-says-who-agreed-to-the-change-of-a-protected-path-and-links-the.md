@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 13
-      output: 12200
-      cache_read: 2234746
-      cache_write: 80735
-      cost: 1.2088
+      input: 11
+      output: 9573
+      cache_read: 2213682
+      cache_write: 91363
+      cost: 1.2702
 ---
 # T-4899 The review page says who agreed to the change of a protected path and links the thread, and a waiver links the thread it was given on
 
