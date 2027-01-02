@@ -2,8 +2,10 @@ package preferences
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -161,7 +163,11 @@ func TestRefusals(t *testing.T) {
 		return func(r *workitem.Repo) error {
 			o := opts("A new rule")
 			f(&o)
+			_, asked := Check(r, o)
 			_, err := Add(r, o)
+			if fmt.Sprint(asked) != fmt.Sprint(err) {
+				t.Errorf("the check says %v, and the write %v", asked, err)
+			}
 			return err
 		}
 	}
@@ -218,6 +224,58 @@ func TestRefusals(t *testing.T) {
 				t.Errorf("%s (record %v): the record changed to\n%s", c.name, there, got)
 			}
 		}
+	}
+}
+
+// S-1140: Check answers the entry Add writes next, and writes nothing, neither
+// a record nor the folder it goes in.
+func TestCheckWritesNothing(t *testing.T) {
+	r := newRepo(t, "design")
+	for n := range 2 {
+		was := content(t, r)
+		opt := opts(fmt.Sprintf("Rule %d", n))
+		want, err := Check(r, opt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := content(t, r); got != was {
+			t.Errorf("the check wrote\n%s", got)
+		}
+		if _, err := os.Stat(filepath.Dir(recordFile(r))); n == 0 && !os.IsNotExist(err) {
+			t.Errorf("the check made the record's folder: %v", err)
+		}
+		got, err := Add(r, opt)
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("Add wrote %+v, and the check said %+v: %v", got, want, err)
+		}
+	}
+}
+
+// S-1140: a stated rule that applies is found by its words and its thread.
+func TestStatingFindsTheRuleOfAThread(t *testing.T) {
+	r := newRepo(t, "design")
+	add(t, r, "Keep it exact")
+	inferred := opts("Keep it short")
+	inferred.Kind = Inferred
+	if _, err := Add(r, inferred); err != nil {
+		t.Fatal(err)
+	}
+	thread := opts("").Threads[0]
+	for _, c := range []struct {
+		rule, thread string
+		want         bool
+	}{
+		{"keep  it exact.", thread, true}, {"Keep it exact", "TH-9999", false}, {"Keep it", thread, false}, {"Keep it short", thread, false},
+	} {
+		if e, ok := read(t, r).Stating(c.rule, c.thread); ok != c.want || ok && e.ID != "P-01" {
+			t.Errorf("%q of %s: %+v %v", c.rule, c.thread, e, ok)
+		}
+	}
+	if _, err := Strike(r, StrikeOptions{ID: "P-01", By: "alex"}); err != nil {
+		t.Fatal(err)
+	}
+	if e, ok := read(t, r).Stating("Keep it exact", thread); ok {
+		t.Errorf("a struck rule is found: %+v", e)
 	}
 }
 

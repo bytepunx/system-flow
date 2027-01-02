@@ -105,11 +105,14 @@ domains:
   - name: delivery
     may_import: [foundation, project, distribution, threads, branches, documents, check]
     packages:
+      - internal/agreement
       - internal/checksstate
+      - internal/decide
       - internal/forge
       - internal/inbox
       - internal/kluster
       - internal/mergequeue
+      - internal/overrule
       - internal/preview
       - internal/sendback
       - internal/storystart

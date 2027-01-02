@@ -298,6 +298,16 @@ func TestWhatChangedSinceTheAgreement(t *testing.T) {
 		{"the thread resolved by the operator", nil, func(l *lab, th string) { resolve(l, th, "alex", "") }, Stands, nil, ""},
 		{"the operator answered", nil, func(l *lab, th string) { reply(l, th, "alex", "No.") }, Fell, nil, "the operator (alex) wrote"},
 		{"the story's owner answered", nil, func(l *lab, th string) { reply(l, th, "sam", "No.") }, Fell, nil, "the operator (sam) wrote"},
+		{"the operator overruled it", nil, overrule, Fell, nil, "the operator (alex) wrote"},
+		{"the operator overruled it once it was resolved", nil, func(l *lab, th string) {
+			resolve(l, th, "orchestrator", "Agreed.")
+			overrule(l, th)
+		}, Fell, nil, "the operator (alex) wrote"},
+		{"overruled, and agreed to again", nil, func(l *lab, th string) {
+			overrule(l, th)
+			reply(l, th, "orchestrator", "May it land now?")
+			l.agree(th)
+		}, Stands, nil, ""},
 		{"the orchestrator wrote", nil, func(l *lab, th string) { reply(l, th, "orchestrator", "Thanks.") }, Stands, nil, ""},
 		{"a later decision that does not agree", nil, func(l *lab, th string) {
 			reply(l, th, "orchestrator", "And now?")
@@ -355,6 +365,14 @@ func resolve(l *lab, th, by, reason string) {
 func reply(l *lab, th, by, text string) {
 	l.t.Helper()
 	if _, err := threads.Reply(l.repo, th, by, text, l.next()); err != nil {
+		l.t.Fatal(err)
+	}
+}
+
+// overrule is the operator's overrule of the newest decision on th (S-1140).
+func overrule(l *lab, th string) {
+	l.t.Helper()
+	if _, err := threads.OverruleDecision(l.repo, th, threads.OverruleOptions{By: "alex", Answer: "It may not land."}, l.next()); err != nil {
 		l.t.Fatal(err)
 	}
 }

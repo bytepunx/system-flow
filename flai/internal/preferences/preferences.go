@@ -148,6 +148,18 @@ func (r Record) Find(id string) (Entry, bool) {
 	return Entry{}, false
 }
 
+// Stating is the stated entry that applies, holds rule word for word, and
+// names thread, a thread's ID, among those it came from, and whether there is
+// one.
+func (r Record) Stating(rule, thread string) (Entry, bool) {
+	for _, e := range r.Entries {
+		if e.Kind == Stated && sameWords(e.Rule, rule) && slices.Contains(e.Threads, thread) {
+			return e, true
+		}
+	}
+	return Entry{}, false
+}
+
 // ProblemsOf are the problems of the entry with the number id.
 func (r Record) ProblemsOf(id string) []Problem {
 	var out []Problem
@@ -511,6 +523,28 @@ type AddOptions struct {
 // entry without a problem, a rule that still applies word for word, a text
 // with the shape of a secret, and any write to a record with a problem.
 func Add(repo *workitem.Repo, opt AddOptions) (Entry, error) {
+	opt, change, err := adding(opt)
+	if err != nil {
+		return Entry{}, err
+	}
+	return write(repo, opt.Now, change)
+}
+
+// Check refuses what Add would refuse, and answers the entry as Add would
+// write it now, with its number. It writes nothing and takes no lock, so that
+// a caller can ask it before it writes what goes with a preference.
+func Check(repo *workitem.Repo, opt AddOptions) (Entry, error) {
+	opt, change, err := adding(opt)
+	if err != nil {
+		return Entry{}, err
+	}
+	c, err := changed(repo, opt.Now, change)
+	return c.entry, err
+}
+
+// adding is opt with its time, and the change of the record that adds the
+// entry it describes, or why the record could not hold it.
+func adding(opt AddOptions) (AddOptions, func(Record) (string, Entry, error), error) {
 	if opt.Now.IsZero() {
 		opt.Now = time.Now()
 	}
@@ -519,33 +553,33 @@ func Add(repo *workitem.Repo, opt AddOptions) (Entry, error) {
 		Kind: strings.TrimSpace(opt.Kind), Since: opt.Now.UTC().Format(time.DateOnly),
 	}
 	if err := oneLine(FieldRule, e.Rule); err != nil {
-		return Entry{}, err
+		return opt, nil, err
 	}
 	if sentences(e.Rule) > 1 {
-		return Entry{}, refuse("the rule is more than one sentence: say it in one, and when it holds in %s", FieldApplies)
+		return opt, nil, refuse("the rule is more than one sentence: say it in one, and when it holds in %s", FieldApplies)
 	}
 	if err := oneLine(FieldApplies, e.Applies); err != nil {
-		return Entry{}, err
+		return opt, nil, err
 	}
 	if e.Kind != Stated && e.Kind != Inferred {
-		return Entry{}, refuse("a preference is %s or %s, not %q", Stated, Inferred, e.Kind)
+		return opt, nil, refuse("a preference is %s or %s, not %q", Stated, Inferred, e.Kind)
 	}
 	for _, t := range opt.Threads {
 		id, ok := canonicalThread(t)
 		if !ok {
-			return Entry{}, refuse("%q is no thread's ID: name one such as TH-0001", t)
+			return opt, nil, refuse("%q is no thread's ID: name one such as TH-0001", t)
 		}
 		if opt.ThreadExists != nil && !opt.ThreadExists(id) {
-			return Entry{}, refuse("this project has no thread %s: name one the preference came from", id)
+			return opt, nil, refuse("this project has no thread %s: name one the preference came from", id)
 		}
 		if !slices.Contains(e.Threads, id) {
 			e.Threads = append(e.Threads, id)
 		}
 	}
 	if len(e.Threads) == 0 {
-		return Entry{}, refuse("a preference names at least one thread it came from")
+		return opt, nil, refuse("a preference names at least one thread it came from")
 	}
-	return write(repo, opt.Now, func(rec Record) (string, Entry, error) {
+	return opt, func(rec Record) (string, Entry, error) {
 		for _, old := range rec.Entries {
 			if sameWords(old.Rule, e.Rule) {
 				return "", Entry{}, refuse("%s holds this rule already, and it still applies", old.ID)
@@ -566,7 +600,7 @@ func Add(repo *workitem.Repo, opt AddOptions) (Entry, error) {
 		}
 		e.ID = formatID(top + 1)
 		return insert(rec, e, e.render()), e, nil
-	})
+	}, nil
 }
 
 // StrikeOptions describe a strike.
@@ -640,25 +674,47 @@ func sameWords(a, b string) bool {
 	return strings.EqualFold(norm(a), norm(b))
 }
 
-// write changes the record under its lock: change answers the new text and
-// the entry it changed, which write reads back from that text. A text that
-// does not read back whole, or that the markdown lint refuses, is not written.
+// write changes the record under its lock, as changed has it.
 func write(repo *workitem.Repo, now time.Time, change func(Record) (string, Entry, error)) (Entry, error) {
 	unlock, err := filelock.Lock(filepath.Join(repo.CacheDir(), "preferences.lock"), lockWait)
 	if err != nil {
 		return Entry{}, fmt.Errorf("writing the operator's preferences: %w", err)
 	}
 	defer unlock()
-	rec, err := Read(repo)
+	c, err := changed(repo, now, change)
 	if err != nil {
 		return Entry{}, err
+	}
+	if err := os.MkdirAll(filepath.Dir(c.file), 0o755); err != nil {
+		return Entry{}, fmt.Errorf("writing the operator's preferences: %w", err)
+	}
+	if err := atomicfile.WriteFile(c.file, []byte(c.text), 0o644); err != nil {
+		return Entry{}, fmt.Errorf("writing the operator's preferences: %w", err)
+	}
+	return c.entry, nil
+}
+
+// changedRecord is the record's file, its text after a change, and the entry
+// the change made, as it reads back from that text.
+type changedRecord struct {
+	file, text string
+	entry      Entry
+}
+
+// changed is the record after change, not written: change answers the new text
+// and the entry it changed, which changed reads back from that text. It refuses
+// a text that does not read back whole, or that the markdown lint refuses.
+func changed(repo *workitem.Repo, now time.Time, change func(Record) (string, Entry, error)) (changedRecord, error) {
+	rec, err := Read(repo)
+	if err != nil {
+		return changedRecord{}, err
 	}
 	if len(rec.Problems) > 0 {
 		lines := []string{fmt.Sprintf("%s has %d problem(s), so nothing was written; fix them and run it again:", rec.Path, len(rec.Problems))}
 		for _, p := range rec.Problems {
 			lines = append(lines, "  "+p.String())
 		}
-		return Entry{}, refuse("%s", strings.Join(lines, "\n"))
+		return changedRecord{}, refuse("%s", strings.Join(lines, "\n"))
 	}
 	before := rec.Text
 	day := now.UTC().Format(time.DateOnly)
@@ -667,28 +723,22 @@ func write(repo *workitem.Repo, now time.Time, change func(Record) (string, Entr
 	}
 	text, want, err := change(rec)
 	if err != nil {
-		return Entry{}, err
+		return changedRecord{}, err
 	}
 	text = stamp(text, day)
 	after := Parse(text)
 	if len(after.Problems) > 0 {
-		return Entry{}, refuse("the record could not hold it: %s", after.Problems[0].Message)
+		return changedRecord{}, refuse("the record could not hold it: %s", after.Problems[0].Message)
 	}
 	e, found := after.Find(want.ID)
 	if !found || !slices.Equal(e.render(), want.render()) || len(after.Entries)+len(after.Struck) < len(rec.Entries)+len(rec.Struck) {
-		return Entry{}, refuse("the record could not hold it: %s does not read back from it as given", want.ID)
+		return changedRecord{}, refuse("the record could not hold it: %s does not read back from it as given", want.ID)
 	}
 	file := filepath.Join(repo.Root, filepath.FromSlash(rec.Path))
 	if err := repo.LintGuard(file, before, text); err != nil {
-		return Entry{}, err
+		return changedRecord{}, err
 	}
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-		return Entry{}, fmt.Errorf("writing the operator's preferences: %w", err)
-	}
-	if err := atomicfile.WriteFile(file, []byte(text), 0o644); err != nil {
-		return Entry{}, fmt.Errorf("writing the operator's preferences: %w", err)
-	}
-	return e, nil
+	return changedRecord{file: file, text: text, entry: e}, nil
 }
 
 // blank is a record with no entry.
