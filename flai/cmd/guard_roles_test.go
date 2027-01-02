@@ -300,11 +300,16 @@ func TestGuardLetsTheDelegateRunFlaiByTheProjectsScript(t *testing.T) {
 
 // ADR-0433 §7: the delegate is held to the main checkout's delegate.md even
 // once its session stands in a story's worktree whose copy lists more, so
-// that a story's branch gives it nothing before the story is accepted.
+// that a story's branch gives it nothing before the story is accepted. The
+// project's folder is resolved, since git names it so and the guard compares
+// paths as text, and the temporary folder is a symbolic link on macOS (I-0642).
 func TestGuardHoldsTheDelegateToTheMainCheckoutsFile(t *testing.T) {
 	t.Setenv("FLAI_ROLE", guard.RoleDecide)
 	t.Setenv("FLAI_AGENT", "delegate")
-	root := guardedProject(t, map[string]string{"delegate.md": baselineDelegate(t)}, "")
+	root, err := filepath.EvalSymlinks(guardedProject(t, map[string]string{"delegate.md": baselineDelegate(t)}, ""))
+	if err != nil {
+		t.Fatal(err)
+	}
 	gitIn(t, root, "init", "-q", "-b", "main")
 	gitIn(t, root, "add", "-A")
 	gitIn(t, root, "commit", "-q", "-m", "x")
