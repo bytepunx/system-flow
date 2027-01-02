@@ -7,11 +7,11 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T12:59:37Z
-updated: 2027-01-02T10:06:37Z
+updated: 2027-01-02T10:09:20Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, forge]
-touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/serve.go, flai/internal/serve/restart.go, flai/internal/serve/flow.go, flai/internal/serve/commit.go, flai/internal/serve/kinds.go, flai/cmd/forge.go, flai/cmd/accept_remote.go, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, flai/internal/serve/base.go, flai/internal/serve/base_test.go, flai/internal/serve/projects.go, flai/internal/serve/projects_test.go, flai/internal/serve/serve_test.go, flai/internal/serve/flow_test.go, flai/internal/serve/kinds_test.go, flai/internal/serve/kluster.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/candidates.go, flai/internal/serve/agents_restart.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/outdated_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/reads.go, flai/cmd/accept_remote_test.go, flai/cmd/root.go, flai/cmd/serve.go, design/system/flaiover-dashboard.md, flai/internal/serve/base/base.go, flai/internal/serve/base/base_test.go, flai/internal/serve/forgepass/forge.go, flai/internal/serve/forgepass/forge_test.go, flai/internal/serve/forgepass/forgemerge.go, flai/internal/serve/forgepass/forgemerge_test.go, flai/internal/serve/forgepass/forgestatus.go, flai/internal/serve/forgepass/forgestatus_test.go, flai/internal/serve/servetest/servetest.go, flai/internal/serve/quoted_output_test.go]
+touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/serve.go, flai/internal/serve/restart.go, flai/internal/serve/flow.go, flai/internal/serve/commit.go, flai/internal/serve/kinds.go, flai/cmd/forge.go, flai/cmd/accept_remote.go, flai/domains.yaml, design/system/code-domains.md, design/system/flai-cli.md, flai/internal/serve/base.go, flai/internal/serve/base_test.go, flai/internal/serve/projects.go, flai/internal/serve/projects_test.go, flai/internal/serve/serve_test.go, flai/internal/serve/flow_test.go, flai/internal/serve/kinds_test.go, flai/internal/serve/kluster.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/candidates.go, flai/internal/serve/agents_restart.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/outdated_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/reads.go, flai/cmd/accept_remote_test.go, flai/cmd/root.go, flai/cmd/serve.go, design/system/flaiover-dashboard.md, flai/internal/serve/base/base.go, flai/internal/serve/base/base_test.go, flai/internal/serve/forgepass/forge.go, flai/internal/serve/forgepass/forge_test.go, flai/internal/serve/forgepass/forgemerge.go, flai/internal/serve/forgepass/forgemerge_test.go, flai/internal/serve/forgepass/forgestatus.go, flai/internal/serve/forgepass/forgestatus_test.go, flai/internal/serve/servetest/servetest.go, flai/internal/serve/quoted_output_test.go, system-flow.yaml, flai/internal/verify/select_test.go]
 after: [S-1118]
 agent:
   harness: claude-code
@@ -52,10 +52,10 @@ cost_of_delay:
   at: 2027-01-02T09:33:01Z
 forecast:
   duration: 2h
-  delivery: 2027-01-03T06:06:00Z
-  basis: "Its own forecast of 2h; 18th in the pull order with an in-progress limit of 2, behind S-1235, S-1240, S-1114, S-1115, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1116."
+  delivery: 2027-01-03T05:58:00Z
+  basis: "Its own forecast of 2h; 18th in the pull order with an in-progress limit of 2, behind S-1235, S-1240, S-1116, S-1114, S-1115, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
-  at: 2027-01-02T10:06:37Z
+  at: 2027-01-02T10:09:20Z
 finalized:
   by: orchestrator
   at: 2027-01-02T09:42:14Z
@@ -100,6 +100,7 @@ Planned on 2026-12-31 by planner-E-0048, revisited the same day by planner-S-111
   - Callers, from `flai touches suggest --refs` on the names that move: `flai/cmd/root.go`, `flai/cmd/serve.go`, `accept_remote_test.go`, `agents_restart.go`, and `flai/internal/hostapi/reads.go`, whose comments name two of them.
   - Layout: `base.go` and `base_test.go` of `serve` are new files, for what it keeps over the base. `projects.go`, `kluster.go`, `orchestrate_hold.go`, and `candidates.go` define code that moves, and six test files hold tests or helpers that move.
   - Added on 2027-01-02: the files of the three new packages, now that S-1117 has named them, and `quoted_output_test.go`, which came after the plan and holds one test of the pass.
+  - Added later that day, as the orchestrator asked on TH-1803: `system-flow.yaml` and `flai/internal/verify/select_test.go`, for T-4814. The paths of the `operator-text` tier there do not reach a folder below `serve`, so the guard on operator text would be skipped for the moved files.
   - Design: `flaiover-dashboard.md`, nine rows of which name the moved files.
-- Forecast 2h, against the 1h49m `flai forecast` gives from the touches and the criteria. S-0631 split five files inside their packages in 43m. This story also exports names, moves test helpers, adds a boundary test, and measures the whole module's tests, at 10 to 20 minutes a run.
+- Forecast 2h, against the 1h53m `flai forecast` gives from the touches and the criteria. The tier's one path and its test cases do not change it. S-0631 split five files inside their packages in 43m. This story also exports names, moves test helpers, adds a boundary test, and measures the whole module's tests, at 10 to 20 minutes a run.
 - Cost of delay 52.50 USD a week, its share by forecast of E-0048's 900. S-1240's Notes say how the 900 are shared.
