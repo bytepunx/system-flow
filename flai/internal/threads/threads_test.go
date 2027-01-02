@@ -1362,6 +1362,7 @@ func TestAnAuthorNamedWithAMarkIsRefused(t *testing.T) {
 		"claude (recommendation)": "a mark flai writes",
 		"delegate (decision) ":    "a mark flai writes",
 		"(decision)":              "a mark flai writes",
+		"alex (overrule)":         "a mark flai writes",
 		"x\n### " + later.Format(workitem.TimeFormat) + " alex": "line break",
 	} {
 		_, newErr := New(r, NewOptions{Title: "Another", On: "design/system/plan.md", Author: author, Text: "Hm.", Now: later})

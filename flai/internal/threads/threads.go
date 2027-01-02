@@ -109,9 +109,11 @@ var entryParses atomic.Int64
 // confirms it after orchestration.permissions.confirm_after. Decision is what
 // the entry decides when it is one of the delegate's that Decide wrote
 // (ADR-0433 §5), nil on any other, and Leave is why it leaves the thread to the
-// operator when it is one Leave wrote (ADR-0433 § 6). Actions are the
-// steps an entry of flai's own carries for the operator (ADR-0402 § 2), read
-// from its flai-actions block, which Text then leaves out.
+// operator when it is one Leave wrote (ADR-0433 § 6). Overrule is the decision
+// it reverses, and with what, when it is one of the operator's that
+// OverruleDecision wrote (ADR-0433 § 10). Actions are the steps an entry of
+// flai's own carries for the operator (ADR-0402 § 2), read from its
+// flai-actions block, which Text then leaves out.
 type Entry struct {
 	At             string           `json:"at"`
 	Author         string           `json:"author"`
@@ -121,6 +123,7 @@ type Entry struct {
 	Source         *Source          `json:"source,omitempty"`
 	Decision       *Decision        `json:"decision,omitempty"`
 	Leave          *Leave           `json:"leave,omitempty"`
+	Overrule       *Overrule        `json:"overrule,omitempty"`
 	Actions        []actions.Action `json:"actions,omitempty"`
 }
 
@@ -246,6 +249,10 @@ const (
 	// leftMark ends the heading of an entry by which the delegate leaves the
 	// thread to the operator (ADR-0433 § 6), which Leave alone writes.
 	leftMark = " (left)"
+	// overruleMark ends the heading of an entry by which the operator reverses
+	// a decision of the delegate's (ADR-0433 § 10), which OverruleDecision alone
+	// writes.
+	overruleMark = " (overrule)"
 	// sourcePrefix starts an entry's last paragraph when it cites a source.
 	sourcePrefix = "Source: "
 	// sourceHeading separates a source's path from its heading.
@@ -432,6 +439,9 @@ func parseEntries(body string) []Entry {
 		if e.Author == Delegate+leftMark {
 			e.Author, e.Leave = Delegate, leaveOf(e.Text)
 		}
+		if by, marked := strings.CutSuffix(e.Author, overruleMark); marked {
+			e.Author, e.Overrule = by, overruleOf(e.Text)
+		}
 		out = append(out, e)
 	}
 	return out
@@ -475,8 +485,11 @@ func sourceLine(s Source) string {
 
 // Confirms reports whether the entry is a confirmation Confirm or
 // ConfirmByTimeout wrote, alone or joined with another entry of its author's
-// in the same second. No entry by an author named delegate is one.
-func (e Entry) Confirms() bool { return e.Author != Delegate && hasLine(e.Text, confirmPrefix) }
+// in the same second. No entry by an author named delegate is one, and no
+// overrule, whatever a line of its answer says.
+func (e Entry) Confirms() bool {
+	return e.Author != Delegate && e.Overrule == nil && hasLine(e.Text, confirmPrefix)
+}
 
 // ConfirmsByTimeout reports whether the entry is the confirmation flai serve
 // wrote with ConfirmByTimeout in the operator's absence (ADR-0206).
@@ -532,9 +545,9 @@ func (th *Thread) OpenedNeedingCredential() bool {
 
 // PendingRecommendation is the recommendation awaiting the operator's
 // confirmation, or nil: the newest entry by someone other than the opener,
-// when it is a recommendation, no entry after it confirms it or decides the
-// thread, and the thread is not resolved. An entry by an author named
-// delegate that is no decision is passed over.
+// when it is a recommendation, no entry after it confirms it, decides the
+// thread, or overrules a decision on it, and the thread is not resolved. An
+// entry by an author named delegate that is no decision is passed over.
 func (th *Thread) PendingRecommendation() *Entry {
 	if !th.Open() {
 		return nil
@@ -546,7 +559,7 @@ func (th *Thread) PendingRecommendation() *Entry {
 	opener := es[0].Author
 	for i := len(es) - 1; i > 0; i-- {
 		e := es[i]
-		if e.Confirms() {
+		if e.Confirms() || e.Overrule != nil {
 			return nil
 		}
 		if e.Author == opener || e.answersNothing(opener) {
@@ -848,9 +861,9 @@ func HasHeading(doc, heading string) bool {
 // Reply appends a plain entry. The status becomes answered when someone
 // other than the opener replies and open when the opener follows up, so a
 // resolved thread reopens on any reply; one on a finished item is refused
-// with a *FinishedError, as opening a thread there is (ADR-0365). While the
-// act of a decision waits for the operator, only their reply answers the thread
-// (WaitingAct).
+// with a *FinishedError, as opening a thread there is (ADR-0365): such a thread
+// takes an overrule alone (OverruleDecision). While the act of a decision waits
+// for the operator, only their reply answers the thread (WaitingAct).
 func Reply(r *workitem.Repo, id, author, text string, now time.Time) (*Thread, error) {
 	return ReplyWith(r, id, author, text, now, Marks{})
 }
@@ -1120,7 +1133,7 @@ func EscapeHeadings(text string) string {
 // checkAuthor refuses an author name that a heading could not hold as it is:
 // one that ends in a mark, which only flai writes, or that has a line break.
 func checkAuthor(name string) error {
-	for _, mark := range []string{recommendationMark, decisionMark, leftMark} {
+	for _, mark := range []string{recommendationMark, decisionMark, leftMark, overruleMark} {
 		if mark = strings.TrimSpace(mark); strings.HasSuffix(strings.TrimSpace(name), mark) {
 			return fmt.Errorf("the author %q ends in %s, a mark flai writes itself on an entry: give the name without it", name, mark)
 		}

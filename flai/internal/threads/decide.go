@@ -170,13 +170,15 @@ func (th *Thread) WaitingAct(r *workitem.Repo) *Entry {
 // ActResolved is the entry that resolved the thread while the act of a
 // decision on it waited for the operator, nil for any other thread: with it
 // the act is done or no longer wanted, and the decision answers the agent that
-// asked, which nothing told of it before (ADR-0433 § 7).
+// asked, which nothing told of it before (ADR-0433 § 7). An overrule, which a
+// finished item's resolved thread takes, is no such entry: it reverses the
+// decision.
 func (th *Thread) ActResolved(r *workitem.Repo) *Entry {
 	if th.Status != "resolved" || !strings.Contains(th.Body, decisionMark) {
 		return nil
 	}
 	es := th.Entries()
-	if len(es) < 2 || th.actIn(r, es[:len(es)-1]) == nil {
+	if len(es) < 2 || es[len(es)-1].Overrule != nil || th.actIn(r, es[:len(es)-1]) == nil {
 		return nil
 	}
 	return &es[len(es)-1]
@@ -468,9 +470,9 @@ func preferenceSource(r *workitem.Repo, s Source) (Source, error) {
 
 // OperatorAnsweredDecision reports whether the operator wrote an answer on
 // the thread after a decision of the delegate's, which is how they reverse
-// one: a reply, or a confirmation of a recommendation, by a name that is the
-// operator's. flai serve's confirmation in their absence is none, and neither
-// is a recommendation.
+// one: an overrule, a reply, or a confirmation of a recommendation, by a name
+// that is the operator's. flai serve's confirmation in their absence is none,
+// and neither is a recommendation.
 func (th *Thread) OperatorAnsweredDecision(r *workitem.Repo) bool {
 	story, decided := StoryOf(r, th), false
 	for _, e := range th.Entries() {
