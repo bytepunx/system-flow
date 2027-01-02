@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.113 - 2027-01-02
+
+- S-1111 A rebase that applies cleanly can still leave two stories' identical imports duplicated, which only the close-out's svelte-check finds (patch).
 - S-1111 A sync takes out the branch's copy of an import that main added too (patch).
 - S-1111 `design/conventions/delegation.md`: the removal of an import that main and the branch both added, which `flai stream sync` commits on the branch from the flai release that carries S-1111, needs no new review, as the changelog lines it puts back need none (ADR-0437).
 
