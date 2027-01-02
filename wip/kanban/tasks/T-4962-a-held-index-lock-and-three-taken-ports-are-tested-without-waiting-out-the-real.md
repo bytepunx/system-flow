@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go]
 usage:
   source: log
-  seconds: 1731
+  seconds: 1758
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-6
-      input: 29
-      output: 108
-      cache_read: 882328
-      cache_write: 307853
-      cost: 0.9857
+      input: 30
+      output: 111
+      cache_read: 920814
+      cache_write: 314194
+      cost: 1.0246
 ---
 # T-4962 A held index lock and three taken ports are tested without waiting out the real intervals
 

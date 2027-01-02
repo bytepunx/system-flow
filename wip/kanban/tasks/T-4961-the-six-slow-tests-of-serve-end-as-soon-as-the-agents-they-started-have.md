@@ -32,7 +32,7 @@ usage:
       output: 192
       cache_read: 1379176
       cache_write: 288798
-      cost: 1.3814
+      cost: 1.3838
 ---
 # T-4961 The six slow tests of serve end as soon as the agents they started have
 

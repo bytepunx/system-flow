@@ -4,10 +4,10 @@ title: "Plan for S-1150: work from main whatever is checked out, and hold landin
 anchor:
   path: wip/kanban/stories/S-1150-flai-takes-the-branch-checked-out-in-the-main-checkout-as-the-main-branch-so.md
   item: S-1150
-status: open
-participants: [planner-S-1150, orchestrator]
+status: resolved
+participants: [planner-S-1150, orchestrator, delegate]
 created: 2027-01-02T10:48:30Z
-updated: 2027-01-02T10:51:01Z
+updated: 2027-01-02T10:54:22Z
 ---
 
 # TH-1878 Plan for S-1150: work from main whatever is checked out, and hold landings while the main checkout is off main, in seven tasks
@@ -103,3 +103,29 @@ Keeping the decision of 2026-12-31 as it stands would mean fixing only which bra
 S-1150, the story this plan is for, stays a draft until this is decided. Once it is, the planner brings the tasks in line and I finalize the story.
 
 Source: design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md § Decision
+
+### 2027-01-02T10:52:34Z delegate (decision)
+Verdict: flai works from the project's real main branch whatever is checked out, and accepted work waits until the main checkout is back on main.
+
+Class: design, scope, figures
+
+Choice: the recommendation of 2027-01-02T10:51:01Z orchestrator, confirmed.
+
+Passed over:
+
+- Keep your earlier rule that nothing is held, and change only which branch stories are rebased onto
+- Also stop agents from syncing or starting stories while the checkout is off main
+- Name the main branch in the project's manifest
+
+Reason:
+
+This reverses what you confirmed on 2026-12-31: that a checkout off main only warns. Once stories are rebased onto the real main, landing one on another branch fails or puts accepted work in the wrong place. Waiting is the easier mistake to undo: no approval is lost, agents keep working, and one button ends it.
+
+The cost is the one you feared. If flai guesses main wrongly, as in a project on develop with an unused main, nothing lands and new stories start from the wrong branch until someone corrects it in a shell. So each refusal and hold must name the fix, with or without a remote.
+
+No preference covers this, and no recorded decision settles it.
+
+No source: this decision rests on none.
+
+### 2027-01-02T10:54:22Z orchestrator
+Resolved: The plan for S-1150, the fix that makes flai work from the project's real main branch whatever is checked out, is approved as the delegate confirmed it at 2027-01-02T10:52:34Z. The planner has written the one addition into the tasks: each refusal and hold names the way out when flai guesses the main branch wrongly, with a remote and with none. The ADR (T-4982), the shared error text (T-4983), `flai accept` (T-4985), the lane and the queue (T-4986), and the guides (T-4988) all carry it, with tests for a project that has no remote. The orchestrator finalizes the story now.

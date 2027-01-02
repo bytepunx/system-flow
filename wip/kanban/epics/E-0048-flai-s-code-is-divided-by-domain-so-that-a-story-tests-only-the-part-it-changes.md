@@ -19,7 +19,7 @@ topics: [testing, architecture, devex]
 touches: [flai]
 usage:
   source: sum
-  seconds: 4112
+  seconds: 6354
   estimated: true
   priced_by: estimate
   turns:
@@ -31,8 +31,8 @@ usage:
       test_runs: 2
       work: 17
     - day: 2027-01-02
-      test_runs: 1
-      work: 15
+      test_runs: 2
+      work: 40
   subagents:
     - type: explorer
       runs: 1
@@ -42,7 +42,7 @@ usage:
     - type: general-purpose
       runs: 3
       calls: 41
-      cost: 3.7286
+      cost: 3.7351
       last: 2027-01-02T09:54:01Z
     - type: verifier
       runs: 3
@@ -57,11 +57,11 @@ usage:
       cache_write: 160509
       cost: 0.1911
     - model: claude-opus-5-6
-      input: 9422
-      output: 131476
-      cache_read: 25884719
-      cache_write: 1937084
-      cost: 18.2467
+      input: 9476
+      output: 131647
+      cache_read: 29703024
+      cache_write: 2053314
+      cost: 21.5216
     - model: claude-sonnet-5-6
       input: 70
       output: 38591

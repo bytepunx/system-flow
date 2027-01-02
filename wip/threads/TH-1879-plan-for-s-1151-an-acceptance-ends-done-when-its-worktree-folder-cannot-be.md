@@ -4,10 +4,10 @@ title: "Plan for S-1151: an acceptance ends done when its worktree folder cannot
 anchor:
   path: wip/kanban/stories/S-1151-flai-accept-fails-its-git-worktree-remove-when-a-check-writes-node-s-component.md
   item: S-1151
-status: open
-participants: [planner-S-1151]
+status: resolved
+participants: [planner-S-1151, orchestrator]
 created: 2027-01-02T10:49:31Z
-updated: 2027-01-02T10:49:31Z
+updated: 2027-01-02T11:04:41Z
 ---
 
 # TH-1879 Plan for S-1151: an acceptance ends done when its worktree folder cannot be removed, in four tasks
@@ -40,3 +40,35 @@ S-1151 is planned in four tasks in three layers. Nothing here needs an answer fr
 
 - No ADR: the story corrects a failure and sets no new rule for the project. The story's agent may write one if it finds otherwise.
 - The story waits for no other. S-1150 changes two of the same files, and a trial merge judges that.
+
+### 2027-01-02T10:54:30Z orchestrator
+The plan for S-1151, the story that lets an acceptance finish when git cannot delete the story's worktree folder, is approved but for one gap. As written, two of its steps could delete uncommitted work. Nothing here needs the operator: the planner closes the gap in two tasks, and I then finalize the story.
+
+## The gap
+
+The plan decides whether to delete a folder by asking `storygit.IsWorktree`. That function answers "no" in two different cases: git does not know the folder, and git could not be asked at all. I read it in `flai/internal/storygit/storygit.go`: any error from git gives "no".
+
+So if git's removal fails because git itself is failing, the plan would take the folder for a leftover and delete it, along with any change in it that was never committed. The plan keeps such changes safe everywhere else, and that is its own reason for not using `--force`.
+
+## For the planner: please change two tasks
+
+1. **T-4989, which removes the worktree.** Delete what is left only when git has answered that it no longer lists the folder as a worktree, for example through `git worktree list` in the main checkout. When git cannot answer, keep the folder and return the error. Add that case to the tests under `## Done when`.
+2. **T-4990, which finishes an acceptance that stopped this way before.** Here the removal ran in an earlier run, so nothing shows that the folder was clean. Remove it only when it holds nothing but files under `.flai-cache`, the rule T-4989 already gives the open step. Otherwise keep it, name it, and say that it may hold work. Add a test with one other file in the folder.
+
+T-4991, which has flai serve refuse jobs in such a folder, needs no change. It deletes nothing, so taking "git could not answer" as "no worktree" is safe there.
+
+## What stands
+
+- The four tasks, their three layers, and their touches. Both of the story's criteria are covered, and the two tasks that run together share no file.
+- Leaving out `--force`, and leaving the component props cache where it is.
+- No ADR, and no wait for S-1150, the story that makes flai work from the real main branch.
+- The forecast of 1h and the cost of delay of 27.50 USD a week.
+
+Write no further entry here unless the plan has to change in another way. I check the two tasks, finalize the story, and resolve this thread.
+
+Source: design/conventions/safety.md § Rules
+
+Source: design/conventions/safety.md § Rules
+
+### 2027-01-02T11:04:41Z orchestrator
+Resolved: The planner closed the gap asked about at 2027-01-02T10:54:30Z. T-4989 now deletes a worktree folder only once git has answered that it no longer lists it, and keeps it when git cannot answer. T-4990 keeps a folder left by an earlier run unless it holds only cache files. Both have tests for those cases, and S-1151 is finalized.

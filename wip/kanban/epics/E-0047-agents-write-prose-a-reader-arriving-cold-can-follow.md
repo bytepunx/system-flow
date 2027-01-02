@@ -18,19 +18,20 @@ tags: [template, cli]
 topics: [communication, documentation]
 usage:
   source: sum
-  seconds: 2186
-  priced_by: harness
+  seconds: 3135
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2027-01-02
-      test_runs: 1
+      test_runs: 3
       hand_edits: 2
-      work: 86
+      work: 114
   subagents:
     - type: general-purpose
-      runs: 31
+      runs: 38
       calls: 58
       cost: 1.6134
-      last: 2027-01-02T10:34:36Z
+      last: 2027-01-02T11:05:18Z
     - type: verifier
       runs: 5
       calls: 39
@@ -44,11 +45,11 @@ usage:
       cache_write: 0
       cost: 0.1193
     - model: claude-opus-5-6
-      input: 2103
-      output: 219941
-      cache_read: 21522539
-      cache_write: 1819185
-      cost: 20.734
+      input: 2171
+      output: 220315
+      cache_read: 26433261
+      cache_write: 2334757
+      cost: 25.2402
     - model: claude-sonnet-5-6
       input: 88
       output: 60906
@@ -57,35 +58,35 @@ usage:
       cost: 2.1558
   strategic:
     - kind: planner
-      seconds: 1360
+      seconds: 1490
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 224
-          output: 109119
-          cache_read: 19894593
-          cache_write: 1442856
-          cost: 17.7051
+          input: 251
+          output: 111125
+          cache_read: 22031881
+          cache_write: 1547329
+          cost: 19.4526
     - kind: orchestrator
-      seconds: 1150
+      seconds: 1200
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 174
-          output: 1121
-          cache_read: 7965904
-          cache_write: 1307495
-          cost: 11.8151
+          input: 176
+          output: 1128
+          cache_read: 8168233
+          cache_write: 1344978
+          cost: 12.1194
     - kind: delegate
-      seconds: 228
+      seconds: 340
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 50
-          output: 209
-          cache_read: 2092028
-          cache_write: 363519
-          cost: 2.8776
+          input: 96
+          output: 435
+          cache_read: 3382551
+          cache_write: 742973
+          cost: 5.0503
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h30m

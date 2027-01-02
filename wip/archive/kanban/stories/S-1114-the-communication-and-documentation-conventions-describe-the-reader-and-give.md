@@ -3,11 +3,11 @@ id: S-1114
 type: story
 nature: improvement
 title: The communication and documentation conventions describe the reader and give each writing rule its reason
-status: review
+status: done
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:29Z
-updated: 2027-01-02T10:51:53Z
+updated: 2027-01-02T11:12:44Z
 transitions:
   - to: ready
     at: 2027-01-02T09:25:47Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2027-01-02T10:51:53Z
     by: agent-S-1114
+  - to: validate
+    at: 2027-01-02T11:03:05Z
+    by: flai
+  - to: done
+    at: 2027-01-02T11:12:44Z
+    by: orchestrator
 blocked:
   - from: 2027-01-02T10:44:57Z
     until: 2027-01-02T10:45:33Z
@@ -75,15 +81,15 @@ usage:
           cache_write: 336202
           cost: 4.4793
     - kind: orchestrator
-      seconds: 435
+      seconds: 485
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 59
-          output: 411
-          cache_read: 2519160
-          cache_write: 462062
-          cost: 3.7937
+          input: 61
+          output: 418
+          cache_read: 2721489
+          cache_write: 499545
+          cost: 4.098
 cost_of_delay:
   value: 70.55
   by: planner-S-1114
@@ -219,3 +225,22 @@ The plan was revisited on 2027-01-02. Since it was first written, S-1142, the st
 
 - **Forecast, 37m:** flai's figure for the nine touches, unchanged. It was 26m for the four declared. Two stories that changed mostly conventions and design text took about as long: S-0977, which wrote down that the operator works through flaiover, took 29m, and S-1088, which corrected two agent-facing files, took 37m. flai rewrites the delivery date as the pull order changes.
 - **Cost of delay, 70.55 USD a week:** flai's figure, unchanged. The epic, E-0047, loses 1h30m a week to prose that is hard to follow, which is 225 USD a week at 150 USD an hour. The delegate set that input on TH-1798, this plan's thread, in place of the 3h first recommended, because it now answers many of the threads the operator used to read. This story's share is its 37m of the 1h58m forecast over the epic's three open stories. The share moves if S-1115 or S-1116 gets another forecast.
+- 2027-01-02T11:03:05Z: moved to validate: approved by orchestrator at 2027-01-02T11:01:47Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: bb29c409fdef557fb670f3262793957c3c94b67a
+- Lane: S-1114-20270102T110306Z
+- Enqueued verified: a15a257197bd7688741e11a5344af86ef4c04e63
+- At: 2027-01-02T11:12:44Z
+
+Verdict: pass. All eight criteria are met at a15a257197bd7688741e11a5344af86ef4c04e63, where the close-out passed every step; the baseline parts of both conventions are the same in the two copies, and no old rule on failures, questions, or decisions was lost.
+
+- 1: design/conventions/communication.md, template/root/design/conventions/communication.md
+- 2: design/conventions/communication.md, template/root/design/conventions/communication.md
+- 3: design/conventions/communication.md, template/root/design/conventions/communication.md
+- 4: design/conventions/communication.md, template/root/design/conventions/communication.md
+- 5: design/conventions/communication.md, template/root/design/conventions/communication.md
+- 6: design/conventions/documentation.md, template/root/design/conventions/documentation.md
+- 7: design/conventions/communication.md, design/conventions/documentation.md, template/root/design/conventions/communication.md, template/root/design/conventions/documentation.md
+- 8: design/conventions/communication.md, design/conventions/documentation.md, template/root/design/conventions/communication.md, template/root/design/conventions/documentation.md

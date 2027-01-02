@@ -3,20 +3,37 @@ id: T-4799
 type: task
 nature: feature
 title: The design and the guides say when a story's prose is read cold, and by whom
-status: backlog
+status: done
 parent: S-1115
 owner: alex
 created: 2026-12-31T05:11:44Z
-updated: 2027-01-02T05:17:33Z
-transitions: []
+updated: 2027-01-02T11:04:42Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:57:05Z
+    by: agent-S-1115
+  - to: in-progress
+    at: 2027-01-02T10:57:06Z
+    by: agent-S-1115
+  - to: done
+    at: 2027-01-02T11:04:42Z
+    by: agent-S-1115
 stream: S-1115
 tags: [template]
 touches: [design/system/workflow.md, design/system/agent-context.md, design/system/agent-adapters.md, design/system/workflow-agents.md, design/system/conventions.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md]
 after: [T-4797]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 456
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 11
+      output: 43
+      cache_read: 496247
+      cache_write: 29501
+      cost: 0.4366
   strategic:
     - kind: orchestrator
       seconds: 13

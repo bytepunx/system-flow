@@ -3,18 +3,37 @@ id: S-1115
 type: story
 nature: feature
 title: Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
-status: ready
+status: in-progress
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:41Z
-updated: 2027-01-02T10:52:31Z
+updated: 2027-01-02T11:12:07Z
 transitions:
   - to: ready
     at: 2027-01-02T10:05:55Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T10:52:34Z
+    by: agent-S-1115
+blocked:
+  - from: 2027-01-02T10:52:36Z
+    until: 2027-01-02T10:54:26Z
+    reason: awaiting the operator on TH-1799
+  - from: 2027-01-02T10:57:17Z
+    until: 2027-01-02T10:58:11Z
+    reason: awaiting the operator on TH-1881
+  - from: 2027-01-02T10:58:17Z
+    until: 2027-01-02T10:59:38Z
+    reason: awaiting the operator on TH-1883
+  - from: 2027-01-02T11:05:59Z
+    until: 2027-01-02T11:06:54Z
+    reason: awaiting the operator on TH-1885
+  - from: 2027-01-02T11:06:59Z
+    until: 2027-01-02T11:08:02Z
+    reason: awaiting the operator on TH-1886
 tags: [template, cli]
 topics: [communication, delegation, workflow]
-touches: [template/root/design/conventions/delegation.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/.claude/agents/cold-reader.md, ".claude/agents/cold-reader.md", template/CHANGELOG.md, design/adrs/README.md, design/system/workflow.md, design/system/agent-context.md, design/system/workflow-agents.md, design/system/conventions.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, design/system/agent-adapters.md]
+touches: [template/root/design/conventions/delegation.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/.claude/agents/cold-reader.md, ".claude/agents/cold-reader.md", template/CHANGELOG.md, design/adrs/README.md, design/system/workflow.md, design/system/agent-context.md, design/system/workflow-agents.md, design/system/conventions.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, design/system/agent-adapters.md, design/adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md, design/system/flaiover-dashboard.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -24,20 +43,38 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 949
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2027-01-02
+      test_runs: 2
+      work: 28
+  subagents:
+    - type: general-purpose
+      runs: 7
+      calls: 0
+      cost: 0
+      last: 2027-01-02T11:05:18Z
+  models:
+    - model: claude-opus-5-6
+      input: 68
+      output: 374
+      cache_read: 4910722
+      cache_write: 515572
+      cost: 4.5062
   strategic:
     - kind: planner
-      seconds: 564
+      seconds: 694
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 92
-          output: 49901
-          cache_read: 9430352
-          cache_write: 742764
-          cost: 8.8266
+          input: 119
+          output: 51907
+          cache_read: 11567640
+          cache_write: 847237
+          cost: 10.5741
     - kind: orchestrator
       seconds: 386
       estimated: true
@@ -49,15 +86,15 @@ usage:
           cache_write: 588976
           cost: 4.9417
     - kind: delegate
-      seconds: 114
+      seconds: 226
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 25
-          output: 103
-          cache_read: 1160569
-          cache_write: 182365
-          cost: 1.6002
+          input: 71
+          output: 329
+          cache_read: 2451092
+          cache_write: 561819
+          cost: 3.7729
 cost_of_delay:
   value: 87.71
   by: planner-S-1115

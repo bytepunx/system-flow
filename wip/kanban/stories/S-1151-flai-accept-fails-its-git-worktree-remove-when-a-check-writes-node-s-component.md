@@ -6,7 +6,7 @@ title: flai accept fails its git worktree remove when a check writes node's comp
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:09Z
-updated: 2027-01-02T11:01:45Z
+updated: 2027-01-02T11:04:40Z
 transitions: []
 tags: [cli]
 topics: [acceptance, git]
@@ -35,16 +35,15 @@ usage:
           cache_write: 475705
           cost: 8.7406
     - kind: orchestrator
-      seconds: 65
+      seconds: 116
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 12
-          output: 78
-          cache_read: 578237
-          cache_write: 150978
-          cost: 0.9256
-draft: true
+          input: 14
+          output: 84
+          cache_read: 818049
+          cache_write: 155840
+          cost: 1.2361
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 11m
@@ -59,6 +58,9 @@ forecast:
   basis: "Its own forecast of 1h; 32nd in the pull order with an in-progress limit of 2, behind S-1115, S-1240, S-1152, S-0997, S-1148, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128 and S-1129."
   by: flai
   at: 2027-01-02T11:01:45Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T11:04:40Z
 ---
 # S-1151 flai accept fails its git worktree remove when a check writes node's component-props cache into the worktree meanwhile, stops after the fast-forward, and the rebase and resolve job then syncs the dead folder against the main checkout and sends the story back
 

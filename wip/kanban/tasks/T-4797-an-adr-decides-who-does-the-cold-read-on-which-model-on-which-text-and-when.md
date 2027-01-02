@@ -3,15 +3,36 @@ id: T-4797
 type: task
 nature: feature
 title: An ADR decides who does the cold read, on which model, on which text, and when
-status: backlog
+status: done
 parent: S-1115
 owner: alex
 created: 2026-12-31T05:11:27Z
-updated: 2027-01-02T10:51:40Z
-transitions: []
+updated: 2027-01-02T10:55:42Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:53:20Z
+    by: agent-S-1115
+  - to: in-progress
+    at: 2027-01-02T10:53:20Z
+    by: agent-S-1115
+  - to: done
+    at: 2027-01-02T10:55:42Z
+    by: agent-S-1115
 stream: S-1115
 tags: [template]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md]
+usage:
+  source: log
+  seconds: 142
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 10
+      output: 44
+      cache_read: 1628989
+      cache_write: 62572
+      cost: 1.4047
 ---
 # T-4797 An ADR decides who does the cold read, on which model, on which text, and when
 

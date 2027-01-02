@@ -3,16 +3,37 @@ id: T-4800
 type: task
 nature: feature
 title: The story agent's prompt asks for the cold read, and the reader's name is reserved
-status: backlog
+status: done
 parent: S-1115
 owner: alex
 created: 2026-12-31T05:11:50Z
-updated: 2026-12-31T05:11:50Z
-transitions: []
+updated: 2027-01-02T11:04:56Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:57:06Z
+    by: agent-S-1115
+  - to: in-progress
+    at: 2027-01-02T10:57:06Z
+    by: agent-S-1115
+  - to: done
+    at: 2027-01-02T11:04:56Z
+    by: agent-S-1115
 stream: S-1115
 tags: [cli]
 touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go]
 after: [T-4797]
+usage:
+  source: log
+  seconds: 470
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 11
+      output: 43
+      cache_read: 496247
+      cache_write: 29501
+      cost: 0.4366
 ---
 # T-4800 The story agent's prompt asks for the cold read, and the reader's name is reserved
 

@@ -3,16 +3,37 @@ id: T-4801
 type: task
 nature: feature
 title: The story's own text is read cold, and what the reader missed and the read cost are recorded
-status: backlog
+status: done
 parent: S-1115
 owner: alex
 created: 2026-12-31T05:12:00Z
-updated: 2026-12-31T05:12:00Z
-transitions: []
+updated: 2027-01-02T11:12:07Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:05:04Z
+    by: agent-S-1115
+  - to: in-progress
+    at: 2027-01-02T11:05:04Z
+    by: agent-S-1115
+  - to: done
+    at: 2027-01-02T11:08:31Z
+    by: agent-S-1115
 stream: S-1115
 tags: [template]
-touches: [design/system/agent-context.md]
+touches: [design/system/agent-context.md, ".claude/agents/cold-reader.md", template/root/.claude/agents/cold-reader.md, design/conventions/delegation.md, design/system/flaiover-dashboard.md, design/system/workflow-agents.md, docs/users/flai.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, template/root/design/conventions/delegation.md]
 after: [T-4798, T-4799, T-4800]
+usage:
+  source: log
+  seconds: 198
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 96
+      cache_read: 707809
+      cache_write: 14070
+      cost: 0.5995
 ---
 # T-4801 The story's own text is read cold, and what the reader missed and the read cost are recorded
 

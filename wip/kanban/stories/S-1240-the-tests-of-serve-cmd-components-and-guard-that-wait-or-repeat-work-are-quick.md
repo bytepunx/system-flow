@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0048
 owner: alex
 created: 2027-01-02T09:26:53Z
-updated: 2027-01-02T10:27:55Z
+updated: 2027-01-02T11:12:26Z
 transitions:
   - to: ready
     at: 2027-01-02T09:42:28Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-1240
 tags: [cli]
 topics: [testing, architecture, devex]
-touches: [flai/internal/serve/agents_test.go, flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_shell.go, flai/internal/guard/update_test.go, flai/internal/guard/push_test.go, design/system/code-domains.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
+touches: [flai/internal/serve/agents_test.go, flai/cmd/release_lock_test.go, flai/internal/storygit/indexlock.go, flai/internal/storygit/indexlock_test.go, flai/internal/components/devserver.go, flai/internal/components/devserver_test.go, flai/internal/guard/guard.go, flai/internal/guard/guard_shell.go, flai/internal/guard/update_test.go, flai/internal/guard/push_test.go, design/system/code-domains.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, design/issues/I-0609-flai-guard-refuses-a-verifier-git-range-diff-which-delegation-md-and-the.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -28,26 +28,26 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1885
+  seconds: 4127
   estimated: true
   priced_by: estimate
   turns:
     - day: 2027-01-02
-      test_runs: 1
-      work: 15
+      test_runs: 2
+      work: 40
   subagents:
     - type: general-purpose
       runs: 3
       calls: 41
-      cost: 3.7286
+      cost: 3.7351
       last: 2027-01-02T09:54:01Z
   models:
     - model: claude-opus-5-6
-      input: 124
-      output: 585
-      cache_read: 6370122
-      cache_write: 1266563
-      cost: 6.3246
+      input: 178
+      output: 756
+      cache_read: 10188427
+      cache_write: 1382793
+      cost: 9.5995
   strategic:
     - kind: orchestrator
       seconds: 6
@@ -97,6 +97,18 @@ evidence:
     test: "git diff main of the five test files: no test function and no assertion is removed"
     by: agent-S-1240
     at: 2027-01-02T10:27:55Z
+  - criterion: "`code-domains.md` has the new times of `serve`, `cmd`, `components`, and `guard`. In its table of splits, each row not yet split is measured from them, and the targets of publishing a release and of the strategic roles are stated against them."
+    commit: d52ec3351136d07e02871e0d8725816dbc922524
+    files: [design/system/code-domains.md]
+    test: "two runs at the go-test tier's settings on 2027-01-02, the first by scripts/test-cost.sh --save: cmd 154 s, serve 93 s, components 6 s, guard 9 s; flai check --strict passed"
+    by: agent-S-1240
+    at: 2027-01-02T10:59:29Z
+  - criterion: "I-0625 is closed with `flai issue close I-0625 --reason`, saying what fixed it."
+    commit: d52ec3351136d07e02871e0d8725816dbc922524
+    files: [design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md]
+    test: "closed with the MCP tool issue_close, which does what flai issue close does; status: closed with the reason under Remediation"
+    by: agent-S-1240
+    at: 2027-01-02T10:59:29Z
 ---
 # S-1240 The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself
 
@@ -110,8 +122,8 @@ A story that changes `serve`, `cmd`, `components`, or `guard` no longer waits in
 - [x] `TestReleasePendingFailsWhenTheIndexLockStaysHeld` and `TestStartDevServerGivesUpAfterThreePortsAllTaken` check what they do today and no longer wait out the real intervals. flai itself waits as long as before.
 - [x] The short tests of `guard` take at most half of their time before this story, both measured on one host in one session, and every verdict they check is the same. If half cannot be reached, the operator has decided on a thread whether what was reached is enough.
 - [x] No test function is dropped, and no assertion is removed or weakened.
-- [ ] `code-domains.md` has the new times of `serve`, `cmd`, `components`, and `guard`. In its table of splits, each row not yet split is measured from them, and the targets of publishing a release and of the strategic roles are stated against them.
-- [ ] I-0625 is closed with `flai issue close I-0625 --reason`, saying what fixed it.
+- [x] `code-domains.md` has the new times of `serve`, `cmd`, `components`, and `guard`. In its table of splits, each row not yet split is measured from them, and the targets of publishing a release and of the strategic roles are stated against them.
+- [x] I-0625 is closed with `flai issue close I-0625 --reason`, saying what fixed it.
 
 ## Tasks
 - T-4961 The six slow tests of serve end as soon as the agents they started have

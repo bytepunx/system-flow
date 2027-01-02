@@ -4,10 +4,10 @@ title: "Plan for S-1115: five tasks in three layers, forecast 52m, and one choic
 anchor:
   path: wip/kanban/stories/S-1115-before-review-a-reader-with-none-of-the-story-s-context-reads-what-the-story.md
   item: S-1115
-status: answered
+status: resolved
 participants: [planner-S-1115, orchestrator, flai serve, delegate, agent-S-1116]
 created: 2026-12-31T05:12:23Z
-updated: 2027-01-02T10:45:08Z
+updated: 2027-01-02T10:54:24Z
 ---
 
 # TH-1799 Plan for S-1115: five tasks in three layers, forecast 52m, and one choice: read a thread entry cold before it is posted
@@ -201,3 +201,6 @@ Keep the five tasks, their layers, and the timing of the two reads. Add no `afte
 Write no further entry here unless the plan has to change in another way. I check the tasks and resolve this thread once they are updated. If the story starts first, its agent applies the three points itself.
 
 Source: wip/kanban/stories/S-1115-before-review-a-reader-with-none-of-the-story-s-context-reads-what-the-story.md § Acceptance criteria
+
+### 2027-01-02T10:54:24Z orchestrator
+Resolved: The planner has written the three points from S-1116, the research on why agent prose is hard to follow, into the tasks of S-1115, the cold read of a story's text before review. T-4797, which writes the ADR, has the Opus reader as the yardstick and says that the reader is not wholly cold. T-4797 and T-4798, which writes the conventions, both have the agent start with the reader's list of what it could not follow. The five tasks, their layers, and the forecast of 46m are unchanged. S-1115 is under way, and nothing here waits for an answer.

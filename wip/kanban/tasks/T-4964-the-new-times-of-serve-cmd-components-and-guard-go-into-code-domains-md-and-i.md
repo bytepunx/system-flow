@@ -3,11 +3,11 @@ id: T-4964
 type: task
 nature: improvement
 title: The new times of serve, cmd, components, and guard go into code-domains.md, and I-0625 is closed
-status: in-progress
+status: done
 parent: S-1240
 owner: agent
 created: 2027-01-02T09:27:46Z
-updated: 2027-01-02T10:22:44Z
+updated: 2027-01-02T10:59:17Z
 transitions:
   - to: ready
     at: 2027-01-02T10:22:43Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2027-01-02T10:22:44Z
     by: agent-S-1240
+  - to: done
+    at: 2027-01-02T10:59:17Z
+    by: agent-S-1240
 stream: S-1240
 tags: [cli]
 touches: [design/system/code-domains.md, design/issues/I-0625-the-short-tests-of-guard-components-and-one-command-take-over-two-minutes-much.md, design/issues/summary.md]
 after: [T-4961, T-4962, T-4963]
+usage:
+  source: log
+  seconds: 2190
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 50
+      output: 158
+      cache_read: 3651680
+      cache_write: 96935
+      cost: 3.1098
 ---
 # T-4964 The new times of serve, cmd, components, and guard go into code-domains.md, and I-0625 is closed
 

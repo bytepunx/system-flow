@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2624.9750
-accrued_seconds: 304904
-tasks_completed: 667
-last_run: 2027-01-02T10:49:57Z
+accrued_cost: 2645.2288
+accrued_seconds: 306101
+tasks_completed: 677
+last_run: 2027-01-02T11:11:30Z
 ---
 
 # Planner activity
@@ -5323,3 +5323,82 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1151, T-4989, T-4990, T-4991, T-4992
 - Seconds: 243
 - Cost: 7.8308 USD, estimated
+
+### 2027-01-02T10:52:08Z
+
+- Summary: Planned S-1115 again: wrote the three points accepted on TH-1799 into T-4797 and T-4798 and the story's Planning notes; five tasks, forecast, and cost of delay unchanged
+- Items: S-1115, T-4797, T-4798
+- Seconds: 98
+- Cost: 1.3086 USD, estimated
+
+### 2027-01-02T10:52:40Z
+
+- Summary: S-1115 planned again: I wrote the three points accepted on TH-1799 into T-4797 (act first on the reader's list of what it could not follow, an Opus yardstick in the model trial, and a reader that is not wholly cold) and the first of them into T-4798, and updated S-1115's Planning notes; T-4799, T-4800, and T-4801 were revisited and left unchanged, no tasks were created, the layers, 46m forecast, and 87.71 USD a week cost of delay stand, and I posted nothing on TH-1799, as it asked.
+- Trigger: reply TH-1799
+- Items: S-1115, T-4797, T-4798
+- Seconds: 32
+- Cost: 0.4389 USD, estimated
+
+### 2027-01-02T10:53:18Z
+
+- Summary: Planned S-1150: created T-4982, T-4983, T-4984, T-4985, T-4986, T-4987 and T-4988 in four layers, revisited none, set 59 file touches, a 2h33m forecast and a cost of delay of 37.50 USD a week, and brought the tasks in line with the delegate's decision on TH-1878 that flai works from the project's real main branch and landings wait while the main checkout is off it, which reverses ADR-0429 §7 for landings; S-1150 is still a draft to finalize.
+- Trigger: backlog
+- Items: S-1150, T-4982, T-4983, T-4984, T-4985, T-4986, T-4987, T-4988
+- Seconds: 38
+- Cost: 1.3411 USD, estimated
+
+### 2027-01-02T10:54:53Z
+
+- Summary: S-1152 is planned in the backlog, still a draft: I created T-4993 (fix the tests) and T-4994 (close I-0632, after T-4993), revisited no tasks as it had none, set its touches, the topic `testing`, a 20m forecast and a cost of delay of 30 USD a week, and summarised the plan on TH-1880, which needs an answer only if you disagree with a choice there.
+- Trigger: backlog
+- Items: S-1152, T-4993, T-4994
+- Seconds: 95
+- Cost: 2.1866 USD, estimated
+
+### 2027-01-02T10:58:04Z
+
+- Summary: Planned S-1153: created T-4995, T-4996, and T-4997 in two layers, revisited no tasks, set its touches, topics, a 36m forecast, and a cost of delay of 12.50 USD a week, and opened TH-1882 with the plan: I-0503's fault is already off the live boards, so the tasks fix the two example boards that still have it, add the missing tests, and close the issue.
+- Trigger: backlog
+- Items: S-1153, T-4995, T-4996, T-4997
+- Seconds: 183
+- Cost: 3.2970 USD, estimated
+
+### 2027-01-02T10:59:59Z
+
+- Summary: Replanned S-1151 as TH-1879 asked, so flai deletes a leftover worktree folder only when git confirms it no longer lists it: created no tasks; rewrote T-4989 (folder kept when git cannot answer) and T-4990 (an earlier run's folder deleted only if it holds just `.flai-cache` files, otherwise kept with a warning while the acceptance finishes), updated T-4992's guide text and S-1151's Planning notes to match, and revisited T-4991 without change; forecast 1h and cost of delay 27.50 USD a week stand.
+- Trigger: reply TH-1879
+- Items: S-1151, T-4989, T-4990, T-4992
+- Seconds: 99
+- Cost: 0.9098 USD, estimated
+
+### 2027-01-02T11:00:38Z
+
+- Summary: S-1153: no change made and no tasks created; I revisited T-4995, T-4996, and T-4997 and left them as they are, because the new entry on TH-1882 is the orchestrator's (not the operator's) and approves the plan as written, `flai forecast` and `flai cod` still give 36m and 12.50 USD a week, `flai check --strict` passes, and the orchestrator has since resolved the thread and finalized the story.
+- Trigger: reply TH-1882
+- Items: S-1153
+- Seconds: 31
+- Cost: 0.4527 USD, estimated
+
+### 2027-01-02T11:04:44Z
+
+- Summary: Planned S-1154: created T-4998, T-4999, T-5000, T-5001 and T-5002 in four layers (no existing tasks to revisit), set its tags, topics, touches, 58m forecast, 12.50 USD/week cost of delay value and Planning notes, and opened TH-1884, which asks the operator to confirm keeping the word `approved` over ADR-0398's `erased`.
+- Trigger: backlog
+- Items: S-1154, T-4998, T-4999, T-5000, T-5001, T-5002
+- Seconds: 239
+- Cost: 4.1177 USD, estimated
+
+### 2027-01-02T11:08:49Z
+
+- Summary: Planned S-1155: created T-5003, T-5004, T-5005, T-5006, and T-5007 in four layers (there were no tasks to revisit), set its tags, topics, touches, 1h forecast, 15 USD a week cost of delay value, and Planning notes, and opened TH-1887, which asks the operator to confirm fixing all three parts or dropping T-5006.
+- Trigger: backlog
+- Items: S-1155, T-5003, T-5004, T-5005, T-5006, T-5007
+- Seconds: 235
+- Cost: 3.6283 USD, estimated
+
+### 2027-01-02T11:11:30Z
+
+- Summary: Planned S-1156: created T-5008 (a move with a reason puts a blank line before its note) and, after it, T-5009 (the rebase merge settles such notes, and I-0527 is closed), revisited no tasks as it had none, set its tags, topic, 8 file touches, a 40m forecast, and a 20 USD a week cost of delay, and opened TH-1888 with the plan, which needs no input but the draft's finalizing.
+- Trigger: backlog
+- Items: S-1156, T-5008, T-5009
+- Seconds: 147
+- Cost: 2.5731 USD, estimated

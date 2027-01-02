@@ -3,16 +3,37 @@ id: T-4798
 type: task
 nature: feature
 title: The conventions describe the cold read, and the template defines the sub-agent that does it
-status: backlog
+status: done
 parent: S-1115
 owner: alex
 created: 2026-12-31T05:11:38Z
-updated: 2027-01-02T10:51:46Z
-transitions: []
+updated: 2027-01-02T11:04:19Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:57:05Z
+    by: agent-S-1115
+  - to: in-progress
+    at: 2027-01-02T10:57:05Z
+    by: agent-S-1115
+  - to: done
+    at: 2027-01-02T11:04:19Z
+    by: agent-S-1115
 stream: S-1115
 tags: [template]
 touches: [template/root/design/conventions/delegation.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/.claude/agents/cold-reader.md, ".claude/agents/cold-reader.md", template/CHANGELOG.md]
 after: [T-4797]
+usage:
+  source: log
+  seconds: 434
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 11
+      output: 43
+      cache_read: 496247
+      cache_write: 29501
+      cost: 0.4366
 ---
 # T-4798 The conventions describe the cold read, and the template defines the sub-agent that does it
 

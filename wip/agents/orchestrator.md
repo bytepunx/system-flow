@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3164.8966
-accrued_seconds: 1708548
-tasks_completed: 7650
-last_run: 2027-01-02T10:51:30Z
+accrued_cost: 3174.8605
+accrued_seconds: 1709750
+tasks_completed: 7676
+last_run: 2027-01-02T11:12:02Z
 ---
 
 # Orchestrator activity
@@ -53605,6 +53605,188 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 29
 - Cost: 0.0000 USD
 
+### 2027-01-02T10:52:04Z
+
+- Summary: Recommended on TH-1878 that the operator confirm the plan of S-1150, the fix for flai taking any checked-out branch as main, with a way out added for a project with no remote. It reverses ADR-0429 §7, so the story stays a draft until that is decided, though flai lists it complete, third by wsjf (37.50 USD a week, forecast 2h33m)
+- Items: S-1150
+- Seconds: 34
+- Cost: 0.2170 USD, estimated
+
+### 2027-01-02T10:52:38Z
+
+- Summary: Nothing to do on TH-1798, the plan of S-1114, the rewrite of the writing conventions: it was resolved at 10:46:53Z, and the story's agent applies the four corrections itself
+- Items: S-1114
+- Seconds: 34
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:53:21Z
+
+- Summary: S-1116, the research on why agent prose is hard to follow, is verified and first in the merge queue. It had not landed when I ended.
+- Items: none
+- Seconds: 43
+- Cost: 0.2483 USD, estimated
+
+### 2027-01-02T10:54:30Z
+
+- Summary: Answered TH-1879, citing design/conventions/safety.md § Rules
+- Items: S-1151
+- Seconds: 65
+- Cost: 0.9256 USD, estimated
+
+### 2027-01-02T10:55:14Z
+
+- Summary: Approved the plan of S-1150, which makes flai work from the real main branch whatever is checked out: its tasks carry the addition the delegate confirmed on TH-1878. Resolved TH-1878 and finalized the draft, listed complete by flai promote --drafts (forecast 2h33m, 37.50 USD a week).
+- Items: S-1150, TH-1878
+- Seconds: 44
+- Cost: 0.2519 USD, estimated
+
+### 2027-01-02T10:55:48Z
+
+- Summary: Kept S-1151, which lets an acceptance finish when its worktree folder cannot be removed, as a draft. On TH-1879 asked its planner to change T-4989 and T-4990, which as written could delete uncommitted work when git fails to answer; the rest of the plan is approved (forecast 1h, 27.50 USD a week).
+- Items: S-1151, TH-1879
+- Seconds: 34
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:56:18Z
+
+- Summary: Checked that the tasks of S-1115, the cold read of a story's text before review, carry the three points accepted from S-1116, and resolved its plan thread TH-1799. The story is in progress; its forecast of 46m is unchanged.
+- Items: S-1115, TH-1799
+- Seconds: 30
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:56:53Z
+
+- Summary: Moved S-1150, which makes flai work from the real main branch, to ready as the only candidate (rank 1, 14.71/h by wsjf), and ordered the ready column by wsjf: it stands 6th of 8.
+- Items: S-1150
+- Seconds: 35
+- Cost: 0.2571 USD, estimated
+
+### 2027-01-02T10:57:27Z
+
+- Summary: Every reason I was started for is handled. One story moved to ready, one stays a draft until its planner changes two tasks, and one plan thread is closed.
+- Items: none
+- Seconds: 34
+- Cost: 0.4993 USD, estimated
+
+### 2027-01-02T10:58:27Z
+
+- Summary: Answered TH-1880, citing design/digest/D-0844-a-flai-go-test-s-helper-goroutine-that-writes-files-or-reports-with-t-errorf-is.md
+- Items: S-1152
+- Seconds: 54
+- Cost: 0.9158 USD, estimated
+
+### 2027-01-02T10:59:14Z
+
+- Summary: Answered TH-1882, citing design/adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md § 5. The epic's move into the lane carries no `children-closed`
+- Items: S-1153
+- Seconds: 47
+- Cost: 0.6983 USD, estimated
+
+### 2027-01-02T10:59:47Z
+
+- Summary: Approved the plan of S-1152, the fix for tests that fail on a busy host, after checking it against the two test files. Resolved its thread TH-1880, finalized the draft, listed complete by flai promote --drafts (forecast 20m, 30 USD a week), and moved it to ready as candidate 1 at 90/h by wsjf.
+- Items: S-1152, TH-1880
+- Seconds: 33
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:01:48Z
+
+- Summary: Approved the plan of S-1153, the fix for example boards that stop an epic's last story, after checking it against the runbook and ADR-0397 §5. Resolved its thread TH-1882, finalized the draft (forecast 36m, 12.50 USD a week), and moved it to ready as the only candidate, at 20.83/h by wsjf.
+- Items: S-1153, TH-1882
+- Seconds: 121
+- Cost: 1.1353 USD, estimated
+
+### 2027-01-02T11:02:22Z
+
+- Summary: Ordered the ready column by wsjf after adding two stories: S-1152 (90/h), S-0997 (88.23/h), S-1148 (45.35/h), S-1118 (26.26/h), S-1153 (20.83/h), S-1149 (20.45/h), S-1147 (19.23/h), S-1150 (14.71/h), S-0241 (12.5/h), S-1014 (no value). The column is now full at its limit of 10.
+- Items: S-1152, S-1153
+- Seconds: 34
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:03:05Z
+
+- Summary: Wrote nothing on TH-1881, where S-1115's agent asked to write the cold-reader sub-agent file into the template: the delegate allowed it at 2027-01-02T10:58:11Z, before I replied. It allowed the repository's own copy on TH-1883 too, and both threads are resolved.
+- Items: S-1115, TH-1881, TH-1883
+- Seconds: 43
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:03:55Z
+
+- Summary: Enqueued S-1114, the rewrite of the writing conventions for a reader arriving cold, first in the merge queue at a15a257197bd: the close-out passed there, the verifier found all eight criteria met, and the preview listed no blocker (114.41/h by wsjf). flai has since moved it to the validating lane.
+- Items: S-1114
+- Seconds: 50
+- Cost: 0.3043 USD, estimated
+
+### 2027-01-02T11:04:46Z
+
+- Summary: Finalized S-1151, which lets an acceptance finish when its worktree folder cannot be removed, now that T-4989 and T-4990 keep a folder that may hold uncommitted work. Resolved its plan thread TH-1879. It is the first candidate for ready at 27.5/h by wsjf (forecast 1h, 27.50 USD a week), but was not moved: the ready column is full at 10 of 10.
+- Items: S-1151, TH-1879
+- Seconds: 51
+- Cost: 0.3105 USD, estimated
+
+### 2027-01-02T11:05:36Z
+
+- Summary: All the reasons I was started for are handled: two small test and documentation fixes are ready to start, and the rewrite of the writing conventions is approved and about to land. I raised no new questions for you, but one earlier request still waits on you (last section).
+- Items: none
+- Seconds: 50
+- Cost: 0.2235 USD, estimated
+
+### 2027-01-02T11:06:36Z
+
+- Summary: Answered TH-1884, citing design/system/template.md § The upgrade session
+- Items: S-1154
+- Seconds: 52
+- Cost: 0.8019 USD, estimated
+
+### 2027-01-02T11:07:24Z
+
+- Summary: Approved the plan of S-1154, which makes approving a file of a template upgrade settle its open blocks, and kept the word approved, as design/system/template.md already decides. Resolved its thread TH-1884 and finalized the draft (forecast 58m, 12.50 USD a week).
+- Items: S-1154, TH-1884
+- Seconds: 48
+- Cost: 0.4907 USD, estimated
+
+### 2027-01-02T11:08:04Z
+
+- Summary: Applied the wsjf order to the ready column after its pull order changed; it was in that order already, from S-1152 (90/h) to S-1014 (no value). Moved nothing to ready, which is full at 10 of 10: S-1151 (27.5/h) and S-1154 (12.93/h) are the first and second candidates and wait for room.
+- Items: S-1151, S-1154
+- Seconds: 40
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:08:51Z
+
+- Summary: All the reasons for this run are settled, and the one remaining plan, S-1154's, is approved. Nothing moved to `ready`, because the column is full at 10 of 10.
+- Items: none
+- Seconds: 47
+- Cost: 0.4889 USD, estimated
+
+### 2027-01-02T11:10:05Z
+
+- Summary: Answered TH-1887, citing design/adrs/0352-flai-story-start-and-flai-stream-open-commit-the-main-checkout-s-uncommitted.md § Alternatives considered
+- Items: S-1155
+- Seconds: 62
+- Cost: 1.4388 USD, estimated
+
+### 2027-01-02T11:10:45Z
+
+- Summary: Approved the plan of S-1155, which gives a story's branch each uncommitted issue the story names, with all three parts, after checking it against the code and ADR-0352. Resolved its thread TH-1887 and finalized the draft, listed complete by flai promote --drafts (forecast 1h, 15 USD a week). It is the second candidate for ready at 15/h by wsjf, but was not moved: the ready column is full at 10 of 10.
+- Items: S-1155, TH-1887
+- Seconds: 40
+- Cost: 0.6129 USD, estimated
+
+### 2027-01-02T11:11:21Z
+
+- Summary: Did nothing on TH-1885 and TH-1886, which asked to edit the two copies of the cold reader's definition for S-1115: the delegate allowed both edits and both threads are resolved.
+- Items: S-1115, TH-1885, TH-1886
+- Seconds: 36
+- Cost: 0.0000 USD
+
+### 2027-01-02T11:12:02Z
+
+- Summary: S-1155, the fix for stories that cannot close an issue never committed on main, is planned and finalized, but it waits for room in `ready`.
+- Items: none
+- Seconds: 41
+- Cost: 0.1438 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -55425,4 +55607,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T10:31:58Z
 
 - Call: `git for-each-ref --sort=-creatordate --count=4 --format=%(refname:short) %(creatordate:iso) refs/tags`
+- Needs: none
+
+### 2027-01-02T10:53:38Z
+
+- Call: `$F promote --drafts`
 - Needs: none

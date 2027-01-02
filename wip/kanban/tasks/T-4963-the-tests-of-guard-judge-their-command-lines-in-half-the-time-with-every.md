@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
 usage:
   source: log
-  seconds: 1729
+  seconds: 1759
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-6
-      input: 41
-      output: 155
-      cache_read: 2190522
-      cache_write: 354697
-      cost: 2.1079
+      input: 42
+      output: 158
+      cache_read: 2229008
+      cache_write: 361038
+      cost: 2.1487
 ---
 # T-4963 The tests of guard judge their command lines in half the time, with every verdict the same
 
