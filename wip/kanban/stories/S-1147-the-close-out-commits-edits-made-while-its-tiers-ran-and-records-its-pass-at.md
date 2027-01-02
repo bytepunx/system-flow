@@ -6,7 +6,7 @@ title: The close-out commits edits made while its tiers ran and records its pass
 status: ready
 owner: alex
 created: 2027-01-02T08:59:05Z
-updated: 2027-01-02T12:08:20Z
+updated: 2027-01-02T12:28:32Z
 transitions:
   - to: ready
     at: 2027-01-02T10:25:31Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2027-01-02T10:23:41Z
 forecast:
   duration: 1h18m
-  delivery: 2027-01-02T15:49:00Z
-  basis: "Its own forecast of 1h18m; 7th in the pull order with an in-progress limit of 2, behind S-1148, S-1160, S-1167, S-1159, S-1156, S-1118, S-1153 and S-1149."
+  delivery: 2027-01-02T16:10:00Z
+  basis: "Its own forecast of 1h18m; 7th in the pull order with an in-progress limit of 2, behind S-1148, S-1167, S-1159, S-1166, S-1156, S-1118, S-1153 and S-1149."
   by: flai
-  at: 2027-01-02T12:08:20Z
+  at: 2027-01-02T12:28:32Z
 finalized:
   by: orchestrator
   at: 2027-01-02T10:24:46Z

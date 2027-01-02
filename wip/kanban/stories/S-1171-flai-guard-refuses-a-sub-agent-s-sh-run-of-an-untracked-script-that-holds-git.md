@@ -6,7 +6,7 @@ title: flai guard refuses a sub-agent's sh run of an untracked script that holds
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:31Z
-updated: 2027-01-02T12:25:00Z
+updated: 2027-01-02T12:28:32Z
 transitions: []
 tags: [cli]
 topics: [guard, git, testing]
@@ -70,10 +70,10 @@ cost_of_delay:
   at: 2027-01-02T12:18:41Z
 forecast:
   duration: 54m
-  delivery: 2027-01-04T15:52:00Z
-  basis: "flai's own figure: median 128 s per unit of size over 22 done improvement stories on claude-opus-5-6 in the large band, times size 25 (2 criteria, 23 touches). Two finished stories that added a test tier took 14m and 30m, and small changes of the guard's reads 26m to 52m."
-  by: planner-S-1171
-  at: 2027-01-02T12:22:53Z
+  delivery: 2027-01-04T15:39:00Z
+  basis: "Its own forecast of 54m; 45th in the pull order with an in-progress limit of 2, behind S-1148, S-1167, S-1159, S-1166, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158, S-1161, S-1162, S-1163, S-1164, S-1165, S-1168, S-1169 and S-1170."
+  by: flai
+  at: 2027-01-02T12:28:32Z
 finalized:
   by: orchestrator
   at: 2027-01-02T12:25:00Z

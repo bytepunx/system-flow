@@ -6,7 +6,7 @@ title: flai's move with a reason appends its note straight after the item's last
 status: ready
 owner: alex
 created: 2027-01-02T08:59:14Z
-updated: 2027-01-02T12:08:20Z
+updated: 2027-01-02T12:28:32Z
 transitions:
   - to: ready
     at: 2027-01-02T11:14:40Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2027-01-02T11:11:16Z
 forecast:
   duration: 40m
-  delivery: 2027-01-02T13:36:00Z
-  basis: "Its own forecast of 40m; 3rd in the pull order with an in-progress limit of 2, behind S-1148, S-1160, S-1167 and S-1159."
+  delivery: 2027-01-02T13:56:00Z
+  basis: "Its own forecast of 40m; 3rd in the pull order with an in-progress limit of 2, behind S-1148, S-1167, S-1159 and S-1166."
   by: flai
-  at: 2027-01-02T12:08:20Z
+  at: 2027-01-02T12:28:32Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:13:18Z

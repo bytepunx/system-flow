@@ -6,7 +6,7 @@ title: A refused Retry on a story's page shows nothing when the agent host actio
 status: ready
 owner: alex
 created: 2027-01-02T08:59:18Z
-updated: 2027-01-02T12:08:20Z
+updated: 2027-01-02T12:28:32Z
 transitions:
   - to: ready
     at: 2027-01-02T11:48:16Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2027-01-02T11:22:47Z
 forecast:
   duration: 32m
-  delivery: 2027-01-02T13:11:00Z
-  basis: "Its own forecast of 32m; 2nd in the pull order with an in-progress limit of 2, behind S-1148, S-1160 and S-1167."
+  delivery: 2027-01-02T13:13:00Z
+  basis: "Its own forecast of 32m; 1st in the pull order with an in-progress limit of 2, behind S-1148 and S-1167."
   by: flai
-  at: 2027-01-02T12:08:20Z
+  at: 2027-01-02T12:28:32Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:26:39Z
