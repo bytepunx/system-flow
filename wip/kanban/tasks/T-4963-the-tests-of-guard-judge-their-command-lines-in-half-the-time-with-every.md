@@ -3,12 +3,18 @@ id: T-4963
 type: task
 nature: improvement
 title: The tests of guard judge their command lines in half the time, with every verdict the same
-status: backlog
+status: in-progress
 parent: S-1240
 owner: alex
 created: 2027-01-02T09:27:29Z
-updated: 2027-01-02T09:27:29Z
-transitions: []
+updated: 2027-01-02T09:53:04Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:53:03Z
+    by: agent-S-1240
+  - to: in-progress
+    at: 2027-01-02T09:53:04Z
+    by: agent-S-1240
 stream: S-1240
 tags: [cli]
 touches: [flai/internal/guard/guard.go, flai/internal/guard/guard_shell.go, flai/internal/guard/update_test.go, flai/internal/guard/push_test.go]

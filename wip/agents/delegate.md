@@ -1,9 +1,9 @@
 ---
 kind: delegate
-accrued_cost: 11.3448
-accrued_seconds: 1341
-tasks_completed: 40
-last_run: 2027-01-02T09:45:53Z
+accrued_cost: 13.6551
+accrued_seconds: 1493
+tasks_completed: 44
+last_run: 2027-01-02T10:03:30Z
 ---
 
 # Delegate activity
@@ -296,3 +296,33 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 19
 - Cost: 0.6498 USD, estimated
+
+### 2027-01-02T10:02:07Z
+
+- Summary: TH-1799: answered that the planner writes S-1115's share of E-0047's cost of delay as flai cod gives it (87.71 USD a week now) and that the approved plan stands. Classes figures and routine, source design/conventions/strategic-agents.md. The thread asked the operator nothing: its last entry was the orchestrator's request to the planner, which was waiting its turn. Counted I-0659 once more for that, and made no draft, since the fix changes what starts me. flai guard refused two calls, flai by its file path and flai issue show, and neither was worked around. thread_decide refused the source heading "As the planner", which carries a topics comment, so the source names the file alone.
+- Items: S-1115
+- Seconds: 76
+- Cost: 1.2971 USD, estimated
+
+### 2027-01-02T10:02:25Z
+
+- Summary: Decided TH-1799: the planner writes the share of the epic's cost of delay for S-1115, the cold read of a story's prose before review (87.71 USD a week today), and the approved plan stands, so you have nothing to do. I left no threads and wrote no preferences. I counted I-0659 once more, because a request meant for the planner was again read as awaiting you, and made no draft story of it, since the fix would change what starts me.
+- Trigger: thread TH-1799
+- Items: none
+- Seconds: 18
+- Cost: 0.1913 USD, estimated
+
+### 2027-01-02T10:03:11Z
+
+- Summary: TH-1800: answered that the planner writes S-1116's share of E-0047's cost of delay as flai cod gives it (66.74 USD a week now) and that the approved plan stands. Classes figures and routine, source design/conventions/strategic-agents.md. The thread asked the operator nothing: its last entry was the orchestrator's request to the planner. No issue counted, since I-0659 already names this thread in its instance on TH-1799. flai guard refused one call, flai cod by its file path with FLAI_AGENT set; I later ran plain flai cod S-1116, which it allowed, and the 66.74 figure comes from that. Of the pack's 8 parts I read 1, 2, and 8, and the preferences whole from their document.
+- Items: S-1116
+- Seconds: 39
+- Cost: 0.6712 USD, estimated
+
+### 2027-01-02T10:03:30Z
+
+- Summary: Decided TH-1800: the planner writes the share of the epic's cost of delay for S-1116, the research on why agent prose is hard to follow (66.74 USD a week today), and the approved plan stands, so you have nothing to do; I left no threads, wrote no preferences, made no drafts, and filed or counted no issue, since I-0659 (a request meant for the planner is read as awaiting you) already names this thread.
+- Trigger: thread TH-1800
+- Items: none
+- Seconds: 19
+- Cost: 0.1507 USD, estimated

@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2586.2466
-accrued_seconds: 301802
-tasks_completed: 652
-last_run: 2027-01-02T09:50:51Z
+accrued_cost: 2595.1648
+accrued_seconds: 302620
+tasks_completed: 656
+last_run: 2027-01-02T10:05:03Z
 ---
 
 # Planner activity
@@ -5204,3 +5204,35 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1128, T-4833, T-4834, T-4835, T-4856, T-4857, T-4968
 - Seconds: 296
 - Cost: 3.2607 USD, estimated
+
+### 2027-01-02T09:55:28Z
+
+- Summary: Planned S-1125: created no task and revisited T-4839, T-4840, T-4841, T-4851, and T-4852 (only T-4852 needed no change), corrected the notes (nine rules are written twice, not three) and the touches, raised the forecast to 3h, kept the cost of delay at 59.06 USD a week, and opened TH-1870 with the plan for approval.
+- Trigger: edited touches by system-flow; edited goal, criteria by system-flow
+- Items: S-1125, T-4839, T-4840, T-4841, T-4851
+- Seconds: 270
+- Cost: 3.1612 USD, estimated
+
+### 2027-01-02T10:03:29Z
+
+- Summary: Revisited S-1123 and its tasks T-4825, T-4826, T-4827, T-4848, T-4849 and T-4850, creating no task: with the orchestrator's approval on TH-1871, T-4825 now counts only the importers a change can reach, and criteria 2 and 5 leave to the ADR the order in which tests are left out, which T-4826 settles by replaying both orders; updated tasks T-4825, T-4826, T-4827, T-4848 and T-4850, left T-4849 unchanged, kept the 2h30m forecast and 65.63 USD a week, moved delivery to 2027-01-04T09:21Z, and S-1123 stays a draft until S-1241 and S-1128 are accepted.
+- Trigger: edited touches by system-flow; edited goal, criteria by system-flow
+- Items: S-1123, T-4825, T-4826, T-4827, T-4848, T-4850
+- Seconds: 472
+- Cost: 4.6923 USD, estimated
+
+### 2027-01-02T10:03:58Z
+
+- Summary: No changes to E-0040: TH-1528's newest decision (2027-01-02T09:45:27Z) keeps the plan as written and asks for no new entry there. I created no stories or tasks and edited none; I only checked that S-0997 to S-1007 still each have their tasks, `after`, forecast and cost of delay value.
+- Trigger: reply TH-1528
+- Items: E-0040
+- Seconds: 20
+- Cost: 0.4435 USD, estimated
+
+### 2027-01-02T10:05:03Z
+
+- Summary: S-1115 now has its cost of delay value, 87.71 USD a week (its share of E-0047's 225 USD a week), with its `### Planning` note brought up to date; I created no tasks, revisited T-4797, T-4798, T-4799, T-4800, and T-4801 and left them unchanged, kept the 46m forecast, and wrote nothing on TH-1799 as asked there, and `flai promote --drafts` now lists the story as complete.
+- Trigger: reply TH-1799
+- Items: S-1115
+- Seconds: 56
+- Cost: 0.6212 USD, estimated

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1123
 owner: alex
 created: 2026-12-31T14:03:08Z
-updated: 2026-12-31T14:08:21Z
+updated: 2027-01-02T10:00:35Z
 transitions: []
 stream: S-1123
 tags: [cli]
-touches: [design/conventions/code-quality.md, design/workflows/board.md, design/system/devex.md, design/system/flai-cli.md, design/tech/go.md, docs/contributors/index.md, docs/operators/index.md, docs/users/flai.md, scripts/README.md, scripts/close-out.sh, scripts/integration.sh, scripts/test.sh, scripts/flai-test.sh]
+touches: [design/conventions/code-quality.md, design/workflows/board.md, design/system/devex.md, design/system/flai-cli.md, design/tech/go.md, docs/contributors/index.md, docs/operators/index.md, docs/users/flai.md, scripts/README.md, scripts/close-out.sh, scripts/integration.sh, scripts/test.sh, scripts/flai-test.sh, design/system/code-domains.md]
 after: [T-4826, T-4849]
 usage:
   source: sum
@@ -45,6 +45,7 @@ Many places say that a close-out runs the short Go tests of the changed packages
 - `docs/contributors/index.md` and `docs/operators/index.md`
 - `docs/users/flai.md`, where it says what this repository runs
 - `scripts/README.md`, and the comments of `scripts/close-out.sh`, `scripts/integration.sh`, `scripts/test.sh`, and `scripts/flai-test.sh`
+- `design/system/code-domains.md`, where the rule for imports says that a close-out tests the changed packages alone, and the last of the seams, which says that this selection is still to be built
 
 Say in each what the reader does with it: where to read what a run left out, and when to run `flai test --suite integration-changed <paths>` by hand. Give the rule in full once, in `design/system/workflow.md`, which T-4827 writes, and link to it from the others.
 
@@ -56,7 +57,7 @@ Say in each what the reader does with it: where to read what a run left out, and
 
 ## Notes
 
-Written by planner-S-1123 on 2026-12-31.
+Written by planner-S-1123 on 2026-12-31. It added `code-domains.md` on 2027-01-02.
 
 - **`design/conventions/` below the marker only.** The items of `code-quality.md` named here are in its project additions.
 - **The front matter of `board.md` stays as it is.** `go-test` stays in the suite `behavior`, which both moves before the lane name already.

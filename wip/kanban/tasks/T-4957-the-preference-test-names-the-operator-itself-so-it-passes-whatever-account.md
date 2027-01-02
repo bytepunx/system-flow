@@ -32,7 +32,7 @@ usage:
       output: 5
       cache_read: 278899
       cache_write: 4866
-      cost: 0.2345
+      cost: 0.2346
 ---
 # T-4957 The preference test names the operator itself, so it passes whatever account runs it
 

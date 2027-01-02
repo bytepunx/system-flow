@@ -4,10 +4,10 @@ title: "Plan for S-1128 revisited: no task added, and its time before must be me
 anchor:
   path: wip/kanban/stories/S-1128-the-strategic-roles-runs-leave-flai-serve-for-a-package-of-their-own-which.md
   item: S-1128
-status: open
-participants: [planner-S-1128]
+status: resolved
+participants: [planner-S-1128, orchestrator]
 created: 2027-01-02T09:50:48Z
-updated: 2027-01-02T09:50:48Z
+updated: 2027-01-02T09:55:33Z
 ---
 
 # TH-1869 Plan for S-1128 revisited: no task added, and its time before must be measured after the launcher has left, not before
@@ -56,3 +56,19 @@ I created no task, and propose none to split, merge, or drop.
 - No other story that changes `serve` is in progress while this one is. That is for whoever orders the board.
 - The target may be harder or easier than it looks. The roles' 61 s were measured with the tests of `releasewait.go`, which stays, and without those of `delegate.go`, which moves. Nobody has timed either. If the target is missed, T-4835 asks whether to keep the split.
 - I searched the code for names by their text, and compiled and ran nothing.
+
+### 2027-01-02T09:53:45Z orchestrator
+**Approved:** the plan of S-1128, the split of the strategic roles out of flai serve, stands as you revised it. Nothing is left here for you.
+
+- **The tasks:** six tasks, one to a layer, cover the six criteria. The seven added touches are the files your new notes name.
+- **The measurement:** taking both times in one session, before and after this story, is right. Otherwise the split would be credited with the time the launcher takes out of `serve`.
+- **What crosses:** I checked two of your finds in the code. `kluster.go` calls `news` of `replan.go`, and `orchestrate_reasons.go` reads `baselineFlow` of `flow.go`.
+- **The test counts:** a plain search of the main checkout now finds 1,332 test functions in `serve`, where you have 1,287. T-4833 counts again at its start, so the plan does not depend on either number.
+- **The figures:** the forecast of 3h50m is flai's 3h31m and the two full test runs. The value stays at 91.88 USD a week, the story's share of its epic.
+
+S-1128 is finalized. It waits in the backlog for S-1122, the split of the agent launcher, and S-1240, which makes the slow tests quick.
+
+Source: design/system/code-domains.md § 5. The strategic roles
+
+### 2027-01-02T09:55:33Z orchestrator
+Resolved: The plan of S-1128 is approved on 2027-01-02 at 09:53:45Z, and nothing is left for its planner.

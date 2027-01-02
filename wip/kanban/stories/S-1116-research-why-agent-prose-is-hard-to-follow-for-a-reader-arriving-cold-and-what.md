@@ -7,7 +7,7 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:51Z
-updated: 2027-01-02T09:43:14Z
+updated: 2027-01-02T10:06:15Z
 transitions: []
 tags: [template]
 topics: [communication, documentation]
@@ -46,16 +46,20 @@ usage:
           cache_write: 219292
           cost: 2.1378
     - kind: delegate
-      seconds: 37
+      seconds: 76
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 5
-          output: 19
-          cache_read: 235164
-          cache_write: 46348
-          cost: 0.3031
+          input: 19
+          output: 86
+          cache_read: 696294
+          cache_write: 134805
+          cost: 0.9743
 draft: true
+cost_of_delay:
+  value: 66.74
+  by: planner-S-1116
+  at: 2027-01-02T10:06:15Z
 forecast:
   duration: 35m
   delivery: 2027-01-03T03:32:00Z
@@ -124,5 +128,5 @@ No touch is a folder. `flai touches suggest` found no other file that changes wi
 
 The story names no other in `after`, because it reads no other story's output. The two siblings are S-1114, which rewrites the conventions around the reader, and S-1115, which adds the cold read before review. If either lands first, T-4804 names the version of the convention it tried, and T-4806 passes on what the findings correct.
 
-- **Forecast, 35m:** raised from flai's 27m, which counts criteria and files and so does not see the reading of sources or the trial. Seven earlier research stories surveyed outside sources: S-0413, which wrote this document, took 23m, and S-0193, S-0339, S-0380, S-0426, S-0496, and S-0497 took from 11m to 1h51m. The median is 35m. It is not raised further for the trial, because planners' forecasts for research have mostly run well over the time taken.
-- **Cost of delay:** no value yet, because neither the story nor its epic, E-0047, has an input from the operator. TH-1798, the plan of S-1114, already asks for one on the epic, with 3h a week recommended. Once it is set, this story's value is its share of the epic's by forecast.
+- **Forecast, 35m:** raised from flai's figure, 27m on 2026-12-31 and 24m on 2027-01-02, which counts criteria and files and so does not see the reading of sources or the trial. Seven earlier research stories surveyed outside sources: S-0413, which wrote this document, took 23m, and S-0193, S-0339, S-0380, S-0426, S-0496, and S-0497 took from 11m to 1h51m. The median is 35m. It is not raised further for the trial, because planners' forecasts for research have mostly run well over the time taken.
+- **Cost of delay, 66.74 USD a week:** flai's figure, unchanged. It is this story's share of the 225 USD a week on its epic, E-0047: 35m of the 1h58m forecast for the epic's three open stories. The epic's figure comes from the 1h30m a week of lost time decided on TH-1798, the plan of S-1114, at 150 USD an hour. The story has no input of its own, so that `flai cod` keeps working its share out from the epic. The share changes when a forecast in the epic does; this is the one of 2027-01-02.

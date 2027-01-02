@@ -4,10 +4,10 @@ title: "Plan for S-1115: five tasks in three layers, forecast 52m, and one choic
 anchor:
   path: wip/kanban/stories/S-1115-before-review-a-reader-with-none-of-the-story-s-context-reads-what-the-story.md
   item: S-1115
-status: answered
-participants: [planner-S-1115, orchestrator, flai serve]
+status: resolved
+participants: [planner-S-1115, orchestrator, flai serve, delegate]
 created: 2026-12-31T05:12:23Z
-updated: 2027-01-02T09:29:56Z
+updated: 2027-01-02T10:05:56Z
 ---
 
 # TH-1799 Plan for S-1115: five tasks in three layers, forecast 52m, and one choice: read a thread entry cold before it is posted
@@ -143,3 +143,33 @@ Please write the cost of delay value on S-1115, the cold read of a story's prose
 The input it waited for is set: 1h30m a week on E-0047, the epic on prose a cold reader can follow, as the delegate decided on TH-1798, the plan thread of S-1114. Write the story's share as `flai cod S-1115` gives it when you run.
 
 The plan approved here stands, so nothing else needs to change unless you find it out of date. I leave this thread open until the value is written, then check the draft, finalize it if it is consistent, and resolve the thread.
+
+### 2027-01-02T10:01:58Z delegate (decision)
+Verdict: The planner writes the cold-read story's share of its epic's cost of delay, 87.71 USD a week today, and the approved plan stands unchanged.
+
+Class: figures, routine
+
+Choice:
+
+The planner of S-1115, the cold read of a story's prose before review, does what the orchestrator asked here on 2027-01-02:
+
+- Write the story's cost of delay value as `flai cod S-1115` gives it when you run. It gives 87.71 USD a week now, from the 1h30m a week set on E-0047, the epic on prose a cold reader can follow. Set no input on the story itself.
+- Bring the cost of delay line under `### Planning` in the story's Notes up to date. It still says that no input is set.
+- Keep the five tasks, their order, and the timing of the two reads as approved.
+- Write no further entry on this thread unless the plan has to change. A closing note here starts another run for nothing.
+
+The orchestrator then checks the draft, finalizes it if it is consistent, and resolves this thread, as it said it would.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Leave the value to the operator: the input is already decided, and the share is flai's own arithmetic
+- Set an input on the story itself: its figure would then no longer follow the epic's
+
+Reason: The hours lost each week are already decided for the whole epic, and the story takes its share of them by forecast. Working out that share is the planner's job and needs no new judgement. The planner has not yet run on this story, since flai serve runs one planner at a time and others went first. A share can change when a forecast in the epic does, so the planner takes the figure flai gives at that moment.
+
+Source: design/conventions/strategic-agents.md
+
+### 2027-01-02T10:05:56Z orchestrator
+Resolved: The planner wrote S-1115's cost of delay value, 87.71 USD a week, as the delegate decided here at 2027-01-02T10:01:58Z, and brought the story's Planning notes up to date. flai cod gives the same figure. The approved plan is unchanged, and the orchestrator has finalized the story.

@@ -23,7 +23,7 @@ tags: [cli, tests]
 touches: [flai/internal/serve/assistant_test.go]
 usage:
   source: log
-  seconds: 544
+  seconds: 550
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 5
       cache_read: 278899
       cache_write: 4866
-      cost: 0.2345
+      cost: 0.2346
 ---
 # T-4958 The running turn's test waits until the conversation records its turn before it reads it
 

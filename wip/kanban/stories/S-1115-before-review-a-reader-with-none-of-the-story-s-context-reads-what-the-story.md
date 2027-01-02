@@ -3,12 +3,15 @@ id: S-1115
 type: story
 nature: feature
 title: Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
-status: backlog
+status: ready
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:41Z
-updated: 2027-01-02T09:43:14Z
-transitions: []
+updated: 2027-01-02T10:05:55Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:05:55Z
+    by: orchestrator
 tags: [template, cli]
 topics: [communication, delegation, workflow]
 touches: [template/root/design/conventions/delegation.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/.claude/agents/cold-reader.md, ".claude/agents/cold-reader.md", template/CHANGELOG.md, design/adrs/README.md, design/system/workflow.md, design/system/agent-context.md, design/system/workflow-agents.md, design/system/conventions.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, design/system/agent-adapters.md]
@@ -26,15 +29,15 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 508
+      seconds: 564
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 78
-          output: 45753
-          cache_read: 9046028
-          cache_write: 685104
-          cost: 8.2054
+          input: 92
+          output: 49901
+          cache_read: 9430352
+          cache_write: 742764
+          cost: 8.8266
     - kind: orchestrator
       seconds: 331
       estimated: true
@@ -46,22 +49,28 @@ usage:
           cache_write: 443646
           cost: 3.5266
     - kind: delegate
-      seconds: 38
+      seconds: 114
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 5
-          output: 19
-          cache_read: 235165
-          cache_write: 46348
-          cost: 0.3031
-draft: true
+          input: 25
+          output: 103
+          cache_read: 1160569
+          cache_write: 182365
+          cost: 1.6002
+cost_of_delay:
+  value: 87.71
+  by: planner-S-1115
+  at: 2027-01-02T10:04:56Z
 forecast:
   duration: 46m
   delivery: 2027-01-03T01:05:00Z
   basis: "Its own forecast of 46m; 17th in the pull order with an in-progress limit of 2, behind S-1145, S-1235, S-1240, S-1114, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
   at: 2027-01-02T09:43:14Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T10:05:50Z
 ---
 # S-1115 Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
 
@@ -135,4 +144,4 @@ No touch is a folder. Left out, from what co-change lists and what a search foun
 The story names no other in `after`, because it reads no other story's output. S-1001 turns the sub-agents' definitions into role files and S-0998 moves the prompt into one. T-4798, T-4799, and T-4800 say what to do if those are on main first.
 
 - **Forecast, 46m:** flai's figure for the 20 touches, unchanged. It was 52m for 19 touches on 2026-12-31. flai's measured pace has since got quicker, which outweighs the added file. Two stories that changed nearly the same files took 32m (S-1090, the verifier's review beside the close-out) and 1h52m (S-1069, the verifier's review before every move), so the figure lies between them.
-- **Cost of delay:** no value yet, because neither the story nor its epic, E-0047, has an input from the operator. TH-1798, the plan of S-1114, already asks for one on the epic, with 3h a week recommended. Once it is set, this story's value is its share of the epic's by forecast.
+- **Cost of delay, 87.71 USD a week:** flai's figure, unchanged. It is this story's share of the 225 USD a week on its epic, E-0047: 46m of the 1h58m forecast for the epic's three open stories. The epic's figure comes from the 1h30m a week of lost time decided on TH-1798, the plan of S-1114, at 150 USD an hour. The story has no input of its own, so that `flai cod` keeps working its share out from the epic. The share changes when a forecast in the epic does; this is the one of 2027-01-02.

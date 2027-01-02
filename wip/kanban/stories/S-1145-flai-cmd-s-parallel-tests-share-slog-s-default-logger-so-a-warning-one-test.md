@@ -3,10 +3,10 @@ id: S-1145
 type: story
 nature: remediation
 title: flai/cmd's parallel tests share slog's default logger, so a warning one test logs is written to another test's buffer and the race tier fails now and then
-status: review
+status: validate
 owner: alex
 created: 2027-01-02T08:59:03Z
-updated: 2027-01-02T09:46:24Z
+updated: 2027-01-02T09:55:08Z
 transitions:
   - to: ready
     at: 2027-01-02T09:04:22Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2027-01-02T09:46:24Z
     by: agent-S-1145
+  - to: validate
+    at: 2027-01-02T09:55:08Z
+    by: flai
 tags: [cli, tests]
 topics: [testing, logging]
 touches: [flai/cmd/root.go, flai/cmd/root_test.go, design/issues/I-0634-flai-cmd-s-parallel-tests-share-slog-s-default-logger-so-a-warning-one-test.md, design/issues/summary.md]
@@ -67,15 +70,15 @@ usage:
           cache_write: 266474
           cost: 3.2114
     - kind: orchestrator
-      seconds: 138
+      seconds: 189
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 32
-          output: 318
-          cache_read: 1436498
-          cache_write: 179932
-          cost: 2.0679
+          input: 34
+          output: 325
+          cache_read: 1626438
+          cache_write: 199095
+          cost: 2.3344
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -144,3 +147,4 @@ The story declared no touches. Co-change adds none: the files it lists most, suc
 **Cost of delay:** 50 USD a week, flai's own figure from the input it set: 20m a week at 150 USD an hour. It stands. I-0634 has one occurrence, and the race tier runs only by name, so nothing supports a higher count.
 
 **After:** none. The story reads no other story's output.
+- 2027-01-02T09:55:08Z: moved to validate: approved by orchestrator at 2027-01-02T09:53:42Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

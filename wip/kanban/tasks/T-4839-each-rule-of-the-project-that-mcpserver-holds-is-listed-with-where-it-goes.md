@@ -7,7 +7,7 @@ status: backlog
 parent: S-1125
 owner: agent
 created: 2026-12-31T13:03:57Z
-updated: 2027-01-02T09:31:14Z
+updated: 2027-01-02T09:53:52Z
 transitions: []
 stream: S-1125
 tags: [cli]
@@ -48,31 +48,49 @@ If nothing on the list is worth a move, open a thread on this story that recomme
 
 ## Notes
 
-What planner-S-1125 found on 2026-12-31, for this task to check and complete. Paths are under `flai/internal/` unless they begin with `flai/cmd`.
+What planner-S-1125 found on 2026-12-31 and again on 2027-01-02, for this task to check and complete. Nothing was compiled. Paths are under `flai/internal/` unless they begin with `flai/cmd`.
 
-Rules written twice:
+### Rules written twice
 
-- `awaitsAnswer` in `mcpserver/server.go` is a copy of the one in `serve/agents_activity.go`, as its comment says. `threads` is below both. `plan.go`, `role.go`, and `agents_test.go` of `serve` call that one too.
-- `refusedAgent` in `mcpserver/items_write.go` repeats `flai/cmd/agent.go`, but begins its refusal with `rule:`. `harness` holds the refusals.
-- `issueStory` in `mcpserver/issues.go` repeats the steps and refusals of `flai issue story` in `flai/cmd/issue.go`. `issues` and `itemnew` hold the parts.
+One is done already. S-1136 moved `awaitsAnswer` to `threads`, as `Thread.AwaitsAnswerTo`. The function of that name left in `serve/agents_activity.go` only calls it.
+
+| Rule | In `mcpserver` | The other copy | How they differ |
+|------|----------------|----------------|-----------------|
+| Making a story from an issue, and committing the issue that names it | `issueStory` and `commitLinkedIssue` in `issues.go` | `newIssueStoryCmd` and `commitLinkedIssue` in `flai/cmd/issue.go` | The command can commit the new story and tells `storygit.CommitRefusal` of the close-out job it runs in |
+| Which story a session is recorded for | `recordingStory` in `issues.go` | `recordingStory` in `flai/cmd/issue.go` | The environment against the server's options |
+| Committing a written file on the story's branch and widening its touches | `commitWritten` in `issues.go` | `commitForStory` in `flai/cmd/storycommit.go` | The words of a failure |
+| What the orchestrator may finalize, and which cost of delay it may set | `finalizes` and `setsCostOfDelay` in `items_write.go` | `orchestratorFinalizes` and `orchestratorSetsCostOfDelay` in `flai/cmd/edit.go` | Arguments against flags in the words. The command also refuses an empty revenue or penalty, which the tool's input cannot give |
+| An agent's options its harness refuses | `refusedAgent`, `refusedStoryAgent`, and `refusedNewStoryAgent` in `items_write.go` | The same names in `flai/cmd/agent.go` | The command begins with `rule:`, and what it says to do names flags |
+| The task an evidence names | `taskEvidence` in `criteria.go` | `taskEvidence` in `flai/cmd/criteria.go` | The command begins with `rule:` |
+| Whether flai serve started a session | `servedSession` in `shared.go` | `mover` in `flai/cmd/move.go`, `preferenceKind` in `flai/cmd/preference.go`, `servedPublishHeld` in `flai/cmd/release.go` | The last does not ask for a role, and S-1241 moves it. Keep each answer as it is |
+| A move only a parent's cancellation makes | `cascadeOnly` in `server.go` | `cascadeOnly` in `workitem/rules.go` and in `hostapi/writes_describe.go` | None |
+| The state an item is committed to | `committedTo` in `server.go` | `intoEffect` in `hostapi/writes_describe.go`, which takes the effect | None for the commit effect |
+
+Where two copies differ only in how they name an argument, `DecideForms.Leaves` in `thread_decide.go` shows a way: the rule takes a function that spells it.
 
 `EnqueueByOrchestrator` in `mcpserver/queue.go`, which `flai/cmd` calls, needs nothing here. T-4845 of S-1121 moves it to `preview/orchestrator.go`, and this story waits for S-1121.
 
-Rules found only here:
+### Rules found only here
 
-- `server.go`: which threads a move to review resolves or stops on (`threads`), what the kluster shows at review (`kluster`), and which moves are refused. `flai/cmd/move.go` calls the first two through `mcpserver`, as `ResolveAnsweredAtReview`, `OpenThreadsAtReview`, and `NewReviewKluster`.
+- `server.go`: which threads a move to review resolves or stops on, what the kluster shows at review, and which moves are refused. `flai/cmd/move.go` calls the first two through `mcpserver`, as `ResolveAnsweredAtReview`, `OpenThreadsAtReview`, and `NewReviewKluster`.
 - `orchestrate.go`: when a release may be published, and what `flai release --pending` answered (`release`).
-- `items_write.go`: what the orchestrator may finalize or set (`workitem`).
-- `criteria.go`: the evidence of each tick (`itemedit`).
-- `shared.go`: the write of `system-flow.yaml` (`manifest`).
+- `criteria.go`: that each tick has its evidence and no more (`itemedit`).
+- `shared.go`: the write of `system-flow.yaml` (`manifest`), whose `AddShared` and `RemoveShared` nearly do it already.
 - `work.go`: what an idle agent does next (`inbox`).
 - `permission.go`: what a write may touch (`guard`, `ask`).
+- `thread_decide.go` and `thread_request.go`: who may decide a thread, what a decision must carry, and who may ask for the delegate's agreement, as `RefuseDecision`, `DecideForms`, and `RefuseRequest`.
 
-Serving MCP itself, which stays: the options and sessions, the schema cache, the wait loops, the timing, the judge of `gate.go`, and the choice of project in `folder.go`.
+### Where imports decide the home
 
-Of the tests, only `prime_test.go` is long, at 67 s in whole runs of November. `-short` skips the two tests that take nearly all of it.
+`flai/domains.yaml` rules out some of the homes that come to mind:
 
-Added by planner-E-0048 on 2027-01-02, as TH-1826 narrowed the story:
+- **The review's threads go to `sendback`, not `threads`.** They read `sendback.AtReview` and `inbox.Summarize`, which `threads` may not import.
+- **`kluster` may not import `hostapi`,** which `reviewEvidence` reads the names of two host actions from. Pass in whether each is on.
+- **`decide` and `agreement` may not import `guard`.** `RefuseDecision`, `RefuseRequest`, and `servedSession` read its mark of flai serve. They fit in `guard`, with `SessionEnv`, or the mark moves lower. `DecideForms` needs no `guard` and fits in `decide`.
+- **`issues` may not import `itemnew`,** so the steps of `issueStory` go to `itemnew`.
 
-- **Only the rules, not the tests of a domain's behaviour.** S-1117 found that those are short, so moving them saves next to nothing. A test moves only with the rule it checks.
-- **New since the list:** `thread_decide.go` holds who may decide a thread and what a decision must carry, as `RefuseDecision` and `DecideForms`. `thread_request.go` holds who may ask for the delegate's agreement, as `RefuseRequest`. `decide`, `agreement`, and `threads` are below both entry points.
+### What stays
+
+Serving MCP itself: the options and sessions, the schema cache, the wait loops, the timing, the judge of `gate.go`, and the choice of project in `folder.go`.
+
+As TH-1826 narrowed the story, the tests of a domain's behaviour stay too. S-1117 found that they are short, so moving them saves next to nothing. A test moves only with the rule it checks.

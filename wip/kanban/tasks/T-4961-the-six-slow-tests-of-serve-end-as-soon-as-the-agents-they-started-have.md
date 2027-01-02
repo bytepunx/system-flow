@@ -3,12 +3,18 @@ id: T-4961
 type: task
 nature: improvement
 title: The six slow tests of serve end as soon as the agents they started have
-status: backlog
+status: in-progress
 parent: S-1240
 owner: alex
 created: 2027-01-02T09:27:14Z
-updated: 2027-01-02T09:27:14Z
-transitions: []
+updated: 2027-01-02T09:53:00Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:52:59Z
+    by: agent-S-1240
+  - to: in-progress
+    at: 2027-01-02T09:53:00Z
+    by: agent-S-1240
 stream: S-1240
 tags: [cli]
 touches: [flai/internal/serve/agents_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_test.go, flai/internal/serve/role_events_test.go, flai/internal/serve/assistanthost_test.go]

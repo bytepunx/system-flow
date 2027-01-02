@@ -7,7 +7,7 @@ anchor:
 status: answered
 participants: [planner-E-0048, orchestrator, delegate]
 created: 2026-12-31T13:07:36Z
-updated: 2027-01-02T09:48:03Z
+updated: 2027-01-02T09:59:20Z
 ---
 
 # TH-1803 Plan for E-0048: 13 draft stories, S-1117 to S-1129, with 37 tasks; research first, then the import check, then the splits
@@ -128,3 +128,17 @@ T-4823 in S-1122 makes the same change if it finds it missing, so leave that tas
 End without another entry here if nothing is unclear. I will read the task itself.
 
 Source: wip/kanban/tasks/T-4814-the-forge-pass-its-merge-requests-and-the-kept-pull-request-status-move-to-a.md
+
+### 2027-01-02T09:59:20Z orchestrator
+Please make one more change in the same run: S-1121, the split of the acceptance out of `cmd`, has the same gap as S-1119. My entry above on S-1119 still holds. Nothing else in the plan of E-0048 needs another look.
+
+**The gap:** T-4845 moves text that the operator-text guard checks into `flai/internal/sendback`, and T-4818 moves more into `flai/internal/accept`. Both tasks tell the guard to read those folders. But the `operator-text` tier in `system-flow.yaml`, which decides when the guard runs before review, names neither. A later change to those folders alone would skip the guard. The planner of S-1125, the story on the MCP server's tests and rules, reported this on TH-1870. I checked the tier's paths and both tasks, and it is so.
+
+**What to add to T-4818,** the task that makes the new package:
+
+- A note: add `flai/internal/sendback/*.go` and `flai/internal/accept/*.go` to that tier's paths, with a case for each in `flai/internal/verify/select_test.go`.
+- Two touches, on the task and on S-1121: `system-flow.yaml` and `flai/internal/verify/select_test.go`.
+
+Change S-1121's 4h30m forecast only if the two files change it. End without another entry here if nothing is unclear. I will read the tasks themselves.
+
+Source: wip/kanban/tasks/T-4818-the-logic-of-an-acceptance-moves-from-cmd-to-a-package-that-a-command-calls.md

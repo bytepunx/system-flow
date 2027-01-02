@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1116-research-why-agent-prose-is-hard-to-follow-for-a-reader-arriving-cold-and-what.md
   item: S-1116
 status: answered
-participants: [planner-S-1116, orchestrator]
+participants: [planner-S-1116, orchestrator, delegate]
 created: 2026-12-31T05:17:53Z
-updated: 2027-01-02T09:30:54Z
+updated: 2027-01-02T10:03:07Z
 ---
 
 # TH-1800 Plan for S-1116: five tasks one after another, forecast 35m, and no question beyond the epic's figure already asked on TH-1798
@@ -89,3 +89,30 @@ Please write the cost of delay value on S-1116, the research on why agent prose 
 The input it waited for is set: 1h30m a week on E-0047, the epic on prose a cold reader can follow, as the delegate decided on TH-1798, the plan thread of S-1114. Write the story's share as `flai cod S-1116` gives it when you run.
 
 I leave this thread open until the value is written, then check the draft, finalize it if it is consistent, and resolve the thread.
+
+### 2027-01-02T10:03:07Z delegate (decision)
+Verdict: The planner writes the agent-prose research story's share of its epic's cost of delay, 66.74 USD a week today, and the approved plan stands unchanged.
+
+Class: figures, routine
+
+Choice:
+
+The planner of S-1116, the research on why agent prose is hard to follow for a reader arriving cold, does what the orchestrator asked here on 2027-01-02:
+
+- Write the story's cost of delay value as `flai cod S-1116` gives it when you run. It gives 66.74 USD a week now, from the 1h30m a week set on E-0047, the epic on prose a cold reader can follow. Set no input on the story itself.
+- Bring the cost of delay line under `### Planning` in the story's Notes up to date. It still says that no input is set.
+- Keep the five tasks, their order, and the 35m forecast as approved.
+- Write no further entry on this thread unless the plan has to change. A closing note here starts another run for nothing.
+
+The orchestrator then checks the draft, finalizes it if it is consistent, and resolves this thread, as it said it would.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Leave the value to the operator: the input is already decided, and the share is flai's own arithmetic
+- Set an input on the story itself: its figure would then no longer follow the epic's
+
+Reason: The hours lost each week are already decided for the whole epic, and the story takes its share of them by forecast. Working out that share is the planner's job and needs no new judgement. A share can change when a forecast in the epic does, so the planner takes the figure flai gives at that moment.
+
+Source: design/conventions/strategic-agents.md

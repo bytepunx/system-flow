@@ -7,7 +7,7 @@ status: backlog
 parent: S-1125
 owner: alex
 created: 2026-12-31T14:32:10Z
-updated: 2027-01-02T09:31:20Z
+updated: 2027-01-02T09:54:30Z
 transitions: []
 stream: S-1125
 tags: [cli]
@@ -40,3 +40,9 @@ Take the times before and after from `go test -json -short -count=1` on the pack
 
 - Measured by planner-S-1125 in eight whole runs of 15 and 16 November. The tests that `-short` runs took 55 s in all, summed test by test. 16 of them that hold a wait took 22 s, and the two that build flai 4.5 s.
 - The poll interval in the tests is 20 ms of real time. It is short enough to stay.
+
+Added by planner-S-1125 on 2027-01-02, from the code of that day:
+
+- **Two tests build flai, not three.** Only `builtFlai` in `subproject_test.go` runs `go build`, and two tests call it. The built file has to outlive the test that builds it, so a test's own `t.TempDir` is no place for it. `TestMain` in `server_test.go` already removes a folder of the package's at its end.
+- **Some short waits stay on real time.** `orchestrator_threads_test.go` and `work_test.go` look for 600 ms that nothing is answered, and `server_test.go` sleeps for 300 ms. They check that real polls find nothing, and the tests' clock moves the deadline but not the polls. Their comments have to say so, as criterion 2 asks.
+- **The fixtures keep `MaxWait` at 3 s and `holdLong` at 30 s.** A test given the clock no longer waits for either, so leave them as they are for the others.

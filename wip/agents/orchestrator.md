@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3140.5579
-accrued_seconds: 1705652
-tasks_completed: 7584
-last_run: 2027-01-02T09:50:47Z
+accrued_cost: 3146.2243
+accrued_seconds: 1706501
+tasks_completed: 7600
+last_run: 2027-01-02T10:05:18Z
 ---
 
 # Orchestrator activity
@@ -53143,6 +53143,118 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 34
 - Cost: 0.0000 USD
 
+### 2027-01-02T09:51:28Z
+
+- Summary: S-1146, the fix for the flaky `HostPanel.svelte.test.ts` reconnect test, has landed. Both of its criteria were met and its checks had passed at the branch's head.
+- Items: none
+- Seconds: 41
+- Cost: 0.3393 USD, estimated
+
+### 2027-01-02T09:52:26Z
+
+- Summary: Published flaiover 0.80.1 (tag flaiover/v0.80.1) under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1, value 40 USD a week. It bundles S-1146, the fix for the HostPanel reconnect test that failed at random.
+- Items: S-1146
+- Seconds: 53
+- Cost: 0.8332 USD, estimated
+
+### 2027-01-02T09:53:45Z
+
+- Summary: Answered TH-1869, citing design/system/code-domains.md § 5. The strategic roles
+- Items: S-1128
+- Seconds: 79
+- Cost: 0.5308 USD, estimated
+
+### 2027-01-02T09:54:36Z
+
+- Summary: Approved S-1145, the fix for flai/cmd's parallel tests sharing one default logger, for the validating lane: first in the queue, verified at b8f428edc, both criteria met, close-out passed there, value 50 USD a week.
+- Items: S-1145
+- Seconds: 51
+- Cost: 0.2665 USD, estimated
+
+### 2027-01-02T09:55:35Z
+
+- Summary: Approved the revisited plan of S-1128, the split of the strategic roles out of flai serve, on TH-1869 and resolved the thread: six tasks, forecast 3h50m, value 91.88 USD a week. The story waits in the backlog for S-1122 and S-1240.
+- Items: S-1128
+- Seconds: 59
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:56:32Z
+
+- Summary: Changed nothing for S-1122, the split of the agent launcher: its revisited plan was approved on TH-1868 already, and it waits for S-1119. No backlog story is a candidate for ready, and the ready column stands in wsjf order. flai guard refused one call, a dry run of git fetch, since the orchestrator runs only git's reads; not retried.
+- Items: S-1122
+- Seconds: 57
+- Cost: 0.2717 USD, estimated
+
+### 2027-01-02T09:57:36Z
+
+- Summary: All the reasons I was started for are settled, and none of them leaves you anything to do.
+- Items: none
+- Seconds: 64
+- Cost: 0.2634 USD, estimated
+
+### 2027-01-02T09:58:34Z
+
+- Summary: Answered TH-1870, citing design/system/code-domains.md § Narrowed: the MCP server's tests
+- Items: S-1125
+- Seconds: 47
+- Cost: 1.1734 USD, estimated
+
+### 2027-01-02T09:59:20Z
+
+- Summary: Answered TH-1803, citing wip/kanban/tasks/T-4818-the-logic-of-an-acceptance-moves-from-cmd-to-a-package-that-a-command-calls.md
+- Items: none
+- Seconds: 46
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:00:17Z
+
+- Summary: Approved the revisited plan of S-1125, the MCP server's quick tests and the rules that move to their domains, and resolved its thread TH-1870: five tasks in four layers, forecast 3h, value 59.06 USD a week. Asked the planner of E-0048 on TH-1803 to widen the operator-text tier's paths in T-4818 of S-1121, which the plan found missing. S-1125 is finalized and waits in the backlog for S-1121; flai promote --candidates lists no candidate for ready by wsjf.
+- Items: S-1125, S-1121, TH-1870, TH-1803
+- Seconds: 57
+- Cost: 0.2039 USD, estimated
+
+### 2027-01-02T10:01:06Z
+
+- Summary: flai guard refused one call, flai serve agents, which the orchestrator never runs; not retried, and nothing depended on it.
+- Items: none
+- Seconds: 49
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:01:54Z
+
+- Summary: I approved the revisited plan of S-1125, the story that makes the MCP server's tests quick and moves the project's rules out of the server. Its plan thread, TH-1870, is resolved.
+- Items: none
+- Seconds: 48
+- Cost: 0.1903 USD, estimated
+
+### 2027-01-02T10:02:49Z
+
+- Summary: Answered TH-1871, citing design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md
+- Items: S-1123
+- Seconds: 49
+- Cost: 0.6163 USD, estimated
+
+### 2027-01-02T10:03:32Z
+
+- Summary: Approved planner-S-1123's two changes on TH-1871, with additions: count only the importers a change can reach (checked: hostapi 52 to 6, verify 52 to 15), and let T-4826's replay settle the order in which tests are left out. Left the thread open for the planner's edits. Kept S-1123 a draft, though flai promote --drafts lists it as complete at 26.25/h, until S-1241 and S-1128 are accepted, as TH-1826 and TH-1863 decided.
+- Items: S-1123, TH-1871
+- Seconds: 43
+- Cost: 0.1855 USD, estimated
+
+### 2027-01-02T10:04:31Z
+
+- Summary: Resolved TH-1871, the plan of S-1123: its planner made every approved change, checked on criteria 2 and 5 and on T-4825, T-4826, and T-4827. S-1123 (65.63 USD a week, forecast 2h30m) stays a draft until S-1241 and S-1128 are accepted.
+- Items: S-1123, TH-1871
+- Seconds: 59
+- Cost: 0.6036 USD, estimated
+
+### 2027-01-02T10:05:18Z
+
+- Summary: The plan for S-1123 is approved and corrected, and its thread, TH-1871, is resolved. S-1123 would have a story's close-out also test the packages that import what the story changed.
+- Items: none
+- Seconds: 47
+- Cost: 0.1885 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -54938,4 +55050,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T09:52:06Z
 
 - Call: `git fetch --dry-run`
+- Needs: none
+
+### 2027-01-02T09:58:15Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-02T10:05:46Z
+
+- Call: `flai serve agents`
 - Needs: none

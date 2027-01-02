@@ -23,7 +23,7 @@ tags: [cli, tests]
 touches: [flai/cmd/guard_roles_test.go]
 usage:
   source: log
-  seconds: 544
+  seconds: 556
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 5
       cache_read: 278899
       cache_write: 4866
-      cost: 0.2345
+      cost: 0.2346
 ---
 # T-4959 The delegate's guard test passes where the temporary folder is a symbolic link, as on macOS
 
