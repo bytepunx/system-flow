@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T12:59:38Z
-updated: 2027-01-02T09:26:10Z
+updated: 2027-01-02T09:43:14Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, devex]
@@ -53,12 +53,16 @@ usage:
           cache_write: 22974
           cost: 0.0244
 draft: true
+cost_of_delay:
+  value: 0
+  by: system-flow
+  at: 2027-01-02T09:34:22Z
 forecast:
   duration: 2h
-  delivery: 2027-01-03T06:24:00Z
-  basis: "Its own forecast of 2h; 20th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-1235, S-1114, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1115, S-1116, S-1118 and S-1119."
+  delivery: 2027-01-03T07:17:00Z
+  basis: "Its own forecast of 2h; 20th in the pull order with an in-progress limit of 2, behind S-1145, S-1235, S-1240, S-1114, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1115, S-1116 and S-1119."
   by: flai
-  at: 2027-01-02T09:26:10Z
+  at: 2027-01-02T09:43:14Z
 ---
 # S-1120 What the host API promises is a package apart from the code that answers it, so flai serve no longer compiles every handler
 
@@ -87,7 +91,14 @@ A story that changes how a host API method answers no longer reaches `serve` thr
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1120, whose thread on this story, TH-1808, summarises the plan. The orchestrator approved it there.
+**Put off. Keep this story a draft until S-1123 is accepted.** The delegate decided it for the operator on TH-1826, 2027-01-02.
+
+- **Why it waits:** it cuts what depends on the handlers of the host API. A close-out tests only the packages a story changed, so by the measure of S-1117 it saves 0 s today. It starts to save once S-1123 has a close-out test what imports a changed package too.
+- **Why S-1123 is no `after`:** this story reads nothing that S-1123 writes.
+- **Before it is finalized, plan it again.** `flai/internal/hostapi` has gained files since this plan, such as `ledger.go` and five named `main_*.go`, and S-1119 to S-1128 will have moved part of `serve`.
+- **Where it goes, by S-1117:** `flai/internal/hostapi/contract`. The names of the host actions are better placed in `config`, which holds the setting they are keys of. The target is that `integration-changed` selects 3 packages that import a changed handler, against 46.
+
+What follows was planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1120, whose thread on this story, TH-1808, summarises the plan. The orchestrator approved it there.
 
 - `after` S-1118: this story adds its package to `flai/domains.yaml`, in the form S-1118's check reads, and keeps that check passing. S-1118 waits for S-1117, so S-1117's `code-domains.md`, its targets, and `scripts/test-cost.sh` are on main by then too.
 - S-1119 is no `after`, since this story reads nothing it writes. If it lands first, T-4817 covers its forge and base packages too.
@@ -107,5 +118,4 @@ Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S
   - Added as design: `code-quality.md` and `flaiover-dashboard.md`, which name `writes_actions.go` for what moves.
   - Left out: the other files of `serve`, which change by their import alone and are on T-4817. So is the new package's folder, which S-1117 names, and the documents `flai touches suggest` lists, such as `docs/users/flai.md`. They change with a command, and this story changes none. So are the tests of `mcpserver`, which already check most of what T-4844 may move there.
 - Forecast 2h, against the 1h36m `flai forecast` gives from the touches and the criteria. That figure leaves out the 90 files of `serve` whose import changes, the real-git tests of five packages, and a run of the whole module's tests for the figures, about 13 minutes.
-- Delivery 2027-01-02T10:38:00Z is the playout's 10:14, moved by that difference. It counts the 25 stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer. The playout gave 10:16 at the second revisit, too close to move it.
-- Cost of delay: no value yet. `flai cod` refuses while E-0048 has no input. TH-1802 recommends `time_lost_per_cycle: 8h` on the epic.
+- Cost of delay 0 USD a week, not the share `flai cod` gives: put off, it saves nothing until S-1123 lands. Work its share out again when it is planned again.

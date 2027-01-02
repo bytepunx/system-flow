@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:01:03Z
-updated: 2027-01-02T09:26:10Z
+updated: 2027-01-02T09:43:14Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, kluster]
@@ -47,12 +47,16 @@ usage:
           cache_write: 437966
           cost: 3.6957
 draft: true
+cost_of_delay:
+  value: 0
+  by: system-flow
+  at: 2027-01-02T09:34:25Z
 forecast:
   duration: 2h
-  delivery: 2027-01-03T19:07:00Z
-  basis: "Its own forecast of 2h; 26th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-1235, S-1114, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124 and S-1125."
+  delivery: 2027-01-03T20:10:00Z
+  basis: "Its own forecast of 2h; 26th in the pull order with an in-progress limit of 2, behind S-1145, S-1235, S-1240, S-1114, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1115, S-1116, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124 and S-1125."
   by: flai
-  at: 2027-01-02T09:26:10Z
+  at: 2027-01-02T09:43:14Z
 ---
 # S-1126 flai serve's kluster jobs and checks runs are a package of their own
 
@@ -81,7 +85,13 @@ A story that changes how a story's namespace is deployed, checked, or torn down 
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1126. TH-1815 summarises the plan, which the orchestrator approved there.
+**Dropped. Do not finalize this story.** The delegate decided it for the operator on TH-1826, 2027-01-02. The planner may not cancel a story, so it waits in the backlog until the operator does.
+
+- **Why:** S-1117 measured a mean saving of 5 s a story. The tests take 7 s. E-0048 keeps a split only if it moves its target, and the test time of one story's own close-outs varies by more.
+- `design/system/code-domains.md` has the figures. S-1129 judges it again with the other parts that remain.
+- Cost of delay 0 USD a week, since it is not to be built.
+
+What follows was planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1126. TH-1815 summarises the plan, which the orchestrator approved there.
 
 - `after` S-1122: the checks start and stop their processes, and find a container's image, through the launcher, with `Started`, `Detach`, `TerminateGroup`, and `containerImageJudged`. So this package imports the one S-1122 writes. Through it, it also has S-1119's base.
 - Layers, one task each, since the first two change one Go package: T-4853 cuts what crosses, inside `serve`; T-4828 moves the files; T-4829 measures.
@@ -105,4 +115,3 @@ Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S
   - Left out: the new package's folder, which S-1117 names, and the launcher's files, which S-1122 moves to a folder S-1117 names. The documents `flai touches suggest` lists, such as `docs/users/flai.md`, change with a command, and this story changes none. A comment in `flaiover/src/lib/settings.ts` names `ResolveProjectChecks` without its package, so it stays true.
 - Forecast 2h, up from 1h30m. The size `flai forecast` counts, 42 files and 6 criteria at 128 s each, gives 1h43m. One run of the whole module's tests for the figures adds about 13 minutes, rounded up.
 - Delivery 2027-01-03T06:49:00Z is the playout's 06:32, moved by that difference. It counts the stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer.
-- Cost of delay: no value yet. `flai cod` refuses while E-0048 has no input. TH-1802 recommends `time_lost_per_cycle: 8h` on the epic.

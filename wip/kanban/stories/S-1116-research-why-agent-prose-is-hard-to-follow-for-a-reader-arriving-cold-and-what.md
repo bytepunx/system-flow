@@ -7,7 +7,7 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:51Z
-updated: 2027-01-02T09:26:10Z
+updated: 2027-01-02T09:43:14Z
 transitions: []
 tags: [template]
 topics: [communication, documentation]
@@ -36,22 +36,32 @@ usage:
           cache_write: 310445
           cost: 3.7773
     - kind: orchestrator
-      seconds: 170
+      seconds: 189
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 30
-          output: 176
-          cache_read: 1386467
-          cache_write: 215387
-          cost: 2.0368
+          input: 31
+          output: 178
+          cache_read: 1461695
+          cache_write: 219292
+          cost: 2.1378
+    - kind: delegate
+      seconds: 37
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 5
+          output: 19
+          cache_read: 235164
+          cache_write: 46348
+          cost: 0.3031
 draft: true
 forecast:
   duration: 35m
-  delivery: 2027-01-03T02:39:00Z
-  basis: "Its own forecast of 35m; 17th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-1235, S-1114, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1115."
+  delivery: 2027-01-03T03:32:00Z
+  basis: "Its own forecast of 35m; 18th in the pull order with an in-progress limit of 2, behind S-1145, S-1235, S-1240, S-1114, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1115."
   by: flai
-  at: 2027-01-02T09:26:10Z
+  at: 2027-01-02T09:43:14Z
 ---
 # S-1116 Research why agent prose is hard to follow for a reader arriving cold, and what makes Claude models write for one, with sources and a trial
 

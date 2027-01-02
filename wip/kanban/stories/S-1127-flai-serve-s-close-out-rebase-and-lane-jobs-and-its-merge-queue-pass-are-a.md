@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T13:01:34Z
-updated: 2027-01-02T09:26:10Z
+updated: 2027-01-02T09:43:14Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, acceptance]
@@ -47,12 +47,16 @@ usage:
           cache_write: 262166
           cost: 3.2107
 draft: true
+cost_of_delay:
+  value: 0
+  by: system-flow
+  at: 2027-01-02T09:34:26Z
 forecast:
   duration: 2h45m
-  delivery: 2027-01-04T00:27:00Z
-  basis: "Its own forecast of 2h45m; 27th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-1235, S-1114, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1115, S-1116, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125 and S-1126."
+  delivery: 2027-01-04T01:29:00Z
+  basis: "Its own forecast of 2h45m; 27th in the pull order with an in-progress limit of 2, behind S-1145, S-1235, S-1240, S-1114, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1115, S-1116, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125 and S-1126."
   by: flai
-  at: 2027-01-02T09:26:10Z
+  at: 2027-01-02T09:43:14Z
 ---
 # S-1127 flai serve's close-out, rebase, and lane jobs and its merge queue pass are a package of their own
 
@@ -83,7 +87,13 @@ A story that changes the close-out job, the rebase and resolve job, the validati
 
 ### Planning
 
-Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1127. TH-1816 summarises the plan, which the orchestrator approved there.
+**Dropped. Do not finalize this story.** The delegate decided it for the operator on TH-1826, 2027-01-02. The planner may not cancel a story, so it waits in the backlog until the operator does.
+
+- **Why:** S-1117 measured a mean saving of 4 s a story. The tests take 6 s. What S-1128 needs of T-4830 is in T-4968 now. E-0048 keeps a split only if it moves its target, and the test time of one story's own close-outs varies by more.
+- `design/system/code-domains.md` has the figures. S-1129 judges it again with the other parts that remain.
+- Cost of delay 0 USD a week, since it is not to be built.
+
+What follows was planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S-1127. TH-1816 summarises the plan, which the orchestrator approved there.
 
 - `after` S-1126: the state job reads what the kluster pass recorded, through `klusterSkip`, `readKlusterTried`, `checksFailureTitle`, and `klusterFailureTitle`. So this package imports the one S-1126 writes. Through it, it also has S-1122's launcher and S-1119's base.
 - Layers, one task each, since all but the last change one Go package: T-4830 cuts what the jobs and the roles use of each other; T-4854 cuts the options, the drain, and the launcher; T-4855 sorts the tests; T-4831 moves the files; T-4832 measures. The first three leave `serve` working. If the story grows past a few sessions, cut it after the third.
@@ -107,4 +117,3 @@ Planned on 2026-12-31 by planner-E-0048, and revisited the same day by planner-S
   - Left out: the new package's folder, which S-1117 names, and the files of the launcher, the base, and the kluster pass, which will be in folders S-1117 names. `flai/cmd` keeps its names through `base.go`. The documents `flai touches suggest` lists, such as `docs/users/flai.md`, change with a command, and this story changes none.
 - Forecast 2h45m, up from 2h30m. The size `flai forecast` counts, 63 files and 6 criteria at 128 s each, gives 2h27m. One run of the whole module's tests for the figures adds about 13 minutes, rounded up.
 - Delivery 2027-01-03T12:08:00Z is the playout's 11:50, moved by that difference. It counts the stories ahead at an in-progress limit of 1, and no wait for a finalized draft or an answer.
-- Cost of delay: no value yet. `flai cod` refuses while E-0048 has no input. TH-1802 recommends `time_lost_per_cycle: 8h` on the epic.
