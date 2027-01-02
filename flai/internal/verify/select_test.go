@@ -824,6 +824,7 @@ func TestRepositoryManifestLintsChangedFlaioverFiles(t *testing.T) {
 		"flaiover-lint ../scripts/flaiover-lint.sh package.json src/routes/+page.svelte",
 		"vitest ../scripts/flaiover-unit.sh related --run --reporter=json src/routes/+page.svelte",
 		"design-routes ../scripts/flaiover-unit.sh run --reporter=json src/lib/server/design-routes.test.ts",
+		"no-host-commands ../scripts/flaiover-unit.sh run --reporter=json src/lib/no-host-commands.test.ts",
 		"svelte-check ../scripts/flaiover-check.sh",
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -1094,22 +1095,35 @@ func TestTheSourceSizeTierNamesTheGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, ok := SelectTier(tiers, "source-size")
+	guard := filepath.Join("internal", "check", "sourcesize_test.go")
+	if named := testsATierNames(t, root, tiers, "source-size", guard); len(named) != 1 {
+		t.Errorf("source-size's -run matches %q in %s, want one test: go test passes when it matches none", named, guard)
+	}
+}
+
+// testsATierNames are the tests of file, a path in the folder the tier called
+// name runs in, that the tier's -run matches. It fails the test when the tier
+// does not end with -run, a pattern, and the one package that holds file.
+func testsATierNames(t *testing.T, root string, tiers []Tier, name, file string) []string {
+	t.Helper()
+	s, ok := SelectTier(tiers, name)
 	if !ok {
-		t.Fatal("the manifest has no source-size tier")
+		t.Fatalf("the manifest has no %s tier", name)
 	}
 	at := slices.Index(s.Argv, "-run")
 	if at < 0 || at+2 != len(s.Argv)-1 {
-		t.Fatalf("source-size runs %q, want it to end with -run, a pattern, and one package", s.Argv)
+		t.Fatalf("%s runs %q, want it to end with -run, a pattern, and one package", name, s.Argv)
 	}
 	run, err := regexp.Compile(s.Argv[at+1])
 	if err != nil {
 		t.Fatal(err)
 	}
-	guard := filepath.Join(root, s.Tier.Dir, s.Argv[at+2], "sourcesize_test.go")
-	data, err := os.ReadFile(guard)
+	if got := filepath.Clean(s.Argv[at+2]); got != filepath.Dir(file) {
+		t.Fatalf("%s runs the package %s, want %s, which holds %s", name, got, filepath.Dir(file), file)
+	}
+	data, err := os.ReadFile(filepath.Join(root, s.Tier.Dir, file))
 	if err != nil {
-		t.Fatalf("source-size runs the package %s: %v", s.Argv[at+2], err)
+		t.Fatal(err)
 	}
 	var named []string
 	for _, m := range regexp.MustCompile(`(?m)^func (Test\w+)\(`).FindAllStringSubmatch(string(data), -1) {
@@ -1117,8 +1131,172 @@ func TestTheSourceSizeTierNamesTheGuard(t *testing.T) {
 			named = append(named, m[1])
 		}
 	}
-	if len(named) != 1 {
-		t.Errorf("source-size's -run %s matches %q in %s, want one test: go test passes when it matches none", run, named, guard)
+	return named
+}
+
+// operatorTextDocuments are the two documents both operator-text guards read:
+// the shell list, and the commands flai has.
+var operatorTextDocuments = []string{"docs/operators/index.md", "docs/users/flai-reference.md"}
+
+// I-0555: this repository's close-out, in progress and in review, runs the
+// guard of flai's operator text, TestOperatorTextNamesNoCommandWithoutActionOrShellRow,
+// when a file it reads changes, and before go-test, so that a command with no
+// action and no row is reported first. The guard is a test of
+// flai/internal/serve, and go-test runs the changed packages alone (ADR-0411),
+// so a file added to flai/cmd passed four close-outs and the validating lane
+// sent the story back; a change to the shell list ran no Go test at all. A file
+// the guard passes over does not select the tier. Not gated under -short, so
+// that make test catches a manifest that drops the tier.
+func TestRepositoryCloseOutRunsTheOperatorTextGuardWhenAFileItReadsChanges(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := workflow.Load(root, "design")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// on two cores, as every Go test of a close-out (S-1085)
+	want := []string{"env", "GOMAXPROCS=2", "go", "test", "-json", "-p", "1", "-short", "-count=1", "-timeout", "5m", "-run", "^TestOperatorText", "./internal/serve"}
+	selects := map[string]bool{
+		"flai/cmd/preference.go":                      true,
+		"flai/internal/serve/serve.go":                true,
+		"flai/internal/hostapi/hostapi.go":            true,
+		"flai/cmd/suites_e2e_test.go":                 false,
+		"flai/internal/serve/operator_text_test.go":   false,
+		"flai/internal/verify/story.go":               false,
+		"flaiover/src/routes/+page.svelte":            false,
+		"docs/users/flai.md":                          false,
+		"docs/operators/runbooks/change-the-board.md": false,
+	}
+	for _, doc := range operatorTextDocuments {
+		selects[doc] = true
+	}
+	for changed, selected := range selects {
+		if _, err := os.Stat(filepath.Join(root, changed)); err != nil {
+			t.Fatalf("%s: %v; name another file of its kind", changed, err)
+		}
+		for _, state := range []string{"in-progress", "review"} {
+			text, goTest := -1, -1
+			var got []string
+			for i, s := range SelectStorySuites(os.DirFS(root), tiers, []string{changed}, NeededSuites(*w, state)) {
+				switch s.Tier.Name {
+				case "operator-text":
+					text, got = i, s.Argv
+				case "go-test":
+					goTest = i
+				}
+			}
+			if !selected {
+				if text >= 0 {
+					t.Errorf("%s: the close-out in %s runs operator-text, want it left out: the guard does not read the file", changed, state)
+				}
+				continue
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("%s: the close-out in %s runs operator-text as %q, want %q", changed, state, got, want)
+			}
+			if isGo := strings.HasSuffix(changed, ".go"); isGo != (goTest >= 0) || isGo && text > goTest {
+				t.Errorf("%s: the close-out in %s has operator-text at %d and go-test at %d, want go-test for a Go file alone, and after", changed, state, text, goTest)
+			}
+		}
+	}
+}
+
+// I-0555: go test passes when -run matches no test, so the guard renamed or
+// moved to another package would leave the operator-text tier passing and
+// checking nothing.
+func TestTheOperatorTextTierNamesTheGuard(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const guard = "TestOperatorTextNamesNoCommandWithoutActionOrShellRow"
+	file := filepath.Join("internal", "serve", "operator_text_test.go")
+	if named := testsATierNames(t, root, tiers, "operator-text", file); !slices.Contains(named, guard) {
+		t.Errorf("operator-text's -run matches %q in %s, want %s among them: go test passes when it matches none", named, file, guard)
+	}
+}
+
+// I-0555: this repository's manifest has flai test run the guard of the
+// dashboard's text, no-host-commands.test.ts, when a page, a source, the shell
+// list, or the flai reference changes. The test reads them from disk and
+// imports none, so the vitest tier, which runs vitest related on the changed
+// files, never selected it. A file the guard passes over does not select the
+// tier. Not gated under -short, so that make test catches a manifest that
+// drops the tier.
+func TestRepositoryManifestRunsTheDashboardTextGuardWhenAFileItReadsChanges(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"../scripts/flaiover-unit.sh", "run", "--reporter=json", "src/lib/no-host-commands.test.ts"}
+	selects := map[string]bool{
+		"flaiover/src/lib/no-host-commands.test.ts": false,
+		"flaiover/src/routes/+page.svelte":          true,
+		"flaiover/src/lib/age.ts":                   true,
+		"flaiover/src/lib/board.fixture.ts":         false,
+		"flaiover/src/lib/server/testing.ts":        false,
+		"flaiover/package.json":                     false,
+		"flai/cmd/preference.go":                    false,
+		"docs/users/flai.md":                        false,
+	}
+	for _, doc := range operatorTextDocuments {
+		selects[doc] = true
+	}
+	for changed, selected := range selects {
+		if _, err := os.Stat(filepath.Join(root, changed)); err != nil {
+			t.Fatalf("%s: %v; name another file of its kind", changed, err)
+		}
+		var got []string
+		for _, s := range Select(os.DirFS(root), tiers, []string{changed}, false) {
+			if s.Tier.Name == "no-host-commands" {
+				got = s.Argv
+			}
+		}
+		if !selected {
+			if got != nil {
+				t.Errorf("%s: selects no-host-commands, running %q; want it left out: the guard does not read the file", changed, got)
+			}
+			continue
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: no-host-commands runs %q, want %q", changed, got, want)
+		}
+	}
+}
+
+// I-0555: under --all each guard runs once, in the tier that runs every test
+// of its sub-project.
+func TestTheWholeSuitesCoverTheOperatorTextGuards(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, s := range Select(os.DirFS(root), tiers, nil, true) {
+		if s.Tier.Name == "operator-text" || s.Tier.Name == "no-host-commands" {
+			got[s.Tier.Name] = s.CoveredBy
+		}
+	}
+	if want := map[string]string{"operator-text": "integration", "no-host-commands": "flaiover"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("under --all the guards are covered as %v, want %v", got, want)
 	}
 }
 

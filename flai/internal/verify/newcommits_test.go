@@ -542,6 +542,8 @@ func TestThisRepositorysDocumentsRunNeitherFlaioverNorGoTest(t *testing.T) {
 		{"a flaiover branch, the dashboard's design", "flaiover/src/routes/+page.svelte", "design/system/flaiover-dashboard.md", []string{"design-routes", "markdown"}, []string{"flaiover"}},
 		{"a flai branch, a user's guide", "flai/internal/x/x.go", "docs/users/flai.md", []string{"markdown"}, []string{"gofmt", "vet", "golangci-lint", "source-size", "settings-index", "go-test"}},
 		{"a flai branch, a design document", "flai/internal/x/x.go", "design/system/flai-cli.md", []string{"markdown"}, []string{"gofmt", "vet", "golangci-lint", "source-size", "settings-index", "go-test"}},
+		{"a flaiover branch, the shell list", "flaiover/src/lib/a.ts", "docs/operators/index.md", []string{"operator-text", "no-host-commands", "markdown"}, []string{"settings-index", "flaiover"}},
+		{"a flai branch, the shell list", "flai/internal/x/x.go", "docs/operators/index.md", []string{"operator-text", "no-host-commands", "markdown"}, []string{"gofmt", "vet", "golangci-lint", "source-size", "settings-index", "go-test"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newCommitFixture(t)

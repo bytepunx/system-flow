@@ -100,6 +100,12 @@ tests:
     paths: ["docs/operators/settings.md", "docs/users/flai-reference.md", "install.sh", "flai/**/*.go", "!flai/**/*_test.go", "flaiover/src/**/*.ts", "!flaiover/src/**/*.test.ts", "!flaiover/src/**/*.spec.ts", "!flaiover/src/**/testing.ts", "flaiover/server.js", "flaiover/scheme.js"]
     format: go-test-json
     suite: behavior
+  - name: operator-text
+    command: [env, "GOMAXPROCS=2", go, test, "-json", "-p", "1", "-short", "-count=1", "-timeout", "5m", "-run", "^TestOperatorText", "./internal/serve"]
+    dir: flai
+    paths: ["flai/cmd/*.go", "flai/internal/serve/*.go", "flai/internal/hostapi/*.go", "!flai/**/*_test.go", "docs/operators/index.md", "docs/users/flai-reference.md"]
+    format: go-test-json
+    suite: behavior
   - name: flaiover-lint
     command: ["../scripts/flaiover-lint.sh", "{files}"]
     dir: flaiover
@@ -123,6 +129,12 @@ tests:
     command: ["../scripts/flaiover-unit.sh", run, "--reporter=json", "src/lib/server/design-routes.test.ts"]
     dir: flaiover
     paths: ["design/system/flaiover-dashboard.md", "flaiover/src/routes/**"]
+    format: vitest-json
+    suite: behavior
+  - name: no-host-commands
+    command: ["../scripts/flaiover-unit.sh", run, "--reporter=json", "src/lib/no-host-commands.test.ts"]
+    dir: flaiover
+    paths: ["flaiover/src/**/*.svelte", "flaiover/src/**/*.ts", "!flaiover/src/**/*.test.ts", "!flaiover/src/**/*.fixture.ts", "!flaiover/src/lib/server/testing.ts", "docs/operators/index.md", "docs/users/flai-reference.md"]
     format: vitest-json
     suite: behavior
   - name: svelte-check
@@ -163,7 +175,7 @@ tests:
     format: plain
     suite: behavior
     all_only: true
-    covers: [flaiover-lint, vitest, flaiover-flai, design-routes, svelte-check]
+    covers: [flaiover-lint, vitest, flaiover-flai, design-routes, no-host-commands, svelte-check]
     parallel: true
   - name: integration-changed
     command: ["../scripts/integration.sh", "--packages", "-json", "{importers}"]
@@ -181,7 +193,7 @@ tests:
     format: go-test-json
     suite: integration
     all_only: true
-    covers: [go-test, source-size, settings-index, integration-changed]
+    covers: [go-test, source-size, settings-index, operator-text, integration-changed]
     parallel: true
   - name: smoke
     command: [scripts/smoke.sh]

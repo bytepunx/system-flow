@@ -544,10 +544,14 @@ func TestRepositoryCloseOutRunsTheShortGoTestsAndNoIntegrationTier(t *testing.T)
 	}
 	for changed, want := range map[string][]string{
 		"flai/x.go":              {"gofmt passed", "vet passed", "golangci-lint passed", "source-size passed", "settings-index passed", "go-test passed"},
+		"flai/cmd/x.go":          {"gofmt passed", "vet passed", "golangci-lint passed", "source-size passed", "settings-index passed", "operator-text passed", "go-test passed"},
 		"flai/x.txt":             {"go-test passed"},
 		"template/x.md":          {"markdown passed", "template passed"},
 		"scripts/integration.sh": {"shellcheck passed"},
 		"docs/x.md":              {"markdown passed"},
+		// the shell list: the two guards that read it, and neither go-test nor
+		// the whole flaiover tier (I-0555)
+		"docs/operators/index.md": {"operator-text passed", "no-host-commands passed", "markdown passed"},
 	} {
 		t.Run(changed, func(t *testing.T) {
 			t.Parallel()
@@ -612,27 +616,36 @@ func TestRepositoryCloseOutStopsAtAFailingShortGoTest(t *testing.T) {
 	repositoryFailed(t, decodeReport(t, out), "go-test", "TestShort")
 }
 
-// I-0598: a file over the lines a source file may hold stops the close-out at
-// source-size, which names the guard, before the longer Go tests, rather than
-// the validating lane after the review.
-func TestRepositoryCloseOutStopsAtAFileOverTheSourceSizeLimit(t *testing.T) {
+// I-0598, I-0555: a guard of a package the story did not change stops the
+// close-out at its own small tier, which names it, before the longer Go tests,
+// rather than the validating lane after the review: a file over the lines a
+// source file may hold at source-size, and a command in the operator's text
+// with no action and no row at operator-text.
+func TestRepositoryCloseOutStopsAtAFailingGuard(t *testing.T) {
 	t.Parallel()
-	const guard = "TestNoSourceFileIsOver2000Lines"
-	root := repositoryFixture(t, func(m, board string) (string, string) {
-		script, err := json.Marshal(repositoryFailure(guard))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return suitesE2EReplace(t, "the manifest", m, "  - name: source-size\n    command: [\"true\"]\n", "  - name: source-size\n    command: [sh, \"-c\", "+string(script)+"]\n"), board
-	})
-	out, errOut, code := runVerify(t, root, changedGit{changed: "flai/x.go\n"}, "verify", "S-004", "--json")
-	if code == 0 {
-		t.Fatalf("flai verify must fail with source-size failing:\n%s%s", out, errOut)
-	}
-	rep := decodeReport(t, out)
-	repositoryFailed(t, rep, "source-size", guard)
-	if got := repositoryTiers(rep); !slices.Contains(got, "go-test not-reached") {
-		t.Errorf("the close-out ran %q, want go-test not reached", got)
+	for tier, tc := range map[string]struct{ changed, guard string }{
+		"source-size":   {"flai/x.go", "TestNoSourceFileIsOver2000Lines"},
+		"operator-text": {"flai/cmd/x.go", "TestOperatorTextNamesNoCommandWithoutActionOrShellRow"},
+	} {
+		t.Run(tier, func(t *testing.T) {
+			t.Parallel()
+			root := repositoryFixture(t, func(m, board string) (string, string) {
+				script, err := json.Marshal(repositoryFailure(tc.guard))
+				if err != nil {
+					t.Fatal(err)
+				}
+				return suitesE2EReplace(t, "the manifest", m, "  - name: "+tier+"\n    command: [\"true\"]\n", "  - name: "+tier+"\n    command: [sh, \"-c\", "+string(script)+"]\n"), board
+			})
+			out, errOut, code := runVerify(t, root, changedGit{changed: tc.changed + "\n"}, "verify", "S-004", "--json")
+			if code == 0 {
+				t.Fatalf("flai verify must fail with %s failing:\n%s%s", tier, out, errOut)
+			}
+			rep := decodeReport(t, out)
+			repositoryFailed(t, rep, tier, tc.guard)
+			if got := repositoryTiers(rep); !slices.Contains(got, "go-test not-reached") {
+				t.Errorf("the close-out ran %q, want go-test not reached", got)
+			}
+		})
 	}
 }
 
