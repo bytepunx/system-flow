@@ -7,7 +7,7 @@ topics: [cli, template, communication]
 
 # Simplifying agent-produced prose
 
-How to make the prose flai's agents write easier to read. **The texts name things by ID, or by the project's own terms, and do not say what those things are. That, more than their length, is what loses a reader who arrives without context.** In a small trial, readers found 21 of the 28 facts they needed in three texts as agents had written them, and 27 once a few words beside each ID and term said what it was.
+How to make the prose flai's agents write easier to read. **The texts name things by ID, or by the project's own terms, and do not say what those things are. That, more than their length, is what loses a reader who arrives without context.** In a small trial, readers found 21 of the 28 facts they needed in three texts as agents had written them, and 27 once a few words said what each ID stood for, and what some of the project's terms meant.
 
 The [recommendation](#recommendation) at the end follows from that. It asks the operator to choose which of four changes become stories: words beside each ID in two agents' closing summaries, titles shown on the dashboard's links, a check that counts bare IDs, and threads with a field for the question. Two more belong to the epic that asked for this research: conventions that describe the reader, and a cold read before review. It drops the word budgets and the rewriting model that this document recommended at first, and puts off the linter.
 
@@ -704,7 +704,7 @@ These are the United States government's guidelines. They rest on practice more 
 
 The sources say what should help. This trial, run on 2027-01-02, tried it on three pieces that agents had written for the operator in December 2026. Fresh agents rewrote each piece, and other fresh agents, who had not seen the work, read one version each and said what they understood.
 
-Saying what each ID and project term stands for made most of the difference. Readers needed 28 facts from the three pieces. They found 21 in the originals, and 27 once a few words had been put beside each ID and term and nothing else had been changed. Full rewrites did no better on facts, whether under today's convention (26.5) or under new instructions (27.5). They did cure a fault that the added words caused: two readers complained of long brackets in the middle of sentences. Plain or chained wording in the instructions made no difference that the trial could detect.
+Saying what each ID stands for, and what some of the project's terms mean, made most of the difference. Readers needed 28 facts from the three pieces. They found 21 in the originals, and 27 once a few words had been put beside each ID, and beside each term that the writer's notes explained, and nothing else had been changed. Full rewrites did no better on facts, whether under today's convention (26.5) or under new instructions (27.5). They did cure a fault that the added words caused: two readers complained of long brackets in the middle of sentences. Plain or chained wording in the instructions made no difference that the trial could detect.
 
 #### How it was run
 
@@ -932,7 +932,7 @@ Answer in your own words, without copying sentences:
 #### The limits of the trial
 
 - **It is small.** One writer and one reader made each version's result, so a gap of a fact or two between the four later versions means nothing. The gap between the originals and the rest is larger, but four of its six or so facts come from the narrative alone.
-- **It measures what the writers left out, as well as how they wrote.** Six of the 28 facts stand in full only in the notes, such as what the narrative's story delivers and what kinds of problem the 18 issues are. They are on the list because the reader needed them. No reader of an original could have found them there.
+- **It measures what the writers left out, as well as how they wrote.** At least six of the 28 facts stand in full only in the notes, such as what the narrative's story delivers and what kinds of problem the 18 issues are. They are on the list because the reader needed them. No reader of an original could have found them there.
 - **The writers only wrote, and were handed what each ID is.** An agent at the end of a long story has to remember to explain an ID, with much else in mind. The samples above show how often that fails.
 - **The readers were models, and not wholly cold.** Claude Code gives each sub-agent this repository's `CLAUDE.md`, which explains stories, tasks, and the board. They were told to use only the text. A person with no such background would probably follow less, and the operator, who knows the project, would follow more.
 - **The markers could tell some versions apart**, because a reader of an original lists many IDs it could not follow.
@@ -981,7 +981,7 @@ There may be another reason to rewrite the tool descriptions. Claude Code's docu
 
 ## Recommendation
 
-Revised on 2027-01-02, after the second finding. The first version had nine steps, and most of them aimed at shorter text. The second finding says that shortness is not what helps a reader with no context. In the trial they missed a quarter of what they needed in texts that were already short, and nearly all of it came back once a few words beside each ID and project term said what it was. Those words doubled the length.
+Revised on 2027-01-02, after the second finding. The first version had nine steps, and most of them aimed at shorter text. The second finding says that shortness is not what helps a reader with no context. In the trial they missed a quarter of what they needed in texts that were already short, and nearly all of it came back once a few words said what each ID stood for, and what some of the project's terms meant. Those words doubled the length.
 
 So make every ID arrive with a few words that say what it is. Have someone with no context read the text before the operator does. Then measure whether both helped. Word budgets and the rewriting model are dropped.
 
@@ -1005,7 +1005,7 @@ The epic that asked for this research, E-0047, already takes in the changes to t
 
 1. **Describe the reader in the communication and documentation conventions, give each rule its reason, and ask for words beside every ID and project term.**
    - *Needs:* a template release.
-   - *Worked if:* three weeks after, a sample drawn as above, with 150 first mentions of each kind, shows at most 40% of IDs bare in narratives, against 62% now, and at most 30% in threads, against 42%. Count the sentences with a connecting word, and the threads that put their request first, in the same texts.
+   - *Worked if:* three weeks after, a sample drawn as above, with 150 first mentions of each kind, shows at most 40% of IDs bare in narratives, against 62% now, and at most 30% in threads, against 42%. The sample counts IDs alone; whether the project's terms are explained is left to the cold read. Count the sentences with a connecting word, and the threads that put their request first, in the same texts.
    - *Corrections to how the epic describes it:*
      - The line "Refer to things via item ID, the file path, or the person" has to be replaced. Adding a rule beside it would leave two that disagree.
      - The rule that asks for full sentences should not speak against short ones. The sources want both, and what is missing is the link between sentences.
@@ -1019,7 +1019,7 @@ The epic that asked for this research, E-0047, already takes in the changes to t
    - *Worked if:* over the first ten stories, the read leads to a change in the text in at least three. If it does not, drop it.
    - *Corrections to how the epic describes it:*
      - Act first on the reader's list of what it could not follow. In the trial it shows what to fix, name by name, where an account of the facts shows only that something is missing. It fell from 78 references to between 30 and 38.
-     - The epic means to choose the reader's model by a trial of Haiku against Sonnet. Every reader here ran on Opus 5.6, so nothing here shows that either notices as much. Add an Opus reader to that trial as the yardstick.
+     - The cold-read story under that epic means to choose the reader's model by a trial of Haiku against Sonnet. Every reader here ran on Opus 5.6, so nothing here shows that either notices as much. Add an Opus reader to that trial as the yardstick.
      - A sub-agent is given the repository's `CLAUDE.md`, so it knows what a story and a board are, and will miss some of what a stranger would stumble on.
 4. **Let the dashboard supply the words.** flai knows the title of every item, and the dashboard already turns an ID into a link. It could show the title when the reader points at the link, or beside the ID's first mention.
    - *Needs:* nothing. Titles here are long, so the display has to shorten them.
