@@ -15,6 +15,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -159,29 +160,13 @@ func (lab *agentLab) launcher() *launcher {
 }
 
 // settle ends every stub still held and waits, for a few seconds at most,
-// until each stub the journal says was started has marked its exit and every
-// launcher of the lab has recorded as ended each agent it waits for. Past
-// the deadline it logs what it still waited for, so that a cleanup that then
-// fails names it.
+// until nothing of the lab is unsettled. Past the deadline it logs what it
+// still waited for, so that a cleanup that then fails names it.
 func (lab *agentLab) settle() {
 	_ = os.Remove(filepath.Join(lab.outDir, "hold"))
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		var waited, running []string
-		for i, l := range append([]*launcher{lab.l}, lab.others...) {
-			l.mu.Lock()
-			for pid := range l.waiting {
-				waited = append(waited, fmt.Sprintf("launcher %d pid %d", i, pid))
-			}
-			l.mu.Unlock()
-		}
-		for _, e := range lab.entries() {
-			if m := startedPID.FindStringSubmatch(e.Detail); m != nil {
-				if _, err := os.Stat(filepath.Join(lab.outDir, "ended-"+m[1])); err != nil {
-					running = append(running, "pid "+m[1])
-				}
-			}
-		}
+		waited, running := lab.unsettled()
 		if len(waited) == 0 && len(running) == 0 {
 			return
 		}
@@ -191,6 +176,36 @@ func (lab *agentLab) settle() {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+// unsettled is what settle waits for: each agent a launcher of the lab has
+// not recorded as ended yet, and each stub the journal says was started that
+// runs and has not marked its exit. A stub that was killed, or that marks
+// nothing, has ended once its process has. A run the test made up, with no
+// PID or that of a process that is gone, has no process to wait for.
+func (lab *agentLab) unsettled() (waited, running []string) {
+	for i, l := range append([]*launcher{lab.l}, lab.others...) {
+		l.mu.Lock()
+		for pid := range l.waiting {
+			waited = append(waited, fmt.Sprintf("launcher %d pid %d", i, pid))
+		}
+		l.mu.Unlock()
+	}
+	for _, e := range lab.entries() {
+		m := startedPID.FindStringSubmatch(e.Detail)
+		if m == nil {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(lab.outDir, "ended-"+m[1])); err == nil {
+			continue
+		}
+		// every agent is started through Detach, so Owns knows it, and a PID
+		// of 0 is no process
+		if pid, err := strconv.Atoi(m[1]); err == nil && Owns(pid, 0) {
+			running = append(running, "pid "+m[1])
+		}
+	}
+	return waited, running
 }
 
 // I-0343: the lab's cleanup waits for every launcher the lab made, not only
@@ -215,6 +230,91 @@ func TestTheLabSettlesEveryLauncherItMade(t *testing.T) {
 	if len(fresh.waiting) != 0 {
 		t.Errorf("settle returned while the second launcher still waited for %v", fresh.waiting)
 	}
+}
+
+// S-1240: the lab's cleanup waits for an agent a test started until it has
+// ended and its end is recorded, and for nothing that does not run: neither a
+// run the test made up nor an agent that ended without marking its exit.
+func TestTheLabSettlesOnlyWhatRuns(t *testing.T) {
+	// command has the lab start a program of its own, which marks no exit
+	command := func(t *testing.T, lab *agentLab, script string) {
+		t.Helper()
+		path := filepath.Join(lab.outDir, "unmarked-agent")
+		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		lab.cfg.Command = []string{path}
+	}
+	nothing := func(t *testing.T, lab *agentLab) {
+		t.Helper()
+		if waited, running := lab.unsettled(); len(waited) != 0 || len(running) != 0 {
+			t.Errorf("settle waits for launchers' %v and stubs %v, want nothing", waited, running)
+		}
+	}
+	t.Run("an agent still running is waited for", func(t *testing.T) {
+		lab := newAgentLab(t)
+		busy := filepath.Join(lab.outDir, "busy")
+		if err := os.WriteFile(busy, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		command(t, lab, "while [ -f \""+busy+"\" ]; do sleep 0.05; done")
+		lab.hold() // settle removes it as it begins
+		id := lab.ready("Busy")
+		lab.l.look(context.Background(), false)
+		run := lab.run(id)
+		if !run.live() {
+			t.Fatalf("the agent did not start: %+v", run)
+		}
+		settled := make(chan struct{})
+		go func() {
+			defer close(settled)
+			lab.settle()
+		}()
+		waitFor(t, "settle began", func() bool { _, err := os.Stat(filepath.Join(lab.outDir, "hold")); return err != nil })
+		if _, running := lab.unsettled(); !slices.Equal(running, []string{"pid " + strconv.Itoa(run.PID)}) {
+			t.Errorf("stubs settle waits for = %v, want the agent's, pid %d", running, run.PID)
+		}
+		select {
+		case <-settled:
+			t.Error("settle returned while the agent ran")
+		default:
+		}
+		if err := os.Remove(busy); err != nil {
+			t.Fatal(err)
+		}
+		<-settled
+		if r := lab.run(id); r.Ended == "" || Alive(run.PID) {
+			t.Errorf("settle returned before the agent's end was recorded: %+v", r)
+		}
+		nothing(t, lab)
+	})
+	t.Run("a run the test made up is not", func(t *testing.T) {
+		lab := newAgentLab(t)
+		gone := exec.Command("true")
+		if err := gone.Run(); err != nil {
+			t.Fatal(err)
+		}
+		for _, pid := range []int{0, gone.Process.Pid} {
+			lab.o.Host.Record(hostapi.Entry{Detail: fmt.Sprintf("the made-up run (pid %d), ended, worked", pid)})
+		}
+		nothing(t, lab)
+	})
+	t.Run("an agent that ended without marking its exit is not", func(t *testing.T) {
+		lab := newAgentLab(t)
+		command(t, lab, "exit 0")
+		id := lab.ready("Unmarked")
+		lab.l.look(context.Background(), false)
+		waitFor(t, "the agent ended", func() bool { r := lab.run(id); return r != nil && r.Ended != "" })
+		pid := strconv.Itoa(lab.run(id).PID)
+		if j := lab.entries(); len(j) == 0 || !strings.Contains(j[0].Detail, "(pid "+pid+")") {
+			t.Fatalf("journal: %+v, want the agent's start with pid %s", j, pid)
+		}
+		if _, err := os.Stat(filepath.Join(lab.outDir, "ended-"+pid)); err == nil {
+			t.Fatal("the agent marked its exit")
+		}
+		lab.settle()
+		nothing(t, lab)
+	})
 }
 
 func (lab *agentLab) ready(title string) string { return lab.readyWith(title, nil) }
