@@ -7,7 +7,7 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:41Z
-updated: 2027-01-02T05:18:00Z
+updated: 2027-01-02T06:32:38Z
 transitions: []
 tags: [template, cli]
 topics: [communication, delegation, workflow]
@@ -48,10 +48,10 @@ usage:
 draft: true
 forecast:
   duration: 46m
-  delivery: 2027-01-02T21:52:00Z
-  basis: "flai's figure, unchanged: median 100 s per unit of size over 7 done feature stories on claude-opus-5-6, times size 27 (7 criteria, 20 touches); 17th in the pull order with an in-progress limit of 2."
-  by: planner-S-1115
-  at: 2027-01-02T05:18:00Z
+  delivery: 2027-01-02T23:04:00Z
+  basis: "Its own forecast of 46m; 17th in the pull order with an in-progress limit of 2, behind S-1141, S-1143, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1114."
+  by: flai
+  at: 2027-01-02T06:32:38Z
 ---
 # S-1115 Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
 
