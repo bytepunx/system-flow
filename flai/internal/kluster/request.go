@@ -14,7 +14,8 @@ package kluster
 // job's id and the jobs ahead of it, or a refusal. The job's state is
 // S-nnnn.job.json, one per story. flai serve writes a request itself, marked
 // again, to ask once more for an asked job its restart interrupted
-// (ADR-0335 §3). While an upgrade waits for its jobs to end, it keeps a
+// (ADR-0335 §3). While an upgrade waits for its jobs and the
+// assistant's turns to end, it keeps a
 // request it would queue a job for as S-nnnn.<kind>.held.json, answered held,
 // and puts it back once no upgrade waits (ADR-0335 §4).
 

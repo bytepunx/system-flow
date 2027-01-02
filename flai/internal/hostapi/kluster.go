@@ -1560,8 +1560,8 @@ var klusterAsk = kluster.Ask
 // kluster.checks answer (S-0663): the job flai serve's kluster pass queued
 // for the operator's request, or the story's job it found waiting or
 // running, or, for a story in review, the namespace's record, or, while flai
-// serve waits to upgrade flai until the jobs it runs end, that it holds the
-// request until it has restarted (ADR-0335 §4). Its KlusterJob
+// serve waits to upgrade flai until the jobs and assistant turns it runs
+// end, that it holds the request until it has restarted (ADR-0335 §4). Its KlusterJob
 // fields are a job's as the other writes answer them: StartedAt is when the
 // operator asked, Log where the job's output goes (the namespace's log
 // folder for a deploy, the checks runs' log folder for a checks run), and

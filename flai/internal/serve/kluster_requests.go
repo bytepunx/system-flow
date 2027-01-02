@@ -40,8 +40,8 @@ import (
 // project's event log, which the agent waits for. A job left waiting or
 // running by an earlier flai serve ends interrupted, with its event, when the
 // pass starts again, and flai serve asks for it again once (ADR-0335 §3).
-// While flai serve's auto-upgrade waits for the jobs it runs to end, a
-// request the pass would queue a job for is held instead, beside it in the
+// While flai serve's auto-upgrade waits for the jobs and assistant turns it
+// runs to end, a request the pass would queue a job for is held instead, beside it in the
 // folder it came from, answered held, and put back at the first look once no
 // upgrade waits, after the restart or when the upgrade was not asked after
 // all (ADR-0335 §4).

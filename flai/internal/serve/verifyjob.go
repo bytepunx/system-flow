@@ -40,8 +40,8 @@ import (
 // job runs the project's close-out in the story's
 // worktree with no model; its end is journaled and announced by a verified
 // event in the project's event log, which the agent waits for. While flai
-// serve's upgrade waits for the jobs to end, a request that would start one
-// is held until the drain lifts, after the restart (ADR-0320).
+// serve's upgrade waits for the jobs and the assistant's turns to end, a
+// request that would start a job is held until the drain lifts, after the restart (ADR-0320).
 
 const (
 	// verifyEvery is how often the verify pass looks for a request.

@@ -9,8 +9,8 @@
 // S-nnnn.job.json and its output S-nnnn.log; a state job's, which flai serve
 // starts itself when a story enters a state whose runs name something
 // (ADR-0312 §4), are S-nnnn.state.json and S-nnnn.state.log. A request
-// flai serve holds while its upgrade waits for the jobs it runs to end is
-// kept as S-nnnn.held.json until it is put back as a request (ADR-0320).
+// flai serve holds while its upgrade waits for the jobs and assistant turns
+// it runs to end is kept as S-nnnn.held.json until it is put back as a request (ADR-0320).
 // Both sides import this package, so neither imports the other.
 package closeout
 
@@ -223,8 +223,8 @@ type Answer struct {
 	// Reason is why flai serve ran nothing for the request, saying what to
 	// do; "" when it started a job, found one, or answered from the record.
 	Reason string `json:"reason,omitempty"`
-	// Held is a request flai serve keeps while its upgrade waits for the
-	// jobs it runs to end, and starts once it has restarted, its end told by
+	// Held is a request flai serve keeps while its upgrade waits for the jobs
+	// and assistant turns it runs to end, and starts once it has restarted, its end told by
 	// a verified event (ADR-0320); Reason says so.
 	Held bool `json:"held,omitempty"`
 	// Actions are the operator's steps beside Reason, such as Open the
