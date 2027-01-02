@@ -487,7 +487,7 @@ The passes that rebase, resolve, verify, send back, or wake the orchestrator rea
 - The move's reason names the approver, when they approved, and how much of the limit the lane then holds.
 - A move the workflow's rules refuse leaves the story in review with its approval and its place, and is logged once.
 - The story's state job starts at the next look.
-- Nothing is pulled while an upgrade waits on the drain of `flai serve`'s jobs.
+- Nothing is pulled while an upgrade waits on the drain of `flai serve`'s jobs and assistant turns.
 
 **The preflight.** Before it pulls, the lane runs the landing's preflight on the main checkout, as the merge queue does before a batch ([ADR-0234](../adrs/0234-before-it-builds-a-batch-the-merge-queue-runs-the-landing-s-preflight-on-the.md)). A finding holds the lane, which pulls and lands nothing. `flai serve` keeps one thread to the operator open on the hold, `The validating lane is held: the main checkout has files a landing would fail on`. The look that finds main clean clears the hold, resolves the thread, and pulls again.
 

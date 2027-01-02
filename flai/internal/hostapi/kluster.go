@@ -1588,8 +1588,8 @@ type KlusterAsked struct {
 	Commit   string `json:"commit,omitempty"`
 	Outcome  string `json:"outcome,omitempty"`
 	// Held is a request flai serve keeps, queuing nothing yet, until it has
-	// restarted on the newer flai release an upgrade waits for its jobs to
-	// end to install, and Reason says so and until when.
+	// restarted on the newer flai release an upgrade waits for its jobs and
+	// assistant turns to end to install, and Reason says so and until when.
 	Held   bool   `json:"held,omitempty"`
 	Reason string `json:"reason,omitempty"`
 	// AskedBy is who the request names as asking: the operator, as the

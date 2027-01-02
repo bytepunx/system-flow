@@ -241,7 +241,7 @@ const requestUnderway = "a close-out or a rebase and resolve of it is asked for 
 
 // errDrainHolds is track's refusal of a job while an upgrade waits on the
 // drain.
-var errDrainHolds = errors.New("an upgrade of flai waits for the jobs flai serve runs to end")
+var errDrainHolds = errors.New("an upgrade of flai waits for the jobs and assistant turns flai serve runs to end")
 
 // storyBusy is track's refusal of a job of a story that has one, or that is
 // claimed.

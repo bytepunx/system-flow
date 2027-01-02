@@ -253,8 +253,8 @@ type Answer struct {
 	// For a held request it says until when it is held.
 	Reason string `json:"reason,omitempty"`
 	// Held is a request flai serve keeps, queuing nothing, until it has
-	// restarted on the newer flai release an upgrade waits for its jobs to
-	// end to install, and then queues (ADR-0335 §4); an older flai ignores
+	// restarted on the newer flai release an upgrade waits for its jobs and
+	// assistant turns to end to install, and then queues (ADR-0335 §4); an older flai ignores
 	// it.
 	Held bool `json:"held,omitempty"`
 	// Actions are the operator's steps a refusal's Reason names, such as
@@ -607,8 +607,8 @@ func (r Requests) WriteNew(req Request) error {
 }
 
 // Hold keeps req as its story's held request of its kind in r, in one step,
-// for flai serve to put back once no upgrade waits for its jobs to end
-// (ADR-0335 §4).
+// for flai serve to put back once no upgrade waits for its jobs and
+// assistant turns to end (ADR-0335 §4).
 func (r Requests) Hold(req Request) error {
 	what := req.Story + "'s " + req.Kind
 	data, err := json.MarshalIndent(req, "", "  ")
