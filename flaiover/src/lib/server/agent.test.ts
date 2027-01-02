@@ -82,6 +82,18 @@ const eventually = (check: () => void) => vi.waitFor(check, { timeout: WAIT_MS, 
 /** Waits until the hub has let its flai go, which can be after flai has seen the connection close. */
 const gone = (hub: AgentHub) => eventually(() => expect(hub.status().connected).toBe(false));
 
+/** Waits until the dashboard has handled everything flai has sent it: its socket handles a connection's
+ * frames in order, so the pong to a ping sent last says so, dropped messages among them. */
+function handled(flai: Flai): Promise<void> {
+	return new Promise((resolve, reject) => {
+		flai.ws.once('pong', () => resolve());
+		void flai.closed.then((code) =>
+			reject(new Error(`the connection closed with ${code} before the dashboard answered a ping`))
+		);
+		flai.ws.ping();
+	});
+}
+
 /** A registry on a real HTTP server, the way server.js wires it. */
 async function serve(registry: AgentRegistry) {
 	const server = http.createServer((_req, res) => res.end('ok'));
@@ -374,7 +386,7 @@ describe('AgentRegistry and AgentHub', () => {
 		const { hub, url } = await setup();
 		const flai = await connect(url, KEY, () => undefined); // never answers
 		const asked = hub.ask('project.info');
-		await new Promise((r) => setTimeout(r, 20));
+		await eventually(() => expect(flai.requests).toHaveLength(1));
 		flai.ws.terminate();
 		await expect(asked).rejects.toMatchObject({ status: 502 });
 		await expect(hub.ask('project.info')).rejects.toBeInstanceOf(AgentError);
@@ -386,8 +398,7 @@ describe('AgentRegistry and AgentHub', () => {
 		const flai = await connect(url, KEY, () => undefined);
 		cleanup.push(() => flai.ws.terminate());
 		await expect(hub.ask('project.info', {}, 50)).rejects.toMatchObject({ status: 504 });
-		await new Promise((r) => setTimeout(r, 30));
-		expect(flai.requests.at(-1)).toMatchObject({ method: '$/cancel' });
+		await eventually(() => expect(flai.requests.at(-1)).toMatchObject({ method: '$/cancel' }));
 	});
 
 	it('passes on the error flai answers with', async () => {
@@ -440,9 +451,8 @@ describe('AgentRegistry and AgentHub', () => {
 			JSON.stringify({ jsonrpc: '2.0', method: 'change', params: { path: 'wip/kanban/board.md' } })
 		);
 		expect(changed).toEqual([]);
-		await new Promise((r) => setTimeout(r, 200));
+		await eventually(() => expect(changed).toEqual(['wip/kanban/board.md']));
 		expect(second.ws.readyState).toBe(WebSocket.OPEN);
-		expect(changed).toEqual(['wip/kanban/board.md']);
 		await expect(hub.ask('project.info')).resolves.toEqual({ from: 'second' });
 		first.ws.terminate();
 		expect(await first.closed).not.toBe(CLOSE_HELD);
@@ -508,7 +518,7 @@ describe('AgentRegistry and AgentHub', () => {
 		flai.ws.send(
 			JSON.stringify({ jsonrpc: '2.0', id: 99, method: 'change', params: { path: 'x' } })
 		);
-		await new Promise((r) => setTimeout(r, 50));
+		await handled(flai);
 		expect(events).toEqual(['connected', 'wip/kanban/stories/S-0001-a.md']);
 		flai.ws.terminate();
 		await eventually(() => expect(events.at(-1)).toBe('gone'));
@@ -599,7 +609,7 @@ describe('AgentRegistry and AgentHub', () => {
 		flai.ws.send(
 			JSON.stringify({ jsonrpc: '2.0', id: 98, method: 'agent', params: { story: 'S-1' } })
 		);
-		await new Promise((r) => setTimeout(r, 50));
+		await handled(flai);
 		expect(stories).toEqual([
 			'S-0154',
 			'E-0016',
@@ -640,7 +650,7 @@ describe('AgentRegistry and AgentHub', () => {
 		// not a story, and not a notification: none is announced
 		send({ method: 'resolve', params: { project: 'harbour', story: 7, step: 'rebase' } });
 		send({ id: 97, method: 'resolve', params: { story: 'S-1', step: 'rebase' } });
-		await new Promise((r) => setTimeout(r, 50));
+		await handled(flai);
 		expect(steps).toEqual(['S-0867 rebase', 'S-0867 close-out', 'S-0867 ended']);
 		expect(projects).toEqual([
 			'harbour S-0867 rebase',
@@ -686,7 +696,7 @@ describe('AgentRegistry and AgentHub', () => {
 		send({ method: 'checks', params: { project: 'harbour', story: 7, step: 'unit' } });
 		send({ id: 96, method: 'kluster', params: { ...deploy, step: 'load' } });
 		send({ id: 97, method: 'checks', params: { story: 'S-1', step: 'unit' } });
-		await new Promise((r) => setTimeout(r, 50));
+		await handled(flai);
 		expect(heard).toEqual([
 			'kluster S-0921 deploy started',
 			'kluster S-0921 deploy build',
@@ -727,7 +737,7 @@ describe('AgentRegistry and AgentHub', () => {
 		send({ method: 'run', params: { project: 'harbour', request_id: 7, state: 'ended' } });
 		send({ method: 'run', params: { project: 'harbour', request_id: id, state: 'done' } });
 		send({ id: 98, method: 'run', params: { request_id: id, state: 'ended' } });
-		await new Promise((r) => setTimeout(r, 50));
+		await handled(flai);
 		expect(heard).toEqual([`${id} running`, `${id} ended`]);
 		expect(projects).toEqual([`harbour ${id} running`, `harbour ${id} ended`]);
 	});
@@ -755,7 +765,7 @@ describe('AgentRegistry and AgentHub', () => {
 		send({ method: 'assistant', params: { ...turn, step: 'paused' } });
 		send({ method: 'assistant', params: { ...turn, step: 'text', text: 42 } });
 		send({ id: 95, method: 'assistant', params: { ...turn, step: 'ended' } });
-		await new Promise((r) => setTimeout(r, 50));
+		await handled(flai);
 		expect(heard).toEqual([
 			['c-1', 'started', undefined],
 			['c-1', 'text', 'Hello'],
@@ -797,7 +807,7 @@ describe('AgentRegistry and AgentHub', () => {
 			params: { ...session, step: 'block', path: 'b.txt', block: '2' }
 		});
 		send({ id: 96, method: 'upgrade', params: { ...session, step: 'abandoned' } });
-		await new Promise((r) => setTimeout(r, 50));
+		await handled(flai);
 		expect(heard).toEqual([
 			[{ to: '2.0.0', step: 'started' }],
 			[{ to: '2.0.0', step: 'file', path: 'a.txt' }],
@@ -829,7 +839,7 @@ describe('AgentRegistry and AgentHub', () => {
 		send({ method: 'upgrade', params: { project: 'harbour', story: '', step: 'started' } });
 		send({ method: 'upgrade', params: { project: 'harbour', story: 42, step: 'started' } });
 		send({ method: 'upgrade', params: { ...merge, step: 'finished' } });
-		await new Promise((r) => setTimeout(r, 50));
+		await handled(flai);
 		expect(heard).toEqual([
 			[{ story: 'S-0042', step: 'started' }],
 			[{ story: 'S-0042', step: 'block', path: 'a.go', block: 1, decision: 'open' }],
@@ -1034,10 +1044,8 @@ describe('AgentRegistry and AgentHub', () => {
 			first.ws.terminate();
 			second.ws.terminate();
 		});
-		await new Promise((r) => setTimeout(r, 30));
-		expect(
-			await Promise.race([first.closed, new Promise((r) => setTimeout(() => r('open'), 50))])
-		).toBe('open');
+		await Promise.all([handled(first), handled(second)]);
+		expect(first.ws.readyState).toBe(WebSocket.OPEN);
 		expect(registry.hub('harbour').status()).toMatchObject({
 			connected: true,
 			serves: { key: 'harbour' }
