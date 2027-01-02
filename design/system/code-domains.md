@@ -173,7 +173,7 @@ Three things follow:
 
 ### Since the slow tests are quick
 
-S-1240 made the slow tests quick and moved no code between packages. These figures are of 2027-01-02. The times after are the mean of two runs, which differed by 2 s at most for each package. The times before are of the tests as they were, on the same host and the same day. For the first three they are one run each, right after. For `guard` they are the mean of two runs that took turns with the new tests, which took 10 s there.
+S-1240 made the slow tests quick and moved no code between packages. These figures are of 2027-01-02. The times after are the mean of two runs, which differed by 2 s at most for each package. The times before are of the tests at commit 5fb0200c8, on the same host and the same day. For the first three they are one run each, right after. For `guard` they are the mean of two runs that took turns with the new tests, which took 10 s there.
 
 | Package | Before, s | After, s | What S-1240 changed |
 |---------|-----------|----------|---------------------|
@@ -182,7 +182,7 @@ S-1240 made the slow tests quick and moved no code between packages. These figur
 | `flai/internal/components` | 25 | 6 | Four tests shorten the probe of a port, or end the deadline once they have seen what they wait for: 21 s became about 2 s |
 | `flai/internal/guard` | 176 | 9 | The guard parses flai's baseline role files once, and not for each call it judges |
 
-- **`cmd` is hardly quicker.** S-1240 saved it 9 s, and changed no other test of it. The other 19 s between the two figures are therefore put down to the spread of its runs. It takes longer than the 142 s of 2026-12-31. S-1137, S-1140, and S-1143 have added code and tests to it since.
+- **`cmd` is hardly quicker.** S-1240 saved it 9 s, the time of one test. The other 19 s between the two figures are not its doing: they hold the spread of the runs, and S-1145, which landed between the two trees and changed `root.go` and its tests. It takes longer than the 142 s of 2026-12-31. S-1137, S-1140, and S-1143 have added code and tests to it since.
 - **The whole module takes 429 s,** against 549 s. The median of the same 170 stories runs 171 s with the changed packages alone, against 164 s, since `cmd` takes longer. At p85 it is 271 s, against 298 s. With every importer the median is 399 s, against 490 s.
 - **Judge a split in one session.** Runs of `cmd` on one day differed by as much as some targets ask for. So a split's story times its package before and after on one host, one after the other, and adds up the time of the test files that move.
 - **Keep the scratch folder in memory.** The tests make their repositories under `TMPDIR`. With `/tmp` in memory the tests of `hostapi` took 14 s, and with a folder on the disk 73 s.
@@ -190,11 +190,14 @@ S-1240 made the slow tests quick and moved no code between packages. These figur
 The commands, from the repository root:
 
 ```bash
-# The table of the packages, and the times after: twice, the second time for the four packages alone
+# The table of the packages, and the times after, first run
 scripts/test-cost.sh --save times.tsv
+# The times after, second run, of the four packages alone
+(cd flai && ../scripts/no-git-identity.sh env GOMAXPROCS=2 go test -json -p 1 -short -count=1 -timeout 20m -skip '^TestGateway' \
+  ./cmd ./internal/serve ./internal/components ./internal/guard)
 # The stories
 scripts/test-cost.sh --from times.tsv --stories 2026-12-04 --until 2027-01-01
-# The times before, for each package: its test binary, built at the commit before S-1240, run in its folder
+# The times before, for each package: its test binary, built at 5fb0200c8, run in its folder
 (cd flai && go test -c -o /tmp/before.test ./cmd)
 (cd flai/cmd && ../../scripts/no-git-identity.sh env GOMAXPROCS=2 /tmp/before.test -test.short -test.count=1 -test.skip '^TestGateway')
 ```
@@ -261,7 +264,7 @@ Moves that share a type cost most. The counts below are of names one part's file
 - **What crosses:** 15 names in, 2 out: the constructors of the two commands. 21 methods on `app` become functions. Two names of `hostapi` and two of `guard` have to move below `delivery`, or be passed in.
 - **Boundary test:** two that run the command, and stay in `cmd`, cover it today: `TestPushPendingOverADivergedRemoteCarriesTheButtonThatTakesItsCommits` and `TestReleasePendingFailsWhenTheIndexLockStaysHeld`.
 - **Why:** 3 of the 120 stories that changed `cmd` changed these files, and the other 117 ran their tests. 10 of the 29 seconds were one test that waited on a lock, which S-1240 made quick. On 2027-01-02 its tests take 23 s, and the mean saving is 22 s, still over the noise.
-- **Target:** the short tests of `cmd` take at least 18 s less than the 154 s of 2027-01-02. That is four fifths of the 23 s. Until S-1240 the target was 23 s, four fifths of 29.
+- **Target:** the short tests of `cmd` take at least 18 s less than the 154 s of 2027-01-02. That is four fifths of the 23 s. The target set on 2026-12-31 was 23 s, four fifths of 29.
 
 ### 4. The launcher
 
@@ -291,7 +294,7 @@ Moves that share a type cost most. The counts below are of names one part's file
 - **Files:** the types and names `serve` uses, from `hostapi.go`, `images.go`, `components.go`, and `kluster.go`. The handlers stay.
 - **What crosses:** `serve` uses 40 names of `hostapi`. All but `MethodsFor`, `ImportMethods`, and `WritesRunning` are types, constants, or errors. The names of the host actions are better placed in `config`, which holds the setting they are keys of. Then `delivery` may use them too, and `check` loses an exception.
 - **Boundary test:** `TestTheDashboardAsksForExactlyWhatFlaiOffers` holds the methods against the dashboard, and stays. None serves the real handlers through `serve` from outside it. The split adds one in `cmd`, with a read and a write.
-- **Why it waits:** the handlers' own tests take 16 s, and a close-out runs no importer's. So it saves nothing there today. With importers, a change to a handler would no longer run `serve`'s 121 s.
+- **Why it waits:** the handlers' own tests take 14 s, and a close-out runs no importer's. So it saves nothing there today. With importers, a change to a handler would no longer run `serve`'s 93 s.
 - **Target:** `flai test --suite integration-changed` selects 3 packages that import a changed handler, against 46 on 2026-12-31 and 52 on 2027-01-02. Nearly all of them come through one test of `check`.
 
 ### Dropped: the kluster pass, and the jobs with the merge queue pass
