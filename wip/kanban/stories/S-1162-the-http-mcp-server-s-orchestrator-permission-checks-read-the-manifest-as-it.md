@@ -6,7 +6,7 @@ title: The HTTP MCP server's orchestrator permission checks read the manifest as
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:21Z
-updated: 2027-01-02T11:38:52Z
+updated: 2027-01-02T11:48:22Z
 transitions: []
 tags: [cli]
 topics: [mcp, orchestration]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2027-01-02T11:32:37Z
 forecast:
   duration: 53m
-  delivery: 2027-01-04T10:20:00Z
-  basis: "Its own forecast of 53m; 40th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158, S-1159, S-1160 and S-1161."
+  delivery: 2027-01-04T10:26:00Z
+  basis: "Its own forecast of 53m; 38th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1160, S-1159, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158 and S-1161."
   by: flai
-  at: 2027-01-02T11:38:52Z
+  at: 2027-01-02T11:48:22Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:35:13Z

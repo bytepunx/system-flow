@@ -6,7 +6,7 @@ title: Documents and command help that S-1088 did not touch still give four buil
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:22Z
-updated: 2027-01-02T11:46:25Z
+updated: 2027-01-02T11:48:22Z
 transitions: []
 tags: [cli, docs]
 touches: [flai/cmd/guard.go, flai/cmd/activity.go, flai/cmd/role_names_test.go, flai/internal/harness/adapters.go, flai/internal/harness/harness.go, flai/internal/harness/role_names_test.go, flai/internal/mcpserver/activity.go, flai/internal/mcpserver/activity_test.go, flai/internal/mcpserver/shared.go, flai/internal/mcpserver/shared_test.go, flai/internal/roles/role_lists_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, design/system/README.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/agent-adapters.md, design/system/agent-context.md, design/system/agent-narrative.md, design/system/metrics.md, design/system/project-manifest.md, design/system/work-hierarchy.md, design/system/workflow-agents.md, design/issues/I-0595-documents-and-command-help-that-s-1088-did-not-touch-still-give-four-built-in.md, design/issues/summary.md]
@@ -18,7 +18,37 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 889
+      estimated: true
+      models:
+        - model: claude-haiku-5-5
+          input: 216
+          output: 128806
+          cache_read: 19588104
+          cache_write: 420866
+          cost: 1.353
+        - model: claude-opus-5-6
+          input: 62
+          output: 29706
+          cache_read: 7283898
+          cache_write: 309152
+          cost: 4.5244
+    - kind: orchestrator
+      seconds: 81
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 14
+          output: 63
+          cache_read: 640923
+          cache_write: 110375
+          cost: 0.9465
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -29,10 +59,13 @@ cost_of_delay:
   at: 2027-01-02T11:46:25Z
 forecast:
   duration: 1h13m
-  delivery: 2027-01-04T11:42:00Z
-  basis: "flai's own forecast, unchanged: median 150 s per unit of size over 19 done remediation stories in the large band, times size 29; S-1088, the same kind of work on about 20 files with two tests, took 37m."
-  by: planner-S-1163
-  at: 2027-01-02T11:46:25Z
+  delivery: 2027-01-04T11:33:00Z
+  basis: "Its own forecast of 1h13m; 39th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1160, S-1159, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158, S-1161 and S-1162."
+  by: flai
+  at: 2027-01-02T11:48:22Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T11:47:32Z
 ---
 # S-1163 Documents and command help that S-1088 did not touch still give four built-in roles, without the assistant or the merger
 

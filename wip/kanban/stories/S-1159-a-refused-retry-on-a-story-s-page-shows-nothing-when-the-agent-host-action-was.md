@@ -3,11 +3,14 @@ id: S-1159
 type: story
 nature: remediation
 title: A refused Retry on a story's page shows nothing when the agent host action was turned off after the page loaded
-status: backlog
+status: ready
 owner: alex
 created: 2027-01-02T08:59:18Z
-updated: 2027-01-02T11:46:45Z
-transitions: []
+updated: 2027-01-02T11:48:22Z
+transitions:
+  - to: ready
+    at: 2027-01-02T11:48:16Z
+    by: orchestrator
 tags: [flaiover]
 topics: [agents, dashboard]
 touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0582-a-refused-retry-on-a-story-s-page-shows-nothing-when-the-agent-host-action-was.md, design/issues/summary.md]
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2027-01-02T11:22:47Z
 forecast:
   duration: 32m
-  delivery: 2027-01-04T08:56:00Z
-  basis: "Its own forecast of 32m; 35th in the pull order with an in-progress limit of 2, behind S-0997, S-1148, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157 and S-1158."
+  delivery: 2027-01-02T13:05:00Z
+  basis: "Its own forecast of 32m; 2nd in the pull order with an in-progress limit of 2, behind S-0997, S-1148 and S-1160."
   by: flai
-  at: 2027-01-02T11:46:45Z
+  at: 2027-01-02T11:48:22Z
 finalized:
   by: orchestrator
   at: 2027-01-02T11:26:39Z
