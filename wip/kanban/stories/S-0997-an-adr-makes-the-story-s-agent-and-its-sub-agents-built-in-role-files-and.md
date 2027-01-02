@@ -7,7 +7,7 @@ status: ready
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2027-01-02T09:43:14Z
+updated: 2027-01-02T10:06:37Z
 transitions:
   - to: ready
     at: 2027-01-02T09:13:41Z
@@ -69,10 +69,10 @@ cost_of_delay:
   at: 2027-01-02T09:11:48Z
 forecast:
   duration: 21m
-  delivery: 2027-01-02T13:30:00Z
-  basis: "Its own forecast of 21m; 3rd in the pull order with an in-progress limit of 2, behind S-1145, S-1235, S-1240 and S-1114."
+  delivery: 2027-01-02T14:18:00Z
+  basis: "Its own forecast of 21m; 3rd in the pull order with an in-progress limit of 2, behind S-1235, S-1240, S-1114 and S-1115."
   by: flai
-  at: 2027-01-02T09:43:14Z
+  at: 2027-01-02T10:06:37Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:10Z

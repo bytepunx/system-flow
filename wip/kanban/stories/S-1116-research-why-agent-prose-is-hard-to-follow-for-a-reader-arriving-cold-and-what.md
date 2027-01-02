@@ -7,7 +7,7 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:51Z
-updated: 2027-01-02T10:06:15Z
+updated: 2027-01-02T10:06:37Z
 transitions: []
 tags: [template]
 topics: [communication, documentation]
@@ -62,10 +62,10 @@ cost_of_delay:
   at: 2027-01-02T10:06:15Z
 forecast:
   duration: 35m
-  delivery: 2027-01-03T03:32:00Z
-  basis: "Its own forecast of 35m; 18th in the pull order with an in-progress limit of 2, behind S-1145, S-1235, S-1240, S-1114, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1115."
+  delivery: 2027-01-03T03:33:00Z
+  basis: "Its own forecast of 35m; 17th in the pull order with an in-progress limit of 2, behind S-1235, S-1240, S-1114, S-1115, S-0997, S-1118, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
-  at: 2027-01-02T09:43:14Z
+  at: 2027-01-02T10:06:37Z
 ---
 # S-1116 Research why agent prose is hard to follow for a reader arriving cold, and what makes Claude models write for one, with sources and a trial
 
