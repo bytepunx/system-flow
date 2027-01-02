@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3223.3405
-accrued_seconds: 1715052
-tasks_completed: 7789
-last_run: 2027-01-02T12:52:29Z
+accrued_cost: 3224.6183
+accrued_seconds: 1715229
+tasks_completed: 7791
+last_run: 2027-01-02T12:55:31Z
 ---
 
 # Orchestrator activity
@@ -54577,6 +54577,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 36
 - Cost: 0.2206 USD, estimated
+
+### 2027-01-02T12:54:34Z
+
+- Summary: Enqueued S-1159 (a refused Retry keeps its words and its Turn on agent button on the story's page) at 624dc4025, second in the queue after S-1148, for the validating lane to land: the close-out passed at that head, the accept preview lists no blocker, and a verifier found both criteria met. Value 25 USD a week, forecast 32m. One minor gap left as it is: if the read right after the refused Retry fails, the old refusal stays beside the agent once the action is on again.
+- Items: S-1159
+- Seconds: 120
+- Cost: 1.0325 USD, estimated
+
+### 2027-01-02T12:55:31Z
+
+- Summary: Enqueued S-1167 (the guard tests of flai/cmd no longer inherit the session's project folder) at 67873b924, behind S-1159, for the validating lane to land: the close-out passed at that head, the accept preview lists no blocker, and a verifier found both criteria met. Value 25 USD a week, forecast 18m. It had been in review since 12:44 and no run had taken it up.
+- Items: S-1167
+- Seconds: 57
+- Cost: 0.2453 USD, estimated
 
 ## Refusals
 
