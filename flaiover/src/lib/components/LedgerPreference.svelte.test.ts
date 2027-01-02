@@ -130,6 +130,13 @@ describe('LedgerPreference (S-1141)', () => {
 				expect(new URL(href, 'http://x').searchParams.get('project')).toBe('harbour');
 		});
 
+		it('shows the question it came from', () => {
+			const question = { at: '2027-01-02T09:00:00Z', author: 'agent-S-0009', text: 'Which *one*?' };
+			show(lineOf({}, { card: { ...card, question } }));
+			expect(words('preference-question')).toBe('The question it came from Which one?');
+			expect(q('preference-question')!.querySelector('em')).not.toBeNull();
+		});
+
 		it('shows the answer the rule was inferred from, as markdown', () => {
 			const overrule = { at: '2027-01-02T10:00:00Z', by: 'dana', answer: 'Use **the library**.' };
 			show(lineOf({}, { card: { ...card, overrule } }));
@@ -301,6 +308,24 @@ describe('LedgerPreference (S-1141)', () => {
 			expect(q('preference-refusal')).toBeNull();
 		});
 
+		it('is there when the line was closed while the strike ran, which opening it again shows', async () => {
+			let answered = (_: unknown) => {};
+			api.mockReturnValue(new Promise((r) => (answered = r)));
+			show();
+			await press('Strike P-03…');
+			await press('Strike P-03');
+			close();
+			show();
+			expect(button('Striking…')).toBeDefined();
+			await press('Striking…');
+			expect(sent()).toHaveLength(1);
+			close();
+			answered(answer({ error: 'the record cannot be written' }, 400));
+			await settle();
+			show();
+			expect(words('preference-refusal')).toContain('the record cannot be written');
+		});
+
 		it('strikes when tried again, and the failure is gone', async () => {
 			await fail(error(503, 'no host flai is connected'));
 			api.mockResolvedValue(answer(struck));
@@ -325,6 +350,21 @@ describe('LedgerPreference (S-1141)', () => {
 			close();
 			show(lineOf({ id: 'P-04' }));
 			expect(field()).toBeNull();
+		});
+
+		it('is forgotten for the project it was sent in, when another was picked meanwhile', async () => {
+			let answered = (_: unknown) => {};
+			api.mockReturnValue(new Promise((r) => (answered = r)));
+			projectState.current = 'quay';
+			localStorage.setItem('flaiover-draft:fleet:strike:P-03', 'kept');
+			show();
+			await press('Strike P-03…');
+			give('No longer so.');
+			await press('Strike P-03');
+			projectState.current = 'fleet';
+			answered(answer(struck));
+			await settle();
+			expect(Object.keys(localStorage)).toEqual(['flaiover-draft:fleet:strike:P-03']);
 		});
 
 		it('is told to the page while it is typed and not sent', async () => {

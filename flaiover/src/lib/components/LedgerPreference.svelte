@@ -1,20 +1,51 @@
+<script module lang="ts">
+	import type { FlaiNeed } from '$lib/flaineed';
+	import { restoreDraft } from '$lib/formdraft';
+	import { projectState } from '$lib/project.svelte';
+
+	/** Why a strike failed: flai's words or what this flai lacks, and whether it may have been carried out. */
+	type Failure = { words: string; need?: FlaiNeed; unsure: boolean };
+
+	const EMPTY = { reason: '' };
+	const draftOf = (id: string) => `strike:${id}`;
+
+	/** The strike of one preference, as far as the operator has got with it. */
+	class Strike {
+		reason = $state('');
+		asking = $state(false);
+		busy = $state(false);
+		failure = $state.raw<Failure | null>(null);
+		/** What flai said beside the strike, once it has struck the preference. */
+		struck = $state.raw<string[] | null>(null);
+
+		constructor(id: string) {
+			this.reason = restoreDraft(draftOf(id), EMPTY)?.fields.reason ?? '';
+			// a reason typed before the page was drawn again is shown where it was typed
+			this.asking = this.reason !== '';
+		}
+	}
+
+	// Kept beside the component, by project and preference, while flai works: a line closed meanwhile
+	// and opened again shows that the strike runs, or what became of it.
+	const strikes: Record<string, Strike> = {};
+</script>
+
 <script lang="ts">
 	// What a ledger line of kind preference opens to (S-1141, ADR-0433 § 9 and 10): a rule the delegate
-	// inferred, when it applies, its day, the threads and the answer it came from, and its entry in the
+	// inferred, when it applies, its day, the threads, the question, and the answer it came from, and its entry in the
 	// operator's record. Strike asks once more in place, says what a strike does, and takes an optional
 	// reason, which is kept in the browser until flai has struck the rule or the question is cancelled.
 	// A failure says whether the rule may have been struck all the same. Mount one for each line, keyed
 	// by the line's key.
-	import { tick, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { DEFAULT_LAYOUT } from '$lib/filelinks';
-	import { needOf, type FlaiNeed } from '$lib/flaineed';
-	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
+	import { needOf } from '$lib/flaineed';
+	import { dropDraft, keepDraft } from '$lib/formdraft';
 	import type { LedgerLine } from '$lib/ledger';
 	import { localTime } from '$lib/localtime';
 	import { markdownInto, slug } from '$lib/markdown';
-	import { projectState } from '$lib/project.svelte';
 	import { projectHref } from '$lib/projectlinks';
 	import IdLink from './IdLink.svelte';
 	import LogText from './LogText.svelte';
@@ -37,22 +68,16 @@
 	} = $props();
 	const uid = $props.id();
 
-	/** Why a strike failed: flai's words or what this flai lacks, and whether it may have been carried out. */
-	type Failure = { words: string; need?: FlaiNeed; unsure: boolean };
-
 	const RECORD = 'operator-preferences.md';
 	const BUTTON = 'rounded border border-line-strong px-3 py-1 aria-disabled:opacity-50';
 	const NOT_SAID = 'The record does not say.';
-	const EMPTY = { reason: '' };
-	const draft = () => `strike:${line.preference?.id}`;
-
-	let reason = $state(restoreDraft(draft(), EMPTY)?.fields.reason ?? '');
-	// a reason typed before the page was drawn again is shown where it was typed
-	let asking = $state(untrack(() => reason !== ''));
-	let busy = $state(false);
-	let failure = $state<Failure | null>(null);
-	/** What flai said beside the strike, once it has struck the preference. */
-	let struck = $state<string[] | null>(null);
+	const project = projectState.current;
+	const key = untrack(() => draftOf(line.preference?.id ?? ''));
+	const at = `${project ?? ''}:${key}`;
+	const progress = (strikes[at] ??= untrack(() => new Strike(line.preference?.id ?? '')));
+	onDestroy(() => {
+		if (!progress.busy) delete strikes[at];
+	});
 
 	let root = $state<HTMLElement>();
 	let opener = $state<HTMLButtonElement>();
@@ -67,27 +92,29 @@
 			projectState.current
 		)
 	);
-	const editing = $derived(writable && asking && (busy || reason.trim() !== ''));
+	const editing = $derived(
+		writable && progress.asking && (progress.busy || progress.reason.trim() !== '')
+	);
 	$effect(() => {
 		const now = editing;
 		untrack(() => onediting?.(now));
 	});
 
 	function type(value: string) {
-		reason = value;
-		keepDraft(draft(), '', EMPTY, { reason });
+		progress.reason = value;
+		keepDraft(key, '', EMPTY, { reason: value });
 	}
 	async function ask() {
-		asking = true;
+		progress.asking = true;
 		await tick();
 		field?.focus();
 	}
 	async function cancel() {
-		if (busy) return;
-		dropDraft(draft());
-		reason = '';
-		failure = null;
-		asking = false;
+		if (progress.busy) return;
+		dropDraft(key);
+		progress.reason = '';
+		progress.failure = null;
+		progress.asking = false;
 		await tick();
 		opener?.focus();
 	}
@@ -105,7 +132,7 @@
 
 	/** Asks flai to strike the preference: what it said beside it, or why it failed. */
 	async function send(id: string): Promise<string[] | Failure> {
-		const given = reason.trim();
+		const given = progress.reason.trim();
 		let r: Response;
 		try {
 			r = await api(`/api/preferences/${encodeURIComponent(id)}/strike`, {
@@ -134,20 +161,20 @@
 
 	async function strike(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || !preference) return;
-		busy = true;
-		failure = null;
+		if (progress.busy || !preference) return;
+		progress.busy = true;
+		progress.failure = null;
 		const got = await send(preference.id);
-		busy = false;
+		progress.busy = false;
 		if (!Array.isArray(got)) {
-			failure = got;
+			progress.failure = got;
 			return;
 		}
-		dropDraft(draft());
+		dropDraft(key, project);
 		const here = root?.contains(document.activeElement);
-		reason = '';
-		asking = false;
-		struck = got;
+		progress.reason = '';
+		progress.asking = false;
+		progress.struck = got;
 		await tick();
 		// the form had the focus and is gone
 		if (here) outcome?.focus();
@@ -169,6 +196,15 @@
 	>
 		<p class="text-muted">The delegate inferred this rule from what you answered.</p>
 		<dl class="space-y-2">
+			{#if line.card?.question}
+				<div data-testid="preference-question">
+					<dt class="text-xs text-muted">The question it came from</dt>
+					<dd
+						class="prose prose-sm wrap-anywhere [&>:first-child]:mt-0 [&>:last-child]:mb-0"
+						{@attach markdownInto(line.card.question.text, '')}
+					></dd>
+				</div>
+			{/if}
 			<div>
 				<dt class="text-xs text-muted">Rule</dt>
 				<dd class="wrap-anywhere" data-testid="preference-rule">
@@ -245,7 +281,7 @@
 			</div>
 		{/if}
 
-		{#if struck}
+		{#if progress.struck}
 			<div
 				bind:this={outcome}
 				class="rounded border border-line bg-good-soft p-2"
@@ -254,12 +290,12 @@
 				data-testid="preference-struck"
 			>
 				<p>{preference.id} is struck. The delegate no longer uses it from its next run on.</p>
-				{#each struck as aside, i (i)}
+				{#each progress.struck as aside, i (i)}
 					<p class="mt-1 text-xs wrap-anywhere text-warn"><LogText text={aside} /></p>
 				{/each}
 			</div>
 		{:else if writable && preference.id}
-			{#if asking}
+			{#if progress.asking}
 				<form
 					class="space-y-2 rounded border border-warn bg-warn-soft p-3"
 					aria-labelledby="{uid}-ask"
@@ -279,8 +315,8 @@
 							bind:this={field}
 							type="text"
 							class="w-full rounded border border-line-strong bg-surface px-2 py-1"
-							bind:value={() => reason, type}
-							readonly={busy}
+							bind:value={() => progress.reason, type}
+							readonly={progress.busy}
 							data-testid="preference-reason"
 						/>
 					</label>
@@ -288,31 +324,34 @@
 						<button
 							type="submit"
 							class="rounded bg-danger px-3 py-1 text-on-primary aria-disabled:opacity-50"
-							aria-disabled={busy}>{busy ? 'Striking…' : `Strike ${preference.id}`}</button
+							aria-disabled={progress.busy}
+							>{progress.busy ? 'Striking…' : `Strike ${preference.id}`}</button
 						>
-						<button type="button" class={BUTTON} aria-disabled={busy} onclick={cancel}
+						<button type="button" class={BUTTON} aria-disabled={progress.busy} onclick={cancel}
 							>Cancel</button
 						>
 					</div>
 				</form>
-				{#if failure?.need}
-					<UpgradeNotice need={failure.need} />
-				{:else if failure}
+				{#if progress.failure?.need}
+					<UpgradeNotice need={progress.failure.need} />
+				{:else if progress.failure}
 					<div
 						class="rounded border border-danger bg-danger-soft p-2 text-danger"
 						role="alert"
 						data-testid="preference-refusal"
 					>
-						<p class="wrap-anywhere whitespace-pre-line"><LogText text={failure.words} /></p>
+						<p class="wrap-anywhere whitespace-pre-line">
+							<LogText text={progress.failure.words} />
+						</p>
 						<p class="mt-1 text-xs">
-							{#if failure.unsure}
+							{#if progress.failure.unsure}
 								{preference.id} may have been struck all the same: see {@render record(
 									'the record'
 								)}.
 							{:else}
 								Nothing was changed.
 							{/if}
-							{#if reason.trim()}Your reason is still here.{/if}
+							{#if progress.reason.trim()}Your reason is still here.{/if}
 						</p>
 					</div>
 				{/if}

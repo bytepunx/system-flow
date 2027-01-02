@@ -95,7 +95,7 @@
 	import { debounced, listen } from '$lib/events';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import { isUnbacked, LIST_TITLES, readLedger, unbackedCount } from '$lib/ledger';
-	import { LEDGER_EVERY_MS } from '$lib/ledger.svelte';
+	import { LEDGER_EVERY_MS, ledgerState } from '$lib/ledger.svelte';
 	import { localTime, localTimes } from '$lib/localtime';
 	import { projectState } from '$lib/project.svelte';
 	import { refusalOf } from '$lib/refusal';
@@ -473,7 +473,10 @@
 				<HostActionNotice
 					action="delegate"
 					what="While it is off, all that awaits you is under Needs you. What the delegate decided before stays in the other two lists."
-					onturnedon={() => void read()}
+					onturnedon={() => {
+						void read();
+						void ledgerState.refresh();
+					}}
 				/>
 			</div>
 		{:else if ledger.delegate === 'unknown'}

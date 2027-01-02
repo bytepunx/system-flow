@@ -197,6 +197,7 @@
 		// the line may change while flai works: the rest is about the one the operator sent
 		const sent = form;
 		const key = draftKey;
+		const project = projectState.current;
 		if (sent.busy || !sendable || !line.decision) return;
 		sent.failure = null;
 		sent.unanswered = !sent.fields.answer.trim();
@@ -219,7 +220,7 @@
 		if (sent.done) {
 			const focused = root?.contains(document.activeElement);
 			sent.clear();
-			dropDraft(key);
+			dropDraft(key, project);
 			sent.busy = false;
 			onchanged?.();
 			await tick();
@@ -488,8 +489,8 @@
 				<div class="space-y-2" id="{uid}-effects" data-testid="ledger-effects">
 					{#if unfinished}
 						<p>
-							The overrule is on the thread, but flai stopped before it had done the rest. Send the
-							same answer again and flai does what is left.
+							The overrule is on the thread, but flai stopped before it was done. Where its message
+							says to make the same call again, send the same answer again.
 						</p>
 					{:else if card?.effects}
 						<p class="text-xs text-muted">What it does now</p>
@@ -548,7 +549,8 @@
 					data-testid="ledger-preference"
 				/>
 				<p id="{uid}-preference-hint" class="mt-1 text-xs text-muted">
-					One sentence. Left empty, the delegate will work out a rule from your answer.
+					One sentence. Left empty, the delegate may work out a rule from your answer, while it is
+					on.
 				</p>
 			</div>
 			{#if form.fields.preference.trim() || form.fields.applies.trim()}

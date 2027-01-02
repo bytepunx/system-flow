@@ -780,6 +780,8 @@ describe('the Ledger page (S-1141)', () => {
 			const [, sent] = api.mock.calls.find(([path]) => path === '/api/actions')!;
 			expect(JSON.parse(sent.body).params).toEqual({ action: 'delegate', on: true });
 			expect(reads()).toBe(2);
+			// the count in the rail follows at once too
+			expect(api.mock.calls.filter(([path]) => path === '/api/ledger?count=1')).toHaveLength(1);
 			expect(has('ledger-delegate-off')).toBe(false);
 		});
 

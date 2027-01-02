@@ -14,8 +14,8 @@ type Draft = { hash: string; seed: object; current: object };
  * a field the user changed was changed by the new read too. */
 export type Restored<T> = { fields: T; hash: string; conflict: boolean };
 
-function storageKey(key: string): string {
-	return `${PREFIX}:${projectState.current ?? ''}:${key}`;
+function storageKey(key: string, project = projectState.current): string {
+	return `${PREFIX}:${project ?? ''}:${key}`;
 }
 
 function same(a: unknown, b: unknown): boolean {
@@ -70,10 +70,11 @@ export function hasDraft(key: string): boolean {
 	return read(key) !== null;
 }
 
-/** Forget the form's kept edits, once saved or discarded. */
-export function dropDraft(key: string): void {
+/** Forget the form's kept edits, once saved or discarded; project is the one they were sent for,
+ * where the user may have picked another since. */
+export function dropDraft(key: string, project = projectState.current): void {
 	try {
-		localStorage.removeItem(storageKey(key));
+		localStorage.removeItem(storageKey(key, project));
 	} catch {
 		/* private windows: nothing was kept */
 	}

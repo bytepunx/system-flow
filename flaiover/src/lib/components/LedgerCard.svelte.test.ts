@@ -366,7 +366,9 @@ describe('LedgerCard', () => {
 			const label = (id: string) => words(q<HTMLInputElement>(id).labels![0]);
 			expect(label('answer')).toBe('Your answer');
 			expect(label('preference')).toContain('Remember this as a preference');
-			expect(words(q('form'))).toContain('the delegate will work out a rule from your answer');
+			expect(words(q('form'))).toContain(
+				'the delegate may work out a rule from your answer, while it is on'
+			);
 			expect(has('applies')).toBe(false);
 			type('preference', 'Prefer a dependency.');
 			expect(label('applies')).toContain('When it applies');
@@ -642,7 +644,7 @@ describe('LedgerCard', () => {
 			// flai does the rest when the same answer is sent again, so it cannot be changed
 			expect(has('stuck')).toBe(false);
 			expect(q<HTMLTextAreaElement>('answer').readOnly).toBe(true);
-			expect(words(q('effects'))).toContain('Send the same answer again');
+			expect(words(q('effects'))).toContain('send the same answer again');
 			api.mockResolvedValue(answers(done({ resumed: true })));
 			await submit();
 			expect(words(q('done'))).toContain('An earlier attempt had overruled this decision');
