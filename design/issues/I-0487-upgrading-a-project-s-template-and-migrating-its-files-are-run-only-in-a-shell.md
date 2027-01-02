@@ -6,7 +6,7 @@ status: open
 count: 3
 first_reported: 2026-12-16T16:26:26Z
 last_reported: 2026-12-30T12:12:10Z
-updated: 2026-12-30T12:12:10Z
+updated: 2027-01-02T09:00:14Z
 ---
 
 # I-0487 Upgrading a project's template and migrating its files are run only in a shell
@@ -31,3 +31,5 @@ The operator asked the assistant to resolve a stuck template upgrade (1.1.92 to 
 ## Remediation
 
 S-1040 settles the step of moving or clearing a host-wide checks list: the host API's `settings.checks_move` and `settings.checks_clear` do what `flai serve checks move` and `flai serve checks clear --host-wide` do, under the `settings` host action on for every project, and flai serve's thread on the list and the Features settings page draw them as **Move the checks** and **Clear the checks**. The issue stays open for `flai upgrade`, which applies a newer template, and `flai migrate`, which still run only in a shell.
+
+Story S-1202 remediates this issue, created from it at 2027-01-02T09:00:14Z.
