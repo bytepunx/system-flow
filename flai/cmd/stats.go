@@ -52,7 +52,7 @@ each saved, ADR-0138), queue (by the week, the stories the merge queue
 landed and sent back with their mean and longest queue wait, the batches it
 built with their mean and largest size, and its bisections, from
 .flai-cache/merge-queue/events.jsonl, with each item's queue_wait_seconds,
-ADR-0177; absent without that log), and digest (by the week, the threads
+ADR-0177; absent without that log), digest (by the week, the threads
 opened to the operator against the stories completed, per story, and those
 of them that asked what a digest entry already answered, with the digest's
 entries by status, ADR-0200; with no digest folder, no repeats and no
