@@ -6,7 +6,7 @@ status: open
 count: 2
 first_reported: 2027-01-01T04:24:14Z
 last_reported: 2027-01-01T04:47:54Z
-updated: 2027-01-01T04:47:54Z
+updated: 2027-01-02T09:00:52Z
 ---
 
 # I-0629 flai guard passes flai check --fix and --record-issues, and flai verify, as reads for every strategic role and every sub-agent, though they write
@@ -25,3 +25,5 @@ Story: S-1134.
 S-1134's verifier again: a command taken for a read, such as flai serve mcp show, makes the file --config or FLAI_CONFIG names when there is none (config.Load), and flai verify S-nnnn --job's check and given() take a flag for given though it is another flag's value, as in flai verify S-nnnn --config --last. S-1134 closes both for the delegate and its sub-agents alone.
 
 ## Remediation
+
+Story S-1230 remediates this issue, created from it at 2027-01-02T09:00:52Z.
