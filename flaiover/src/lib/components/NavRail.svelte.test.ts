@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import { inboxState, type Inbox } from '$lib/inbox.svelte';
+import { ledgerState } from '$lib/ledger.svelte';
 import { projectState, resetForTests } from '$lib/project.svelte';
 import { hostFlai } from '$lib/hostflai.svelte';
 import { NavRailState } from '$lib/navrail.svelte';
@@ -52,6 +53,7 @@ describe('the nav rail (S-0458)', () => {
 		if (c) unmount(c);
 		c = undefined;
 		inboxState.data = null;
+		ledgerState.data = null;
 		hostFlai.status = null;
 		resetForTests();
 		localStorage.clear();
@@ -206,6 +208,77 @@ describe('the nav rail (S-0458)', () => {
 		expect(group('flow').querySelector('[data-testid="inbox-count"]')).toBeNull();
 		const inbox = pages('flow').querySelector('[data-rail-page="inbox"]')!;
 		expect(inbox.querySelector('[data-testid="inbox-count"]')?.textContent).toBe('3');
+	});
+
+	describe('Ledger (S-1141)', () => {
+		const needs = (n: number) =>
+			(ledgerState.data = { delegate: 'on', needs_you_count: n, to_take: 0 });
+		const ledger = () => pages('flow').querySelector('[data-rail-page="ledger"]')!;
+		const counts = (at: Element) =>
+			[...at.querySelectorAll('[data-testid]')].map((b) => [
+				b.getAttribute('data-testid'),
+				b.textContent
+			]);
+
+		it('is listed between Assistant and Inbox, a link with an icon, current at /ledger', () => {
+			projectState.current = 'harbour';
+			show('/ledger');
+			expect(group('flow').getAttribute('aria-expanded')).toBe('true');
+			const links = [...pages('flow').querySelectorAll('a')].map((a) => a.textContent!.trim());
+			expect(links.slice(0, 4)).toEqual(['Board', 'Assistant', 'Ledger', 'Inbox']);
+			expect(ledger().getAttribute('href')).toBe('/ledger?project=harbour');
+			expect(ledger().querySelector('svg')).not.toBeNull();
+			expect([...document.querySelectorAll('[aria-current="page"]')]).toEqual([ledger()]);
+		});
+
+		it('has its count on its link while Flow is open, which follows the state', () => {
+			needs(2);
+			show('/board');
+			expect(counts(pages('flow'))).toEqual([['ledger-nav-count', '2']]);
+			expect(counts(ledger())).toEqual([['ledger-nav-count', '2']]);
+			needs(5);
+			flushSync();
+			expect(counts(ledger())).toEqual([['ledger-nav-count', '5']]);
+		});
+
+		it('has its count beside the Inbox’s on a collapsed Flow, in page order', () => {
+			needs(2);
+			inboxState.data = BOX;
+			show('/');
+			expect(counts(group('flow'))).toEqual([
+				['ledger-nav-count', '2'],
+				['inbox-count', '3']
+			]);
+			press(group('flow'));
+			expect(counts(group('flow'))).toEqual([]);
+		});
+
+		it('shows neither count when both are zero, nor before either is read', () => {
+			show('/');
+			expect(counts(document.body)).toEqual([]);
+			needs(0);
+			inboxState.data = { ...BOX, total: 0 };
+			flushSync();
+			expect(counts(document.body)).toEqual([]);
+			expect(group('flow').textContent!.trim()).toBe('Flow');
+		});
+
+		it.each([
+			[1, '1 line in the ledger needs you'],
+			[3, '3 lines in the ledger need you']
+		])('says what each count is of, in its title and to a screen reader (%i)', (n, said) => {
+			needs(n);
+			inboxState.data = BOX;
+			show('/');
+			const says = [...group('flow').querySelectorAll('[data-testid]')].map((b) => [
+				b.getAttribute('title'),
+				b.getAttribute('aria-label')
+			]);
+			expect(says).toEqual([
+				[said, said],
+				['3 in the inbox', '3 in the inbox']
+			]);
+		});
 	});
 
 	it('shows Workflow as coming soon, not a link', () => {

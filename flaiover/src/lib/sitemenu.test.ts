@@ -11,6 +11,7 @@ import BotMessageSquareIcon from '@lucide/svelte/icons/bot-message-square';
 import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 import ContainerIcon from '@lucide/svelte/icons/container';
 import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
+import GavelIcon from '@lucide/svelte/icons/gavel';
 import InboxIcon from '@lucide/svelte/icons/inbox';
 import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
 import ServerCogIcon from '@lucide/svelte/icons/server-cog';
@@ -23,7 +24,10 @@ import { SITE_MENU, groupBadges, locate, siteMenu, withProject } from './sitemen
 describe('the nav rail (S-0458)', () => {
 	it('has Flow, Agents, Design, Ops, Documentation, and Configuration, each with its pages', () => {
 		expect(SITE_MENU.map((g) => [g.label, g.pages.map((p) => p.label)])).toEqual([
-			['Flow', ['Board', 'Assistant', 'Inbox', 'Issues', 'Formulas', 'Charts', 'Workflow']],
+			[
+				'Flow',
+				['Board', 'Assistant', 'Ledger', 'Inbox', 'Issues', 'Formulas', 'Charts', 'Workflow']
+			],
 			[
 				'Agents',
 				[
@@ -56,7 +60,7 @@ describe('the nav rail (S-0458)', () => {
 		const keys = SITE_MENU.flatMap((g) => g.pages.map((p) => p.key));
 		expect(new Set(keys).size).toBe(keys.length);
 		const flow = SITE_MENU[0].pages;
-		expect(flow[2].icon).toBe(InboxIcon);
+		expect(flow[3].icon).toBe(InboxIcon);
 		expect(SITE_MENU[1].pages[6].icon).toBe(ActivityIcon);
 	});
 
@@ -65,6 +69,7 @@ describe('the nav rail (S-0458)', () => {
 			[
 				'/board',
 				'/assistant',
+				'/ledger',
 				'/inbox',
 				'/docs/design/issues/summary.md',
 				'/formulas',
@@ -95,7 +100,7 @@ describe('the nav rail (S-0458)', () => {
 				'/host'
 			]
 		]);
-		const workflow = SITE_MENU[0].pages[6];
+		const workflow = SITE_MENU[0].pages[7];
 		expect(workflow.soon).toBe(true);
 		expect(workflow.path).toBeUndefined();
 		expect(SITE_MENU.flatMap((g) => g.pages).filter((p) => p.soon)).toEqual([workflow]);
@@ -145,7 +150,7 @@ describe('the nav rail (S-0458)', () => {
 	});
 
 	it('lists the charts below Charts by group, every kind once (S-0484)', () => {
-		const charts = SITE_MENU[0].pages[5];
+		const charts = SITE_MENU[0].pages[6];
 		expect(charts.key).toBe('charts');
 		expect(charts.path).toBe('/charts');
 		const groups = charts.children ?? [];
@@ -349,8 +354,8 @@ describe('the nav rail (S-0458)', () => {
 		expect(locate('/opsx')).toEqual({ group: null, page: null, child: null });
 	});
 
-	it('gives Flow the Inbox’s indicator, and no other group one', () => {
-		expect(SITE_MENU.map((g) => groupBadges(g))).toEqual([['inbox'], [], [], [], [], []]);
+	it('gives Flow the Ledger’s and the Inbox’s indicators, in page order, and no other group one', () => {
+		expect(SITE_MENU.map((g) => groupBadges(g))).toEqual([['ledger', 'inbox'], [], [], [], [], []]);
 	});
 
 	it('keeps the project in a page’s href', () => {
@@ -626,5 +631,30 @@ describe('the Formulas page in the Flow group (S-0984)', () => {
 	it('places /formulas on Flow’s Formulas, and a path that only shares its prefix nowhere', () => {
 		expect(locate('/formulas')).toEqual({ group: 'flow', page: 'formulas', child: null });
 		expect(locate('/formulasx')).toEqual({ group: null, page: null, child: null });
+	});
+});
+
+// S-1141: the Ledger page is in Flow, between Assistant and the Inbox, at /ledger.
+describe('the Ledger page in the Flow group (S-1141)', () => {
+	it('lists Ledger between Assistant and Inbox, with or without the roles reported', () => {
+		for (const menu of [SITE_MENU, siteMenu(['planner', 'assistant'])]) {
+			const pages = menu.find((g) => g.key === 'flow')!.pages;
+			const at = pages.findIndex((p) => p.key === 'ledger');
+			expect([pages[at - 1].key, pages[at + 1].key]).toEqual(['assistant', 'inbox']);
+			expect(pages[at]).toMatchObject({
+				label: 'Ledger',
+				icon: GavelIcon,
+				path: '/ledger',
+				href: '/ledger',
+				badge: 'ledger'
+			});
+			const icons = menu.flatMap((g) => [g.icon, ...g.pages.map((p) => p.icon)]);
+			expect(icons.filter((icon) => icon === GavelIcon)).toHaveLength(1);
+		}
+	});
+
+	it('places /ledger on Flow’s Ledger, and a path that only shares its prefix nowhere', () => {
+		expect(locate('/ledger')).toEqual({ group: 'flow', page: 'ledger', child: null });
+		expect(locate('/ledgerx')).toEqual({ group: null, page: null, child: null });
 	});
 });

@@ -2,9 +2,9 @@
 	// The site's nav rail (S-0458, replacing S-0172's two-tier header menu): the five groups in a
 	// column, each a button that shows or hides its pages, each page an icon and its label. An
 	// expanded group's icon is in the accent colour and a collapsed one's muted; a collapsed group
-	// still carries its pages' indicators, so Flow shows the Inbox count. The group of the page shown
-	// expands on each arrival; the groups the operator expands or collapses are kept per browser
-	// (navrail.svelte). License sits at the foot; Overview and Updates are in the top bar (TH-0553).
+	// still carries its pages' indicators, so Flow shows the Ledger's count and the Inbox's. The group
+	// of the page shown expands on each arrival; the groups the operator expands or collapses are kept
+	// per browser (navrail.svelte). License sits at the foot; Overview and Updates are in the top bar (TH-0553).
 	// Charts is a button too, not a link (S-0484): expanded, it lists the charts under their groups'
 	// muted labels, each chart a link, the chart shown current and Charts current on any chart; it
 	// expands on arrival at a chart and keeps the operator's choice as a group does, and collapsed,
@@ -30,6 +30,7 @@
 		type PageKey
 	} from '$lib/sitemenu';
 	import InboxBadge from './InboxBadge.svelte';
+	import LedgerBadge from './LedgerBadge.svelte';
 
 	let {
 		onnavigate,
@@ -42,7 +43,7 @@
 		roles?: readonly string[] | null;
 	} = $props();
 
-	const BADGE = { inbox: InboxBadge };
+	const BADGE = { ledger: LedgerBadge, inbox: InboxBadge };
 	const LICENSE = resolve('/license');
 	const menu = $derived(siteMenu(roles));
 	const here = $derived(locate(page.url.pathname, menu));

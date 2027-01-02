@@ -4,6 +4,7 @@
 	import { flushSync, onMount, untrack } from 'svelte';
 	import { themeState } from '$lib/theme.svelte';
 	import { inboxState } from '$lib/inbox.svelte';
+	import { ledgerState } from '$lib/ledger.svelte';
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import NavRail from '$lib/components/NavRail.svelte';
 	import HostFlai from '$lib/components/HostFlai.svelte';
@@ -44,16 +45,17 @@
 		return tagLinks(document.body, () => projectState.current);
 	});
 
-	// The inbox, the host flai badge, and the project switcher all need a session; the login page has
-	// none yet. Reactive, not onMount-once (I-0032): the login page's own redirect is a client-side
-	// navigation, so onMount alone would never see signedIn become true once the app has booted on
-	// /login itself, which following a login link always does.
+	// The inbox, the ledger's count, the host flai badge, and the project switcher all need a session;
+	// the login page has none yet. Reactive, not onMount-once (I-0032): the login page's own redirect
+	// is a client-side navigation, so onMount alone would never see signedIn become true once the app
+	// has booted on /login itself, which following a login link always does.
 	let started = false;
 	let listTimer: ReturnType<typeof setInterval> | null = null;
 	$effect(() => {
 		if (signedIn && !started) {
 			started = true;
 			inboxState.start();
+			ledgerState.start();
 			hostFlai.start();
 			void projectState.refresh();
 			// A project whose flai connects later joins the switcher without a reload (S-0095).
@@ -61,6 +63,7 @@
 		} else if (!signedIn && started) {
 			started = false;
 			inboxState.stop();
+			ledgerState.stop();
 			hostFlai.stop();
 			if (listTimer) clearInterval(listTimer);
 			listTimer = null;
@@ -72,13 +75,14 @@
 		if (signedIn) return untrack(() => deployment.start());
 	});
 
-	// Switching project (S-0095): the badges in the header outlive the page, so they are pointed at
-	// the new project here; the page itself is keyed on the project below and remounts.
+	// Switching project (S-0095): the badges in the header and the rail outlive the page, so they are
+	// pointed at the new project here; the page itself is keyed on the project below and remounts.
 	let shownProject: string | null | undefined;
 	$effect(() => {
 		const current = projectState.current;
 		if (shownProject !== undefined && current !== shownProject && started) {
 			inboxState.restart();
+			ledgerState.restart();
 			void hostFlai.refresh();
 		}
 		shownProject = current;

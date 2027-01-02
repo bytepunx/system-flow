@@ -7,7 +7,8 @@
 // agent images (S-0757), its manual test tiers (S-0985), and how git stands in its main checkout
 // (S-1096).
 // The Flow group lists the Assistant page of the operator's conversations beneath Board (S-0955),
-// and the Issues page beneath the Inbox (S-0964), then the Formulas page (S-0984).
+// then the Ledger page of the delegate's decisions above the Inbox (S-1141), and the Issues page
+// beneath the Inbox (S-0964), then the Formulas page (S-0984).
 // The Configuration group lists the Template upgrade page before Host (S-1020, ADR-0398 §8).
 import { resolve } from '$app/paths';
 import type { LucideIcon } from '@lucide/svelte';
@@ -26,6 +27,7 @@ import FileTextIcon from '@lucide/svelte/icons/file-text';
 import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 import FolderKanbanIcon from '@lucide/svelte/icons/folder-kanban';
 import FolderTreeIcon from '@lucide/svelte/icons/folder-tree';
+import GavelIcon from '@lucide/svelte/icons/gavel';
 import GitBranchIcon from '@lucide/svelte/icons/git-branch';
 import HammerIcon from '@lucide/svelte/icons/hammer';
 import InboxIcon from '@lucide/svelte/icons/inbox';
@@ -68,7 +70,7 @@ export type LinkedPage = {
 	/** Where the rail links, resolve()d. */
 	href: string;
 	/** An indicator the page carries, shown on its group too. */
-	badge?: 'inbox';
+	badge?: 'ledger' | 'inbox';
 	/** What the page lists below it in the rail, by group. */
 	children?: PageChildGroup[];
 	soon?: false;
@@ -101,6 +103,7 @@ export type GroupKey = 'flow' | 'agents' | 'design' | 'ops' | 'documentation' | 
 export type PageKey =
 	| 'board'
 	| 'assistant'
+	| 'ledger'
 	| 'inbox'
 	| 'charts'
 	| 'workflow'
@@ -255,6 +258,16 @@ export const SITE_MENU: MenuGroup[] = [
 				icon: BotMessageSquareIcon,
 				path: '/assistant',
 				href: resolve('/assistant')
+			},
+			// The decision ledger: what needs the operator, and what the delegate decided for them
+			// (S-1141, ADR-0433 § 10).
+			{
+				key: 'ledger',
+				label: 'Ledger',
+				icon: GavelIcon,
+				path: '/ledger',
+				href: resolve('/ledger'),
+				badge: 'ledger'
 			},
 			{
 				key: 'inbox',

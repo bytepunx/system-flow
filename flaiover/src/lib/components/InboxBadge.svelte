@@ -7,6 +7,7 @@
 	<span
 		class="ml-1 rounded-full bg-primary px-1.5 text-xs text-on-primary"
 		data-testid="inbox-count"
+		title="{inboxState.data.total} in the inbox"
 		aria-label="{inboxState.data.total} in the inbox">{inboxState.data.total}</span
 	>
 {/if}

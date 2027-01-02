@@ -16,7 +16,6 @@
 	const UNBACKED = 'unbacked';
 	/** Ends the ID of an act's line, whose key the line of the decision that left it has too. */
 	const ACT = '!act';
-	const EVERY_MS = 5 * 60_000;
 
 	const NO_ROWS: Rows = { needs_you: [], decided: [], done: [] };
 	const allOf = (rows: Rows): Row[] => LEDGER_LISTS.flatMap((list) => rows[list]);
@@ -96,6 +95,7 @@
 	import { debounced, listen } from '$lib/events';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import { isUnbacked, LIST_TITLES, readLedger, unbackedCount } from '$lib/ledger';
+	import { LEDGER_EVERY_MS } from '$lib/ledger.svelte';
 	import { localTime, localTimes } from '$lib/localtime';
 	import { projectState } from '$lib/project.svelte';
 	import { refusalOf } from '$lib/refusal';
@@ -328,7 +328,7 @@
 			later.stop,
 			holdReload(() => open.some(engaged))
 		];
-		const timer = setInterval(() => void read(), EVERY_MS);
+		const timer = setInterval(() => void read(), LEDGER_EVERY_MS);
 		return () => {
 			gone = true;
 			clearInterval(timer);

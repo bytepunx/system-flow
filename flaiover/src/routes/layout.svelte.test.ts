@@ -6,10 +6,19 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { inboxState } from '$lib/inbox.svelte';
+import { ledgerState } from '$lib/ledger.svelte';
 import { hostFlai } from '$lib/hostflai.svelte';
 import { projectState, resetForTests } from '$lib/project.svelte';
 
 const where = vi.hoisted(() => ({ url: new URL('http://localhost/board') }));
+// The address, which a test also changes under a layout already mounted (S-1141).
+let visits = $state(0);
+const shown = {
+	get url() {
+		void visits;
+		return where.url;
+	}
+};
 // SvelteKit's word on whether another build is deployed, which a test turns true (S-0942).
 let newBuild = $state(false);
 const updated = {
@@ -19,7 +28,9 @@ const updated = {
 	check: vi.fn(async () => newBuild)
 };
 vi.mock('$app/state', () => ({
-	page: where,
+	get page() {
+		return shown;
+	},
 	get updated() {
 		return updated;
 	}
@@ -78,6 +89,9 @@ describe('the layout’s top bar and nav rail (S-0458)', () => {
 		vi.spyOn(inboxState, 'start').mockImplementation(() => {});
 		vi.spyOn(inboxState, 'stop').mockImplementation(() => {});
 		vi.spyOn(inboxState, 'restart').mockImplementation(() => {});
+		vi.spyOn(ledgerState, 'start').mockImplementation(() => {});
+		vi.spyOn(ledgerState, 'stop').mockImplementation(() => {});
+		vi.spyOn(ledgerState, 'restart').mockImplementation(() => {});
 		vi.spyOn(hostFlai, 'start').mockImplementation(() => {});
 		vi.spyOn(hostFlai, 'stop').mockImplementation(() => {});
 		vi.spyOn(hostFlai, 'refresh').mockResolvedValue(undefined);
@@ -286,6 +300,60 @@ describe('the layout’s top bar and nav rail (S-0458)', () => {
 			'Threads',
 			'Messages'
 		]);
+	});
+
+	// S-1141: how many lines of the ledger need the operator, kept for the tab while signed in.
+	describe('the ledger’s count', () => {
+		const go = (path: string) => {
+			where.url = new URL(`http://localhost${path}`);
+			visits++;
+			flushSync();
+		};
+		const asked = () =>
+			vi.mocked(fetch).mock.calls.filter(([url]) => String(url).startsWith('/api/ledger'));
+
+		it('starts once the operator is signed in, and stops when they are not', () => {
+			show('/login');
+			expect(ledgerState.start).not.toHaveBeenCalled();
+			go('/board');
+			expect(ledgerState.start).toHaveBeenCalledOnce();
+			go('/ledger');
+			expect(ledgerState.start).toHaveBeenCalledOnce();
+			expect(ledgerState.stop).not.toHaveBeenCalled();
+			go('/login');
+			expect(ledgerState.stop).toHaveBeenCalledOnce();
+		});
+
+		it('starts over when they switch project, and not on the login page', () => {
+			show('/login');
+			projectState.pick('harbour', false);
+			flushSync();
+			expect(ledgerState.restart).not.toHaveBeenCalled();
+			go('/board');
+			expect(ledgerState.restart).not.toHaveBeenCalled();
+			projectState.pick('other', false);
+			flushSync();
+			expect(ledgerState.restart).toHaveBeenCalledOnce();
+		});
+
+		it('is asked for and shown in the rail, and nothing is asked on the login page', async () => {
+			vi.mocked(ledgerState.start).mockRestore();
+			vi.mocked(ledgerState.stop).mockRestore();
+			vi.stubGlobal('WebSocket', undefined);
+			vi.stubGlobal(
+				'fetch',
+				vi.fn(async () => ({ ok: true, json: async () => ({ needs_you_count: 2 }) }))
+			);
+			show('/login');
+			await settle();
+			expect(asked()).toEqual([]);
+			go('/board');
+			await settle();
+			expect(asked().map(([url]) => url)).toEqual(['/api/ledger?count=1']);
+			expect(q('[data-nav-docked] [data-testid="ledger-nav-count"]')!.textContent).toBe('2');
+			go('/login');
+			expect(ledgerState.data).toBeNull();
+		});
 	});
 
 	// S-0942: a new build of the dashboard deployed under an open tab.
