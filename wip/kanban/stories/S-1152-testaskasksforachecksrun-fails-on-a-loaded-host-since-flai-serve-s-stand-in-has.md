@@ -3,12 +3,17 @@ id: S-1152
 type: story
 nature: remediation
 title: TestAskAsksForAChecksRun fails on a loaded host, since flai serve's stand-in has 50ms to take the request
-status: backlog
+status: ready
 owner: alex
 created: 2027-01-02T08:59:10Z
-updated: 2027-01-02T08:59:10Z
-transitions: []
+updated: 2027-01-02T11:01:45Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:59:47Z
+    by: orchestrator
 tags: []
+topics: [testing]
+touches: [flai/internal/kluster/request_test.go, flai/internal/closeout/closeout_test.go, design/issues/I-0632-testaskasksforachecksrun-fails-on-a-loaded-host-since-flai-serve-s-stand-in-has.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -17,12 +22,48 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 95
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 22
+          output: 12120
+          cache_read: 1904271
+          cache_write: 195402
+          cost: 2.1866
+    - kind: orchestrator
+      seconds: 54
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 12
+          output: 75
+          cache_read: 581199
+          cache_write: 140396
+          cost: 0.9158
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 12m
     by: flai
     at: 2027-01-02T08:59:10Z
+  value: 30
+  by: planner-S-1152
+  at: 2027-01-02T10:54:43Z
+forecast:
+  duration: 20m
+  delivery: 2027-01-02T12:11:00Z
+  basis: "Its own forecast of 20m; 1st in the pull order with an in-progress limit of 2, behind S-1115 and S-1240."
+  by: flai
+  at: 2027-01-02T11:01:45Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T10:58:59Z
 ---
 # S-1152 TestAskAsksForAChecksRun fails on a loaded host, since flai serve's stand-in has 50ms to take the request
 
@@ -35,7 +76,34 @@ This story remediates [I-0632](../../../design/issues/I-0632-testaskasksforachec
 - [ ] I-0632 is closed with `flai issue close I-0632 --reason` saying what fixed it
 
 ## Tasks
+- T-4993 The kluster and close-out request tests that expect an answer give flai serve's stand-in 30 seconds to take the request, and the stand-in ends with its test
+- T-4994 I-0632 is closed with what ended it
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0632. time_lost_per_cycle 12m: 12m per occurrence × 1 occurrence ÷ 1 cycle of 168h (first reported 2027-01-01T12:34:08Z, 0.9 days before this story; under one cycle counts as one).
+
+### Planning
+
+**Cause, read in the code.** The test asks for a checks run with `quick`, a wait that withdraws the request when nobody takes it within 50ms. A goroutine in the test stands in for flai serve and takes it. On a loaded host that goroutine may not run for longer than 50ms, and the test then fails as if flai serve were not running. Only the tests have this fault: in use, `Ask` gives flai serve 10 seconds.
+
+The same wait serves two kinds of test. Those where nobody takes the request need it short. Those that expect an answer need it long.
+
+**Solution.** The issue's instance suggests it: a longer wait for the tests that expect an answer, 30 seconds as `shortWait` in `flai/internal/serve/forgemerge_test.go` has. A test still ends as soon as the answer is there. A stand-in that starts looking only after 200ms reproduces the fault every time, on any host.
+
+Two parts go beyond the one test the issue names:
+
+- **Every test with the fault, in both packages.** Seven tests of `flai/internal/kluster` share the wait. `flai/internal/closeout` has a copy of it and of the stand-in, and two tests there have the same fault.
+- **The stand-in's own end.** It gives up after five seconds, so a longer wait alone would leave a limit that a loaded host can pass. It can also outlive its test and panic the test binary, which [D-0844](../../../design/digest/D-0844-a-flai-go-test-s-helper-goroutine-that-writes-files-or-reports-with-t-errorf-is.md) records for the same kind of helper in two other packages.
+
+**Left as they are.** The other 50ms waits for flai serve, in `flai/cmd`, `flai/internal/mcpserver`, and `flai/internal/serve`, are in tests where nobody takes the request, save one in `forgemerge_test.go` that is meant to run out on the answer. The helpers in `flai/cmd` and `flai/internal/mcpserver` that expect an answer wait 3 seconds or more, and no failure of theirs is recorded for it.
+
+**Touches.** The story declared none.
+
+- Goal: `flai/internal/kluster/request_test.go`, the issue's file, and `design/issues/summary.md`, which closing the issue rewrites.
+- Layout, from a search for the same wait: `flai/internal/closeout/closeout_test.go`.
+- Co-change, from `flai touches suggest` on the two test files, lists the code they test and its callers. All are left out, since no product code changes.
+
+**Forecast.** flai gives 15m. It is raised to 20m, since S-1110, S-1112, and S-1146, which fixed like faults in tests, took 22, 12, and 27 minutes of agent time. The delivery is flai's, 5 minutes later.
+
+**Cost of delay.** flai's 30 USD a week stands: 12 minutes lost per weekly cycle at 150 USD an hour. It rests on one occurrence, counted over less than a day.

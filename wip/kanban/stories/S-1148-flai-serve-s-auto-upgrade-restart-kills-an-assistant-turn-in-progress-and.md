@@ -6,7 +6,7 @@ title: flai serve's auto-upgrade restart kills an assistant turn in progress and
 status: ready
 owner: alex
 created: 2027-01-02T08:59:06Z
-updated: 2027-01-02T10:52:31Z
+updated: 2027-01-02T11:01:45Z
 transitions:
   - to: ready
     at: 2027-01-02T10:29:54Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2027-01-02T10:27:26Z
 forecast:
   duration: 43m
-  delivery: 2027-01-02T12:41:00Z
-  basis: "Its own forecast of 43m; 3rd in the pull order with an in-progress limit of 2, behind S-1240, S-1115 and S-0997."
+  delivery: 2027-01-02T12:58:00Z
+  basis: "Its own forecast of 43m; 3rd in the pull order with an in-progress limit of 2, behind S-1115, S-1240, S-1152 and S-0997."
   by: flai
-  at: 2027-01-02T10:52:31Z
+  at: 2027-01-02T11:01:45Z
 finalized:
   by: orchestrator
   at: 2027-01-02T10:29:17Z

@@ -3,11 +3,14 @@ id: S-1150
 type: story
 nature: remediation
 title: flai takes the branch checked out in the main checkout as the main branch, so sync, the review lane, resolve, send-back, accept, and the merge queue rebase stories onto any branch left there
-status: backlog
+status: ready
 owner: alex
 created: 2027-01-02T08:59:08Z
-updated: 2027-01-02T10:52:31Z
-transitions: []
+updated: 2027-01-02T11:01:45Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:56:50Z
+    by: orchestrator
 tags: [cli]
 topics: [git, acceptance, merge-queue, workflow]
 touches: [design/adrs/README.md, design/system/flai-cli.md, design/system/workflow.md, flai/internal/storygit/storygit.go, flai/internal/storygit/projectmain.go, flai/internal/storygit/trial.go, flai/internal/storygit/storygit_test.go, flai/internal/storygit/projectmain_test.go, flai/internal/storygit/refs_test.go, flai/internal/storygit/trial_test.go, flai/internal/storygit/sync_test.go, flai/internal/storygit/open_test.go, flai/internal/storygit/folder_test.go, flai/internal/storygit/committed_test.go, flai/internal/storygit/delegate_settings_test.go, flai/internal/designsystem/proposals_test.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/preflight_test.go, flai/internal/preview/accept_test.go, flai/internal/verify/story_test.go, flai/internal/serve/forge_test.go, flai/internal/serve/kluster_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob_test.go, flai/cmd/check_test.go, flai/cmd/verify_test.go, flai/cmd/kluster_test.go, flai/cmd/accept_test.go, flai/cmd/stream.go, docs/users/flai-reference.md, flai/internal/preview/accept.go, flai/internal/preview/accept_off_main_test.go, flai/cmd/accept.go, flai/cmd/branch.go, flai/cmd/accept_off_main_test.go, flai/internal/mergequeue/preflight.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_land_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/issues/stories.go, flai/internal/issues/stories_test.go, flaiover/src/lib/components/MainCheckoutNotice.svelte, flaiover/src/lib/components/MainCheckoutNotice.svelte.test.ts, flaiover/src/lib/components/MainCheckout.svelte, flaiover/src/lib/components/MainCheckout.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/migrate.md, design/issues/I-0606-flai-takes-the-branch-checked-out-in-the-main-checkout-as-the-main-branch-so.md, design/issues/summary.md]
@@ -24,23 +27,42 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 158
+    - kind: planner
+      seconds: 38
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 16
-          output: 86
-          cache_read: 814100
-          cache_write: 163954
-          cost: 1.2412
+          input: 21
+          output: 8444
+          cache_read: 2205707
+          cache_write: 233328
+          cost: 1.3411
+    - kind: orchestrator
+      seconds: 271
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 22
+          output: 158
+          cache_read: 1357806
+          cache_write: 192264
+          cost: 1.9672
         - model: claude-sonnet-5-6
           input: 12
           output: 71
           cache_read: 253812
           cache_write: 110699
           cost: 0.1771
-draft: true
+    - kind: delegate
+      seconds: 60
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 12
+          output: 125
+          cache_read: 499839
+          cache_write: 177893
+          cost: 0.8468
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
@@ -51,10 +73,13 @@ cost_of_delay:
   at: 2027-01-02T10:49:01Z
 forecast:
   duration: 2h33m
-  delivery: 2027-01-04T03:45:00Z
-  basis: "Its own forecast of 2h33m; 30th in the pull order with an in-progress limit of 2, behind S-1240, S-1115, S-0997, S-1148, S-1118, S-1149, S-1147, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128 and S-1129."
+  delivery: 2027-01-02T18:05:00Z
+  basis: "Its own forecast of 2h33m; 8th in the pull order with an in-progress limit of 2, behind S-1115, S-1240, S-1152, S-0997, S-1148, S-1118, S-1153, S-1149 and S-1147."
   by: flai
-  at: 2027-01-02T10:52:31Z
+  at: 2027-01-02T11:01:45Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T10:55:09Z
 ---
 # S-1150 flai takes the branch checked out in the main checkout as the main branch, so sync, the review lane, resolve, send-back, accept, and the merge queue rebase stories onto any branch left there
 
@@ -81,7 +106,7 @@ Cost of delay inputs set by flai from I-0606. time_lost_per_cycle 15m: 15m per o
 
 ### Planning
 
-The plan is on TH-1878: flai works from the project's main branch whatever is checked out, and nothing lands while the main checkout is off main. It changes ADR-0429 §7, so it waits for the answer there.
+The plan is on TH-1878: flai works from the project's main branch whatever is checked out, and nothing lands while the main checkout is off main. The delegate confirmed it at 2027-01-02T10:52:34Z, with the orchestrator's addition: each refusal and hold names the way out of a wrong guess at main, with a remote and with none. The plan reverses ADR-0429 §7 for landings. T-4982, T-4983, T-4985, T-4986, and T-4988 carry the addition.
 
 The story declared no touches. Every one is predicted:
 
@@ -95,7 +120,7 @@ No touch is a folder. The ADR's own file has no name yet.
 
 The figures:
 
-- **Forecast, 2h33m.** flai's own, kept. S-1096, on the same part of flai, took 3h11m for 84 touches, and S-1095 took 51m for 15. About 20 of this story's 59 touches are one scripted answer in a test, which balances the real-git tests the other tasks need.
+- **Forecast, 2h33m.** flai's own, kept. S-1096, on the same part of flai, took 3h11m for 84 touches, and S-1095 took 51m for 15. About 20 of this story's 59 touches are one scripted answer in a test, which balances the real-git tests the other tasks need. flai keeps the delivery current as the pull order changes.
 - **Cost of delay, 37.50 USD a week.** flai's own, kept: 15m lost in a cycle of a week at 150 USD an hour. The one occurrence sent one story back. S-1095 and S-1096 have since removed what left the branch there and added a button to go back, so nothing speaks for more.
 
 It has no `after`: S-1095 and S-1096, whose rule and page it uses, are done.

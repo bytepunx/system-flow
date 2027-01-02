@@ -6,7 +6,7 @@ title: flai accept fails its git worktree remove when a check writes node's comp
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:09Z
-updated: 2027-01-02T10:52:31Z
+updated: 2027-01-02T11:01:45Z
 transitions: []
 tags: [cli]
 topics: [acceptance, git]
@@ -25,15 +25,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 243
+      seconds: 342
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 64
-          output: 28908
-          cache_read: 8644036
-          cache_write: 400039
-          cost: 7.8308
+          input: 76
+          output: 40690
+          cache_read: 8988104
+          cache_write: 475705
+          cost: 8.7406
+    - kind: orchestrator
+      seconds: 65
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 12
+          output: 78
+          cache_read: 578237
+          cache_write: 150978
+          cost: 0.9256
 draft: true
 cost_of_delay:
   inputs:
@@ -45,10 +55,10 @@ cost_of_delay:
   at: 2027-01-02T10:49:50Z
 forecast:
   duration: 1h
-  delivery: 2027-01-04T04:04:00Z
-  basis: "Its own forecast of 1h; 31st in the pull order with an in-progress limit of 2, behind S-1240, S-1115, S-0997, S-1148, S-1118, S-1149, S-1147, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129 and S-1150."
+  delivery: 2027-01-04T03:16:00Z
+  basis: "Its own forecast of 1h; 32nd in the pull order with an in-progress limit of 2, behind S-1115, S-1240, S-1152, S-0997, S-1148, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128 and S-1129."
   by: flai
-  at: 2027-01-02T10:52:31Z
+  at: 2027-01-02T11:01:45Z
 ---
 # S-1151 flai accept fails its git worktree remove when a check writes node's component-props cache into the worktree meanwhile, stops after the fast-forward, and the rebase and resolve job then syncs the dead folder against the main checkout and sends the story back
 
@@ -80,12 +90,19 @@ Cost of delay inputs set by flai from I-0540. time_lost_per_cycle 11m: 13m per o
 
 **Solution.** Two of the issue's three proposals, (a) and (b):
 
-- Once main holds the branch, a failed removal no longer stops the acceptance. flai removes what git left, and warns when the folder stays.
+- Once main holds the branch, a removal that stops partway no longer stops the acceptance. flai removes what git left, and warns when the folder stays.
 - Every step that runs git in a story's worktree for an acceptance, a sync, a close-out, or a job first asks `storygit.IsWorktree`, which is there already, and refuses a folder that is none.
+
+**What flai may delete**, as TH-1879 asks, so that no uncommitted work is lost:
+
+- `IsWorktree` answers no both for a folder git does not know and for a git that failed, so it never decides a deletion. `git worktree list` in the main checkout does. When git cannot answer, the folder is kept and the acceptance stops.
+- A folder git listed just before the removal, and no longer lists after it, had passed git's own clean check in the same run. What is left of it is deleted.
+- A folder git did not list at the start was left by an earlier run, and nothing shows that it was clean. It is deleted only when it holds nothing but files under `.flai-cache`. The rule sits in T-4989's function, since an acceptance under pull-request acceptance that is run again calls the removal on such a folder too.
+- Otherwise the folder is kept, and a warning names it and says that it may hold work. The acceptance still finishes, since main holds the branch and nothing is lost. To stop there would leave the story in review with no step that helps, as **Open the narrative** refuses such a folder.
 
 Three points differ from the issue's text:
 
-- The removal does not use `--force`. It would delete an uncommitted change made after the acceptance's own check. git refuses such a worktree before it deletes anything, so flai can tell the two failures apart by whether git still knows the folder.
+- The removal does not use `--force`. It would delete an uncommitted change made after the acceptance's own check. git refuses such a worktree before it deletes anything, so flai can tell the two failures apart by whether git still lists the folder.
 - Proposal (c), which moves the props cache out of the worktree, is left out. Any process may write into the worktree, so the removal must survive a write either way. A cache in the main checkout would need a folder per story and its own removal, and a story's container cannot write there. A check that still runs may leave a folder of cache files behind, which nothing reads once the story is done.
 - **Open the narrative** makes the worktree again over a folder that holds only flai's caches. Today it refuses, and the workaround is commands in a shell.
 
@@ -96,8 +113,9 @@ Three points differ from the issue's text:
 - Co-change, from `flai touches suggest` on the code: `design/system/flai-cli.md` and `docs/users/flai.md`. `docs/users/flai-reference.md` is left out, since no command, flag, or help changes.
 - A search of the guides: `docs/operators/index.md`, whose step table has the row for a story with no worktree.
 - Left as they are: the host API, kluster, and checks code that also tests the folder with `os.Stat`. None of it rebases, commits to, or removes the worktree for an acceptance.
+- The changes TH-1879 asked for fall in files already listed.
 
-**Forecast.** flai gives 1h15m from 28 touches. It is lowered to 1h: twelve of the touches are test files beside the code they test, and S-1095, S-1097, S-1098, S-1104, S-1105, and S-1107, remediations of flai in three to five tasks each, took 40 to 58 minutes. The delivery is flai's, 15 minutes earlier.
+**Forecast.** flai gives 1h15m from 28 touches. It is lowered to 1h: twelve of the touches are test files beside the code they test, and S-1095, S-1097, S-1098, S-1104, S-1105, and S-1107, remediations of flai in three to five tasks each, took 40 to 58 minutes. The cases TH-1879 added are one more git read and five tests, which the hour still holds. The delivery is flai's.
 
 **Cost of delay.** flai's 27.50 USD a week stands: 11 minutes lost per weekly cycle at 150 USD an hour. It rests on one counted occurrence. The issue's text names four in authstar, so the figure is more likely low than high.
 
