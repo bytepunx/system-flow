@@ -2,12 +2,12 @@
 id: I-0555
 title: The operator-text guards do not run when only a page, a refusal's source, or the shell list changes
 class: defect
-status: open
+status: closed
 count: 2
 cost: 18m
 first_reported: 2026-12-25T08:17:32Z
 last_reported: 2027-01-01T15:19:35Z
-updated: 2027-01-01T15:21:21Z
+updated: 2027-01-02T01:06:45Z
 ---
 
 # I-0555 The operator-text guards do not run when only a page, a refusal's source, or the shell list changes
@@ -28,3 +28,4 @@ S-1139 added `flai/cmd/preference.go`, whose messages name two commands with no 
 ## Remediation
 
 Story S-1144 remediates this issue, created from it at 2027-01-01T15:21:21Z.
+Closed 2027-01-02T01:06:45Z: S-1144 added two test tiers to `system-flow.yaml`, `operator-text` and `no-host-commands`. Each runs its guard by name when a file the guard reads changes, in `flai test` and in a story's close-out: the operator's text in `flai/cmd`, `flai/internal/serve`, and `flai/internal/hostapi`, a page or source of `flaiover/src`, the shell list in `docs/operators/index.md`, and `docs/users/flai-reference.md`.

@@ -1,6 +1,6 @@
 ---
 title: Workflow and board policies
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 topics: [all]
 ---
@@ -106,7 +106,7 @@ moving S-nnnn to review needs its last flai verify to have passed every suite at
 
 | The new commit changes | Runs again here | Reused |
 |------------------------|-----------------|--------|
-| A design document or a guide | `markdown`, and `settings-index` for `docs/operators/settings.md` and `docs/users/flai-reference.md` | `flaiover`, `go-test`, and every other tier |
+| A design document or a guide | `markdown`, `settings-index` for `docs/operators/settings.md` and `docs/users/flai-reference.md`, and `operator-text` and `no-host-commands` for `docs/operators/index.md` and `docs/users/flai-reference.md` | `flaiover`, `go-test`, and every other tier |
 | `design/system/flaiover-dashboard.md` | `markdown`, and `design-routes` by itself | `flaiover`, which covers `design-routes` |
 | A Go file | the Go tiers, for the packages of the branch's whole change | `flaiover`, `markdown` |
 
@@ -598,10 +598,10 @@ The whole `integration` and `smoke` suites run in the validating lane alone ([AD
 
 | Step | Suites | Go tests |
 |------|--------|----------|
-| Close-out, in progress or in review | `static`, `behavior` | The changed packages alone, with `-short`, on two cores: `go-test`. Two tiers run tests of other packages by name: `settings-index` and `source-size` ([below](#what-a-close-outs-go-tests-run-s-0722)) |
+| Close-out, in progress or in review | `static`, `behavior` | The changed packages alone, with `-short`, on two cores: `go-test`. Three tiers run tests of other packages by name: `settings-index`, `source-size`, and `operator-text` ([below](#what-a-close-outs-go-tests-run-s-0722)) |
 | The lane, `validate` | `integration`, `smoke` | The whole suite, every package and the real-git tests included, on four cores |
 
-The moves from in-progress to review and from review to `validate` name the close-out's suites. The second does so because a close-out runs the suites of the moves out of the state its story is in. The acceptance keeps `all`, since the lane's pull judges a story in review by the suites the acceptance lists. A story whose paths select none of a suite's tiers runs none of them, so one that changes only documents runs the check and the markdown lint before the lane, and no test in it. Before the lane, the repository check is `flai verify`'s own `check` step and the markdown lint the `markdown` tier; `smoke`'s `check.sh` and `lint-md.sh` run in the lane.
+The moves from in-progress to review and from review to `validate` name the close-out's suites. The second does so because a close-out runs the suites of the moves out of the state its story is in. The acceptance keeps `all`, since the lane's pull judges a story in review by the suites the acceptance lists. A story whose paths select none of a suite's tiers runs none of them, so one that changes only documents runs the check and the markdown lint before the lane, with the few tests that read the document it changes, and no test in it. Before the lane, the repository check is `flai verify`'s own `check` step and the markdown lint the `markdown` tier; `smoke`'s `check.sh` and `lint-md.sh` run in the lane.
 
 So a test of a package that only imports a changed one, and a test that needs real git, first run in the lane. One that a story breaks passes the story's close-out and its review, and the lane sends the story back to in-progress with a thread that names the test. The scoped tier `integration-changed`, a suite no move names, runs before the close-out when an agent names it: `flai test --suite integration-changed <paths>` runs the tests of the changed packages and their importers without `-short`.
 
@@ -609,9 +609,11 @@ So a test of a package that only imports a changed one, and a test that needs re
 
 ### What a close-out's Go tests run (S-0722)
 
-In this repository a close-out's Go tests run on two cores and without the race detector ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). They are the `go-test` tier, in a close-out as in `flai test`: the changed packages alone, with `-short`. A change to Go code other than tests, `docs/operators/settings.md`, or another source of the settings index also runs the `settings-index` tier, a few tests of `./cmd` by name. A change to a Go file under `flai/` that is neither a test nor under `testdata` also runs the `source-size` tier, the one test `TestNoSourceFileIsOver2000Lines` of `./internal/check`. All three run `go test -p 1` at `GOMAXPROCS=2`: one package at a time, and the go command, the compiler, and each test binary on two threads of Go code. The `integration-changed` tier, `scripts/integration.sh --packages`, runs only when its suite is named: the changed packages and their importers, without `-short`, with `-p 1` at `GOMAXPROCS=1`, on one core. The commands are in [project-manifest.md](project-manifest.md) and [scripts/README.md](../../scripts/README.md).
+In this repository a close-out's Go tests run on two cores and without the race detector ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). They are the `go-test` tier, in a close-out as in `flai test`: the changed packages alone, with `-short`. A change to Go code other than tests, `docs/operators/settings.md`, or another source of the settings index also runs the `settings-index` tier, a few tests of `./cmd` by name. A change to a Go file under `flai/` that is neither a test nor under `testdata` also runs the `source-size` tier, the one test `TestNoSourceFileIsOver2000Lines` of `./internal/check`. A change to a Go file in `flai/cmd`, `flai/internal/serve`, or `flai/internal/hostapi`, tests left out, to `docs/operators/index.md`, or to `docs/users/flai-reference.md` also runs the `operator-text` tier, the `TestOperatorText` tests of `./internal/serve`. All four run `go test -p 1` at `GOMAXPROCS=2`: one package at a time, and the go command, the compiler, and each test binary on two threads of Go code. The `integration-changed` tier, `scripts/integration.sh --packages`, runs only when its suite is named: the changed packages and their importers, without `-short`, with `-p 1` at `GOMAXPROCS=1`, on one core. The commands are in [project-manifest.md](project-manifest.md) and [scripts/README.md](../../scripts/README.md).
 
 `source-size` is a second exception to ADR-0411 § 2, beside `settings-index`: a test of a package the story did not change that still runs in its close-out. The test reads every Go file under `flai/`, so a change in any package can break it. It takes a few seconds, or about a minute when `./internal/check` has to be compiled first. Left to the lane, it sent S-1089 and S-1101 back after their reviews, each for a file grown past 2,000 lines ([I-0598](../issues/I-0598-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md)).
+
+`operator-text` is a third exception to ADR-0411 § 2. Its guard, `TestOperatorTextNamesNoCommandWithoutActionOrShellRow`, is a test of `./internal/serve` that reads three packages, the operators guide's shell list, and the flai reference ([the guard](flaiover-dashboard.md#the-guard-s-1047)). A change to another package than `serve`, or to either document, can break it and ran no test that says so. It takes about 2 s, or 28 s when `./internal/serve` has to be compiled first. Left to the lane, it sent S-1139 back after its review, for a file added to `flai/cmd` ([I-0555](../issues/I-0555-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md)).
 
 The bound is by design in a close-out. More than one story usually closes out at once, and three close-outs under `-race` on every core took the 24-core host to a load of 84. S-0722 set it to one core, and S-1085 to two. Measured on this host for the whole suite:
 

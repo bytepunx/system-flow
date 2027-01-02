@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 topics: [dashboard]
 ---
@@ -514,6 +514,7 @@ Two tests hold the operators guide's [shell list](../../docs/operators/index.md#
 - **flaiover.** `flaiover/src/lib/no-host-commands.test.ts` scans the `.svelte` and `.ts` files of `flaiover/src`, tests left out. It checks a command shown as code: in a `<code>` or `<pre>` element, a string that is wholly a command, a backticked span, or one after "run", "with", or "type". A step drawn through `Actions.svelte` and `$lib/actions.ts` names no command in the page's own words, so it passes. A list in the test names each file whose command is not for the operator to type, with its reason.
 - **What a command is.** `flai` and a command path from [the flai reference](../../docs/users/flai-reference.md), `git` and a subcommand, or `sudo` and a word.
 - **What a row covers.** A backticked span in the list's first column covers a command with the same command path, when each further word the span gives follows in order; a `<placeholder>` stands for any word, and a span that is a flag alone covers any command given it. So `flai serve enable settings` covers `flai serve enable settings --all-projects`, and a row that names only `flai serve` covers no subcommand.
+- **When they run.** Each has a small test tier that runs it by name when a file it reads changes, in `flai test` and in a story's close-out (I-0555). `operator-text` runs the flai guard for a non-test Go file of its three folders, and `no-host-commands` the flaiover guard for a `.svelte` or `.ts` file it scans. A change to the operators guide or to the flai reference selects both. In a close-out that runs the whole `flaiover` tier, that tier runs the flaiover guard in its place.
 - **A failure** names the file, the line, and the command, and the two ways to settle it: give the step an action, or add a row with the reason it stays in a shell or the issue that records it as a gap. An entry of either test's list that no longer hides a finding fails too, so the lists stay true.
 
 ### Inventory
