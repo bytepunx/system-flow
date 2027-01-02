@@ -2401,7 +2401,7 @@ func TestAnUpgradeWaitsForTheCloseOutAndHoldsTheRequestsMeanwhile(t *testing.T) 
 	t.Parallel()
 	lab := newVerifyLab(t, true)
 	up := newUpgradeLab(t)
-	up.upgrader.hold, up.upgrader.lift = lab.drain.hold, lab.drain.lift
+	up.upgrader.hold, up.upgrader.asking, up.upgrader.lift = lab.drain.hold, lab.drain.ask, lab.drain.lift
 	up.auto["harbour"] = true
 	up.newest["harbour"] = "1.49.0"
 	up.refuse = errors.New("flai 1.49.0 is not published") // serve stays up to show what follows

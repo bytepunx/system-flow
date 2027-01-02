@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -21,6 +22,10 @@ import (
 // rather than queued behind it, since the dashboard's request would hang on
 // the wait. flai serve waits for every turn the host started before it
 // stops, once each project's context has ended and so stopped its turn.
+//
+// An auto-upgrade waits for these turns, which the host counts in the drain,
+// and a send is refused from the moment flai host is asked for the release
+// until it refuses (ADR-0441).
 
 // sendWait is how long a send from the dashboard waits for a conversation's
 // turn lock before it says that a message there waits for or runs its turn,
@@ -37,14 +42,16 @@ type servedProject func(key, root string) (o Options, e Entry, life context.Cont
 // serves, keeping the turns it starts so that flai serve waits for them.
 type assistantHost struct {
 	served servedProject
+	drain  *jobDrain // counts the turns for the auto-upgrade
 	mu     sync.Mutex
 	closed bool
 	turns  sync.WaitGroup
 }
 
-// newAssistantHost is the assistant host over the projects served finds.
-func newAssistantHost(served servedProject) *assistantHost {
-	return &assistantHost{served: served}
+// newAssistantHost is the assistant host over the projects served finds,
+// which counts its turns in drain.
+func newAssistantHost(drain *jobDrain, served servedProject) *assistantHost {
+	return &assistantHost{served: served, drain: drain}
 }
 
 // project is the served project named key at root, or an error saying flai
@@ -72,10 +79,11 @@ func (h *assistantHost) Check(key, root string) error {
 // id, or with id empty in a new conversation, and answers the conversation's
 // id once the message is in it, while its turn runs on under the project's
 // context, with the permissions allow names allowed for that turn (S-0970). It is refused, as an *hostapi.AssistantRefusal with nothing
-// written, as Assist refuses a turn, and while a turn runs in the
-// conversation or a message sent to it holds its turn lock; an id the store
-// has no conversation for is an error wrapping assistant.ErrNotFound. An
-// error the turn ends with once the id is answered is logged.
+// written, as Assist refuses a turn, while a turn runs in the conversation
+// or a message sent to it holds its turn lock, and while flai host is asked
+// for an upgrade (ADR-0441); an id the store has no conversation for is an
+// error wrapping assistant.ErrNotFound. An error the turn ends with once the
+// id is answered is logged.
 func (h *assistantHost) Send(_ context.Context, key, root, id, text string, allow []string) (string, error) {
 	allowed, err := manifest.CheckAllowed(allow)
 	if err != nil {
@@ -95,12 +103,12 @@ func (h *assistantHost) Send(_ context.Context, key, root, id, text string, allo
 			return "", &hostapi.AssistantRefusal{Why: fmt.Sprintf("a turn runs in conversation %s (pid %d, since %s): wait for its reply, then send the message again", id, c.Turn.PID, c.Turn.Started.UTC().Format(time.RFC3339))}
 		}
 	}
-	if !h.begin() {
-		return "", &hostapi.AssistantRefusal{Why: "flai serve is stopping, so it starts no turn: send the message again once it serves the project"}
+	if why := h.begin(); why != "" {
+		return "", &hostapi.AssistantRefusal{Why: why}
 	}
 	sent, failed := make(chan string, 1), make(chan error, 1)
 	go func() {
-		defer h.turns.Done()
+		defer h.end()
 		in, conversation := false, id
 		starter := &assistantStarter{l: newLauncher(o, e), o: o, e: e}
 		_, err := assistant.SendWith(life, s, starter, id, text, assistant.SendOptions{Now: o.Now, TurnWait: sendWait, Allowed: allowed, Sent: func(c assistant.Conversation) {
@@ -132,16 +140,26 @@ func (h *assistantHost) Delete(key, root, id string) error {
 	return assistantRefusal(id, DeleteConversation(o, e, id))
 }
 
-// begin counts a turn about to start, or is false once flai serve stops,
-// when it starts none.
-func (h *assistantHost) begin() bool {
+// begin counts a turn about to start and answers "", or counts none and
+// answers why none starts: flai serve stops, or flai host is asked for an
+// upgrade, which restarts it.
+func (h *assistantHost) begin() (why string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed {
-		return false
+		return "flai serve is stopping, so it starts no turn: send the message again once it serves the project"
+	}
+	if release, ok := h.drain.beginTurn(); !ok {
+		return fmt.Sprintf("flai serve is upgrading flai to %s and is about to restart, so it starts no turn: send the message again once flai serve is back", strings.TrimPrefix(release, "v"))
 	}
 	h.turns.Add(1)
-	return true
+	return ""
+}
+
+// end counts a turn begin counted as ended.
+func (h *assistantHost) end() {
+	h.drain.endTurn()
+	h.turns.Done()
 }
 
 // wait starts no turn after it is called, and waits for those that run.

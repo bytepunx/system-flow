@@ -608,8 +608,11 @@ func Run(ctx context.Context, o Options) error {
 	// The dashboard sends to the operator's assistant of a project served
 	// here, whose turn runs on under the project's context once its request
 	// is answered (ADR-0374 § 2); flai serve waits for the turns last, once
-	// every project's context has ended and so stopped its turn.
-	turns := newAssistantHost(func(key, root string) (Options, Entry, context.Context, bool) {
+	// every project's context has ended and so stopped its turn. An
+	// auto-upgrade waits for them in the drain it shares with the verify and
+	// kluster passes (ADR-0441).
+	drain := &jobDrain{}
+	turns := newAssistantHost(drain, func(key, root string) (Options, Entry, context.Context, bool) {
 		mu.Lock()
 		defer mu.Unlock()
 		r, ok := clients[root]
@@ -645,8 +648,8 @@ func Run(ctx context.Context, o Options) error {
 	// Each served project's history is looked at for a newer flai release
 	// every minute, and at once when it is first served (ADR-0158); the ask
 	// waits for the jobs every project's verify and kluster passes run,
-	// which start none meanwhile (ADR-0320, ADR-0335 §4).
-	drain := &jobDrain{}
+	// which start none meanwhile (ADR-0320, ADR-0335 §4), and for the
+	// assistant's turns (ADR-0441).
 	upgrades := newUpgrader(o, drain)
 	defer upgrades.wait()
 	// Each served project's stories in review are pushed, and their pull

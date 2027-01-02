@@ -42,7 +42,8 @@ type upgradeLab struct {
 	public   map[string]bool // the releases published; nil when flai serve does not look
 	unlisted error           // what listing the published releases answers instead
 	checked  int             // the times the published releases were listed
-	drain    *jobDrain       // the verify passes' jobs, begun and ended by the test
+	drain    *jobDrain       // the verify passes' jobs and the assistant's turns, begun and ended by the test
+	asking   func()          // runs while the host is asked, when set
 	repos    bool            // the upgrader lists and resolves the projects' real threads
 }
 
@@ -57,7 +58,7 @@ func newUpgradeLab(t *testing.T) *upgradeLab {
 // in memory, only what it recorded.
 func (lab *upgradeLab) restart() {
 	lab.drain = &jobDrain{}
-	u := &upgrader{hold: lab.drain.hold, lift: lab.drain.lift, now: func() time.Time { return lab.at }, log: slog.New(slog.NewTextHandler(&lab.logs, nil)), dir: lab.dir,
+	u := &upgrader{hold: lab.drain.hold, asking: lab.drain.ask, lift: lab.drain.lift, now: func() time.Time { return lab.at }, log: slog.New(slog.NewTextHandler(&lab.logs, nil)), dir: lab.dir,
 		running: lab.running,
 		outdated: func(root string) *release.Outdated {
 			if n := lab.newest[root]; n != "" && n != lab.running {
@@ -77,6 +78,9 @@ func (lab *upgradeLab) restart() {
 	if !lab.underNo {
 		u.upgrade = func(_ context.Context, version string) (bool, error) {
 			lab.asked = append(lab.asked, version)
+			if lab.asking != nil {
+				lab.asking()
+			}
 			return lab.refuse == nil, lab.refuse
 		}
 	}
@@ -631,7 +635,7 @@ func TestTheUpgradeWaitsForTheVerifyPassJobs(t *testing.T) {
 		t.Error("a job started while the upgrade waited on the drain")
 	}
 	logs := lab.logs.String()
-	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for a close-out or kluster job"`); n != 1 || !strings.Contains(logs, " jobs=1 kluster_jobs=0") || !strings.Contains(logs, "newest=1.49.0") {
+	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for a job or an assistant turn"`); n != 1 || !strings.Contains(logs, " jobs=1 kluster_jobs=0") || !strings.Contains(logs, "newest=1.49.0") {
 		t.Errorf("the wait is logged once, with the jobs running (%d times):\n%s", n, logs)
 	}
 	lab.drain.end()
@@ -670,7 +674,7 @@ func TestTheUpgradeWaitsForTheKlusterPassJobs(t *testing.T) {
 		t.Error("a job started while the upgrade waited on the drain")
 	}
 	logs := lab.logs.String()
-	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for a close-out or kluster job"`); n != 1 || !strings.Contains(logs, " jobs=1 kluster_jobs=1") {
+	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for a job or an assistant turn"`); n != 1 || !strings.Contains(logs, " jobs=1 kluster_jobs=1") {
 		t.Errorf("the wait is logged once, with the jobs running and the kluster passes' share (%d times):\n%s", n, logs)
 	}
 	lab.drain.endKluster()
@@ -706,7 +710,7 @@ func TestTheUpgradeStopsWaitingForTheJobsAfter45Minutes(t *testing.T) {
 	if strings.Join(lab.asked, " ") != "1.49.0" {
 		t.Fatalf("45 minutes on the host was asked for %v", lab.asked)
 	}
-	if logs := lab.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade stops waiting for close-out and kluster jobs"`) || !strings.Contains(logs, " jobs=2 kluster_jobs=1") {
+	if logs := lab.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade stops waiting for jobs and assistant turns"`) || !strings.Contains(logs, " jobs=2 kluster_jobs=1") {
 		t.Errorf("the end of the wait is logged at warn with the jobs running:\n%s", logs)
 	}
 	if got := lab.draining(); got != "1.49.0" {

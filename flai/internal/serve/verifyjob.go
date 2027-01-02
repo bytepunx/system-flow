@@ -654,14 +654,14 @@ func (p *verifyPass) hold(dir string, req closeout.Request, version string, refu
 		err = atomicfile.WriteFile(held, append(data, '\n'), 0o644)
 	}
 	if err != nil {
-		return refused(fmt.Sprintf("flai serve waits to upgrade flai until the jobs it runs end, so it starts no %s for %s now, and could not keep the request to start it after the restart (%v): ask again once flai serve has restarted", name, story, err))
+		return refused(fmt.Sprintf("flai serve waits to upgrade flai until the jobs and assistant turns it runs end, so it starts no %s for %s now, and could not keep the request to start it after the restart (%v): ask again once flai serve has restarted", name, story, err))
 	}
 	release := "a newer flai release"
 	if version != "" {
 		release = "flai " + version
 	}
 	p.o.Logger.Info("close-out request held", "component", "serve", "root", p.e.Root, "story", story, "kind", req.Kind, "by", req.By, "newest", version)
-	return closeout.Answer{Story: story, Held: true, Reason: fmt.Sprintf("flai serve upgrades to %s once the jobs it runs end, at most 45 minutes from now, so it holds %s's %s and starts it once it has restarted, ending with a verified event as any job does: hold wait_for_events until it reports verified for %s", release, story, name, story)}
+	return closeout.Answer{Story: story, Held: true, Reason: fmt.Sprintf("flai serve upgrades to %s once the jobs and assistant turns it runs end, at most 45 minutes from now, so it holds %s's %s and starts it once it has restarted, ending with a verified event as any job does: hold wait_for_events until it reports verified for %s", release, story, name, story)}
 }
 
 // putBack renames each request held in dir back to its story's request, for

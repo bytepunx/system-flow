@@ -284,14 +284,14 @@ func (p *klusterPass) hold(in kluster.Requests, file, req kluster.Request, versi
 	story, kind := file.Story, file.Kind
 	req.Story, req.Kind = story, kind
 	if err := in.Hold(req); err != nil {
-		return p.refuse(file, fmt.Sprintf("flai serve waits to upgrade flai until the jobs it runs end, so it queues no kluster %s for %s now, and could not keep the request to queue it after the restart (%v): ask again once flai serve has restarted", kind, story, err)), false
+		return p.refuse(file, fmt.Sprintf("flai serve waits to upgrade flai until the jobs and assistant turns it runs end, so it queues no kluster %s for %s now, and could not keep the request to queue it after the restart (%v): ask again once flai serve has restarted", kind, story, err)), false
 	}
 	release := "a newer flai release"
 	if version != "" {
 		release = "flai " + version
 	}
 	p.o.Logger.Info("kluster request held", "component", "serve", "root", p.e.Root, "dir", in.Dir, "story", story, "kind", kind, "by", req.By, "again", req.Again, "newest", version)
-	return kluster.Answer{Kind: kind, Story: story, Held: true, Reason: fmt.Sprintf("flai serve upgrades to %s once the jobs it runs end, at most 45 minutes from now, so it holds %s's kluster %s and queues it once it has restarted on it, ending with a kluster event as any job does: do the work that needs no namespace and hold wait_for_events until it reports kluster for %s", release, story, kind, story)}, false
+	return kluster.Answer{Kind: kind, Story: story, Held: true, Reason: fmt.Sprintf("flai serve upgrades to %s once the jobs and assistant turns it runs end, at most 45 minutes from now, so it holds %s's kluster %s and queues it once it has restarted on it, ending with a kluster event as any job does: do the work that needs no namespace and hold wait_for_events until it reports kluster for %s", release, story, kind, story)}, false
 }
 
 // putBack renames each request held in folders back to its request, for this

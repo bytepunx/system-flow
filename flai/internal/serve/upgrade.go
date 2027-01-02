@@ -55,6 +55,11 @@ import (
 // restart (ADR-0320, ADR-0335 §4), but for a kluster job a running state job
 // waits on, which starts and is waited for too (S-0923).
 //
+// It waits in the same way, within the same 45 minutes, for the turns of
+// the operator's assistant that flai serve runs for the dashboard. A turn
+// starts meanwhile and is waited for too; none starts from the ask until the
+// host refuses it or restarts flai serve (ADR-0441).
+//
 // The flai flai serve runs changes only at a restart, so on its first look
 // at each served project it resolves the open upgrade threads it opened on
 // the project's system-flow.yaml for a release at or below that flai, found
@@ -85,21 +90,27 @@ const (
 	// publishedTimeout bounds one look at the published releases.
 	publishedTimeout = 30 * time.Second
 	// upgradeDrainLimit is the longest an upgrade waits for the verify and
-	// kluster passes' jobs to end before it is asked for with them running.
+	// kluster passes' jobs and the assistant's turns to end before it is
+	// asked for with them running.
 	upgradeDrainLimit = 45 * time.Minute
 )
 
 // jobDrain is shared by flai serve's upgrader and the verify and kluster
 // passes of every project it serves (ADR-0320, ADR-0335 §4): it counts the
 // jobs the passes run, and says whether an upgrade waits for them to end,
-// while which no pass starts one. A nil jobDrain counts nothing and never
-// holds.
+// while which no pass starts one. It counts the assistant's turns flai serve
+// runs too, which start until the host is asked (ADR-0441). A nil jobDrain
+// counts nothing and never holds.
 type jobDrain struct {
 	mu          sync.Mutex
 	jobs        int // every pass's, the kluster passes' among them
 	klusterJobs int // the kluster passes' share of jobs
 	draining    bool
 	version     string // the release the upgrade waits to ask for
+	turns       int    // the assistant's turns flai serve runs
+	// asked is the release the host is asked for, from the ask until the
+	// host refuses it; "" when none is. No turn starts while it is set.
+	asked string
 }
 
 // begin counts a verify pass's job that starts and reports true, or reports
@@ -161,26 +172,76 @@ func (d *jobDrain) stop(kluster bool) {
 	}
 }
 
-// hold has the passes start no job while the upgrade to version waits, and
-// answers how many jobs run, and how many of them are the kluster passes'.
-func (d *jobDrain) hold(version string) (jobs, klusterJobs int) {
+// beginTurn counts an assistant's turn that starts and reports true, or
+// counts nothing and answers the release the host is asked for, and false.
+func (d *jobDrain) beginTurn() (release string, ok bool) {
 	if d == nil {
-		return 0, 0
+		return "", true
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.draining, d.version = true, version
-	return d.jobs, d.klusterJobs
+	if d.asked != "" {
+		return d.asked, false
+	}
+	d.turns++
+	return "", true
 }
 
-// lift lets the passes start jobs again.
+// endTurn counts an assistant's turn that ended.
+func (d *jobDrain) endTurn() {
+	if d == nil {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.turns--
+}
+
+// hold has the passes start no job while the upgrade to version waits, and
+// answers how many jobs run, how many of them are the kluster passes', and
+// how many of the assistant's turns run. With none of them running it marks
+// the host as asked in the same step, so that no turn starts in between.
+func (d *jobDrain) hold(version string) (jobs, klusterJobs, turns int) {
+	if d == nil {
+		return 0, 0, 0
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.draining, d.version, d.asked = true, version, ""
+	if d.jobs == 0 && d.turns == 0 {
+		d.asked = version
+	}
+	return d.jobs, d.klusterJobs, d.turns
+}
+
+// ask marks the host as asked for version whatever still runs.
+func (d *jobDrain) ask(version string) {
+	if d == nil {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.asked = version
+}
+
+// askedFor is the release the host is asked for, "" when none is.
+func (d *jobDrain) askedFor() string {
+	if d == nil {
+		return ""
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.asked
+}
+
+// lift lets the passes start jobs, and the assistant turns, again.
 func (d *jobDrain) lift() {
 	if d == nil {
 		return
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.draining, d.version = false, ""
+	d.draining, d.version, d.asked = false, "", ""
 }
 
 // holding answers the release an upgrade waits on the drain to ask for, and
@@ -254,11 +315,13 @@ type upgrader struct {
 	releaseRun ReleaseRun
 	reply      func(e Entry, id, text string) error
 	// hold has the verify and kluster passes start no job while the
-	// upgrade to version waits for theirs to end, and answers how many run
-	// and the kluster passes' share; lift lets them start jobs again; nil
-	// for either holds nothing (jobDrain).
-	hold func(version string) (jobs, klusterJobs int)
-	lift func()
+	// upgrade to version waits for theirs to end, and answers how many run,
+	// the kluster passes' share, and the assistant's turns that run; asking
+	// has no turn start once the host is asked with some still running; lift
+	// lets jobs and turns start again; nil for any holds nothing (jobDrain).
+	hold   func(version string) (jobs, klusterJobs, turns int)
+	asking func(version string)
+	lift   func()
 	// running is the flai flai serve runs, as it was built; a development
 	// build's resolves no upgrade thread.
 	running string
@@ -279,7 +342,7 @@ type upgrader struct {
 	listErr  error                      // why it could not
 	watch    releaseWatch               // the releases waited for (ADR-0421)
 	// drainFrom is when the look that first found the upgrade waiting on a
-	// job ran; zero while none waits.
+	// job or a turn ran; zero while none waits.
 	drainFrom time.Time
 }
 
@@ -301,6 +364,7 @@ func newUpgrader(o Options, drain *jobDrain) *upgrader {
 		releaseRun: o.ReleaseRun,
 		reply:      replyUpgradeThread(o.Now),
 		hold:       drain.hold,
+		asking:     drain.ask,
 		lift:       drain.lift,
 		running:    strings.TrimPrefix(o.Version, "v"),
 		threadsOf:  upgradeThreadsOn,
@@ -461,8 +525,11 @@ func (u *upgrader) catchUp(ctx context.Context, now time.Time, served []Entry, o
 	case !u.mayAsk(ctx, target):
 		// not yet published, or serve stops: nothing asked, no attempt
 		// recorded, and no job held, as one held for an ask made without
-		// knowing would hold it for a release the host cannot install yet
-		u.endDrain()
+		// knowing would hold it for a release the host cannot install yet;
+		// a stop lifts nothing, as in drained
+		if ctx.Err() == nil {
+			u.endDrain()
+		}
 	default:
 		att = u.drained(ctx, now, target)
 	}
@@ -479,39 +546,44 @@ func (u *upgrader) catchUp(ctx context.Context, now time.Time, served []Entry, o
 }
 
 // drained asks the host to install b's newest release once the verify and
-// kluster passes run no job, or once upgradeDrainLimit has passed since the look
-// that first found it waiting on one, and answers the release's attempt.
-// Until then the passes start no job, nor after an ask the host took, since
-// it restarts flai serve; after one it refused they may again, and the
-// release is left to the next ask.
+// kluster passes run no job and flai serve runs no assistant's turn, or once
+// upgradeDrainLimit has passed since the look that first found it waiting on
+// one, and answers the release's attempt. Until then the passes start no
+// job, nor after an ask the host took, since it restarts flai serve; after
+// one it refused they may again, and the release is left to the next ask.
+// A turn may start until the host is asked.
 func (u *upgrader) drained(ctx context.Context, now time.Time, b behindProject) *upgradeAttempt {
 	version := b.out.Newest
-	jobs, klusterJobs := 0, 0
+	jobs, klusterJobs, turns := 0, 0, 0
 	if u.hold != nil {
-		jobs, klusterJobs = u.hold(version)
+		jobs, klusterJobs, turns = u.hold(version)
 	}
-	if jobs > 0 {
+	if jobs > 0 || turns > 0 {
 		if u.drainFrom.IsZero() {
 			u.drainFrom = now
-			u.log.Info("flai upgrade waits for a close-out or kluster job", "component", "serve", "running", b.out.Running, "newest", version, "jobs", jobs, "kluster_jobs", klusterJobs)
+			u.log.Info("flai upgrade waits for a job or an assistant turn", "component", "serve", "running", b.out.Running, "newest", version, "jobs", jobs, "kluster_jobs", klusterJobs, "turns", turns)
 		}
 		if now.Sub(u.drainFrom) < upgradeDrainLimit {
 			return u.attempts[version]
 		}
-		u.log.Warn("flai upgrade stops waiting for close-out and kluster jobs", "component", "serve", "running", b.out.Running, "newest", version, "jobs", jobs, "kluster_jobs", klusterJobs, "waited", now.Sub(u.drainFrom).String())
+		u.log.Warn("flai upgrade stops waiting for jobs and assistant turns", "component", "serve", "running", b.out.Running, "newest", version, "jobs", jobs, "kluster_jobs", klusterJobs, "turns", turns, "waited", now.Sub(u.drainFrom).String())
+		if u.asking != nil {
+			u.asking(version)
+		}
 	}
 	att := u.request(ctx, now, b)
 	u.drainFrom = time.Time{}
 	// a host that installed restarts flai serve, so the passes stay held
-	// until then; one that refused, or a stop, lets them start jobs again
-	if att == nil || att.refusal != "" || ctx.Err() != nil {
+	// until then, and through that stop, so that a turn it cuts can name the
+	// release; one that refused lets them start jobs again
+	if ctx.Err() == nil && (att == nil || att.refusal != "") {
 		u.endDrain()
 	}
 	return att
 }
 
-// endDrain lets the verify and kluster passes start jobs again, and forgets when the
-// upgrade began to wait for theirs.
+// endDrain lets the verify and kluster passes start jobs, and the assistant
+// turns, again, and forgets when the upgrade began to wait for them.
 func (u *upgrader) endDrain() {
 	u.drainFrom = time.Time{}
 	if u.lift != nil {

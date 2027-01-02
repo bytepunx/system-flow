@@ -1658,7 +1658,7 @@ func TestNoKlusterJobStartsWhileTheDrainHolds(t *testing.T) {
 		lab.pass.drain(ctx)
 	}()
 	<-lab.kluster.started
-	if jobs, kl := d.hold("1.116.0"); jobs != 1 || kl != 1 {
+	if jobs, kl, _ := d.hold("1.116.0"); jobs != 1 || kl != 1 {
 		t.Fatalf("the drain counts %d jobs, %d of them kluster jobs, while a deploy runs; want 1 and 1", jobs, kl)
 	}
 	lab.kluster.gate <- struct{}{}

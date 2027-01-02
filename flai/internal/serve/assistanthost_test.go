@@ -12,12 +12,19 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/assistant"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 )
 
-// hostOf is an assistant host serving the lab's project, key t, under life.
+// hostOf is an assistant host serving the lab's project, key t, under life,
+// with no upgrade to wait for its turns.
 func hostOf(lab *agentLab, life context.Context) *assistantHost {
-	return newAssistantHost(func(key, root string) (Options, Entry, context.Context, bool) {
+	return hostDraining(lab, life, nil)
+}
+
+// hostDraining is hostOf's host, counting its turns in drain.
+func hostDraining(lab *agentLab, life context.Context, drain *jobDrain) *assistantHost {
+	return newAssistantHost(drain, func(key, root string) (Options, Entry, context.Context, bool) {
 		if key != "t" || root != lab.root {
 			return Options{}, Entry{}, nil, false
 		}
@@ -212,4 +219,176 @@ func TestAssistantHostSendAllowsForItsTurn(t *testing.T) {
 		t.Errorf("the turn was not told what its message allows:\n%s", given)
 	}
 	h.wait()
+}
+
+// upgradeDue is an upgrade lab whose project harbour is behind flai 1.49.0 with
+// auto-upgrade on.
+func upgradeDue(t *testing.T) *upgradeLab {
+	t.Helper()
+	up := newUpgradeLab(t)
+	up.auto["harbour"] = true
+	up.newest["harbour"] = "1.49.0"
+	return up
+}
+
+// lookNext is a look a minute after the last.
+func (lab *upgradeLab) lookNext() {
+	lab.after(time.Minute)
+	lab.look("harbour")
+}
+
+// I-0536, ADR-0441 §1 and §2: an upgrade due while a turn from the dashboard
+// runs is not asked until the turn has answered, the wait logged once with
+// the turns running; a message sent meanwhile is answered and waited for
+// too, while no job starts.
+func TestTheUpgradeWaitsForTheAssistantsTurns(t *testing.T) {
+	lab, up := assistantLab(t), upgradeDue(t)
+	lab.hold()
+	h := hostDraining(lab, context.Background(), up.drain)
+	first, err := h.Send(context.Background(), "t", lab.root, "", "What is in progress?", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.turnRunning(first)
+	up.look("harbour")
+	up.lookNext()
+	if len(up.asked) != 0 {
+		t.Fatalf("the host was asked for %v while a turn ran", up.asked)
+	}
+	logs := up.logs.String()
+	if n := strings.Count(logs, `level=INFO msg="flai upgrade waits for a job or an assistant turn"`); n != 1 || !strings.Contains(logs, " jobs=0 kluster_jobs=0 turns=1") {
+		t.Errorf("the wait is logged once, with the turns running (%d times):\n%s", n, logs)
+	}
+	if up.drain.begin() {
+		t.Error("a job started while the upgrade waited for a turn")
+	}
+	second, err := h.Send(context.Background(), "t", lab.root, "", "And what is next?", nil)
+	if err != nil {
+		t.Fatalf("a message sent while the upgrade waits: %v, want its turn started", err)
+	}
+	lab.turnRunning(second)
+	up.lookNext()
+	if len(up.asked) != 0 {
+		t.Fatalf("the host was asked for %v while two turns ran", up.asked)
+	}
+	lab.releaseTurn()
+	h.wait()
+	up.lookNext()
+	if strings.Join(up.asked, " ") != "1.49.0" {
+		t.Errorf("once the turns ended the host was asked for %v, want 1.49.0", up.asked)
+	}
+	for _, id := range []string{first, second} {
+		c, err := AssistantStore(lab.o, Entry{Key: "t", Root: lab.root}).Get(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(c.Messages) != 2 || lastMessage(c).Text != "The answer." {
+			t.Errorf("conversation %s = %+v, want its answer", id, c.Messages)
+		}
+	}
+}
+
+// ADR-0441 §3: a message sent while the host is asked for the upgrade, or
+// after it took the ask, is refused naming the release, with nothing
+// written; once the host has refused the upgrade a send works again.
+func TestASendIsRefusedOnceTheHostIsAskedForTheUpgrade(t *testing.T) {
+	const want = "flai serve is upgrading flai to 1.49.0 and is about to restart, so it starts no turn: send the message again once flai serve is back"
+	for _, tc := range []struct {
+		name   string
+		refuse error
+		after  bool // a send after the ask is refused too
+	}{
+		{name: "the host takes the ask", after: true},
+		{name: "the host refuses the ask", refuse: errors.New("no such release")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lab, up := assistantLab(t), upgradeDue(t)
+			h := hostDraining(lab, context.Background(), up.drain)
+			send := func() error {
+				_, err := h.Send(context.Background(), "t", lab.root, "", "Hello", nil)
+				return err
+			}
+			refused := func(when string, err error) {
+				t.Helper()
+				var no *hostapi.AssistantRefusal
+				if !errors.As(err, &no) || no.Why != want {
+					t.Errorf("a send %s: %v, want the refusal %q", when, err, want)
+				}
+			}
+			up.refuse = tc.refuse
+			up.asking = func() { refused("while the host is asked", send()) }
+			up.look("harbour")
+			if len(up.asked) != 1 {
+				t.Fatalf("the host was asked for %v, want 1.49.0 once", up.asked)
+			}
+			if tc.after {
+				refused("after the host took the ask", send())
+			}
+			if list, err := AssistantStore(lab.o, Entry{Key: "t", Root: lab.root}).List(); err != nil || len(list) != 0 {
+				t.Errorf("conversations after the refusals = %+v, %v, want none", list, err)
+			}
+			if !tc.after {
+				if err := send(); err != nil {
+					t.Errorf("a send once the host refused: %v, want its turn started", err)
+				}
+			}
+			h.wait()
+		})
+	}
+}
+
+// ADR-0441 §1 and §3: 45 minutes from the look that first found the upgrade
+// waiting, it is asked with a turn still running, logged at warn with the
+// turns; no turn starts from then.
+func TestTheUpgradeStopsWaitingForATurnAfter45Minutes(t *testing.T) {
+	up := upgradeDue(t)
+	if _, ok := up.drain.beginTurn(); !ok {
+		t.Fatal("a turn could not start before any upgrade was due")
+	}
+	up.look("harbour")
+	for range 44 {
+		up.lookNext()
+	}
+	if len(up.asked) != 0 {
+		t.Fatalf("the host was asked for %v within 45 minutes of the wait", up.asked)
+	}
+	up.asking = func() {
+		if release, ok := up.drain.beginTurn(); ok || release != "1.49.0" {
+			t.Errorf("a turn starting while the host is asked: %q, %v; want none, for 1.49.0", release, ok)
+		}
+	}
+	up.lookNext()
+	if strings.Join(up.asked, " ") != "1.49.0" {
+		t.Fatalf("45 minutes on the host was asked for %v, want 1.49.0", up.asked)
+	}
+	if logs := up.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade stops waiting for jobs and assistant turns"`) || !strings.Contains(logs, " jobs=0 kluster_jobs=0 turns=1 waited=45m0s") {
+		t.Errorf("the end of the wait is logged at warn with the turns running:\n%s", logs)
+	}
+}
+
+// ADR-0441 §1: a send that is refused, and a turn that could not start,
+// leave no turn counted, so the next look asks the host.
+func TestATurnThatNeverRanHoldsNoUpgrade(t *testing.T) {
+	lab, up := assistantLab(t), upgradeDue(t)
+	h := hostDraining(lab, context.Background(), up.drain)
+	broken := filepath.Join(lab.outDir, "broken-agent")
+	if err := os.WriteFile(broken, []byte("#!"+filepath.Join(lab.outDir, "no-such-shell")+"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: broken}}
+	if _, err := h.Send(context.Background(), "t", lab.root, "", "   ", nil); err == nil {
+		t.Error("an empty message was sent")
+	}
+	id, err := h.Send(context.Background(), "t", lab.root, "", "Hello", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.wait()
+	if c, err := AssistantStore(lab.o, Entry{Key: "t", Root: lab.root}).Get(id); err != nil || lastMessage(c).Author != assistant.AuthorFlai {
+		t.Fatalf("conversation = %+v, %v, want flai's word that the turn could not start", c, err)
+	}
+	up.look("harbour")
+	if strings.Join(up.asked, " ") != "1.49.0" {
+		t.Errorf("the host was asked for %v, want 1.49.0, since no turn runs; log:\n%s", up.asked, up.logs.String())
+	}
 }
