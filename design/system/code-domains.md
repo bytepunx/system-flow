@@ -108,7 +108,7 @@ An entry point reads its input, calls a domain, and prints or returns the answer
 
 ## What a change costs today
 
-The figures are of 2026-12-31, before any split. A test time is the mean of two runs of the whole module's `-short` tests with the settings of a close-out's `go-test` tier, one package at a time on two threads. The host was busy with other work, as it is when a close-out runs. The two runs took 528 and 571 s in all. They differed by 1 s for `serve` and 1 s for `cmd`, and by 32 s for `guard`, whose tests use the processor most.
+The figures are of 2026-12-31, before any split, unless a date says otherwise. S-1240 then made the slow tests quick, and [Since the slow tests are quick](#since-the-slow-tests-are-quick) has the times of 2027-01-02. A test time is the mean of two runs of the whole module's `-short` tests with the settings of a close-out's `go-test` tier, one package at a time on two threads. The host was busy with other work, as it is when a close-out runs. The two runs took 528 and 571 s in all. They differed by 1 s for `serve` and 1 s for `cmd`, and by 32 s for `guard`, whose tests use the processor most.
 
 Close-outs vary more. The seven that S-1096 ran of the same packages on 2026-12-31 took from 337 to 391 s in their `go-test` tier. A mean saving under 10 s a story cannot be seen in that, so this document calls it noise.
 
@@ -148,26 +148,56 @@ flai stats --json | jq '.rework.weeks[] | select(.start == "2026-12-28") | .sent
 
 ### What the packages cost
 
-| Package | Tests alone, s | Packages that import it | With them, s | Stories that changed it |
-|---------|----------------|-------------------------|--------------|-------------------------|
-| `flai/cmd` | 142 | 1 | 142 | 120 |
-| `flai/internal/serve` | 121 | 4 | 295 | 90 |
-| `flai/internal/guard` | 100 | 46 | 490 | 28 |
-| `flai/internal/components` | 36 | 47 | 526 | 0 |
-| `flai/internal/mcpserver` | 32 | 4 | 295 | 32 |
-| `flai/internal/check` | 20 | 46 | 490 | 17 |
-| `flai/internal/verify` | 18 | 46 | 490 | 19 |
-| `flai/internal/hostapi` | 16 | 46 | 490 | 61 |
-| `flai/internal/channel` | 6 | 48 | 496 | 1 |
-| `flai/internal/release` | 5 | 46 | 490 | 1 |
+The first times are of 2026-12-31, as are the last three columns. Those of 2027-01-02 are after S-1240: the mean of two runs for the first four packages, and one run for the others.
 
-The other 80 packages take 53 s together. The importers are counted as `flai test --suite integration-changed` counts them: directly or through others, and through test files too.
+| Package | Tests alone, 2026-12-31, s | Tests alone, 2027-01-02, s | Packages that import it | With them, s | Stories that changed it |
+|---------|----------------------------|----------------------------|-------------------------|--------------|-------------------------|
+| `flai/cmd` | 142 | 154 | 1 | 142 | 120 |
+| `flai/internal/serve` | 121 | 93 | 4 | 295 | 90 |
+| `flai/internal/guard` | 100 | 9 | 46 | 490 | 28 |
+| `flai/internal/components` | 36 | 6 | 47 | 526 | 0 |
+| `flai/internal/mcpserver` | 32 | 33 | 4 | 295 | 32 |
+| `flai/internal/check` | 20 | 22 | 46 | 490 | 17 |
+| `flai/internal/verify` | 18 | 18 | 46 | 490 | 19 |
+| `flai/internal/hostapi` | 16 | 14 | 46 | 490 | 61 |
+| `flai/internal/channel` | 6 | 7 | 48 | 496 | 1 |
+| `flai/internal/release` | 5 | 6 | 46 | 490 | 1 |
+
+On 2026-12-31 the other 80 packages took 53 s together. The importers are counted as `flai test --suite integration-changed` counts them: directly or through others, and through test files too.
 
 Three things follow:
 
 - **Every importer count ends in `cmd` and `mcpserver`.** With importers, the median story runs 490 of the module's 549 s. Of the 170 stories, 6 would run them within four minutes. No split of `serve` or `hostapi` changes that while `cmd` takes 142 s.
-- **Some of the time is waiting, not work.** Six tests of `serve` wait about 40 s for processes that never answer. One test of `cmd` holds a lock for 10 s. Four tests of `components` take 31 s, 20 of them for three ports that are taken. `guard` takes 100 s, in 240 tests that judge command lines. Making these quick saves more than most splits, and moves no code.
+- **Some of the time was waiting, or the same work done again.** Six tests of `serve` waited about 40 s for processes that never answer. One test of `cmd` held a lock for 10 s. Four tests of `components` took 31 s, 20 of them for three ports that are taken. `guard` took 100 s, in 240 tests that judge command lines. Making these quick saves more than most splits, and moves no code. S-1240 has done it.
 - **Holds and conflicts are mostly not about packages.** From 2026-12-04 to 2026-12-31 flai noted 412 times that a landed story changed a path another open story claims (`.flai-cache/overlaps.jsonl`). 248 of them name no Go file, and 141 name `flaiover-dashboard.md`. Stories claim files, and a file that moves to another package is still one file: of 202 stories created in December that touch `flai/`, 11 claimed the whole folder of `serve`, `cmd`, or `hostapi`. So a split of a package is not expected to shorten the holds.
+
+### Since the slow tests are quick
+
+S-1240 made the slow tests quick and moved no code between packages. These figures are of 2027-01-02. The times after are the mean of two runs, which differed by 2 s at most for each package. The times before are of the tests as they were, on the same host and the same day. For the first three they are one run each, right after. For `guard` they are the mean of two runs that took turns with the new tests, which took 10 s there.
+
+| Package | Before, s | After, s | What S-1240 changed |
+|---------|-----------|----------|---------------------|
+| `flai/cmd` | 182 | 154 | The test of a lock that stays held adds up the waits and does not spend them: 10 s became 1 s |
+| `flai/internal/serve` | 133 | 93 | The cleanup of six tests waits only for agents that run: 40 s became under 1 s |
+| `flai/internal/components` | 25 | 6 | Four tests shorten the probe of a port, or end the deadline once they have seen what they wait for: 21 s became about 2 s |
+| `flai/internal/guard` | 176 | 9 | The guard parses flai's baseline role files once, and not for each call it judges |
+
+- **`cmd` is hardly quicker.** S-1240 saved it 9 s, and changed no other test of it. The other 19 s between the two figures are therefore put down to the spread of its runs. It takes longer than the 142 s of 2026-12-31. S-1137, S-1140, and S-1143 have added code and tests to it since.
+- **The whole module takes 429 s,** against 549 s. The median of the same 170 stories runs 171 s with the changed packages alone, against 164 s, since `cmd` takes longer. At p85 it is 271 s, against 298 s. With every importer the median is 399 s, against 490 s.
+- **Judge a split in one session.** Runs of `cmd` on one day differed by as much as some targets ask for. So a split's story times its package before and after on one host, one after the other, and adds up the time of the test files that move.
+- **Keep the scratch folder in memory.** The tests make their repositories under `TMPDIR`. With `/tmp` in memory the tests of `hostapi` took 14 s, and with a folder on the disk 73 s.
+
+The commands, from the repository root:
+
+```bash
+# The table of the packages, and the times after: twice, the second time for the four packages alone
+scripts/test-cost.sh --save times.tsv
+# The stories
+scripts/test-cost.sh --from times.tsv --stories 2026-12-04 --until 2027-01-01
+# The times before, for each package: its test binary, built at the commit before S-1240, run in its folder
+(cd flai && go test -c -o /tmp/before.test ./cmd)
+(cd flai/cmd && ../../scripts/no-git-identity.sh env GOMAXPROCS=2 /tmp/before.test -test.short -test.count=1 -test.skip '^TestGateway')
+```
 
 ### What a change selects by domain
 
@@ -186,7 +216,7 @@ By domain, a story runs the tests of packages its change cannot reach. The chang
 
 A seam is a place where a package can be divided. The saving is reckoned for a close-out, which tests the changed packages alone. A story is spared the tests of a part it does not change. It is measured on the 90 stories that changed `serve` and the 120 that changed `cmd` among those 170, by the files each changed. The mean spreads the saving over all of them. A package made from `serve` stays in the domain `serve`, whose loop imports it. The time of a part is its test files' share of the package's time.
 
-One thing comes before every seam: the six tests of `serve` that wait, and the one of `cmd`, are made quick. That saves a story that changes `serve` about 40 s and one that changes `cmd` about 7 s. If a split came first, it would look as if it had saved them.
+One thing came before every seam: S-1240 made the six tests of `serve` that waited quick, and the one of `cmd`. That saves a story that changes `serve` 40 s and one that changes `cmd` 9 s. If a split had come first, it would look as if it had saved them. The table is of 2026-12-31, before S-1240.
 
 | Order | Seam | Verdict | Its tests, s | Stories spared them | Mean saving, s |
 |-------|------|---------|--------------|---------------------|----------------|
@@ -211,7 +241,7 @@ Moves that share a type cost most. The counts below are of names one part's file
 - **Files:** `forge.go`, `forgemerge.go`, and `forgestatus.go` with their tests go to `flai/internal/serve/forgepass`. The state folder, the journal entry, the refusal, and the small helpers go to `flai/internal/serve/base`. Shared test helpers, such as `runGit`, go to `flai/internal/serve/servetest`.
 - **What crosses:** the pass uses 7 names of the rest, `Entry`, `Options`, `openRepo`, and `gitOf` among them. The rest uses 15 of its names, and helpers for words among them belong in the base. No method crosses.
 - **Boundary test:** none goes through `serve`'s loop today. `TestFlaiServePushesAStoryInReviewToABareRemote` and `TestAFailedPushOpensOneThreadThatASuccessfulOneResolves` call the pass itself and move with it. The split adds one in `serve`: the loop starts the pass with the options it needs, and a refusal of the pass reaches the journal.
-- **Target:** a change to the forge pass runs under 5 s of tests in a close-out, against 121 s.
+- **Target:** a change to the forge pass runs under 5 s of tests in a close-out, against the 93 s of `serve` on 2027-01-02.
 
 ### 2. The acceptance
 
@@ -221,7 +251,7 @@ Moves that share a type cost most. The counts below are of names one part's file
 - **What crosses:** it uses 34 names of the rest of `cmd`, and the rest uses 15 of its names. 61 methods are declared on `app` and need a value of the package's own. From above `delivery` it takes the forge's merge and the stopped rebase from `serve`, the orchestrator's enqueue from `mcpserver`, and three action names from `hostapi`. The first is passed in as a function, and the others move below it. The role's name it takes from `guard` is in `conventions` already.
 - **Shared test helpers:** the repository labs of `cmd_test.go` and `workitems_test.go`.
 - **Boundary test:** three that run the command, and stay in `cmd`, cover it today. `TestAcceptRefusesABranchCarryingConflictMarkers` has a refusal, `TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle` a send-back, and `TestAcceptEndToEnd` a landed story. The split adds the exit code and the words to each that lacks them.
-- **Target:** the short tests of `cmd` take at least 41 s less. That is four fifths of the acceptance's share, since the tests of flags, words, and exit codes stay.
+- **Target:** the short tests of `cmd` take at least 41 s less. That is four fifths of the acceptance's share on 2026-12-31, since the tests of flags, words, and exit codes stay. Its share on 2027-01-02 is 61 s.
 
 ### 3. Publishing a release
 
@@ -230,8 +260,8 @@ Moves that share a type cost most. The counts below are of names one part's file
 - **Files:** `release.go`, `release_publish_suites.go`, and `push.go` of `cmd`, 1,214 lines, with their nine test files.
 - **What crosses:** 15 names in, 2 out: the constructors of the two commands. 21 methods on `app` become functions. Two names of `hostapi` and two of `guard` have to move below `delivery`, or be passed in.
 - **Boundary test:** two that run the command, and stay in `cmd`, cover it today: `TestPushPendingOverADivergedRemoteCarriesTheButtonThatTakesItsCommits` and `TestReleasePendingFailsWhenTheIndexLockStaysHeld`.
-- **Why:** 3 of the 120 stories that changed `cmd` changed these files, and the other 117 ran their tests. 10 of the seconds are one test that waits on a lock. Without it the mean saving is 21 s, still over the noise.
-- **Target:** the short tests of `cmd` take at least 23 s less.
+- **Why:** 3 of the 120 stories that changed `cmd` changed these files, and the other 117 ran their tests. 10 of the 29 seconds were one test that waited on a lock, which S-1240 made quick. On 2027-01-02 its tests take 23 s, and the mean saving is 22 s, still over the noise.
+- **Target:** the short tests of `cmd` take at least 18 s less than the 154 s of 2027-01-02. That is four fifths of the 23 s. Until S-1240 the target was 23 s, four fifths of 29.
 
 ### 4. The launcher
 
@@ -245,14 +275,14 @@ Moves that share a type cost most. The counts below are of names one part's file
 
 ### 5. The strategic roles
 
-**Changes: it comes before the kluster pass and the jobs, and is measured once the slow tests are quick.** `flai/internal/serve/roleruns`.
+**Changes: it comes before the kluster pass and the jobs, and is measured from the times after S-1240.** `flai/internal/serve/roleruns`.
 
 - **Files:** 24 files, 9,900 lines: `orchestrate*.go`, `plan*.go`, `replan.go`, `curate*.go`, `analy*.go`, `assistant*.go`, `merger.go`, `role*.go`, and those that hold or confirm a role's start, with 28 test files.
 - **What crosses:** it uses 121 names of the rest, 74 of the launcher and 32 of what stays. Of the jobs it uses 12, and `serve` passes those in. The rest uses 62 of its names. 30 methods on the launcher, 8 on `Dir`, and 11 on the upgrade become functions.
 - **Shared test helpers:** the agent lab, and the lab of the loop.
 - **Boundary test:** `TestServeStartsADefinedRoleOnAnEventAndOnASchedule` runs the loop and stays in `serve`. The split adds one for a refused start, which opens its thread through the loop. The tests of that thread today call the roles themselves.
-- **Why the order changes:** its tests are the largest part of `serve`'s, 61 s of 121. About 40 of those are the waits of six tests, which end without a split. The other 21 s are still more than the kluster pass and the jobs have together.
-- **Target:** once the six tests are quick, a change to another part of `serve` runs at least 17 s less.
+- **Why the order changes:** its tests were the largest part of `serve`'s on 2026-12-31, 61 s of 121. About 40 of those were the waits of six tests, which S-1240 ended without a split. On 2027-01-02 its tests take 24 s of 93, still more than the kluster pass and the jobs have together.
+- **Target:** a change to another part of `serve` runs at least 19 s less than the 93 s of 2027-01-02. That is four fifths of the 24 s. Before it was measured, the target was 17 s, four fifths of the 21 s reckoned from the figures of 2026-12-31.
 
 ### 6. The host API's contract
 
@@ -262,7 +292,7 @@ Moves that share a type cost most. The counts below are of names one part's file
 - **What crosses:** `serve` uses 40 names of `hostapi`. All but `MethodsFor`, `ImportMethods`, and `WritesRunning` are types, constants, or errors. The names of the host actions are better placed in `config`, which holds the setting they are keys of. Then `delivery` may use them too, and `check` loses an exception.
 - **Boundary test:** `TestTheDashboardAsksForExactlyWhatFlaiOffers` holds the methods against the dashboard, and stays. None serves the real handlers through `serve` from outside it. The split adds one in `cmd`, with a read and a write.
 - **Why it waits:** the handlers' own tests take 16 s, and a close-out runs no importer's. So it saves nothing there today. With importers, a change to a handler would no longer run `serve`'s 121 s.
-- **Target:** `flai test --suite integration-changed` selects 3 packages that import a changed handler, against 46. Nearly all of the 46 come through one test of `check`.
+- **Target:** `flai test --suite integration-changed` selects 3 packages that import a changed handler, against 46 on 2026-12-31 and 52 on 2027-01-02. Nearly all of them come through one test of `check`.
 
 ### Dropped: the kluster pass, and the jobs with the merge queue pass
 
@@ -282,16 +312,16 @@ Selecting the packages that import a changed one within four minutes would leave
 
 ## Figures of each split
 
-A split writes its figure here when it lands, from the command its measure had before.
+A split writes its figure here when it lands, from the command its measure had before. The figures before are of 2027-01-02, after S-1240, from `scripts/test-cost.sh`. What each was on 2026-12-31 stands in brackets.
 
 | Split | Measure | Before | Target | After |
 |-------|---------|--------|--------|-------|
-| Base package and forge pass | Test time of a change to the forge pass in a close-out | 121 s | under 5 s | not split yet |
-| Acceptance | Short tests of `cmd` | 142 s | 41 s less | not split yet |
-| Publishing a release | Short tests of `cmd` | 142 s | 23 s less | not split yet |
-| Launcher | Short tests of what is left of `serve` | 121 s | 25 s less | not split yet |
-| Strategic roles | Short tests of what is left of `serve`, once the six slow tests are quick | about 81 s | 17 s less | not split yet |
-| Host API's contract | Packages that import a changed handler, as `integration-changed` counts them | 46 | 3 | not split yet |
+| Base package and forge pass | Test time of a change to the forge pass in a close-out | 93 s (121 s) | under 5 s | not split yet |
+| Acceptance | Short tests of `cmd` | 154 s (142 s) | 41 s less | not split yet |
+| Publishing a release | Short tests of `cmd` | 154 s (142 s) | 18 s less | not split yet |
+| Launcher | Short tests of what is left of `serve` | 93 s (121 s) | 25 s less | not split yet |
+| Strategic roles | Short tests of what is left of `serve` | 93 s (121 s) | 19 s less | not split yet |
+| Host API's contract | Packages that import a changed handler, as `integration-changed` counts them | 52 (46) | 3 | not split yet |
 
 ## Names that cross each seam
 
