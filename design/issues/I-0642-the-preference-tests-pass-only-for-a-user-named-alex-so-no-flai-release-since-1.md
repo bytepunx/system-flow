@@ -2,11 +2,11 @@
 id: I-0642
 title: The preference tests pass only for a user named alex, so no flai release since 1.140.0 is published
 class: defect
-status: open
+status: closed
 count: 2
 first_reported: 2027-01-02T09:04:45Z
 last_reported: 2027-01-02T09:04:56Z
-updated: 2027-01-02T09:05:33Z
+updated: 2027-01-02T10:00:11Z
 ---
 
 # I-0642 The preference tests pass only for a user named alex, so no flai release since 1.140.0 is published
@@ -27,3 +27,4 @@ Shown by TH-1853: eight flai releases, 1.141.0 to 1.144.2, have a tag and are no
 ## Remediation
 
 Story S-1235 remediates this issue, created from it at 2027-01-02T09:05:33Z.
+Closed 2027-01-02T10:00:11Z: Fixed in S-1235, in the tests alone. TestPreferenceListsAddsAndStrikes sets the configuration's author itself and expects that name, so the account that runs it no longer matters. TestARunningTurnIsFoundByItsCredential waits until the conversation records its turn before it reads it; the fault of timing is confirmed, since a pause before that record made the old test fail. TestGuardHoldsTheDelegateToTheMainCheckoutsFile failed because macOS reaches its temporary folder through a symbolic link, which the same test shows on Linux with TMPDIR set to one; it now resolves its project's folder, and was not run on macOS itself. The releases 1.141.0 to 1.144.2 stay unpublished until a release that carries this fix, and no failed run is to be repeated, as TH-1857 decided.
