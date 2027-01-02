@@ -3,6 +3,7 @@
 // flai's words what an overrule would do, and takes one without losing what was typed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import { projectState, resetForTests } from '$lib/project.svelte';
 import { readLedger, type LedgerLine } from '$lib/ledger';
 import { localTime } from '$lib/localtime';
 
@@ -177,6 +178,7 @@ describe('LedgerCard', () => {
 	afterEach(() => {
 		close();
 		api.mockReset();
+		resetForTests();
 		document.body.innerHTML = '';
 	});
 
@@ -579,6 +581,22 @@ describe('LedgerCard', () => {
 			expect(has('done')).toBe(true);
 			expect(has('form')).toBe(false);
 			expect(localStorage.length).toBe(0);
+		});
+
+		it('and is forgotten for the project it was sent in, when another was picked meanwhile', async () => {
+			let finish: (answer: unknown) => void = () => {};
+			api.mockReturnValue(new Promise((r) => (finish = r)));
+			const other = `flaiover-draft:other:overrule:${thread}:${decision().decision}`;
+			localStorage.setItem(other, 'kept');
+			projectState.current = 'first';
+			show(decision());
+			await fill();
+			await submit();
+			close();
+			projectState.current = 'other';
+			finish(answers(done()));
+			await settle();
+			expect(Object.keys(localStorage)).toEqual([other]);
 		});
 
 		it('when the decision is replaced meanwhile, with the reason, until it is discarded', async () => {

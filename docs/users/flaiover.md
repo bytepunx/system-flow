@@ -441,7 +441,7 @@ Only the newest decision on a thread can be overruled, and only once.
 
 ### Striking a preference
 
-When you overrule a decision and give no preference, the delegate works one out from your answer. It applies at once. Its line is under **Decided for you** for 30 days, marked **Inferred preference**.
+When you overrule a decision and give no preference, the delegate, while it is on, may work one out from your answer. It applies at once. Its line is under **Decided for you** for 30 days, marked **Inferred preference**.
 
 1. Open the line. It shows the rule, when it applies, and the answer it came from.
 2. Click **Strike P-nn…**, with the preference's number. Say why if you like.

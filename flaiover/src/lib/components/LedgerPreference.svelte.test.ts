@@ -130,13 +130,6 @@ describe('LedgerPreference (S-1141)', () => {
 				expect(new URL(href, 'http://x').searchParams.get('project')).toBe('harbour');
 		});
 
-		it('shows the question it came from', () => {
-			const question = { at: '2027-01-02T09:00:00Z', author: 'agent-S-0009', text: 'Which *one*?' };
-			show(lineOf({}, { card: { ...card, question } }));
-			expect(words('preference-question')).toBe('The question it came from Which one?');
-			expect(q('preference-question')!.querySelector('em')).not.toBeNull();
-		});
-
 		it('shows the answer the rule was inferred from, as markdown', () => {
 			const overrule = { at: '2027-01-02T10:00:00Z', by: 'dana', answer: 'Use **the library**.' };
 			show(lineOf({}, { card: { ...card, overrule } }));
@@ -309,7 +302,7 @@ describe('LedgerPreference (S-1141)', () => {
 		});
 
 		it('is there when the line was closed while the strike ran, which opening it again shows', async () => {
-			let answered = (_: unknown) => {};
+			let answered!: (r: unknown) => void;
 			api.mockReturnValue(new Promise((r) => (answered = r)));
 			show();
 			await press('Strike P-03…');
@@ -353,7 +346,7 @@ describe('LedgerPreference (S-1141)', () => {
 		});
 
 		it('is forgotten for the project it was sent in, when another was picked meanwhile', async () => {
-			let answered = (_: unknown) => {};
+			let answered!: (r: unknown) => void;
 			api.mockReturnValue(new Promise((r) => (answered = r)));
 			projectState.current = 'quay';
 			localStorage.setItem('flaiover-draft:fleet:strike:P-03', 'kept');

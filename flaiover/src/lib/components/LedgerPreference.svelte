@@ -32,7 +32,7 @@
 
 <script lang="ts">
 	// What a ledger line of kind preference opens to (S-1141, ADR-0433 § 9 and 10): a rule the delegate
-	// inferred, when it applies, its day, the threads, the question, and the answer it came from, and its entry in the
+	// inferred, when it applies, its day, the threads and the answer it came from, and its entry in the
 	// operator's record. Strike asks once more in place, says what a strike does, and takes an optional
 	// reason, which is kept in the browser until flai has struck the rule or the question is cancelled.
 	// A failure says whether the rule may have been struck all the same. Mount one for each line, keyed
@@ -196,15 +196,6 @@
 	>
 		<p class="text-muted">The delegate inferred this rule from what you answered.</p>
 		<dl class="space-y-2">
-			{#if line.card?.question}
-				<div data-testid="preference-question">
-					<dt class="text-xs text-muted">The question it came from</dt>
-					<dd
-						class="prose prose-sm wrap-anywhere [&>:first-child]:mt-0 [&>:last-child]:mb-0"
-						{@attach markdownInto(line.card.question.text, '')}
-					></dd>
-				</div>
-			{/if}
 			<div>
 				<dt class="text-xs text-muted">Rule</dt>
 				<dd class="wrap-anywhere" data-testid="preference-rule">
