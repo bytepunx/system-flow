@@ -1,6 +1,6 @@
 ---
 title: Agents in the workflow, for testing and close-out
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 topics: [agents, workflow, cli]
 ---
@@ -17,9 +17,10 @@ Five parts take a story from its start to its acceptance:
 - the close-out job, which verifies it before review;
 - the jobs that send a story back to its agent;
 - the explorer and the verifier, which the agent hands reading to;
+- the cold reader, which the agent gives the texts it wrote for the operator;
 - the workflow file, which says what a move needs and what a state runs.
 
-Only the story's agent and its two sub-agents run a model.
+Only the story's agent and its three sub-agents run a model.
 
 ### The story's agent
 
@@ -76,7 +77,8 @@ The story's agent hands reading to two sub-agents of its own session ([ADR-0059]
 
 - **Their model.** The story's `agent.roles` map gives each role verb its own `harness`, `model`, and `config` (`manifest.Role`; [ADR-0065](../adrs/0065-a-story-s-agent-carries-a-model-per-sub-agent-role-and-claude-code-runs-each.md)). For `claude-code`, `subAgents` in `flai/internal/harness/adapters.go` reads the definition named in `claudeCodeRoles` and passes it with the role's model in `--agents`. The definition file gives everything but the model.
 - **Their limits.** `flai guard` refuses a sub-agent any call that changes a work item, a thread, or the repository's history ([ADR-0060](../adrs/0060-a-claude-code-pretooluse-hook-flai-guard-refuses-any-sub-agent-s-call-that.md)), and a read-only sub-agent a shell command that writes a file ([ADR-0141](../adrs/0141-flai-guard-refuses-a-read-only-sub-agent-a-shell-command-that-writes-a-file.md)). Only the story's agent commits, moves items, and asks the designer.
-- **Their names.** `roles.ReservedNames` reserves the definitions' names, `explorer` and `verifier`. `roles.ReservedRoles` reserves the verbs `story`, `explore`, and `verify`. `conventions.SubAgentRoles` lists `explore` and `verify`. A convention's `roles` front matter names who reads it ([ADR-0068](../adrs/0068-a-convention-s-roles-list-every-agent-that-reads-it-the-story-s-agent-included.md)), and `flai prime --role explore|verify` gives each a smaller pack.
+- **The cold reader.** A third sub-agent, `cold-reader`, is defined in `.claude/agents/cold-reader.md`, from the template's folder as the other two are, on `sonnet` and with `Read` alone ([ADR-0439](../adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md)). It is given one text the story's agent wrote for the operator, and nothing else about the story. It says what it understood, then what it could not follow, and the agent revises the text. It does not prime, changes nothing, and holds nothing. It has no role verb, so `agent.roles` does not reach it: its `model` line sets its model.
+- **Their names.** `roles.ReservedNames` reserves the definitions' names, `explorer`, `verifier`, and `cold-reader`. `roles.ReservedRoles` reserves the verbs `story`, `explore`, and `verify`. `conventions.SubAgentRoles` lists `explore` and `verify`. A convention's `roles` front matter names who reads it ([ADR-0068](../adrs/0068-a-convention-s-roles-list-every-agent-that-reads-it-the-story-s-agent-included.md)), and `flai prime --role explore|verify` gives each a smaller pack.
 
 ### The workflow file's `runs` and `verify`
 
@@ -105,7 +107,7 @@ A strategic role is a markdown file under `design/workflows/roles/` ([ADR-0207](
 - **When it starts.** A trigger names an event or a schedule. The event `moved` with the condition `{to: <state>}` starts a role when an item enters any state of the workflow ([ADR-0304](../adrs/0304-a-role-file-names-the-state-a-move-goes-to-with-one-condition-to-written-when.md)). The orchestrator's file starts it on `{event: moved, when: {to: review}}`. The event `thread` under `awaits-delegate` starts the delegate on a thread that awaits the operator ([strategic-agents.md](strategic-agents.md#how-the-delegate-starts)). The event `verified` under `passed-in-review` starts it on a passed close-out of a story in review ([ADR-0329](../adrs/0329-a-passed-close-out-or-rebase-and-resolve-job-of-a-story-still-in-review-starts.md)). A run is also started by hand, or by a formula's role step, with `role_run` (`RunRole` in `flai/internal/serve/role.go`).
 - **What it may do.** A role reads what every agent reads and writes only what its file lists. `files` lets it edit under folders. `works_story: true` lets it make a story's agent's calls: `story_start`, `task_done`, `criteria_tick`, `stream_state`, the message tools, and the moves to in-progress and review. Every built-in role sets `works_story: false`. A role runs in the main checkout, or in a container that mounts it ([ADR-0247](../adrs/0247-a-strategic-agent-s-container-mounts-the-main-checkout-read-write-at-its-host.md)), not in a story's worktree.
 - **Its harness and model.** `Manifest.RoleAgent` in `flai/internal/manifest/manifest_roles.go` takes them from the manifest: `planning.agent`, `orchestration.agent`, `analysis.agent`, `digest.agent`, or `roles.<name>.agent`, each over the project's `agent:`. The file's `definition.model` feeds only the generated definition.
-- **Its names.** A role file may not be named `explorer` or `verifier`, nor take the verbs `story`, `explore`, or `verify`. The host actions in `roles.ReservedActions` are no role's. The built-in roles' actions, `plan`, `orchestrate`, `analyze`, `curate`, `assistant`, `delegate`, and the merger's `template-upgrade` and `rebase-merge`, are each only their own role's. The verb `decide` and the condition `awaits-delegate` are the delegate's alone.
+- **Its names.** A role file may not be named `explorer`, `verifier`, or `cold-reader`, nor take the verbs `story`, `explore`, or `verify`. The host actions in `roles.ReservedActions` are no role's. The built-in roles' actions, `plan`, `orchestrate`, `analyze`, `curate`, `assistant`, `delegate`, and the merger's `template-upgrade` and `rebase-merge`, are each only their own role's. The verb `decide` and the condition `awaits-delegate` are the delegate's alone.
 
 ### Agents' settings
 
@@ -276,7 +278,7 @@ E-0038 turns the Agents settings page into a rail with one tile per agent of the
 
 Checked against what `flai/internal/roles/roles.go` and `flai/internal/conventions/conventions.go` reserve:
 
-- `roles.ReservedNames` is `explorer` and `verifier`. Neither name is taken.
+- `roles.ReservedNames` is `explorer`, `verifier`, and `cold-reader`. None of the names is taken.
 - `roles.ReservedRoles` and `conventions.Roles` hold the verbs `story`, `explore`, `verify`, `plan`, `orchestrate`, `analyze`, and `curate`. Neither verb is taken.
 - `roles.BuiltinActions` and `roles.ReservedActions` name host actions. `test` and `close` are not among them. The close-out job's journal action, `close-out`, is a journal entry's name, not a host action. The verb `close` keeps clear of it.
 - `test` is also the name of an MCP tool and a flai command. A verb lives in `FLAI_ROLE`, a convention's `roles`, and `flai prime --role`, which never name a tool, so they do not collide. A reader could confuse them, which is why the agent's name, `tester`, is the one the workflow file and the Agents page show.
