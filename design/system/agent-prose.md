@@ -693,6 +693,216 @@ These are the United States government's guidelines. They rest on practice more 
 
 "Full sentences, not short ones" sets up a choice that the sources do not make. Both kinds of source want sentences that are complete, short enough to follow, and joined where one is the reason for the next. Agents here already write short sentences: the median has 11 words in narratives and 12 in threads. What narratives lack is the joining. The remedy should therefore ask for complete sentences that say how each fact bears on the last, and leave their length alone.
 
+### The trial: three pieces rewritten and read cold
+
+The sources say what should help. This trial, run on 2027-01-02, tried it on three pieces that agents had written for the operator in December 2026. Fresh agents rewrote each piece, and other fresh agents, who had not seen the work, read one version each and said what they understood.
+
+Readers understood the rewrites better than the originals: of 28 facts they needed, they found 21 from the originals and 26.5 to 27.5 from the rewrites. Most of that gain came from the writer being told what each ID stood for, not from the new instructions. Rewriting under today's communication convention, with the same notes, did almost as well. The style of the instructions made no difference to what readers understood.
+
+#### How it was run
+
+The three pieces were:
+
+- **A thread**: an agent asks whether the last task of its story may move to a story of its own (`wip/threads/TH-1433-s-0917-waits-only-on-th-1419-may-t-3888-move-to-a-story-of-its-own-with-after-s.md`, title and first entry).
+- **A narrative**: the Current state and Next steps quoted in the samples above (`wip/archive/agents/S-1038.md`).
+- **A report**: the finding that the board had run out of ready work (`design/analysis/2026-12-07-all.md`, Finding 2).
+
+Each piece was read in four versions:
+
+- **Original**, as the agent wrote it.
+- **Today's convention**: rewritten under the whole text of `design/conventions/communication.md`, as it stood at commit `50abdb80c`.
+- **Candidate, plain**: rewritten under new instructions in full sentences.
+- **Candidate, chained**: rewritten under the same instructions, worded in the clauses joined by semicolons that flai's prompts use.
+
+For each piece, the facts its reader needs were written down before any rewriting: 10 for the thread, and 9 each for the other two. Each of the nine rewrites was made by a fresh sub-agent, given the original, one set of instructions, and notes saying in a line or so what each ID is. Each of the twelve versions was then read by another fresh sub-agent, which saw that version and the questions and nothing else of the trial. A last sub-agent marked the answers against the list of facts, one point for each fact found and half for a part of it. It saw the answers under random codes and was not told that the versions differed in their instructions. Every agent ran on Opus 5.6.
+
+#### What the readers understood
+
+| Piece | Version | Words | Facts found | References not followed | Reader's own score, 1 to 5 |
+|---|---|---|---|---|---|
+| Thread | Original | 211 | 8.5 of 10 | 20 | 3 |
+| | Today's convention | 378 | 10 | 7 | 4 |
+| | Candidate, plain | 462 | 10 | 8 | 4 |
+| | Candidate, chained | 408 | 10 | 13 | 4 |
+| Narrative | Original | 87 | 5 of 9 | 18 | 2 |
+| | Today's convention | 277 | 9 | 8 | 4 |
+| | Candidate, plain | 406 | 9 | 8 | 4 |
+| | Candidate, chained | 396 | 9 | 3 | 4 |
+| Report | Original | 312 | 7.5 of 9 | 40 | 3 |
+| | Today's convention | 939 | 7.5 | 23 | 4 |
+| | Candidate, plain | 1,153 | 8.5 | 16 | 4 |
+| | Candidate, chained | 1,091 | 8.5 | 22 | 3 |
+| **All three** | **Original** | **610** | **21 of 28** | **78** | |
+| | **Today's convention** | **1,594** | **26.5** | **38** | |
+| | **Candidate, plain** | **2,021** | **27.5** | **32** | |
+| | **Candidate, chained** | **1,895** | **27.5** | **38** | |
+
+The marker found no wrong statement in any reader's answers. A reader who could not follow a text said so, and did not guess.
+
+- **The narrative gained most.** The original's reader wrote: "I can tell that the work is ready and waiting on the operator, but not what the work is, why it came back, or what the operator should weigh." All three rewrites told their readers all nine facts.
+- **Words beside an ID are what helped.** All three sets of writers had the notes and used them, including those who worked under today's convention, which asks for no such words outside a decision summary. The original authors knew what their IDs meant and did not say.
+- **The candidate instructions added little that this trial can show.** They led by one fact in 28, which is less than chance could produce with one reader for each version. They did put commit hashes and bare lists of IDs at the end, under a heading of their own.
+- **The style of the instructions did not change what was understood.** The two candidate sets tied. The one trace of style in the output was in the report: 24 pairs of parentheses in the version written under chained clauses, and 1 in the other. Semicolons stayed rare in both.
+- **Clarity cost length.** The rewrites are about three times as long as the originals. Without the closing record, the candidate narratives have about 290 words against 87. A word budget set from today's lengths would forbid the version that readers understood.
+- **Explaining is not the same as advising.** Two of the report's four readers said they could not choose among the 18 issues, and a third that nothing told them which mattered most. No version said so, because the original did not.
+
+#### One piece in every version
+
+The narrative, as it was written:
+
+```text
+## Current state
+
+S-1038 is back up for review after TH-1640. The rebase over S-1037 is resolved as MS-0840 agreed, and the PlannerPanel test is scoped to its host-action notices. The close-out passed every step at 5ae9ae8, and the branch merges cleanly with S-1014, S-1035, and S-1039. The doc files are shared with S-1040, S-1041, and S-1042 (MS-0842 to MS-0844).
+
+## Next steps
+
+1. flai serve resolves TH-1640 once S-1038 is in validate, and runs the state's job again.
+2. The operator accepts or sends back S-1038.
+```
+
+Under today's convention:
+
+```text
+## Current state
+
+S-1038 is ready for review again. It turns every dashboard notice that says this version of flai cannot do something yet into one component with an Upgrade flai button, which follows the upgrade to its end.
+
+**Why it came back.** The automatic rebase onto main stopped on a conflict in `Actions.svelte` (thread TH-1640). S-1037, which landed first, had changed the same file to give the notices about a switched-off host action one component with a Turn on button.
+
+**What changed.**
+
+- The conflict is resolved as the two stories' agents agreed in conversation MS-0840: S-1037's change stays whole, and S-1038 adds its own lines on top.
+- The PlannerPanel test, which came with S-1037, now counts only the Turn on buttons inside the host-action notices. S-1038 adds other buttons to the same page.
+
+**Checks.** The close-out passed every step at commit 5ae9ae8.
+
+**Other stories.**
+
+- The branch merges cleanly with the other open stories:
+  - S-1014, a comparison of work before and after a process change
+  - S-1035, refusals that carry their steps as buttons
+  - S-1039, clearing a budget hold from the dashboard
+- Three stories waiting to start change the same two documentation files as S-1038:
+  - S-1040, host-wide checks in the dashboard
+  - S-1041, reminder settings in the dashboard
+  - S-1042, pushing a branch from the dashboard
+- Those three can start now. Conversations MS-0842 to MS-0844 agreed who changes which part of the files.
+
+## Next steps
+
+1. S-1038 moves to validate, the state after review. There, flai serve resolves thread TH-1640, rebases the story, and runs its checks again.
+2. The operator then accepts S-1038 or sends it back.
+```
+
+Under the candidate instructions in plain sentences:
+
+```text
+## Current state
+
+This story is ready for review again, and the conflict that sent it back is resolved. The operator will need to accept it or send it back, once flai serve has rebased it and run its checks again in validate, the state after review.
+
+The story, S-1038, changes the dashboard's notices that say this version of flai cannot do something yet. They all become one component with an Upgrade flai button, which follows the upgrade to its end.
+
+Review sent it back because its automatic rebase onto main stopped on a conflict in one file, Actions.svelte. Another story, S-1037, had landed first and changed the same file, to give the notices about a switched-off host action one component with a Turn on button. The agents of the two stories agreed that this story would keep S-1037's change whole and add its own lines on top, and the conflict is now resolved that way.
+
+One of S-1037's tests also had to change. It counted the Turn on buttons on a page to which this story adds buttons, so it now counts only those inside the host-action notices.
+
+Every step of the close-out has passed since then, and the branch merges cleanly with the three other stories that were open at the time.
+
+Three stories waiting to start change the same two documentation files as this one. Their agents and this story's have agreed who changes which part, so those stories can start now and need not wait for this one.
+
+## Next steps
+
+1. Once the story is in validate, flai serve rebases it, runs its checks again, and resolves the thread that sent it back.
+2. The operator then accepts the story or sends it back.
+
+## For the record
+
+- The close-out passed at commit 5ae9ae8.
+- Thread that sent the story back, which flai serve resolves in validate: TH-1640.
+- Agreement with S-1037's agent on the conflict: MS-0840.
+- Test narrowed to the host-action notices: the PlannerPanel test.
+- Open stories the branch merges cleanly with: S-1014 (a comparison of work before and after a process change), S-1035 (refusals that carry their steps as buttons), and S-1039 (clearing a budget hold from the dashboard).
+- Waiting stories that share the two documentation files: S-1040, S-1041, and S-1042, which move host-wide checks, reminder settings, and pushing a branch into the dashboard. The agreements on who changes which part are MS-0842 to MS-0844.
+```
+
+Under the candidate instructions in chained clauses:
+
+```text
+## Current state
+
+This story, S-1038, is back up for review, because the conflict that sent it back has been resolved. The operator will need to accept it or send it back, but only after flai serve has rebased it and run its checks again.
+
+The story changes the dashboard: every notice that says this version of flai cannot do something yet becomes one component with an Upgrade flai button, which follows the upgrade to its end.
+
+It was sent back because its automatic rebase onto main stopped on a conflict in one file, `Actions.svelte`. Another story, S-1037, had landed first and changed the same file, to give the notices about a switched-off host action one component with a Turn on button. The two stories' agents agreed how to resolve the conflict, and the rebase now does what they agreed: it keeps S-1037's change whole and adds this story's own lines on top.
+
+One of S-1037's tests, the PlannerPanel test, had to change as well. It counted the Turn on buttons on a page to which this story adds buttons, so it now counts only those inside the host-action notices.
+
+With both changes in, the story's close-out passed every step, and its branch merges cleanly with the three other stories that were open then. Three more stories, waiting to start, change the same two documentation files as this one. Their agents have agreed who changes which part, so those stories can start now.
+
+## Next steps
+
+1. Once the story moves to validate, the state after review, flai serve resolves the thread that sent the story back, then rebases the story and runs its checks again.
+2. The operator then accepts the story or sends it back.
+
+## For the record
+
+- The close-out passed at commit 5ae9ae8.
+- Thread that sent the story back, which flai serve resolves in validate: TH-1640.
+- Conversation that agreed how to resolve the conflict with S-1037: MS-0840.
+- Open stories the branch merges cleanly with: S-1014 (a comparison of work before and after a process change), S-1035 (refusals that carry their steps as buttons), and S-1039 (clearing a budget hold from the dashboard).
+- Waiting stories that share the two documentation files: S-1040, S-1041, and S-1042, which move host-wide checks, reminder settings, and pushing a branch into the dashboard. The conversations that divided the files are MS-0842 to MS-0844.
+```
+
+#### The instructions and the questions, word for word
+
+The candidate instructions in plain sentences:
+
+```text
+Write for someone who has just arrived. They are intelligent and know software, but they have not followed this work, they have opened none of its files, and this may be the only text about it that they read.
+
+Start with what they need most: how things stand, and what you want from them, if anything. They decide from the first few lines whether to read on.
+
+The first time you mention something by its ID, say in a few words what it is. An ID means nothing to someone who has not looked it up, and a reader who has to open a file for each one loses the thread. Where the reader can do without the ID, leave it out.
+
+Write complete sentences, and say how one fact leads to the next, with words such as because, so, and but. You know why one thing followed from another, and the reader can learn it only from you. Let a sentence be as long as that takes.
+
+Put what only the next agent needs, such as commit hashes, job names, and bare lists of IDs, at the end under the heading "For the record". The next agent cannot resume without it, but it stands in the way of someone who is trying to understand.
+
+Keep everything that would change what the reader decides.
+```
+
+The same instructions in chained clauses:
+
+```text
+Write for a reader arriving cold (intelligent, software-literate, none of the work followed, no file of it opened, this text perhaps the only one read of it); open with the state and the ask, if any, since the reader decides there whether to read on; give each ID, at its first mention, the few words that say what it is, or drop it where the reader can do without it, an ID alone telling nothing until looked up and each look-up losing the reader the thread; write complete sentences that say how each fact leads to the next (because, so, but), the reader having no other source for what the writer knows, a sentence as long as that takes; put what only the next agent needs (commit hashes, job names, bare ID lists) last, under "For the record", needed to resume and in the way of understanding; keep whatever would change the reader's decision.
+```
+
+What each reader was asked:
+
+```text
+You are the reader. Someone has sent you the text in the one file you were given. Read it once or twice, as you would a message at work. Use only that text: open no other file, search nothing, and do not use what you may know of this project from elsewhere. If you cannot tell something from the text, say so; do not guess.
+
+Answer in your own words, without copying sentences:
+
+1. What is this text about, and how do things stand?
+2. What has happened, and why?
+3. What is the reader asked to decide or do, if anything? What follows from each choice?
+4. What happens next, and who does it?
+5. Which words, names, or references could you not follow? List every one. For an ID, list it if the text does not tell you what it stands for.
+6. From 1 (lost) to 5 (clear), how well did you understand the text?
+```
+
+#### The limits of the trial
+
+- **It is small.** One writer and one reader made each version's result. A gap of a fact or two between the rewrites means nothing. The gap between the originals and the rewrites is larger. It goes the same way for every rewrite on references not followed, and for every rewrite but one on facts.
+- **It cannot separate the notes from the instructions.** Every writer had the notes, so the trial does not show what today's convention yields when the writer has to remember to explain an ID. The samples above show that: about half are left bare.
+- **The writers only wrote.** An agent at the end of a long story has much else in mind. Instructions that work here may be followed less often there.
+- **The readers were models, and not wholly cold.** Claude Code gives each sub-agent this repository's `CLAUDE.md`, which explains stories, tasks, and the board. They were told to use only the text. A person with no such background would probably follow less, and the operator, who knows the project, would follow more.
+- **The marker could tell some versions apart**, because a reader of an original lists many IDs it could not follow.
+
 ## Recommendation
 
 Go cheapest and surest first, and measure before and after each step. The trial found little filler to remove; the length is in long sentences, chained clauses, ID lists, and volume. Budgets, structure rules, and shorter inputs reach that without a model. A rewriter, hosted or local, is the last step, taken only on evidence.
