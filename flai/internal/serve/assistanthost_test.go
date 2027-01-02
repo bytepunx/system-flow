@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -22,9 +23,15 @@ func hostOf(lab *agentLab, life context.Context) *assistantHost {
 	return hostDraining(lab, life, nil)
 }
 
-// hostDraining is hostOf's host, counting its turns in drain.
+// hostDraining is hostOf's host, counting its turns in drain, of a flai serve
+// that does not stop.
 func hostDraining(lab *agentLab, life context.Context, drain *jobDrain) *assistantHost {
-	return newAssistantHost(drain, func(key, root string) (Options, Entry, context.Context, bool) {
+	return hostStopping(lab, context.Background(), life, drain)
+}
+
+// hostStopping is hostDraining's host, of a flai serve that stops with ctx.
+func hostStopping(lab *agentLab, ctx, life context.Context, drain *jobDrain) *assistantHost {
+	return newAssistantHost(ctx.Done(), drain, func(key, root string) (Options, Entry, context.Context, bool) {
 		if key != "t" || root != lab.root {
 			return Options{}, Entry{}, nil, false
 		}
@@ -390,5 +397,93 @@ func TestATurnThatNeverRanHoldsNoUpgrade(t *testing.T) {
 	up.look("harbour")
 	if strings.Join(up.asked, " ") != "1.49.0" {
 		t.Errorf("the host was asked for %v, want 1.49.0, since no turn runs; log:\n%s", up.asked, up.logs.String())
+	}
+}
+
+// I-0536, ADR-0441 §4 and §6: a turn flai serve cuts off ends failed, with no
+// stopped time, and the conversation and the run's record say that flai serve
+// cut it off, for which release when flai host was asked for one, and never
+// that the operator stopped it. Its end leaves the provider's budget state as
+// it was, and the next message starts a turn.
+func TestATurnFlaiServeCutsOffSaysSo(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		// stop ends the project's context, with unserve alone or as flai
+		// serve stops
+		stop func(up *upgradeLab, serveStops, unserve context.CancelFunc)
+		want string // after the time it was cut off at
+	}{
+		{"restarted once the host took the upgrade", func(up *upgradeLab, serveStops, _ context.CancelFunc) {
+			up.look("harbour")
+			up.after(upgradeDrainLimit)
+			up.look("harbour")
+			serveStops()
+		}, ", when it stopped to upgrade flai to 1.49.0: send the message again"},
+		{"restarted while the host is asked", func(up *upgradeLab, serveStops, _ context.CancelFunc) {
+			ctx, cancel := context.WithCancel(context.Background())
+			up.asking = func() { cancel(); serveStops() }
+			up.look("harbour")
+			up.after(upgradeDrainLimit)
+			up.upgrader.look(ctx, []Entry{{Key: "harbour", Root: "harbour"}})
+		}, ", when it stopped to upgrade flai to 1.49.0: send the message again"},
+		{"stopped while the upgrade waits", func(up *upgradeLab, serveStops, _ context.CancelFunc) {
+			up.look("harbour")
+			serveStops()
+		}, ", when it stopped: send the message again"},
+		{"no longer serving the project", func(_ *upgradeLab, _, unserve context.CancelFunc) { unserve() },
+			", when it stopped serving this project: send the message again once it serves the project"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lab, up := assistantLab(t), upgradeDue(t)
+			lab.hold()
+			ctx, serveStops := context.WithCancel(context.Background())
+			defer serveStops()
+			life, unserve := context.WithCancel(ctx)
+			defer unserve()
+			h := hostStopping(lab, ctx, life, up.drain)
+			// a hold that is over makes the turn the probe, whose end, fed,
+			// would clear the state
+			lab.holdBudget(time.Now().Add(-time.Minute))
+			id, err := h.Send(context.Background(), "t", lab.root, "", "Write the story", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lab.turnRunning(id)
+			before, err := lab.l.dir.budgets()
+			if err != nil || before[harness.ClaudeCode].Probe == nil {
+				t.Fatalf("budget state = %+v, %v, want the turn its probe", before, err)
+			}
+			tc.stop(up, serveStops, unserve)
+			h.wait()
+
+			run := lab.state().Assistant[id]
+			if run == nil {
+				t.Fatal("the turn is not recorded")
+			}
+			want := "flai serve cut it off at " + run.Ended + tc.want
+			if run.Outcome != OutcomeFailed || run.Stopped != "" || run.Ended == "" || run.Why != want {
+				t.Errorf("run = outcome %q, stopped %q, why %q; want failed, never stopped, and why %q", run.Outcome, run.Stopped, run.Why, want)
+			}
+			s := AssistantStore(lab.o, Entry{Key: "t", Root: lab.root})
+			c, err := s.Get(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if last := lastMessage(c); last.Author != assistant.AuthorFlai || !strings.Contains(last.Text, want) || c.Turn != nil {
+				t.Errorf("the conversation ends on %+v, turn %v; want flai's word holding %q", last, c.Turn, want)
+			}
+			if after, err := lab.l.dir.budgets(); err != nil || !reflect.DeepEqual(after, before) {
+				t.Errorf("budget state after the cut = %+v, %v, want it as it was, %+v", after, err, before)
+			}
+			lab.releaseTurn()
+			again := hostOf(lab, context.Background())
+			if _, err := again.Send(context.Background(), "t", lab.root, id, "Write the story", nil); err != nil {
+				t.Fatalf("the message sent again: %v", err)
+			}
+			again.wait()
+			if c, err := s.Get(id); err != nil || len(c.Messages) != 4 || lastMessage(c).Text != "The answer." {
+				t.Errorf("the conversation once sent again = %+v, %v, want its answer", c.Messages, err)
+			}
+		})
 	}
 }

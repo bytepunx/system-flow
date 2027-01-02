@@ -584,3 +584,37 @@ func TestAnAssistantTurnIsToldTheImportFolders(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0441 §5: a turn whose context the operator ends, as Ctrl-C ends flai
+// assistant send, still ends stopped, by the operator, with its time.
+func TestATurnTheOperatorStopsInAShellSaysSo(t *testing.T) {
+	lab := assistantLab(t)
+	lab.hold()
+	ctx, interrupt := context.WithCancel(context.Background())
+	defer interrupt()
+	type end struct {
+		c   assistant.Conversation
+		err error
+	}
+	done := make(chan end, 1)
+	go func() {
+		c, err := Assist(ctx, lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, "", "Hold on")
+		done <- end{c, err}
+	}()
+	waitFor(t, "the turn recorded as running", func() bool {
+		list, err := AssistantStore(lab.o, Entry{Key: "t", Root: lab.root}).List()
+		return err == nil && len(list) == 1 && list[0].Turn != nil
+	})
+	interrupt()
+	got := <-done
+	if got.err != nil {
+		t.Fatal(got.err)
+	}
+	run := lab.state().Assistant[got.c.ID]
+	if run == nil || run.Outcome != OutcomeStopped || run.Stopped == "" || run.Why != "stopped by the operator at "+run.Stopped {
+		t.Fatalf("run = %+v, want it stopped by the operator at its stopped time", run)
+	}
+	if last := lastMessage(got.c); last.Author != assistant.AuthorFlai || !strings.Contains(last.Text, run.Why) {
+		t.Errorf("the conversation ends on %+v, want flai's word holding %q", last, run.Why)
+	}
+}

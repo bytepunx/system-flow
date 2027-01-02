@@ -25,7 +25,8 @@ import (
 //
 // An auto-upgrade waits for these turns, which the host counts in the drain,
 // and a send is refused from the moment flai host is asked for the release
-// until it refuses (ADR-0441).
+// until it refuses. A turn whose context ends says that flai serve cut it
+// off, and why: the operator stops none of these (ADR-0441).
 
 // sendWait is how long a send from the dashboard waits for a conversation's
 // turn lock before it says that a message there waits for or runs its turn,
@@ -42,16 +43,33 @@ type servedProject func(key, root string) (o Options, e Entry, life context.Cont
 // serves, keeping the turns it starts so that flai serve waits for them.
 type assistantHost struct {
 	served servedProject
-	drain  *jobDrain // counts the turns for the auto-upgrade
+	drain  *jobDrain       // counts the turns for the auto-upgrade
+	stops  <-chan struct{} // closed once flai serve stops
 	mu     sync.Mutex
 	closed bool
 	turns  sync.WaitGroup
 }
 
 // newAssistantHost is the assistant host over the projects served finds,
-// which counts its turns in drain.
-func newAssistantHost(drain *jobDrain, served servedProject) *assistantHost {
-	return &assistantHost{served: served, drain: drain}
+// which counts its turns in drain; stops is closed once flai serve stops.
+func newAssistantHost(stops <-chan struct{}, drain *jobDrain, served servedProject) *assistantHost {
+	return &assistantHost{served: served, drain: drain, stops: stops}
+}
+
+// cut is why a turn whose project's context ended was cut off at a time: flai
+// serve stopped, for the release flai host was asked for when it was asked
+// for one, or stopped serving the project.
+func (h *assistantHost) cut(at string) string {
+	select {
+	case <-h.stops:
+	default:
+		return fmt.Sprintf("flai serve cut it off at %s, when it stopped serving this project: send the message again once it serves the project", at)
+	}
+	when := "when it stopped"
+	if release := h.drain.askedFor(); release != "" {
+		when += " to upgrade flai to " + strings.TrimPrefix(release, "v")
+	}
+	return fmt.Sprintf("flai serve cut it off at %s, %s: send the message again", at, when)
 }
 
 // project is the served project named key at root, or an error saying flai
@@ -110,7 +128,7 @@ func (h *assistantHost) Send(_ context.Context, key, root, id, text string, allo
 	go func() {
 		defer h.end()
 		in, conversation := false, id
-		starter := &assistantStarter{l: newLauncher(o, e), o: o, e: e}
+		starter := &assistantStarter{l: newLauncher(o, e), o: o, e: e, cut: h.cut}
 		_, err := assistant.SendWith(life, s, starter, id, text, assistant.SendOptions{Now: o.Now, TurnWait: sendWait, Allowed: allowed, Sent: func(c assistant.Conversation) {
 			in, conversation = true, c.ID
 			sent <- c.ID

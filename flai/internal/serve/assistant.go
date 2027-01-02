@@ -125,6 +125,10 @@ type assistantStarter struct {
 	agent *manifest.Agent
 	// permitted are the permissions on in the assistant's settings
 	permitted []string
+	// cut is, for a turn flai serve runs, why it cut the turn off at a time,
+	// once the turn's context ended; nil for a turn whose context the
+	// operator ends, as in a shell (ADR-0441).
+	cut func(at string) string
 }
 
 // Check refuses a turn, as a *Refused, while CheckAssistant does, when
@@ -368,11 +372,12 @@ func waitTurn(ctx context.Context, cmd *exec.Cmd, pid int) (code int, stopped bo
 
 // turnEnded records run, an assistant's turn whose process ended with code,
 // or that ctx stopped, as ended, and returns how the turn ended: stopped,
-// when it was; failed on the harness's usage limit or failed login when its
+// when the operator stopped it; failed, saying so, when flai serve cut it
+// off (cut); failed on the harness's usage limit or failed login when its
 // log ends on one (limitWhy); failed on a failed exit; failed when its log
 // ends on no final text, or on an error; and answered otherwise, its log's
-// final text the reply. Every end but a stop feeds its provider's budget
-// state once (budgetEnd).
+// final text the reply. Every end but one ctx made feeds its provider's
+// budget state once (budgetEnd).
 func (s *assistantStarter) turnEnded(run *AgentRun, code int, stopped bool) assistant.TurnResult {
 	l := s.l
 	ended := *run
@@ -384,6 +389,8 @@ func (s *assistantStarter) turnEnded(run *AgentRun, code int, stopped bool) assi
 	lim, _ := runLimit(run, l.warn)
 	ended.limitEnded(lim)
 	switch {
+	case stopped && s.cut != nil:
+		ended.Outcome, ended.Why = OutcomeFailed, s.cut(ended.Ended)
 	case stopped:
 		ended.Stopped = ended.Ended
 		ended.stopped()
@@ -402,7 +409,7 @@ func (s *assistantStarter) turnEnded(run *AgentRun, code int, stopped bool) assi
 		ended.Outcome, ended.Why = OutcomeWorked, ""
 	}
 	first := l.ended(&ended)
-	l.budgetEnd(&ended, lim, first)
+	l.budgetEnd(&ended, lim, first && !stopped)
 	l.log("assistant turn ended", "conversation", run.Conversation, "pid", run.PID, "exit", code, "outcome", ended.Outcome)
 	res := assistant.TurnResult{Session: end.session, Log: run.Log}
 	if ended.Outcome != OutcomeWorked {

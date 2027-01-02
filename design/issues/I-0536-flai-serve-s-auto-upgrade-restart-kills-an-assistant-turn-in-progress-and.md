@@ -2,12 +2,12 @@
 id: I-0536
 title: flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator
 class: defect
-status: open
+status: closed
 count: 1
 cost: 15m
 first_reported: 2026-12-24T16:41:29Z
 last_reported: 2026-12-24T16:41:29Z
-updated: 2027-01-02T08:59:06Z
+updated: 2027-01-02T11:52:19Z
 ---
 
 # I-0536 flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator
@@ -23,3 +23,4 @@ On 2026-12-24 the operator's assistant turn in conversation c-20261224T163455Z-f
 ## Remediation
 
 Story S-1148 remediates this issue, created from it at 2027-01-02T08:59:06Z.
+Closed 2027-01-02T11:52:19Z: S-1148, [ADR-0441](../adrs/0441-the-auto-upgrade-waits-for-the-assistant-s-turns-from-the-dashboard-as-it-waits.md): the auto-upgrade waits for the assistant's turns sent from the dashboard, for at most 45 minutes. No turn starts once the host is asked for the release. A turn flai serve still cuts off ends failed, and the conversation says that flai serve cut it off and for which release. Tests: `TestTheUpgradeWaitsForTheAssistantsTurns` and `TestATurnFlaiServeCutsOffSaysSo`, which fail without the fix.

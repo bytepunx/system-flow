@@ -612,7 +612,7 @@ func Run(ctx context.Context, o Options) error {
 	// auto-upgrade waits for them in the drain it shares with the verify and
 	// kluster passes (ADR-0441).
 	drain := &jobDrain{}
-	turns := newAssistantHost(drain, func(key, root string) (Options, Entry, context.Context, bool) {
+	turns := newAssistantHost(ctx.Done(), drain, func(key, root string) (Options, Entry, context.Context, bool) {
 		mu.Lock()
 		defer mu.Unlock()
 		r, ok := clients[root]
