@@ -643,6 +643,56 @@ The count and its growth are clear. The list is not: the reader cannot tell whet
 
 Some prose here already works. A thread of 2026-12-30 (`wip/threads/TH-1794-record-an-issue-s-1091-s-thread-sends-you-to-the-agents-page-for-a-sub-agent.md`) opens with what it recommends, then says what is wrong, when it matters, and how to get round it. It says what the story it names added, so a reader who has never heard of that story can still answer.
 
+### What the sources say about the seven remedies
+
+The assistant proposed seven remedies. They are checked here against two kinds of source: what Anthropic publishes about prompting its models, and what reading research and plain-language guidelines say about readers without context. All were read on 2027-01-02. A source that could not be opened is left out.
+
+Anthropic's guidance supports two remedies outright and three in part, and does not cover two. Research and guidelines support five, one of them with a condition, and say nothing about the two that concern prompting a model. No remedy is contradicted outright, but the fourth needs rewording.
+
+| Remedy | Anthropic's guidance | Research and plain-language guidelines |
+|---|---|---|
+| 1. Describe the reader, instead of listing rules | **Supported.** Its text for reports begins by describing the reader: "intelligent but low-context", and has "not seen your tool calls". That text goes on to list rules as well, so "instead of" goes too far | **Supported.** How much a text must spell out depends on what its reader knows (studies) |
+| 2. Give each rule its reason | **Supported.** A reason helps the model give "more targeted responses", and it "can generalize from the explanation" | **Not covered.** The sources are about readers, not about instructing a writer |
+| 3. An ID never stands alone: words beside its first mention say what it is | **Supported in part.** The text asks for self-contained messages, no "undefined references", and to "say what the thing is". It does not name IDs | **Supported.** A cross-reference must describe what it points to, and abbreviations should be replaced or defined (guidelines). Unexplained abbreviations made a text feel harder (one experiment) |
+| 4. Ask for full sentences that say why, not for short sentences | **Supported in part.** It asks for full sentences, and for prose "where ideas connect". It asks for short sentences too | **Supported in part.** Words such as *because* and *but* help readers, above all in difficult texts (studies). Guidelines ask for short sentences as well, provided the link between them survives |
+| 5. Write the prompts in the prose you want back | **Supported in part, weakly.** "Your prompt's formatting might influence Claude's." That is about formatting, not sentences, and it says *might* | **Not covered** |
+| 6. Have a reader with no context read the text before review | **Not covered** for what the model writes. The nearest advice is about prompts: show yours to a colleague with little context | **Supported.** Guidelines recommend asking 6 to 9 readers to say in their own words what a text means |
+| 7. A few lines for the operator on top, the record for agents below | **Not covered** as a split between two readers. It does ask for the key points "in the first few sentences" | **Supported.** Address separate audiences separately, and put the main point before the background (guidelines) |
+
+#### What Anthropic says
+
+Two pages matter most, and they are about different models.
+
+- **The guide to Opus 5.6**, the model flai's agents run on here, says what to do when its writing is hard to follow: "remove outdated style rules from your system prompt, such as rules that tell the model to drop grammar for brevity". In Anthropic's testing the model "wrote more naturally without such rules, which made its writing easier to read". It also says this model already writes more concisely than Opus 5.5, and is in rare cases too terse ([guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6)).
+- **The guide to Fable 5.2** describes this document's problem exactly: after long agentic work, the people who read the final report "usually haven't seen the tool calls or files behind it, so the report needs to make sense on its own". It gives a text of two paragraphs to add to the system prompt. In testing, that text made reports less dense and cut the number of semicolons ([guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2)). The guide for Opus 5.6 does not repeat it, so whether it works there has to be tried.
+
+Three more points come from the general advice. Giving the reason behind an instruction helps, saying what to do works better than saying what not to do, and matching the prompt's style to the output wanted is listed as one way to steer formatting ([best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)). The guide to Opus 5 adds that the first sentence should answer "what happened" or "what did you find", and that examples of the style wanted tend to work better than prohibitions ([guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5)). Claude Code's documentation says that short, specific standing instructions are followed more consistently ([memory](https://code.claude.com/docs/en/memory)).
+
+Two of these points bear on the first finding. Its section on [tighter conventions and prompts](#1-tighter-conventions-and-prompts) asks for shorter text, and the guide to Opus 5.6 now warns about one way of getting it. That section also relies on the prompt's style shaping the output, for which the current page offers only the hedged sentence about formatting.
+
+#### What the research says
+
+These are studies. Except where noted, only the abstract was read, so they are cited for their main result and no more.
+
+- **Readers who lack background need the links spelled out.** Students who knew little about a subject understood more from a text that stated its connections, and readers who knew the subject could gain from one that left them to be worked out ([McNamara and others, 1996](https://eric.ed.gov/?id=EJ520492); [McNamara and Kintsch, 1996](https://eric.ed.gov/?id=EJ538963)). A later study of 143 readers found that skilled readers with background gained from the explicit text as well ([O'Reilly and McNamara, 2007](https://eric.ed.gov/?id=EJ772185)). A review read in full describes both results ([PMC4090711](https://pmc.ncbi.nlm.nih.gov/articles/PMC4090711/)). Spelling things out is therefore the safer choice for a text that the operator and an agent both read.
+- **Words that give a cause or a contrast help, and words that only add do not.** Among 794 adolescents reading 20 Dutch texts, connecting words of cause and contrast (the kind *because* and *but* belong to) improved understanding, mostly in the difficult texts and close to the word itself. Words that only add, such as *also*, made it worse ([Kleijn and others, 2019](https://eric.ed.gov/?id=EJ1219080)).
+- **Headings and overviews change what is remembered**, often without changing how much ([Lorch and Lorch, 1996](https://eric.ed.gov/?id=EJ526856)). Putting the point on top therefore steers the reader to it.
+- **Shortening sentences to satisfy a formula does not make a text clear.** An early and often cited paper argues against using readability formulas to guide writing ([Davison and Kantor, 1982](https://eric.ed.gov/?id=EJ257811)).
+- **Unexplained abbreviations put readers off.** In an experiment with 98 students, they made a passage feel harder. The article is partly opinion, and it measured how the text felt, not what was understood. It adds that writers overestimate how familiar their own abbreviations are ([APS Observer](https://www.psychologicalscience.org/observer/alienating-the-audience-how-abbreviations-hamper-scientific-communication)).
+
+#### What plain-language guidelines say
+
+These are the United States government's guidelines. They rest on practice more than on experiments.
+
+- **On connecting words**, writers leave them out far more often than they overdo them, because "as writers familiar with our own material, we think they aren't needed" ([style](https://digital.gov/guides/plain-language/writing/style)).
+- **On cross-references**, which is what an ID is, repeat brief material in place of a reference to it. Where a reference stays, it must describe what it points to, so that readers "can decide if they need to read it" ([cross-references](https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/design/minimize-cross-references.md)).
+- **On two audiences**, mixing what each needs makes it harder for both to find their part ([separate audiences](https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/audience/address-separate-audiences-separately.md)).
+- **On testing**, ask 6 to 9 readers to say in their own words what each part means, and avoid questions they can answer with yes or no. Wherever they misunderstand, the document is at fault ([paraphrase testing](https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/test/paraphrase-testing.md)).
+
+#### How the fourth remedy should read
+
+"Full sentences, not short ones" sets up a choice that the sources do not make. Both kinds of source want sentences that are complete, short enough to follow, and joined where one is the reason for the next. Agents here already write short sentences: the median has 11 words in narratives and 12 in threads. What narratives lack is the joining. The remedy should therefore ask for complete sentences that say how each fact bears on the last, and leave their length alone.
+
 ## Recommendation
 
 Go cheapest and surest first, and measure before and after each step. The trial found little filler to remove; the length is in long sentences, chained clauses, ID lists, and volume. Budgets, structure rules, and shorter inputs reach that without a model. A rewriter, hosted or local, is the last step, taken only on evidence.
