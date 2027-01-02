@@ -3,10 +3,10 @@ id: S-1160
 type: story
 nature: remediation
 title: "agent.test.ts fails under load: two of its tests go on before the hub has handled a closed connection"
-status: validate
+status: done
 owner: alex
 created: 2027-01-02T08:59:19Z
-updated: 2027-01-02T12:25:00Z
+updated: 2027-01-02T12:26:02Z
 transitions:
   - to: ready
     at: 2027-01-02T11:48:16Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2027-01-02T12:25:00Z
     by: flai
+  - to: done
+    at: 2027-01-02T12:26:02Z
+    by: orchestrator
 tags: [dashboard, tests]
 topics: [testing]
 touches: [flaiover/src/lib/server/agent.test.ts, design/issues/I-0584-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md, design/issues/summary.md]
@@ -158,3 +161,15 @@ No touch is a folder. What co-change lists, such as `flai/internal/hostapi/write
 - **Cost of delay, 25 USD a week:** flai's figure from the inputs, unchanged. The race is still on main, and one loss of 10m is all there is to go by.
 - **No `after`:** the story reads no other open story's output. `connectedWithin` is on main already.
 - 2027-01-02T12:25:00Z: moved to validate: approved by orchestrator at 2027-01-02T12:23:51Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 92ced7ef1163c6ed09dba3eebf62b6daec0f6a68
+- Lane: S-1160-20270102T122502Z
+- Enqueued verified: 92ced7ef1163c6ed09dba3eebf62b6daec0f6a68
+- At: 2027-01-02T12:26:02Z
+
+Verdict: both criteria are met at 92ced7ef1163c6ed09dba3eebf62b6daec0f6a68, and nothing found blocks acceptance.
+
+- 1: flaiover/src/lib/server/agent.test.ts
+- 2: design/issues/I-0584-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md, design/issues/summary.md

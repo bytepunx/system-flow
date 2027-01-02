@@ -6,9 +6,11 @@ title: A container flai serve could not stop is stopped only in a shell, with do
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:32Z
-updated: 2027-01-02T08:59:32Z
+updated: 2027-01-02T12:26:02Z
 transitions: []
-tags: []
+tags: [cli]
+topics: [docker, harness]
+touches: [flai/internal/serve/container_left.go, flai/internal/serve/container_left_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go, flai/internal/serve/stop.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/agents_state.go, flai/internal/serve/serve.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0532-a-container-flai-serve-could-not-stop-is-stopped-only-in-a-shell-with-docker.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -35,6 +37,7 @@ This story remediates [I-0532](../../../design/issues/I-0532-a-container-flai-se
 - [ ] I-0532 is closed with `flai issue close I-0532 --reason` saying what fixed it
 
 ## Tasks
+- T-5064 flai serve records a container it could not stop and stops it itself, every minute until it is gone
 
 ## Notes
 
