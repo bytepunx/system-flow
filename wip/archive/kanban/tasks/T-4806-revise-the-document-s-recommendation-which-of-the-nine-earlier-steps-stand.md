@@ -3,16 +3,37 @@ id: T-4806
 type: task
 nature: research
 title: "Revise the document's recommendation: which of the nine earlier steps stand, which change, and what is proposed instead"
-status: backlog
+status: done
 parent: S-1116
 owner: alex
 created: 2026-12-31T05:17:37Z
-updated: 2026-12-31T05:17:37Z
-transitions: []
+updated: 2027-01-02T10:37:33Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:30:56Z
+    by: agent-S-1116
+  - to: in-progress
+    at: 2027-01-02T10:30:57Z
+    by: agent-S-1116
+  - to: done
+    at: 2027-01-02T10:37:33Z
+    by: agent-S-1116
 stream: S-1116
 tags: [template]
 touches: [design/system/agent-prose.md, design/system/README.md]
 after: [T-4805]
+usage:
+  source: log
+  seconds: 396
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 377
+      output: 36041
+      cache_read: 2946633
+      cache_write: 274507
+      cost: 3.0434
 ---
 # T-4806 Revise the document's recommendation: which of the nine earlier steps stand, which change, and what is proposed instead
 

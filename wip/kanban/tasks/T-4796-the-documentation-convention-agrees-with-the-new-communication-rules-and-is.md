@@ -3,16 +3,37 @@ id: T-4796
 type: task
 nature: improvement
 title: The documentation convention agrees with the new communication rules and is written by them, in the template and here
-status: backlog
+status: done
 parent: S-1114
 owner: alex
 created: 2026-12-31T05:04:25Z
-updated: 2026-12-31T05:04:25Z
-transitions: []
+updated: 2027-01-02T10:47:37Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:47:25Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-02T10:47:25Z
+    by: system-flow
+  - to: done
+    at: 2027-01-02T10:47:37Z
+    by: agent-S-1114
 stream: S-1114
 tags: [template]
 touches: [template/root/design/conventions/documentation.md, design/conventions/documentation.md, template/CHANGELOG.md]
 after: [T-4795]
+usage:
+  source: log
+  seconds: 12
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 5
+      output: 2486
+      cache_read: 578490
+      cache_write: 34196
+      cost: 0.439
 ---
 # T-4796 The documentation convention agrees with the new communication rules and is written by them, in the template and here
 

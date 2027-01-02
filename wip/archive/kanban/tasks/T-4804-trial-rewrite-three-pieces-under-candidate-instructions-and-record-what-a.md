@@ -24,16 +24,16 @@ touches: [design/system/agent-prose.md]
 after: [T-4803]
 usage:
   source: log
-  seconds: 285
+  seconds: 286
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 104
-      output: 563
-      cache_read: 1952560
-      cache_write: 563336
-      cost: 2.0843
+      input: 366
+      output: 34991
+      cache_read: 2860734
+      cache_write: 266505
+      cost: 2.9547
 ---
 # T-4804 Trial: rewrite three pieces under candidate instructions and record what a reader with no context understands of each version
 

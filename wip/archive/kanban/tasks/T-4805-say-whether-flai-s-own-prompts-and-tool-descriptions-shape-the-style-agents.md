@@ -3,11 +3,11 @@ id: T-4805
 type: task
 nature: research
 title: Say whether flai's own prompts and tool descriptions shape the style agents write in, and whether rewriting them is worth a story
-status: in-progress
+status: done
 parent: S-1116
 owner: alex
 created: 2026-12-31T05:17:25Z
-updated: 2027-01-02T10:29:11Z
+updated: 2027-01-02T10:30:32Z
 transitions:
   - to: ready
     at: 2027-01-02T10:29:10Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2027-01-02T10:29:11Z
     by: agent-S-1116
+  - to: done
+    at: 2027-01-02T10:30:32Z
+    by: agent-S-1116
 stream: S-1116
 tags: [template]
 touches: [design/system/agent-prose.md]
 after: [T-4804]
+usage:
+  source: log
+  seconds: 81
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 149
+      output: 14220
+      cache_read: 1162560
+      cache_write: 108304
+      cost: 1.2007
 ---
 # T-4805 Say whether flai's own prompts and tool descriptions shape the style agents write in, and whether rewriting them is worth a story
 

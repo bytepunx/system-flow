@@ -7,7 +7,7 @@ status: ready
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:41Z
-updated: 2027-01-02T10:09:20Z
+updated: 2027-01-02T10:52:03Z
 transitions:
   - to: ready
     at: 2027-01-02T10:05:55Z
@@ -39,15 +39,15 @@ usage:
           cache_write: 742764
           cost: 8.8266
     - kind: orchestrator
-      seconds: 369
+      seconds: 386
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 75
-          output: 465
-          cache_read: 3203626
-          cache_write: 580594
-          cost: 4.8292
+          input: 76
+          output: 469
+          cache_read: 3283841
+          cache_write: 588976
+          cost: 4.9417
     - kind: delegate
       seconds: 114
       estimated: true
@@ -116,8 +116,14 @@ The plan is on TH-1799. Its one choice, when a thread entry gets its read, is se
 
 The two questions above are answered in T-4797 as recommendations for the ADR to settle:
 
-- **Role:** a sub-agent of its own, `cold-reader`, on `haiku` unless a trial shows it misses what `sonnet` finds.
+- **Role:** a sub-agent of its own, `cold-reader`, on `haiku` unless a trial shows it misses what `sonnet` finds. A reader on `opus` gets the same text, as the yardstick for what the two smaller models miss.
 - **Order:** the report is read after the last close-out has passed, because only then does it say what is finally true. It is in the main checkout's `wip/`, so revising it needs no new close-out. This was part of the confirmed answer, so the ADR records it.
+
+Three points come from S-1116, the research on why agent prose is hard to follow. The orchestrator accepted them on TH-1799 on 2027-01-02, and they are now in the tasks:
+
+- The agent acts first on the reader's list of what it could not follow, and then compares the reader's account with what it meant (T-4797 and T-4798).
+- The trial of models has the `opus` reader named above (T-4797).
+- The ADR says that the reader is not wholly cold, because Claude Code gives each sub-agent this repository's `CLAUDE.md` (T-4797).
 
 "The report" is read here as the narrative's Current state and Next steps, the two sections the review page shows. The first criterion's "no narrative" then means the rest of that file: the reader gets those two sections as text, not the narrative.
 
@@ -141,7 +147,7 @@ No touch is a folder. Left out, from what co-change lists and what a search foun
 - The settings and dashboard files. The new sub-agent gets no `agent.roles` entry and no page of its own. Its runs and their cost are recorded by its name without a change (ADR-0370).
 - `code-quality.md`, `git.md`, and the other conventions, which changed beside `delegation.md` in wider edits and do not describe this step.
 
-The story names no other in `after`, because it reads no other story's output. S-1001 turns the sub-agents' definitions into role files and S-0998 moves the prompt into one. T-4798, T-4799, and T-4800 say what to do if those are on main first.
+The story names no other in `after`, because it reads no other story's output. The three points from S-1116 are written out in the tasks, so the story does not wait for its document. S-1001 turns the sub-agents' definitions into role files and S-0998 moves the prompt into one. T-4798, T-4799, and T-4800 say what to do if those are on main first.
 
 - **Forecast, 46m:** flai's figure for the 20 touches, unchanged. It was 52m for 19 touches on 2026-12-31. flai's measured pace has since got quicker, which outweighs the added file. Two stories that changed nearly the same files took 32m (S-1090, the verifier's review beside the close-out) and 1h52m (S-1069, the verifier's review before every move), so the figure lies between them.
 - **Cost of delay, 87.71 USD a week:** flai's figure, unchanged. It is this story's share of the 225 USD a week on its epic, E-0047: 46m of the 1h58m forecast for the epic's three open stories. The epic's figure comes from the 1h30m a week of lost time decided on TH-1798, the plan of S-1114, at 150 USD an hour. The story has no input of its own, so that `flai cod` keeps working its share out from the epic. The share changes when a forecast in the epic does; this is the one of 2027-01-02.

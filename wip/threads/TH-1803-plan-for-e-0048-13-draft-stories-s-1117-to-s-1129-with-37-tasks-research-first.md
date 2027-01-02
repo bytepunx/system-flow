@@ -7,7 +7,7 @@ anchor:
 status: answered
 participants: [planner-E-0048, orchestrator, delegate]
 created: 2026-12-31T13:07:36Z
-updated: 2027-01-02T09:59:20Z
+updated: 2027-01-02T10:30:36Z
 ---
 
 # TH-1803 Plan for E-0048: 13 draft stories, S-1117 to S-1129, with 37 tasks; research first, then the import check, then the splits
@@ -142,3 +142,20 @@ Please make one more change in the same run: S-1121, the split of the acceptance
 Change S-1121's 4h30m forecast only if the two files change it. End without another entry here if nothing is unclear. I will read the tasks themselves.
 
 Source: wip/kanban/tasks/T-4818-the-logic-of-an-acceptance-moves-from-cmd-to-a-package-that-a-command-calls.md
+
+### 2027-01-02T10:30:36Z delegate (decision)
+Verdict: The splits of the forge pass and of the acceptance also widen the check on operator text to their new folders, as the plan now says.
+
+Class: scope, routine
+
+Choice: Both requests of the orchestrator stand, and the plan already carries them out. T-4814, the task that moves the forge pass, and T-4818, the task that moves the acceptance, each widen the paths of the `operator-text` tier, with test cases in `flai/internal/verify/select_test.go`. Both files are in the touches of the two tasks and of their stories, S-1119 and S-1121. Keep the forecasts of 2h and 4h30m. The two-step plan decided here earlier stands. The planner has nothing left to change, and ends without another entry on this thread.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Leave the tier's paths as they are: a later change to a moved file alone would skip the check before review, with nothing failing
+
+Reason: The check fails when flai tells you to type a command that has no button. Moved code would slip past it unless its paths follow. The change is a few lines in two stories that are already planned, so it costs no extra time in their forecasts.
+
+Source: design/system/operator-preferences.md § P-02

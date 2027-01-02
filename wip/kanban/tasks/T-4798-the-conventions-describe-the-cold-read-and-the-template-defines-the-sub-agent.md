@@ -7,7 +7,7 @@ status: backlog
 parent: S-1115
 owner: alex
 created: 2026-12-31T05:11:38Z
-updated: 2026-12-31T05:11:38Z
+updated: 2027-01-02T10:51:46Z
 transitions: []
 stream: S-1115
 tags: [template]
@@ -22,7 +22,7 @@ It waits for T-4797, because the ADR settles the role, its name, its model, and 
 
 Change the template's copies first, then put the same words in this repository's copies, above the marker.
 
-- **`delegation.md`.** Describe the step for the story's agent: which text is read and when, that the sub-agent is given the text and nothing else about the story, the three questions it answers, how the agent revises, and that the read is recorded in the narrative's Decisions with what the reader missed. Say that it refuses nothing. The convention opens by saying the template defines two sub-agents, which becomes three. Add a few lines for the reader itself beside "As an explorer or a verifier", because it does not prime.
+- **`delegation.md`.** Describe the step for the story's agent: which text is read and when, that the sub-agent is given the text and nothing else about the story, the three questions it answers, how the agent revises, and that the read is recorded in the narrative's Decisions with what the reader missed. On revising, say that the agent starts with the reader's list of what it could not follow, because the list shows what to fix, name by name. It then compares the reader's account with what it meant. Say that the read refuses nothing. The convention opens by saying the template defines two sub-agents, which becomes three. Add a few lines for the reader itself beside "As an explorer or a verifier", because it does not prime.
 - **`work-management.md`.** Add one sentence where the move to review is described, pointing to `delegation.md`. Do not repeat the step there.
 - **`cold-reader.md`.** The definition says who the reader stands in for: someone arriving cold, who has seen nothing of the work. It answers in its own words what was done, what is true now, and what the operator has to do next. Then it lists each ID, term, or sentence it could not understand from the text alone. It does not prime, look anything up, score the style, or rewrite the text.
 - **`template/CHANGELOG.md`.** Add an entry under `## Unreleased`, naming the ADR.
@@ -34,6 +34,7 @@ If S-1001, which makes the explorer and the verifier role files, is on main by t
 ## Done when
 
 - Criteria 1 to 5 of the story can each be pointed to in `delegation.md`, and both copies of each convention are the same above the marker.
+- `delegation.md` tells the agent to act on the reader's list before it compares the reader's account with what it meant.
 - The definition names its model and a `tools` line that `flai guard` counts as read-only, and nothing in it asks for the story's context.
 - No sentence in the two conventions still says there are only two sub-agents.
 - `scripts/template-test.sh` passes, and `flai check --strict` and the markdown lint are clean for the story.

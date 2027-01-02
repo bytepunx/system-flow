@@ -3,15 +3,36 @@ id: T-4794
 type: task
 nature: improvement
 title: The design says who reads agent prose, and that a writing rule carries its reason
-status: backlog
+status: done
 parent: S-1114
 owner: alex
 created: 2026-12-31T05:04:05Z
-updated: 2027-01-02T09:21:11Z
-transitions: []
+updated: 2027-01-02T10:45:42Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:45:34Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-02T10:45:34Z
+    by: system-flow
+  - to: done
+    at: 2027-01-02T10:45:42Z
+    by: agent-S-1114
 stream: S-1114
 tags: [template]
 touches: [design/system/conventions.md, design/system/documentation-standard.md]
+usage:
+  source: log
+  seconds: 8
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2
+      output: 1124
+      cache_read: 261627
+      cache_write: 15465
+      cost: 0.1985
 ---
 # T-4794 The design says who reads agent prose, and that a writing rule carries its reason
 

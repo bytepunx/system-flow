@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 51
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 8
-      output: 25
-      cache_read: 413708
-      cache_write: 16011
-      cost: 0.3559
+      input: 55
+      output: 5248
+      cache_read: 429032
+      cache_write: 39968
+      cost: 0.4431
 ---
 # T-4803 Check the seven remedies against Anthropic's guidance and the research on readers without context
 

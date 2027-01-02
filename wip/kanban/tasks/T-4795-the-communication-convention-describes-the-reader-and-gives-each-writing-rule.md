@@ -3,16 +3,37 @@ id: T-4795
 type: task
 nature: improvement
 title: The communication convention describes the reader and gives each writing rule its reason, in the template and here
-status: backlog
+status: done
 parent: S-1114
 owner: alex
 created: 2026-12-31T05:04:15Z
-updated: 2027-01-02T09:21:18Z
-transitions: []
+updated: 2027-01-02T10:47:00Z
+transitions:
+  - to: ready
+    at: 2027-01-02T10:46:48Z
+    by: system-flow
+  - to: in-progress
+    at: 2027-01-02T10:46:48Z
+    by: system-flow
+  - to: done
+    at: 2027-01-02T10:47:00Z
+    by: agent-S-1114
 stream: S-1114
 tags: [template]
 touches: [template/root/design/conventions/communication.md, design/conventions/communication.md, template/root/design/conventions/README.md, design/conventions/README.md]
 after: [T-4794]
+usage:
+  source: log
+  seconds: 12
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 2
+      output: 1198
+      cache_read: 278746
+      cache_write: 16477
+      cost: 0.2115
 ---
 # T-4795 The communication convention describes the reader and gives each writing rule its reason, in the template and here
 

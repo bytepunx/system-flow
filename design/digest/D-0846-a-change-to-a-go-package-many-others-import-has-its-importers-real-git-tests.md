@@ -2,9 +2,9 @@
 id: D-0846
 title: A change to a Go package many others import has its importers' real-git tests run as several parallel scripts/integration.sh --packages calls, not one flai test --suite integration-changed, which takes every importer on one core
 kind: decision
-sources: [S-1104, S-1095, S-1092, S-1085]
+sources: [S-1104, S-1095, S-1092, S-1085, S-1235]
 topics: [testing, go, code]
-paths: [scripts/integration.sh, system-flow.yaml]
+paths: [scripts/integration.sh, system-flow.yaml, scripts/flaiover-install.sh]
 date: 2026-12-31
 status: active
 absorbed_by: ""
@@ -23,4 +23,6 @@ For scale, the single run took 14m5s for the six packages S-1085's run selected,
 
 Each call takes one core, so the number of parts is the number of cores used, beside any other story's close-out. A package with few importers needs no split: S-1078's run on `flai/internal/releaseserver` took 1.7 s.
 
-Sources: S-1104, S-1095, S-1092, S-1085 (`wip/archive/agents/<story>.md`), S-1078 (`wip/archive/agents/S-1078.md`).
+S-1235 split its run the same way, and two parts stopped because several parts installed flaiover's dependencies at once (`wip/archive/agents/S-1235.md`, Decisions). In a worktree each call of `scripts/integration.sh` first runs `scripts/flaiover-install.sh --if-needed`. So run that script once, and let it end, before the parts start side by side.
+
+Sources: S-1235, S-1104, S-1095, S-1092, S-1085 (`wip/archive/agents/<story>.md`), S-1078 (`wip/archive/agents/S-1078.md`).

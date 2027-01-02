@@ -3,15 +3,28 @@ id: S-1114
 type: story
 nature: improvement
 title: The communication and documentation conventions describe the reader and give each writing rule its reason
-status: ready
+status: review
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:29Z
-updated: 2027-01-02T10:09:20Z
+updated: 2027-01-02T10:51:53Z
 transitions:
   - to: ready
     at: 2027-01-02T09:25:47Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T10:44:55Z
+    by: agent-S-1114
+  - to: review
+    at: 2027-01-02T10:51:53Z
+    by: agent-S-1114
+blocked:
+  - from: 2027-01-02T10:44:57Z
+    until: 2027-01-02T10:45:33Z
+    reason: awaiting the operator on TH-1798
+  - from: 2027-01-02T10:45:37Z
+    until: 2027-01-02T10:46:53Z
+    reason: awaiting the operator on TH-1798
 tags: [template]
 topics: [communication, documentation]
 touches: [template/root/design/conventions/communication.md, template/root/design/conventions/documentation.md, design/conventions/communication.md, design/conventions/documentation.md, template/root/design/conventions/README.md, design/conventions/README.md, template/CHANGELOG.md, design/system/conventions.md, design/system/documentation-standard.md]
@@ -24,9 +37,32 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 425
+  priced_by: harness
+  turns:
+    - day: 2027-01-02
+      test_runs: 1
+      work: 20
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 7
+      cost: 0.5231
+      last: 2027-01-02T10:50:50Z
+  models:
+    - model: claude-opus-5-6
+      input: 48
+      output: 23455
+      cache_read: 5458354
+      cache_write: 322653
+      cost: 4.1422
+    - model: claude-sonnet-5-6
+      input: 18
+      output: 18472
+      cache_read: 280627
+      cache_write: 124121
+      cost: 0.5231
   strategic:
     - kind: planner
       seconds: 424
@@ -39,15 +75,15 @@ usage:
           cache_write: 336202
           cost: 4.4793
     - kind: orchestrator
-      seconds: 323
+      seconds: 435
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 42
-          output: 321
-          cache_read: 1537731
-          cache_write: 317539
-          cost: 2.3642
+          input: 59
+          output: 411
+          cache_read: 2519160
+          cache_write: 462062
+          cost: 3.7937
 cost_of_delay:
   value: 70.55
   by: planner-S-1114
@@ -61,6 +97,55 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T09:23:53Z
+evidence:
+  - criterion: "The communication convention opens its rules by describing the reader: the operator, arriving cold after hours away, between other work, who has not seen what the agent did and does not remember what an ID stands for"
+    commit: a15a257197bd7688741e11a5344af86ef4c04e63
+    files: [design/conventions/communication.md, template/root/design/conventions/communication.md]
+    test: "verifier's review at the commit: the paragraph opening Rules describes the reader"
+    by: agent-S-1114
+    at: 2027-01-02T10:51:43Z
+  - criterion: Each writing rule in the communication convention says why it exists, in a few words
+    commit: a15a257197bd7688741e11a5344af86ef4c04e63
+    files: [design/conventions/communication.md, template/root/design/conventions/communication.md]
+    test: "verifier's review at the commit: each writing rule gives its reason"
+    by: agent-S-1114
+    at: 2027-01-02T10:51:43Z
+  - criterion: "The rule on IDs says an ID is a link for the reader who wants to dig in, and that where an ID first appears in a piece, a parenthetical or an aside beside it recalls what the thing is; the rule gives one example that does this and one that does not"
+    commit: a15a257197bd7688741e11a5344af86ef4c04e63
+    files: [design/conventions/communication.md, template/root/design/conventions/communication.md]
+    test: "verifier's review at the commit: the first rule under How to write it, with its two example lines"
+    by: agent-S-1114
+    at: 2027-01-02T10:51:43Z
+  - criterion: "The rules \"one idea per sentence\" and \"short sentences\" give way to a rule that asks for full sentences which say how they relate, with \"because\" and \"so\" kept; \"leave things out rather than compressing them in\" stays"
+    commit: a15a257197bd7688741e11a5344af86ef4c04e63
+    files: [design/conventions/communication.md, template/root/design/conventions/communication.md]
+    test: verifier's review at the commit, and a search for the old wording in design/conventions, design/system, and template
+    by: agent-S-1114
+    at: 2027-01-02T10:51:43Z
+  - criterion: A rule says a report or a thread entry for the operator opens with a few lines that stand alone for the operator, with the detailed record for agents below them
+    commit: a15a257197bd7688741e11a5344af86ef4c04e63
+    files: [design/conventions/communication.md, template/root/design/conventions/communication.md]
+    test: "verifier's review at the commit: the second rule under What to say"
+    by: agent-S-1114
+    at: 2027-01-02T10:51:43Z
+  - criterion: "The documentation convention's \"write plainly\" rule agrees with the communication convention's new rules and does not repeat them"
+    commit: a15a257197bd7688741e11a5344af86ef4c04e63
+    files: [design/conventions/documentation.md, template/root/design/conventions/documentation.md]
+    test: "verifier's review at the commit: Write plainly links communication.md and repeats none of it"
+    by: agent-S-1114
+    at: 2027-01-02T10:51:43Z
+  - criterion: Both conventions are themselves written as their rules ask
+    commit: a15a257197bd7688741e11a5344af86ef4c04e63
+    files: [design/conventions/communication.md, design/conventions/documentation.md, template/root/design/conventions/communication.md, template/root/design/conventions/documentation.md]
+    test: verifier's second review at the commit, after the fix of the rule that had no reason
+    by: agent-S-1114
+    at: 2027-01-02T10:51:43Z
+  - criterion: "The change is made in `template/` and in this repository's `design/conventions/` in the same story, and no rule that reports on failures, questions, or decisions is lost in the rewrite"
+    commit: a15a257197bd7688741e11a5344af86ef4c04e63
+    files: [design/conventions/communication.md, design/conventions/documentation.md, template/root/design/conventions/communication.md, template/root/design/conventions/documentation.md]
+    test: diff of the two copies above the marker is empty, and the verifier went through every old rule one by one
+    by: agent-S-1114
+    at: 2027-01-02T10:51:43Z
 ---
 # S-1114 The communication and documentation conventions describe the reader and give each writing rule its reason
 
@@ -74,14 +159,14 @@ Claude models write better from a description of the reader than from a list of 
 
 ## Acceptance criteria
 
-- [ ] The communication convention opens its rules by describing the reader: the operator, arriving cold after hours away, between other work, who has not seen what the agent did and does not remember what an ID stands for
-- [ ] Each writing rule in the communication convention says why it exists, in a few words
-- [ ] The rule on IDs says an ID is a link for the reader who wants to dig in, and that where an ID first appears in a piece, a parenthetical or an aside beside it recalls what the thing is; the rule gives one example that does this and one that does not
-- [ ] The rules "one idea per sentence" and "short sentences" give way to a rule that asks for full sentences which say how they relate, with "because" and "so" kept; "leave things out rather than compressing them in" stays
-- [ ] A rule says a report or a thread entry for the operator opens with a few lines that stand alone for the operator, with the detailed record for agents below them
-- [ ] The documentation convention's "write plainly" rule agrees with the communication convention's new rules and does not repeat them
-- [ ] Both conventions are themselves written as their rules ask
-- [ ] The change is made in `template/` and in this repository's `design/conventions/` in the same story, and no rule that reports on failures, questions, or decisions is lost in the rewrite
+- [x] The communication convention opens its rules by describing the reader: the operator, arriving cold after hours away, between other work, who has not seen what the agent did and does not remember what an ID stands for
+- [x] Each writing rule in the communication convention says why it exists, in a few words
+- [x] The rule on IDs says an ID is a link for the reader who wants to dig in, and that where an ID first appears in a piece, a parenthetical or an aside beside it recalls what the thing is; the rule gives one example that does this and one that does not
+- [x] The rules "one idea per sentence" and "short sentences" give way to a rule that asks for full sentences which say how they relate, with "because" and "so" kept; "leave things out rather than compressing them in" stays
+- [x] A rule says a report or a thread entry for the operator opens with a few lines that stand alone for the operator, with the detailed record for agents below them
+- [x] The documentation convention's "write plainly" rule agrees with the communication convention's new rules and does not repeat them
+- [x] Both conventions are themselves written as their rules ask
+- [x] The change is made in `template/` and in this repository's `design/conventions/` in the same story, and no rule that reports on failures, questions, or decisions is lost in the rewrite
 
 ## Tasks
 

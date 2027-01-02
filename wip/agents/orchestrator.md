@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3157.1699
-accrued_seconds: 1707711
-tasks_completed: 7630
-last_run: 2027-01-02T10:29:19Z
+accrued_cost: 3164.8966
+accrued_seconds: 1708548
+tasks_completed: 7650
+last_run: 2027-01-02T10:51:30Z
 ---
 
 # Orchestrator activity
@@ -53465,6 +53465,146 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 35
 - Cost: 0.0000 USD
 
+### 2027-01-02T10:30:01Z
+
+- Summary: Moved S-1148 to ready, the only promotion candidate, rank 1 at 45.35/h with 7 of 10 ready places taken, and ordered the ready column by wsjf: it stands fourth, between S-0997 at 88.23/h and S-1118 at 26.26/h
+- Items: S-1148
+- Seconds: 40
+- Cost: 0.5721 USD, estimated
+
+### 2027-01-02T10:30:46Z
+
+- Summary: Published nothing after the acceptance of S-1235, the test fix that held flai's releases: release_evaluate says the threshold is not met, with 0 accepted stories pending against a count of 1 and a value of 0 against 1000 USD a week
+- Items: S-1235
+- Seconds: 45
+- Cost: 0.3119 USD, estimated
+
+### 2027-01-02T10:31:25Z
+
+- Summary: S-1148, the story that makes flai's auto-upgrade wait for the assistant's answer, is approved, finalized, and in `ready`.
+- Items: none
+- Seconds: 39
+- Cost: 0.1104 USD, estimated
+
+### 2027-01-02T10:32:09Z
+
+- Summary: Changed nothing. The delegate's decision on TH-1803 confirms that the splits of the forge pass (S-1119) and of the acceptance (S-1121) widen the operator-text check to their new folders; I read T-4814 and T-4818, and both tasks and stories carry the note and the two touches. S-1148, the auto-upgrade that waits for the assistant's answer, was already finalized and in ready from the last run, fourth at 45.35/h by wsjf, and the column's order matches the policy. Nothing to promote. S-1120 and S-1123 stay drafts, as TH-1826 decides.
+- Items: S-1148, S-1119, S-1121
+- Seconds: 39
+- Cost: 0.7826 USD, estimated
+
+### 2027-01-02T10:32:41Z
+
+- Summary: Published nothing after the acceptance of S-1235, the test fix that held flai's releases: release_evaluate says the threshold is not met, with 0 accepted stories pending against a count of 1 and a value of 0 against 1000 USD a week. The release run for flai/v1.144.4 was still in progress when I looked; the newest published flai release is 1.140.0.
+- Items: S-1235
+- Seconds: 32
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:33:16Z
+
+- Summary: I changed nothing this run, because all four reasons were already settled.
+- Items: none
+- Seconds: 35
+- Cost: 0.2024 USD, estimated
+
+### 2027-01-02T10:39:32Z
+
+- Summary: Left draft S-1149 as it is and opened no thread: its planner is still running (started 2027-01-02T10:27:57Z) and has written its tags, topics, touches, and three tasks. flai promote --drafts lists it as incomplete, rank 6 by wsjf, with no forecast duration, no forecast delivery, and no cost of delay value, which the planner writes next. To be judged for finalizing once they are set.
+- Items: S-1149
+- Seconds: 27
+- Cost: 0.5530 USD, estimated
+
+### 2027-01-02T10:40:05Z
+
+- Summary: S-1149, the fix for failed starts that don't give the reason and Why, stays a draft for now. I've logged that and am ending this run.
+- Items: none
+- Seconds: 33
+- Cost: 0.1540 USD, estimated
+
+### 2027-01-02T10:41:19Z
+
+- Summary: Answered TH-1877, citing design/issues/I-0581-an-assistant-s-turn-or-a-start-flai-serve-makes-on-its-own-that-fails-for-a.md § Instances
+- Items: S-1149
+- Seconds: 27
+- Cost: 0.7200 USD, estimated
+
+### 2027-01-02T10:41:56Z
+
+- Summary: Approved the plan for S-1149 on TH-1877 and resolved the thread: its four tasks cover both failures I-0581 names and match the code. Finalized the draft S-1149, listed complete by flai promote --drafts at 20.45/h (wsjf), value 37.50 USD a week over a forecast of 1h50m.
+- Items: S-1149
+- Seconds: 37
+- Cost: 0.3184 USD, estimated
+
+### 2027-01-02T10:42:31Z
+
+- Summary: Promoted S-1149 to ready, rank 1 and the only candidate of flai promote --candidates at 20.45/h, with the ready column at 8 of 10. Ordered the column by wsjf: S-1149 is sixth, after S-1118 (26.26/h) and before S-1147 (19.23/h).
+- Items: S-1149
+- Seconds: 35
+- Cost: 0.4888 USD, estimated
+
+### 2027-01-02T10:43:04Z
+
+- Summary: S-1149 is planned, finalized, and in `ready`, sixth of nine in the pull order. This story makes a failed agent start, or a failed assistant answer, show why a provider's key has to be set in a shell, with a link to the operators guide.
+- Items: none
+- Seconds: 33
+- Cost: 0.1123 USD, estimated
+
+### 2027-01-02T10:44:38Z
+
+- Summary: Answered TH-1798, citing wip/kanban/stories/S-1114-the-communication-and-documentation-conventions-describe-the-reader-and-give.md § Acceptance criteria
+- Items: S-1114
+- Seconds: 57
+- Cost: 0.8552 USD, estimated
+
+### 2027-01-02T10:45:08Z
+
+- Summary: Answered TH-1799, citing wip/kanban/stories/S-1115-before-review-a-reader-with-none-of-the-story-s-context-reads-what-the-story.md § Acceptance criteria
+- Items: S-1115
+- Seconds: 30
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:45:43Z
+
+- Summary: Accepted the findings of S-1116, the research on agent prose, into two approved plans, after checking them against its trial on the branch story/S-1116: four corrections to S-1114, the writing conventions, on TH-1798, and three points to S-1115, the cold read before review, on TH-1799. Asked each story's planner to write them into T-4794 to T-4796, T-4797, and T-4798. Both threads stay open until the tasks are updated. By wsjf the two stories are first and second in ready, at 114.41/h and 114.4/h.
+- Items: S-1114, S-1115
+- Seconds: 35
+- Cost: 0.2250 USD, estimated
+
+### 2027-01-02T10:46:18Z
+
+- Summary: Took no action on the planned reason for S-1149, the fix for failed starts that do not say why a key stays in a shell: the run before this one approved its plan on TH-1877, finalized it, and moved it to ready, where it stands sixth by wsjf at 20.45/h, and the column is already in policy order.
+- Items: S-1149
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2027-01-02T10:46:55Z
+
+- Summary: Resolved TH-1798, the plan thread of S-1114, the rewrite of the writing conventions: the story started at 2027-01-02T10:44:55Z, and its agent applies the four accepted corrections itself, as its narrative's Decisions record. The open thread was recorded as the story's block. TH-1799 stays open until S-1115's planner has updated its tasks, or its agent takes the three points up.
+- Items: S-1114
+- Seconds: 37
+- Cost: 0.4618 USD, estimated
+
+### 2027-01-02T10:47:29Z
+
+- Summary: All three reasons are handled, and none of them needs anything from you. The findings of S-1116, the research on why agent prose is hard to follow, are now accepted into the two stories they affect.
+- Items: none
+- Seconds: 34
+- Cost: 0.4405 USD, estimated
+
+### 2027-01-02T10:51:01Z
+
+- Summary: Recommended an answer on TH-1878, citing design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md § Decision
+- Items: S-1150
+- Seconds: 158
+- Cost: 1.4183 USD, estimated
+
+### 2027-01-02T10:51:30Z
+
+- Summary: Enqueued S-1116, the research on why agent prose is hard to follow, first in the merge queue at d00f1ec722e7: the close-out passed there, the verifier found all six criteria met, and the preview listed no blocker (cost of delay 66.74 USD a week, forecast 35m)
+- Items: S-1116
+- Seconds: 29
+- Cost: 0.0000 USD
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -55280,4 +55420,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T10:26:47Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-02T10:31:58Z
+
+- Call: `git for-each-ref --sort=-creatordate --count=4 --format=%(refname:short) %(creatordate:iso) refs/tags`
 - Needs: none

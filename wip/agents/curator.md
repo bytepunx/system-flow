@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 736.2940
-accrued_seconds: 132129
-tasks_completed: 521
-last_run: 2027-01-02T10:13:02Z
+accrued_cost: 738.8456
+accrued_seconds: 132431
+tasks_completed: 522
+last_run: 2027-01-02T10:35:11Z
 ---
 
 # Curator activity
@@ -4178,3 +4178,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0317, D-0554, D-0738, D-0749, D-0827, D-0869, D-0870
 - Seconds: 371
 - Cost: 1.7631 USD, estimated
+
+### 2027-01-02T10:35:11Z
+
+- Summary: Curation is finished: took in S-1235, the only story with candidates since the last run; wrote D-0871 (a flai Go test that expects the operator's name sets the configuration's author itself, since the account differs on GitHub and the failure left the flai releases 1.141.0 to 1.144.2 unpublished, from I-0642, TH-1857 and TH-1853) and D-0872 (a `flai serve` test that reads an assistant's conversation while its turn runs waits until the turn is recorded); merged S-1235 into D-0492 (faults are put in with `go test -overlay`), D-0554 (a story's agent works short tasks itself), D-0616 (a test resolves a temporary folder that is a symbolic link) and D-0846 (parallel `scripts/integration.sh --packages` calls, now with the advice to run `scripts/flaiover-install.sh --if-needed` once before them); left out its task plan and its choice not to sync again after a passing close-out, which are progress or already in the design; absorbed nothing, having run a design search on all 138 active titles, judged most by the headings it returned, and compared only D-0724, D-0768 and D-0815 with the text of their closest ADRs; `flai digest compact` compacted nothing and changed no citers.
+- Trigger: accepted S-1235
+- Items: D-0492, D-0554, D-0616, D-0846, D-0871, D-0872
+- Seconds: 302
+- Cost: 2.5516 USD, estimated

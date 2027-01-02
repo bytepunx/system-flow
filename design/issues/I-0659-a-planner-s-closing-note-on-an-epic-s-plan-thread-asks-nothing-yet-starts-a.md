@@ -3,10 +3,10 @@ id: I-0659
 title: A planner's closing note on an epic's plan thread asks nothing, yet starts a delegate run and then a planner run, and no agent may resolve the thread
 class: efficiency
 status: open
-count: 2
+count: 3
 first_reported: 2027-01-02T09:45:31Z
-last_reported: 2027-01-02T10:02:05Z
-updated: 2027-01-02T10:02:05Z
+last_reported: 2027-01-02T10:30:41Z
+updated: 2027-01-02T10:30:41Z
 ---
 
 # I-0659 A planner's closing note on an epic's plan thread asks nothing, yet starts a delegate run and then a planner run, and no agent may resolve the thread
@@ -31,5 +31,10 @@ Shown by TH-1799, the plan of S-1115, in another form: the entry was the orchest
 The cause is in `Summarize` in `flai/internal/inbox/inbox.go`. To a reader who takes no part in it, a thread awaits the operator whenever its newest entry is neither the operator's nor a decision, whoever that entry is for.
 
 What would stop this form: a reply to a planner's thread that is waiting to start that planner, as `threads.RepliesToOwners` finds it, makes the thread await the planner and not the operator.
+
+### 2027-01-02T10:30:41Z
+Shown by TH-1803, the plan of E-0048. The orchestrator replied there twice, at 2027-01-02T09:48:03Z and 09:59:20Z, to ask the planner for one change each to T-4814 and T-4818, and told it to end without another entry. The planner made both changes and wrote nothing, as asked. The orchestrator checked them and logged that it gave no reply, since one would start the planner again for nothing. The thread still read as awaiting the operator, and a delegate run started for it with nothing left to decide.
+
+So the thread stays with the operator after the planner has carried out the request, and not only while it waits to start. What would stop this form: a reply to a planner's thread awaits the planner until its run has read it, and awaits nobody once that run has ended.
 
 ## Remediation

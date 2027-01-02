@@ -8,11 +8,11 @@ wip_limits:
   review: 2
   validate: 1
 order:
-  - S-1114
   - S-1115
   - S-0997
   - S-1148
   - S-1118
+  - S-1149
   - S-1147
   - S-0241
   - S-1014

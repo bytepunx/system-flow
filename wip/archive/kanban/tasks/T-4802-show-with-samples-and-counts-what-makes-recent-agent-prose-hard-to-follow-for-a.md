@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 414
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 34
-      output: 119
-      cache_read: 3175338
-      cache_write: 168850
-      cost: 2.7699
+      input: 427
+      output: 40838
+      cache_read: 3338813
+      cache_write: 311042
+      cost: 3.4485
+    - model: claude-sonnet-5-6
+      input: 68
+      output: 41236
+      cache_read: 2869117
+      cache_write: 354874
+      cost: 1.5866
 ---
 # T-4802 Show with samples and counts what makes recent agent prose hard to follow for a reader arriving cold
 
