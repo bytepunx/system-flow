@@ -3,12 +3,18 @@ id: T-5042
 type: task
 nature: remediation
 title: "flai's markdown lint turns a rule off when its options say enabled: false, as markdownlint does"
-status: backlog
+status: in-progress
 parent: S-1166
 owner: alex
 created: 2027-01-02T11:58:43Z
-updated: 2027-01-02T11:58:43Z
-transitions: []
+updated: 2027-01-02T12:58:55Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:58:55Z
+    by: agent-S-1166
+  - to: in-progress
+    at: 2027-01-02T12:58:55Z
+    by: agent-S-1166
 stream: S-1166
 tags: [cli, mdlint]
 touches: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, docs/users/flai.md, design/system/flai-cli.md]

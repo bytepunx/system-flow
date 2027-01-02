@@ -3,12 +3,18 @@ id: T-4227
 type: task
 nature: feature
 title: A golden test records today's story agent prompt for every situation Prompt branches on
-status: backlog
+status: in-progress
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:07:54Z
-updated: 2027-01-02T09:09:07Z
-transitions: []
+updated: 2027-01-02T12:59:54Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:59:53Z
+    by: agent-S-0998
+  - to: in-progress
+    at: 2027-01-02T12:59:54Z
+    by: agent-S-0998
 stream: S-0998
 tags: [cli]
 touches: [flai/internal/harness/prompt_golden_test.go]

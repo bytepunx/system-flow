@@ -3,12 +3,18 @@ id: T-4228
 type: task
 nature: feature
 title: The roles package parses and checks a story role file, its situations, and its template fields
-status: backlog
+status: in-progress
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:07:58Z
-updated: 2027-01-02T09:09:09Z
-transitions: []
+updated: 2027-01-02T12:59:55Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:59:54Z
+    by: agent-S-0998
+  - to: in-progress
+    at: 2027-01-02T12:59:55Z
+    by: agent-S-0998
 stream: S-0998
 tags: [cli]
 touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/workitem/front-matter-fields.txt]

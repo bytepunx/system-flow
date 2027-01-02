@@ -3,14 +3,17 @@ id: S-1166
 type: story
 nature: remediation
 title: "flai's markdown lint passes over enabled: false in a rule's options, so it applies a rule markdownlint turns off"
-status: ready
+status: in-progress
 owner: alex
 created: 2027-01-02T08:59:26Z
-updated: 2027-01-02T12:58:16Z
+updated: 2027-01-02T12:58:19Z
 transitions:
   - to: ready
     at: 2027-01-02T12:28:24Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T12:58:19Z
+    by: agent-S-1166
 tags: [cli]
 topics: [markdown, lint]
 touches: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, docs/users/flai.md, design/system/flai-cli.md, design/issues/I-0615-flai-s-markdown-lint-passes-over-enabled-false-in-a-rule-s-options-so-it.md, design/issues/summary.md]

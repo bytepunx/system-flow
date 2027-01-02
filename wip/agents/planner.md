@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2732.4059
-accrued_seconds: 311955
-tasks_completed: 699
-last_run: 2027-01-02T12:53:31Z
+accrued_cost: 2736.0645
+accrued_seconds: 312183
+tasks_completed: 700
+last_run: 2027-01-02T12:57:53Z
 ---
 
 # Planner activity
@@ -5578,3 +5578,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1176, T-5077, T-5078, T-5079
 - Seconds: 205
 - Cost: 3.6358 USD, estimated
+
+### 2027-01-02T12:57:53Z
+
+- Summary: Planned S-1178 (charts show flai's own reason when a source cannot be read): created tasks T-5085 (the stats report lists each unread source with its reason, with an ADR), T-5086 (the charts page shows that reason) and T-5087 (guides updated, I-0553 closed), one after another; revisited no tasks, as it had none; set 23 file touches, tags, topics, a 54m forecast and a cost of delay of 12.50 USD a week; summarised the plan in TH-1912, which asks nothing of the operator.
+- Trigger: backlog
+- Items: S-1178, T-5085, T-5086, T-5087
+- Seconds: 228
+- Cost: 3.6586 USD, estimated
