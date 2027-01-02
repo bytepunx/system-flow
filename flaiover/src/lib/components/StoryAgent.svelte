@@ -24,7 +24,9 @@
 	// button, so Retry and Start agent stand in for the actions that do the same (S-1072). Under the
 	// words of a refused Start agent or Retry, Refusal draws what else resolves it: the steps flai names
 	// that no button here does yet, and, for a step kept to a shell, the operators guide's reason and
-	// Why (I-0562). The thread a waiting agent asked in and each conversation it waits in link where
+	// Why (I-0562). A refusal stays when flai no longer shows the story's agent, as when the agent host
+	// action was turned off after the page loaded, and goes once flai says the action is on again
+	// (S-1159). The thread a waiting agent asked in and each conversation it waits in link where
 	// they lead, as the stories it waits on do (S-1053).
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
@@ -93,7 +95,11 @@
 	async function ask(closed = finished) {
 		try {
 			const r = await api(closed ? '/api/host-agent?finished=1' : '/api/host-agent');
-			if (r.ok) status = await r.json();
+			if (!r.ok) return;
+			const next: HostAgent = await r.json();
+			// the action is on again, which is what a refusal with it off asked for (S-1159)
+			if (status?.enabled === false && next.enabled) refused = null;
+			status = next;
 		} catch {
 			// keep what we had
 		}
@@ -354,13 +360,12 @@
 			<AgentStream {story} started={activity.run.started} open={live} log={activity.run.log} />
 		{/if}
 	</section>
-{:else if canStart || actError?.action === 'start'}
+{:else if canStart || actError}
 	<section class="rounded border border-line bg-surface p-3" data-testid="story-agent">
 		<h2 class="mb-2 font-medium">Agent</h2>
 		<p class="text-xs" data-testid="story-agent-line">
-			flai serve has started no agent for this story{#if reason}: {@render linked(
-					reason.why
-				)}{:else}.{/if}
+			flai serve has started no {actError?.action === 'restart' ? 'other ' : ''}agent for this story{#if reason}:
+				{@render linked(reason.why)}{:else}.{/if}
 		</p>
 		{@render steps(reasonActions)}
 		{#if canStart}
@@ -371,8 +376,8 @@
 				data-testid="story-agent-start">{acting === 'start' ? 'Starting…' : 'Start agent'}</button
 			>
 		{/if}
-		{#if actError?.action === 'start'}
-			{@render refusal('story-agent-start-error')}
-		{/if}
+		{@render refusal(
+			actError?.action === 'restart' ? 'story-agent-retry-error' : 'story-agent-start-error'
+		)}
 	</section>
 {/if}

@@ -736,6 +736,117 @@ describe('StoryAgent (S-0104)', () => {
 			expect(q('story-agent-start-error')!.textContent!.trim()).toBe('Failed to fetch');
 			expect(q('refusal')).toBeNull();
 		});
+
+		// I-0582: with the agent action off, flai leaves the failed agent out of what the page shows
+		describe('of a Retry, the agent action turned off after the page loaded', () => {
+			const turnOn: Action = {
+				method: 'settings.action',
+				params: { action: 'agent', enabled: true },
+				label: 'Turn on agent',
+				follow: { kind: 'answer' }
+			};
+			const off = { error: 'the agent host action is off', action: 'agent', actions: [turnOn] };
+			const writer = { status: 'in-progress', writable: true };
+			const agents = (enabled: boolean) =>
+				answer({ enabled, state: { command: '', stories: failed } });
+			/** Retry pressed and refused, the action off from then on. */
+			const refusedRetry = async () => {
+				await show(failed, true, writer);
+				api.mockImplementation(async (_: string, init?: RequestInit) =>
+					init?.method === 'POST' ? { ok: false, json: async () => off } : agents(false)
+				);
+				await press('story-agent-retry');
+			};
+
+			it("keeps the refusal's words and its Turn on agent", async () => {
+				await refusedRetry();
+				expect(q('story-agent-retry-error')!.textContent!.trim()).toBe(
+					'the agent host action is off.'
+				);
+				expect(labels()).toEqual([turnOn.label]);
+				expect(q('story-agent-retry')).toBeNull();
+				expect(q('story-agent-start')).toBeNull();
+				expect(text()).not.toContain('has started no agent');
+				expect(text()).toContain('flai serve has started no other agent for this story.');
+			});
+
+			it('shows the failed agent and Retry, and no refusal, once the action is on', async () => {
+				await refusedRetry();
+				api.mockImplementation(async (path: string) =>
+					path === '/api/actions'
+						? { ok: true, status: 200, json: async () => ({ data: {} }) }
+						: agents(true)
+				);
+				await press('action-button');
+				expect(text()).toContain('agent failed');
+				expect(q('story-agent-retry')).not.toBeNull();
+				expect(q('story-agent-retry-error')).toBeNull();
+				expect(labels()).toEqual([]);
+			});
+
+			it('stays, with why, when Turn on agent fails', async () => {
+				await refusedRetry();
+				api.mockImplementation(async (path: string) =>
+					path === '/api/actions'
+						? { ok: false, status: 409, json: async () => ({ error: 'cannot write the settings' }) }
+						: agents(false)
+				);
+				await press('action-button');
+				expect(q('story-agent-retry-error')).not.toBeNull();
+				expect(q('action-failed')!.textContent).toContain('cannot write the settings');
+				// nor does a later answer with the action still off take it away
+				await changed();
+				await settle();
+				expect(q('story-agent-retry-error')).not.toBeNull();
+				expect(q('action-failed')).not.toBeNull();
+			});
+
+			it('says why a Retry that could not be made failed, with no step', async () => {
+				await show(failed, true, writer);
+				api.mockImplementation(async (_: string, init?: RequestInit) => {
+					if (init?.method === 'POST') throw new Error('Failed to fetch');
+					return agents(false);
+				});
+				await press('story-agent-retry');
+				expect(q('story-agent-retry-error')!.textContent!.trim()).toBe('Failed to fetch');
+				expect(q('refusal')).toBeNull();
+				expect(labels()).toEqual([]);
+			});
+
+			it('keeps what it had when the agents cannot be read again', async () => {
+				for (const unread of [
+					async () => ({ ok: false, status: 502, json: async () => ({ error: 'no flai' }) }),
+					async () => {
+						throw new Error('Failed to fetch');
+					}
+				]) {
+					await refusedRetry();
+					api.mockImplementation(unread);
+					await changed();
+					await settle();
+					expect(q('story-agent-retry-error')).not.toBeNull();
+					expect(labels()).toEqual([turnOn.label]);
+					unmount(c!);
+					c = undefined;
+					FakeWebSocket.opened = [];
+				}
+			});
+
+			it("is not drawn on the next story's page", async () => {
+				api.mockResolvedValue(agents(true));
+				const props = $state({ story: 'S-0104', flow: baselineFlow, ...writer });
+				c = mount(StoryAgent, { target: document.body, props });
+				await settle();
+				api.mockImplementation(async (_: string, init?: RequestInit) =>
+					init?.method === 'POST' ? { ok: false, json: async () => off } : agents(false)
+				);
+				await press('story-agent-retry');
+				expect(labels()).toEqual([turnOn.label]);
+				props.story = 'S-0105';
+				await settle();
+				expect(section()).toBeNull();
+			});
+		});
 	});
 
 	// S-0115: a ready story no agent was started for can have one started now
