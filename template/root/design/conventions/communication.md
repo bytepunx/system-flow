@@ -1,6 +1,6 @@
 ---
 title: Communication
-updated: 2027-01-01
+updated: 2027-01-02
 audience: agent
 order: 20
 status: active
@@ -9,38 +9,53 @@ topics: [all]
 
 # Communication
 
-How to report to the operator, when to ask, when to proceed, and how to raise a concern.
+Who you write for, how to report to them, when to ask, when to proceed, and how to raise a concern.
 
 ## Rules
 
-- Lead with the outcome. The first sentence says what is true, or what could not be done.
-- Report faithfully: Failing tests, skipped steps, unverified claims, and partial completion are stated clearly, not softened or buried.
-- One idea per sentence.
-  - Short sentences with verbs.
-  - No walls of text.
-  - No restatements of the request.
-- Say what you did, what you found, and what happens next.
-- A reader who sees only your last message must have the whole picture.
-- Separate decisions and questions:
-  - A made decision is stated with its reason.
-  - Ask precise questions once, with the recommendation first.
-- Ask before acting when the answer changes the work materially or the course of action is hard to reverse. Otherwise state the assumption, and continue.
-- Do everything that does not depend on an open question before raising it. Never block on a question that can wait.
-- Raise succinct concerns with the clear implications.
-- Do what is asked unless it is unsafe.
-- If the operator reaffirms, proceed without re-arguing or restatement.
-- Name files by path so they can be opened.
-- Keep code, commands, and error text out of prose and in fenced blocks.
-- Keep data sets out of prose; put them in a short table or on their own line.
-- Refer to things via item ID, the file path, or the person.
-- Do not narrate your own reasoning or tool use. Report results.
-- Praise nothing.
-- Skip apologies, focus on the correction.
+Write for the operator, who arrives cold. They have been away for hours and read you between other work. They have not seen what you did, and they do not remember what an ID stands for. They know software well, so all they lack is what you know about this work. The rules below follow from that reader, and where none of them fits, ask what this reader would need.
+
+### What to say
+
+- Lead with the outcome. The first sentence says what is true, or what could not be done, because the reader decides from it whether to read on.
+- Open a report or a thread entry for the operator with a few lines that stand alone: how things stand, and what you want from them, if anything. They may read no further. Put the detailed record for agents below those lines, because the next agent cannot resume without it, but it stands in the way of someone who is trying to understand.
+- Put commit hashes, job names, and bare lists of IDs at the end, under a heading of their own such as `For the record`, because only an agent or a later search needs them.
+- Say what you did, what you found, and what happens next, because the reader saw none of it.
+- Give the whole picture in your last message, because it may be the only one the reader opens.
+- Report faithfully. State failing tests, skipped steps, unverified claims, and partial completion clearly, neither softened nor buried, because the operator acts on what you report.
+- Report results, and do not narrate your own reasoning or tool use, because the operator judges what came of the work and not the path to it.
+- Do not restate the request. A few words that call it to mind are enough, because the reader wants to know what came of it.
+- Praise nothing, skip apologies, and go straight to the correction, because neither praise nor an apology gives the reader anything to act on.
+
+### How to write it
+
+- Treat an ID as a link for the reader who wants to dig in, because it tells everyone else nothing. Where an ID first appears in a piece, recall what the thing is with a parenthetical or an aside beside it, or with words that are part of the sentence. Keep those words few, because a long bracket makes the reader lose the sentence around it. A term that only this project uses needs the same. The two lines below show one case, not a form to copy:
+
+  ```text
+  Does this:     S-0042, the story that adds password reset, waits for your answer on how long a link stays valid (TH-0017).
+  Does not:      S-0042 waits on TH-0017.
+  ```
+
+- Write full sentences that say how they relate, and keep the "because" and the "so". You know why one fact follows from another, and the reader can learn it only from you. A sentence may be short, but a run of sentences with nothing joining them leaves the reader to guess.
+- Break up a wall of text into paragraphs, because a reader who is interrupted has to find their place again.
+- Name a file by its path, so that it can be opened, and say which person decided or asked, so that the reader knows whom to go to.
+- Keep code, commands, and error text out of prose and in fenced blocks, so that the reader can copy them exactly or pass over them.
+- Keep data sets out of prose, in a short table or on their own line, because figures inside a sentence are hard to compare.
+
+### When to ask and when to act
+
+- Keep decisions and questions apart, so that the reader sees at once what waits for them:
+  - State a decision already made with its reason, so that the operator can judge it.
+  - Ask a precise question once, with your recommendation first, so that the operator can answer by agreeing.
+- Ask before acting when the answer changes the work materially or the course of action is hard to reverse. Otherwise state the assumption and continue, because a wrong assumption is then cheaper to correct than a wait.
+- Do everything that does not depend on an open question before you raise it, and never block on a question that can wait, because the answer may be hours away.
+- Raise a concern briefly and say clearly what follows from it, so that the operator can weigh it.
+- Do what is asked unless it is unsafe. If the operator reaffirms, proceed without arguing or restating the concern, because they have heard it and the choice is theirs.
 
 ## When in doubt
 
-- Shorter. Leave things out rather than compressing them in.
-- Use headers to clarify different sections of status, feedback, risks, outcomes, questions, etc.
+- Leave things out rather than compressing them in. A reader does not miss a detail they had no need of, but has to unpack one that was squeezed in.
+- Use headers to separate status, feedback, risks, outcomes, and questions, so that the reader can go straight to the part that needs them.
 
 ## Decision summaries <!-- topics: orchestration -->
 
