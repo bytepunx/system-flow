@@ -6,7 +6,7 @@ title: The preference tests pass only for a user named alex, so no flai release 
 status: ready
 owner: alex
 created: 2027-01-02T09:05:33Z
-updated: 2027-01-02T09:19:50Z
+updated: 2027-01-02T09:26:10Z
 transitions:
   - to: ready
     at: 2027-01-02T09:19:45Z
@@ -28,15 +28,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 73
+      seconds: 134
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 13
-          output: 68
-          cache_read: 867137
-          cache_write: 224211
-          cost: 1.3952
+          input: 26
+          output: 144
+          cache_read: 2253301
+          cache_write: 284985
+          cost: 3.2443
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -47,10 +47,10 @@ cost_of_delay:
   at: 2027-01-02T09:18:23Z
 forecast:
   duration: 23m
-  delivery: 2027-01-02T09:51:00Z
+  delivery: 2027-01-02T09:57:00Z
   basis: "Its own forecast of 23m; 1st in the pull order with an in-progress limit of 2, behind S-1145 and S-1146."
   by: flai
-  at: 2027-01-02T09:19:50Z
+  at: 2027-01-02T09:26:10Z
 finalized:
   by: orchestrator
   at: 2027-01-02T09:19:43Z

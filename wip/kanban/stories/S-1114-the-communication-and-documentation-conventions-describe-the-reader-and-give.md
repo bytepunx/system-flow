@@ -3,12 +3,15 @@ id: S-1114
 type: story
 nature: improvement
 title: The communication and documentation conventions describe the reader and give each writing rule its reason
-status: backlog
+status: ready
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:29Z
-updated: 2027-01-02T09:19:50Z
-transitions: []
+updated: 2027-01-02T09:26:10Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:25:47Z
+    by: orchestrator
 tags: [template]
 topics: [communication, documentation]
 touches: [template/root/design/conventions/communication.md, template/root/design/conventions/documentation.md, design/conventions/communication.md, design/conventions/documentation.md, template/root/design/conventions/README.md, design/conventions/README.md, template/CHANGELOG.md, design/system/conventions.md, design/system/documentation-standard.md]
@@ -26,32 +29,38 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 328
+      seconds: 424
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 48
-          output: 19483
-          cache_read: 5284583
-          cache_write: 262220
-          cost: 3.5445
+          input: 70
+          output: 29680
+          cache_read: 5978984
+          cache_write: 336202
+          cost: 4.4793
     - kind: orchestrator
-      seconds: 116
+      seconds: 189
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 26
-          output: 185
-          cache_read: 781670
-          cache_write: 209371
-          cost: 1.2615
-draft: true
+          input: 36
+          output: 302
+          cache_read: 1150463
+          cache_write: 301927
+          cost: 1.8502
+cost_of_delay:
+  value: 70.55
+  by: planner-S-1114
+  at: 2027-01-02T09:21:41Z
 forecast:
   duration: 37m
-  delivery: 2027-01-03T00:04:00Z
-  basis: "Its own forecast of 37m; 15th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-1235, S-0997, S-0241, S-1014, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  delivery: 2027-01-02T10:38:00Z
+  basis: "Its own forecast of 37m; 2nd in the pull order with an in-progress limit of 2, behind S-1145, S-1146 and S-1235."
   by: flai
-  at: 2027-01-02T09:19:50Z
+  at: 2027-01-02T09:26:10Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T09:23:53Z
 ---
 # S-1114 The communication and documentation conventions describe the reader and give each writing rule its reason
 
@@ -117,9 +126,11 @@ No touch is a folder. Three kinds of file are left out:
 
 - `design/system/agent-prose.md` quotes the old rules as a finding dated 2026-10-16. S-1116, this epic's research story, extends that document.
 - `system-flow.lock.yaml`, the record of what the template rendered, is written by `flai upgrade`, and past changes to a convention did not touch it.
-- The other conventions co-change lists, such as `git.md`, changed beside these two when the whole baseline was edited at once, and hold none of these rules.
+- The other files co-change lists, such as `docs/users/flai.md` and `work-management.md`, changed beside these when a command or the whole baseline changed, and hold none of these rules.
 
-The story names no other story in `after`, because it reads no other story's output. S-1116 may later correct the wording, and the story's Notes above already say it does not wait for that.
+The story names no other story in `after`, because it reads no other story's output. S-1116 may later correct the wording, and this story does not wait for that.
 
-- **Forecast, 37m:** flai's figure for the nine touches, unchanged. It was 26m for the four declared. Two stories that changed mostly conventions and design text took about as long: S-0977, which wrote down that the operator works through flaiover, took 29m, and S-1088, which corrected two agent-facing files, took 37m.
-- **Cost of delay:** no value yet, because neither the story nor its epic, E-0047, has an input from the operator. The plan's thread asks for one.
+The plan was revisited on 2027-01-02. Since it was first written, S-1142, the story that set the rules for summing up a decision, added the section `Decision summaries` to the communication convention. T-4794 and T-4795 now say that the section stays as it is, because it already gives its reasons and `flai thread decide` enforces its limits. The touches did not change.
+
+- **Forecast, 37m:** flai's figure for the nine touches, unchanged. It was 26m for the four declared. Two stories that changed mostly conventions and design text took about as long: S-0977, which wrote down that the operator works through flaiover, took 29m, and S-1088, which corrected two agent-facing files, took 37m. flai rewrites the delivery date as the pull order changes.
+- **Cost of delay, 70.55 USD a week:** flai's figure, unchanged. The epic, E-0047, loses 1h30m a week to prose that is hard to follow, which is 225 USD a week at 150 USD an hour. The delegate set that input on TH-1798, this plan's thread, in place of the 3h first recommended, because it now answers many of the threads the operator used to read. This story's share is its 37m of the 1h58m forecast over the epic's three open stories. The share moves if S-1115 or S-1116 gets another forecast.
