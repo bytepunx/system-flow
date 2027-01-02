@@ -238,15 +238,21 @@ func TestARunningTurnIsFoundByItsCredential(t *testing.T) {
 		done <- err
 	}()
 	credential := handedCredential(t, lab.turnGiven(1), assistantURL)
+	// flai records the run, then the turn, once the stub has started, so the
+	// stub's file may be there before either (I-0642)
+	var list []assistant.Conversation
+	waitFor(t, "the conversation records the turn that runs", func() bool {
+		var err error
+		if list, err = AssistantStore(lab.o, Entry{Key: "t", Root: lab.root}).List(); err != nil {
+			t.Fatal(err)
+		}
+		return len(list) == 1 && list[0].Turn != nil
+	})
 	run := lab.state().RunWithCredential(mcphttp.CredentialHash(credential))
 	if run == nil || !run.running() || !strings.HasPrefix(run.Agent, "assistant-c-") {
 		t.Fatalf("RunWithCredential while the turn runs = %+v, want its running run", run)
 	}
-	list, err := AssistantStore(lab.o, Entry{Key: "t", Root: lab.root}).List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(list) != 1 || list[0].Turn == nil || list[0].Turn.PID != run.PID {
+	if list[0].Turn.PID != run.PID {
 		t.Errorf("conversations while the turn runs = %+v, want its turn with pid %d", list, run.PID)
 	}
 	_ = os.WriteFile(filepath.Join(lab.outDir, "release"), nil, 0o644)
