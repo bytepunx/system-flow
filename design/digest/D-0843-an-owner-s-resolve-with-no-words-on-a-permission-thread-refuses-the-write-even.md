@@ -9,7 +9,7 @@ date: 2026-12-31
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-1164, T-5035]
+cited: [S-0997, S-1164, T-5035]
 ---
 
 # D-0843 An owner's resolve with no words on a permission thread refuses the write, even when their allow follows it, so the agent makes the same write again to ask on a new thread

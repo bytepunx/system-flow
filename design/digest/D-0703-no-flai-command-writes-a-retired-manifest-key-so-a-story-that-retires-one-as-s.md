@@ -9,7 +9,7 @@ date: 2026-12-03
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0927]
+cited: [S-0927, S-1169]
 ---
 
 # D-0703 No flai command writes a retired manifest key, so a story that retires one, as S-0868 did orchestration.permissions.keep_removals, removes its line from system-flow.yaml by hand and validates it with flai check

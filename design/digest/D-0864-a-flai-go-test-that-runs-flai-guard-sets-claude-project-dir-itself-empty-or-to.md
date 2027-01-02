@@ -9,7 +9,7 @@ date: 2027-01-01
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1167, T-5045, TH-1901]
 ---
 
 # D-0864 A flai Go test that runs flai guard sets CLAUDE_PROJECT_DIR itself, empty or to the test's project, since the MCP test tool's run inherits it from Claude Code and the guard would read the main checkout instead

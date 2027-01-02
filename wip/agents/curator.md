@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 745.6836
-accrued_seconds: 133889
-tasks_completed: 526
-last_run: 2027-01-02T11:52:03Z
+accrued_cost: 746.9335
+accrued_seconds: 134561
+tasks_completed: 527
+last_run: 2027-01-02T12:37:23Z
 ---
 
 # Curator activity
@@ -4218,3 +4218,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0827, D-0843, D-0877
 - Seconds: 308
 - Cost: 1.4577 USD, estimated
+
+### 2027-01-02T12:37:23Z
+
+- Summary: Curation is finished: took in S-1160 (the dashboard connection tests in `agent.test.ts` that failed on a loaded host), the only story with candidates since the last run; wrote no new entry; merged S-1160 into D-0835 (a fake flai in a flaiover test waits for the dashboard's own state, now also when a connection closes or is meant to be refused, with I-0584), D-0554 (a story's agent works short tasks itself) and D-0827 (a verifier's finding that bears on no criterion is left and named); left out its task plan, test runs and cold read, which are progress; absorbed nothing, having run a design search on all 143 active titles, judged most by the headings it returned, and compared only D-0690, D-0768, D-0788, D-0805, D-0815 and D-0821 with text matched in their closest documents; `flai digest compact` compacted nothing and updated the citers of D-0554, D-0703, D-0827, D-0843, D-0864 and D-0877.
+- Trigger: accepted S-1160
+- Items: D-0554, D-0703, D-0827, D-0835, D-0843, D-0864, D-0877
+- Seconds: 672
+- Cost: 1.2499 USD, estimated

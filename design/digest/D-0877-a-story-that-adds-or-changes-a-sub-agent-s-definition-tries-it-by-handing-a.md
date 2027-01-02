@@ -9,7 +9,7 @@ date: 2027-01-02
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0997]
 ---
 
 # D-0877 A story that adds or changes a sub-agent's definition tries it by handing a general-purpose sub-agent the definition's body and model, since a session offers only the definitions that were there when it began

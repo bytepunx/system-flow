@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.3.0 - 2027-01-02
+
+- S-0997 An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator (minor).
 - S-0997 An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator (patch).
 - S-0997 `design/workflows/roles/README.md`: a section names the story role, `story.md`, and its sub-agents, `explore.md` and `verify.md`, which ADR-0440 makes role files, and says what each holds, how a story role is chosen, how `flai upgrade` treats them, and that a story changing any file of the folder but its README is accepted by the operator alone. No flai release reads them yet: until one does, the story's agent and its sub-agents work as today.
 

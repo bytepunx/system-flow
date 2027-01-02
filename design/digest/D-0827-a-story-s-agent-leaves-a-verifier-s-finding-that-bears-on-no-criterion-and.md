@@ -2,14 +2,14 @@
 id: D-0827
 title: A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
 kind: decision
-sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141, S-1145, S-1114, S-1115]
+sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141, S-1145, S-1114, S-1115, S-1160]
 topics: [delegation, workflow, acceptance]
 paths: [design/conventions/delegation.md, design/conventions/work-management.md]
 date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-0997]
 ---
 
 # D-0827 A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
@@ -49,4 +49,6 @@ S-1114's agent, working under ADR-0416, left two wording suggestions of its seco
 
 S-1115's agent, working under ADR-0416, fixed four findings of its review in one commit and left a fifth: the Context of its own ADR-0439 says that two reviews come before a move to review, where ADR-0405 and ADR-0416 decide one. From its Decisions (`wip/archive/agents/S-1115.md`): "The decision does not rest on it, and an accepted ADR is not edited." The ADR was not yet on main, and other stories have amended their own in place there (D-0591), so the first reason is the one that carries over.
 
-Sources: S-1115, S-1114, S-1145, S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141.
+S-1160's agent, working under ADR-0416, left the nits of its review, which changed only a test file, and named two in its Decisions (`wip/archive/agents/S-1160.md`): a shadowed name, and two helpers with no timeout of their own. From there: "none affects a criterion, and vitest's 5 s limit ends a hang."
+
+Sources: S-1160, S-1115, S-1114, S-1145, S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, S-1131, I-0619, S-1141.

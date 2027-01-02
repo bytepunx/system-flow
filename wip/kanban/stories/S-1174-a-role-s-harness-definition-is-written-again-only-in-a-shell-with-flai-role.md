@@ -6,9 +6,11 @@ title: A role's harness definition is written again only in a shell, with flai r
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:35Z
-updated: 2027-01-02T08:59:35Z
+updated: 2027-01-02T12:37:32Z
 transitions: []
-tags: []
+tags: [cli, template]
+topics: [orchestration, harness]
+touches: [flai/internal/roles/write.go, flai/internal/roles/write_test.go, flai/cmd/role.go, flai/cmd/role_test.go, flai/internal/serve/roledefinitions.go, flai/internal/serve/roledefinitions_test.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, design/issues/I-0534-a-role-s-harness-definition-is-written-again-only-in-a-shell-with-flai-role.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -35,6 +37,7 @@ This story remediates [I-0534](../../../design/issues/I-0534-a-role-s-harness-de
 - [ ] I-0534 is closed with `flai issue close I-0534 --reason` saying what fixed it
 
 ## Tasks
+- T-5071 The roles package writes a role's generated definition into .flai-cache/agents, and flai role definition --write uses it
 
 ## Notes
 
