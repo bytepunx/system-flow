@@ -15,9 +15,14 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 )
 
-// quick is a wait short enough for a test, with flai serve's answer allowed
-// a few seconds once the request is taken.
+// quick is the wait of the tests where nobody takes the request, which wait
+// it out. A test that expects an answer asks with patient.
 var quick = Wait{Take: 50 * time.Millisecond, Answer: 5 * time.Second, Poll: 5 * time.Millisecond}
+
+// patient is the wait of the tests that expect an answer. It is there within
+// a few polls on a fast host; the 30 seconds are for a loaded one, which may
+// run the stand-in for flai serve late (I-0632).
+var patient = Wait{Take: 30 * time.Second, Answer: 30 * time.Second, Poll: 5 * time.Millisecond}
 
 // serve stands in for flai serve: it looks for pending requests in root's
 // requests folder, takes the first with Take, and answers with what answer
@@ -30,11 +35,26 @@ func serve(t *testing.T, root string, answer func(Request) Answer) <-chan Reques
 // serveIn is serve for the requests folder r.
 func serveIn(t *testing.T, r Requests, answer func(Request) Answer) <-chan Request {
 	t.Helper()
-	got := make(chan Request, 1)
+	return serveAfter(t, r, 0, answer)
+}
+
+// serveAfter is serveIn for a flai serve that first looks after late. It looks
+// until its test ends, whose cleanup waits for it to return, so that it never
+// gives up on a slow asker and its writes and errors never outlive t (D-0844).
+// The channel is closed once it returns.
+func serveAfter(t *testing.T, r Requests, late time.Duration, answer func(Request) Answer) <-chan Request {
+	t.Helper()
+	got, stop := make(chan Request, 1), make(chan struct{})
+	ended := make(chan struct{})
 	go func() {
+		defer close(ended)
 		defer close(got)
-		deadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(deadline) {
+		for wait := late; ; wait = 2 * time.Millisecond {
+			select {
+			case <-stop:
+				return
+			case <-time.After(wait):
+			}
 			pending, err := r.Pending()
 			if err != nil {
 				t.Errorf("the pending requests: %v", err)
@@ -55,9 +75,12 @@ func serveIn(t *testing.T, r Requests, answer func(Request) Answer) <-chan Reque
 				}
 				return
 			}
-			time.Sleep(2 * time.Millisecond)
 		}
 	}()
+	t.Cleanup(func() {
+		close(stop)
+		<-ended
+	})
 	return got
 }
 
@@ -71,7 +94,7 @@ func TestAskAnswersTheJobFlaiServeQueues(t *testing.T) {
 	got := serve(t, root, func(r Request) Answer {
 		return Answer{Job: JobID(r.Story, r.Kind, queued), Kind: r.Kind, Story: r.Story, Ahead: 2, Started: true}
 	})
-	a, err := Ask(context.Background(), root, Request{Story: "s-0660", Kind: KindDeploy, By: "agent-S-0660"}, quick)
+	a, err := Ask(context.Background(), root, Request{Story: "s-0660", Kind: KindDeploy, By: "agent-S-0660"}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +120,7 @@ func TestAskAsksForAChecksRun(t *testing.T) {
 	got := serve(t, root, func(r Request) Answer {
 		return Answer{Job: JobID(r.Story, r.Kind, queued), Kind: r.Kind, Story: r.Story, Started: true}
 	})
-	a, err := Ask(context.Background(), root, Request{Story: "S-0661", Kind: KindChecks, By: "agent-S-0661"}, quick)
+	a, err := Ask(context.Background(), root, Request{Story: "S-0661", Kind: KindChecks, By: "agent-S-0661"}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,6 +132,40 @@ func TestAskAsksForAChecksRun(t *testing.T) {
 	}
 }
 
+// I-0632: a request is answered though flai serve first looks for it 200ms
+// after it is asked, as a stand-in a loaded host runs late does.
+func TestAskIsAnsweredByAFlaiServeThatLooksLate(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	serveAfter(t, HostRequests(root), 200*time.Millisecond, func(r Request) Answer {
+		return Answer{Job: "S-0661-checks-20261113T090000Z", Kind: r.Kind, Story: r.Story, Started: true}
+	})
+	a, err := Ask(context.Background(), root, Request{Story: "S-0661", Kind: KindChecks, By: "agent-S-0661"}, patient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Job != "S-0661-checks-20261113T090000Z" || !a.Started {
+		t.Errorf("the answer: %+v", a)
+	}
+}
+
+// I-0632: a stand-in for flai serve that nobody asks stops when its test ends.
+func TestAServeNobodyAsksStopsWithItsTest(t *testing.T) {
+	t.Parallel()
+	var got <-chan Request
+	t.Run("nobody asks", func(t *testing.T) {
+		got = serve(t, t.TempDir(), func(r Request) Answer { return Answer{Story: r.Story} })
+	})
+	select {
+	case req, took := <-got:
+		if took {
+			t.Errorf("the stand-in took %+v, which nobody asked", req)
+		}
+	default:
+		t.Error("the stand-in still looks for a request after its test ended")
+	}
+}
+
 // ADR-0292 §1: a request while a job of the story waits or runs is answered
 // with that job, which it did not queue.
 func TestAskAnswersAJobAlreadyQueued(t *testing.T) {
@@ -117,7 +174,7 @@ func TestAskAnswersAJobAlreadyQueued(t *testing.T) {
 	serve(t, root, func(r Request) Answer {
 		return Answer{Job: "S-0660-deploy-20261113T070000Z", Kind: r.Kind, Story: r.Story, Ahead: 1}
 	})
-	a, err := Ask(context.Background(), root, Request{Story: "S-0660", Kind: KindTeardown, By: "agent-S-0660"}, quick)
+	a, err := Ask(context.Background(), root, Request{Story: "S-0660", Kind: KindTeardown, By: "agent-S-0660"}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +189,7 @@ func TestAskAnswersARefusal(t *testing.T) {
 	root := t.TempDir()
 	reason := "the kluster host action is off; the operator turns it on with flai serve enable kluster"
 	serve(t, root, func(r Request) Answer { return Answer{Kind: r.Kind, Story: r.Story, Reason: reason} })
-	a, err := Ask(context.Background(), root, Request{Story: "S-0660", Kind: KindDeploy, By: "agent-S-0660"}, quick)
+	a, err := Ask(context.Background(), root, Request{Story: "S-0660", Kind: KindDeploy, By: "agent-S-0660"}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +207,7 @@ func TestKlusterRefActARefusalCarriesItsActionsToTheAsker(t *testing.T) {
 	reason := "the kluster host action is off for this project: turning it on is the operator's, with **Turn on kluster** or flai serve enable kluster"
 	want := []actions.Action{actions.TurnOn("kluster")}
 	serve(t, root, func(r Request) Answer { return Answer{Kind: r.Kind, Story: r.Story, Reason: reason, Actions: want} })
-	a, err := Ask(context.Background(), root, Request{Story: "S-0660", Kind: KindDeploy, By: "agent-S-0660"}, quick)
+	a, err := Ask(context.Background(), root, Request{Story: "S-0660", Kind: KindDeploy, By: "agent-S-0660"}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -382,7 +439,7 @@ func TestAskAnswersAHeldRequestWhichIsNotRefused(t *testing.T) {
 	root := t.TempDir()
 	reason := "flai serve upgrades to flai 1.116.0 once the jobs it runs end"
 	serve(t, root, func(r Request) Answer { return Answer{Kind: r.Kind, Story: r.Story, Held: true, Reason: reason} })
-	a, err := Ask(context.Background(), root, Request{Story: "S-0862", Kind: KindDeploy, By: "agent-S-0862"}, quick)
+	a, err := Ask(context.Background(), root, Request{Story: "S-0862", Kind: KindDeploy, By: "agent-S-0862"}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -583,7 +640,7 @@ func TestAskThroughAStorysAgentFolder(t *testing.T) {
 	got := serveIn(t, r, func(q Request) Answer {
 		return Answer{Job: JobID(q.Story, q.Kind, queued), Kind: q.Kind, Story: q.Story, Started: true}
 	})
-	a, err := r.Ask(context.Background(), Request{Story: "S-0007", Kind: KindDeploy, By: "agent-S-0007"}, quick)
+	a, err := r.Ask(context.Background(), Request{Story: "S-0007", Kind: KindDeploy, By: "agent-S-0007"}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}

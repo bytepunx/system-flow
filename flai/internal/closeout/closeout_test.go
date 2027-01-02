@@ -13,40 +13,64 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 )
 
-// quick is a wait short enough for a test, with flai serve's answer allowed
-// a few seconds once the request is taken.
+// quick is the wait of the tests where nobody takes the request, which wait
+// it out. A test that expects an answer asks with patient.
 var quick = Wait{Take: 50 * time.Millisecond, Answer: 5 * time.Second, Poll: 5 * time.Millisecond}
 
-// take stands in for flai serve: it waits for story's request in cacheDir,
+// patient is the wait of the tests that expect an answer. It is there within
+// a few polls on a fast host; the 30 seconds are for a loaded one, which may
+// run the stand-in for flai serve late (I-0632).
+var patient = Wait{Take: 30 * time.Second, Answer: 30 * time.Second, Poll: 5 * time.Millisecond}
+
+// take stands in for flai serve: it waits for S-0001's request in cacheDir,
 // takes it by renaming it, and answers with what answer makes of it. The
 // request it read arrives on the channel.
-func take(t *testing.T, cacheDir, story string, answer func(Request) Answer) <-chan Request {
+func take(t *testing.T, cacheDir string, answer func(Request) Answer) <-chan Request {
 	t.Helper()
-	got := make(chan Request, 1)
+	return takeAfter(t, cacheDir, 0, answer)
+}
+
+// takeAfter is take for a flai serve that first looks after late. It looks
+// until its test ends, whose cleanup waits for it to return, so that it never
+// gives up on a slow asker and its writes and errors never outlive t (D-0844).
+// The channel is closed once it returns.
+func takeAfter(t *testing.T, cacheDir string, late time.Duration, answer func(Request) Answer) <-chan Request {
+	t.Helper()
+	got, stop := make(chan Request, 1), make(chan struct{})
+	ended := make(chan struct{})
 	dir := Dir(cacheDir)
 	go func() {
-		deadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(deadline) {
-			taken := File(dir, story, TakenSuffix)
-			if os.Rename(File(dir, story, RequestSuffix), taken) == nil {
-				data, err := os.ReadFile(taken)
-				var req Request
-				if err == nil {
-					err = json.Unmarshal(data, &req)
-				}
-				if err != nil {
-					t.Errorf("the request taken: %v", err)
-				}
-				got <- req
-				if err := WriteAnswer(dir, answer(req)); err != nil {
-					t.Errorf("the answer: %v", err)
-				}
+		defer close(ended)
+		defer close(got)
+		for wait := late; ; wait = 2 * time.Millisecond {
+			select {
+			case <-stop:
 				return
+			case <-time.After(wait):
 			}
-			time.Sleep(2 * time.Millisecond)
+			taken := File(dir, "S-0001", TakenSuffix)
+			if os.Rename(File(dir, "S-0001", RequestSuffix), taken) != nil {
+				continue
+			}
+			data, err := os.ReadFile(taken)
+			var req Request
+			if err == nil {
+				err = json.Unmarshal(data, &req)
+			}
+			if err != nil {
+				t.Errorf("the request taken: %v", err)
+			}
+			got <- req
+			if err := WriteAnswer(dir, answer(req)); err != nil {
+				t.Errorf("the answer: %v", err)
+			}
+			return
 		}
-		close(got)
 	}()
+	t.Cleanup(func() {
+		close(stop)
+		<-ended
+	})
 	return got
 }
 
@@ -56,10 +80,10 @@ func take(t *testing.T, cacheDir, story string, answer func(Request) Answer) <-c
 func TestAskAnswersTheJobFlaiServeStarts(t *testing.T) {
 	t.Parallel()
 	cache := t.TempDir()
-	got := take(t, cache, "S-0001", func(r Request) Answer {
+	got := take(t, cache, func(r Request) Answer {
 		return Answer{Job: r.Story + "-20261031T090000Z", Story: r.Story, Started: true, Log: LogPath(cache, r.Story)}
 	})
-	a, err := Ask(context.Background(), cache, Request{Story: "S-0001", By: "agent-S-0001", Message: "close out", Fresh: true, Again: true}, quick)
+	a, err := Ask(context.Background(), cache, Request{Story: "S-0001", By: "agent-S-0001", Message: "close out", Fresh: true, Again: true}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,16 +101,48 @@ func TestAskAnswersTheJobFlaiServeStarts(t *testing.T) {
 	}
 }
 
+// I-0632: a request is answered though flai serve first looks for it 200ms
+// after it is asked, as a stand-in a loaded host runs late does.
+func TestAskIsAnsweredByAFlaiServeThatLooksLate(t *testing.T) {
+	t.Parallel()
+	cache := t.TempDir()
+	takeAfter(t, cache, 200*time.Millisecond, func(r Request) Answer { return Answer{Job: "S-0001-x", Story: r.Story, Started: true} })
+	a, err := Ask(context.Background(), cache, Request{Story: "S-0001", By: "agent-S-0001"}, patient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Job != "S-0001-x" || !a.Started {
+		t.Errorf("the answer: %+v", a)
+	}
+}
+
+// I-0632: a stand-in for flai serve that nobody asks stops when its test ends.
+func TestATakeNobodyAsksStopsWithItsTest(t *testing.T) {
+	t.Parallel()
+	var got <-chan Request
+	t.Run("nobody asks", func(t *testing.T) {
+		got = take(t, t.TempDir(), func(r Request) Answer { return Answer{Story: r.Story} })
+	})
+	select {
+	case req, took := <-got:
+		if took {
+			t.Errorf("the stand-in took %+v, which nobody asked", req)
+		}
+	default:
+		t.Error("the stand-in still looks for a request after its test ended")
+	}
+}
+
 // ADR-0402 § 2: a refusal's actions reach the asker beside its reason, as
 // flai serve wrote them, and an answer with none writes no actions key.
 func TestAskAnswersARefusalsActions(t *testing.T) {
 	t.Parallel()
 	cache := t.TempDir()
 	acts := []actions.Action{actions.OpenNarrative("S-0001")}
-	take(t, cache, "S-0001", func(r Request) Answer {
+	take(t, cache, func(r Request) Answer {
 		return Answer{Story: r.Story, Reason: "S-0001 has no worktree: open it with flai stream open S-0001", Actions: acts}
 	})
-	a, err := Ask(context.Background(), cache, Request{Story: "S-0001", By: "agent-S-0001"}, quick)
+	a, err := Ask(context.Background(), cache, Request{Story: "S-0001", By: "agent-S-0001"}, patient)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,11 +233,12 @@ func TestAskNotTakenKeepsItsWordsWhenFlaiServeIsNotKnownToRun(t *testing.T) {
 func TestAskTakenDoesNotAskWhetherFlaiServeRuns(t *testing.T) {
 	t.Parallel()
 	cache := t.TempDir()
-	take(t, cache, "S-0001", func(r Request) Answer { return Answer{Job: "S-0001-x", Story: r.Story, Started: true} })
-	w := Wait{Take: 5 * time.Second, Answer: 5 * time.Second, Poll: 5 * time.Millisecond, Serving: func() (int, bool) {
+	take(t, cache, func(r Request) Answer { return Answer{Job: "S-0001-x", Story: r.Story, Started: true} })
+	w := patient
+	w.Serving = func() (int, bool) {
 		t.Error("asked whether flai serve runs for a request it took")
 		return 0, false
-	}}
+	}
 	if a, err := Ask(context.Background(), cache, Request{Story: "S-0001"}, w); err != nil || a.Job != "S-0001-x" {
 		t.Errorf("a request taken: %+v %v", a, err)
 	}
