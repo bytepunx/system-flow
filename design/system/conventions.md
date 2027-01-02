@@ -1,6 +1,6 @@
 ---
 title: Agent conventions
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 topics: [conventions, template]
 ---
@@ -19,7 +19,7 @@ topics: [conventions, template]
 | `design/adrs/` | Why a decision was made | Anyone questioning a decision | One decision each |
 | `wip/` | What is happening right now | Agents and operators | Changes daily |
 
-A convention states a rule. If the rule needs a rationale longer than a sentence, the rationale lives in `design/system` or an ADR and the convention links to it.
+A convention states a rule and says in a few words why it exists, because an agent applies a bare rule literally and uses judgement with one that says why. When the reason takes more than a sentence, it lives in `design/system` or an ADR and the convention links to it, so that the file stays short enough to read every session.
 
 ## Folder layout
 
@@ -50,7 +50,7 @@ The folder lives under `layout.design` in `system-flow.yaml`; tooling resolves i
 | File | Covers |
 |------|--------|
 | `session-start.md` | Priming: what to read and in what order before any change. Recovery after a crash. How to end a session so the next one can resume. |
-| `communication.md` | How to report to the operator: lead with the outcome, one idea per sentence, decisions versus questions, when to ask and when to proceed under a stated assumption, how to raise a concern. Its section `Decision summaries` has the four rules for summing up a decision made for the operator ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 11). The section has the topic `orchestration`, so the delegate's pack and the orchestrator's hold it, and a story's does when the story has that topic. |
+| `communication.md` | How to report to the operator: who the reader is (the operator, arriving cold), what goes beside an ID, full sentences that say how they relate, a few lines for the operator above the detailed record for agents, decisions versus questions, when to ask and when to proceed under a stated assumption, how to raise a concern. Its section `Decision summaries` has the four rules for summing up a decision made for the operator ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 11). The section has the topic `orchestration`, so the delegate's pack and the orchestrator's hold it, and a story's does when the story has that topic. |
 | `work-management.md` | Pull, never push. WIP limits. Sizing stories and tasks. Planning a story's tasks as they are written: what each touches, which waits for which (`after`), and the layers that can run together, with the reasoning in the narrative's `## Decisions` (S-0176). Narrative obligations. Definitions of ready and done, with `scripts/close-out.sh` running the close-out steps before review and stopping at the first failure (S-0187). Blocking instead of waiting. |
 | `decisions.md` | What counts as a decision. When an ADR, when a living-document edit, when a story note. Never reverse an accepted decision silently. |
 | `documentation.md` | Where a document belongs. Front matter. Markdown and Mermaid rules. Writing style. Keep docs in sync with behaviour in the same change. |
@@ -82,8 +82,8 @@ topics: [all]
 One or two sentences on what this file governs.
 
 ## Rules
-- Imperative, one rule per bullet, no rationale beyond a clause.
-- Link to design/system or an ADR when a rule needs a why.
+- Imperative, one rule per bullet, with its reason in a few words.
+- Link to design/system or an ADR when the reason takes more than a sentence.
 
 ## When in doubt
 - The tie-breakers for this topic.

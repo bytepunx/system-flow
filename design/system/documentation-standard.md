@@ -1,6 +1,6 @@
 ---
 title: Documentation standard
-updated: 2026-11-28
+updated: 2027-01-02
 status: active
 topics: [all]
 ---
@@ -60,4 +60,4 @@ status: active             # active | draft | deprecated
 
 ## Language
 
-Plain, direct prose. Say what is, not what might be. Prefer tables for lists of parallel facts. Keep sentences short.
+Write plain, direct prose that says what is, not what might be. Prefer tables for lists of parallel facts, because a reader compares rows faster than sentences. The [communication convention](../conventions/communication.md) says who the reader is, what goes beside an ID, and how sentences relate; those rules hold for documents too.
