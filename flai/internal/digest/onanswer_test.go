@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -205,6 +206,124 @@ func TestOnAnswerWritesAnOverruledRecommendation(t *testing.T) {
 	lintClean(t, e.Path, readFile(t, r, e.Path))
 }
 
+// overruledAt is when overruled's overrule is written.
+const overruledAt = "2026-10-20T09:04:00Z"
+
+// overruled is TH-0003, on a story that is done, with the entries given, then
+// the delegate's decision, the resolution by the agent that asked, and alex's
+// overrule, each written by the function flai writes it with.
+func overruled(t *testing.T, r *workitem.Repo, opt threads.DecideOptions, entries ...string) *threads.Thread {
+	t.Helper()
+	saved(t, r, entries...)
+	at, err := time.Parse(workitem.TimeFormat, overruledAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt.Verdict, opt.Classes, opt.Reason = "The logo decides it.", []string{"routine"}, "It is easy to undo."
+	if _, err := threads.Decide(r, "TH-0003", opt, at.Add(-2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := threads.Resolve(r, "TH-0003", "claude", "", at.Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	th, err := threads.OverruleDecision(r, "TH-0003", threads.OverruleOptions{By: "alex", Answer: "Red: the logo changes.", Preference: "P-07", Notes: []string{"A draft story follows."}}, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th.Status != "resolved" {
+		t.Fatalf("the thread of a done story is %s after the overrule", th.Status)
+	}
+	return th
+}
+
+// An overrule is written with the operator's answer alone and what was
+// overruled, on the thread of a done item, which stays resolved; Seed writes
+// the same entry from the same thread, and finds this one recorded.
+func TestOnAnswerWritesAnOverruleAsSeedDoes(t *testing.T) {
+	recommended := []string{"2026-10-20T09:01:00Z orchestrator (recommendation)", "Green, as the plan says."}
+	for _, c := range []struct {
+		name    string
+		opt     threads.DecideOptions
+		entries []string
+		want    string
+	}{
+		{"a decision that confirmed a recommendation", threads.DecideOptions{Confirm: true}, recommended, "Green, as the plan says."},
+		{"a decision that overruled one", threads.DecideOptions{Answer: "Use blue."}, recommended, "Use blue."},
+		{"a decision with none before it", threads.DecideOptions{Answer: "Use blue."}, nil, "Use blue."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := harvestRepo(t)
+			got := OnAnswer(r, fakeGit{}, overruled(t, r, c.opt, c.entries...))
+			if got == nil || got.Action != ActionWritten {
+				t.Fatalf("OnAnswer = %+v", got)
+			}
+			e, err := Get(r, got.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := "The operator, alex, answered TH-0003 at " + overruledAt + ".\n\nWhat was asked:\n\n```text\nWhich colour?\n```\n\nThe decision of the delegate's it overruled:\n\n```text\n" + c.want + "\n```\n\nThe operator's answer:\n\n```text\nRed: the logo changes.\n```\n\nSource: TH-0003."
+			if e.Kind != "recommendation" || e.Title != "Which colour: Red: the logo changes" || e.Body != want {
+				t.Errorf("entry %q, a %s:\n%s\nwant:\n%s", e.Title, e.Kind, e.Body, want)
+			}
+			lintClean(t, e.Path, readFile(t, r, e.Path))
+			seedsNothingFor(t, r, overruledAt)
+
+			seeded := harvestRepo(t)
+			overruled(t, seeded, c.opt, c.entries...)
+			res, err := Seed(seeded, fakeGit{}, SeedOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, w := range res.Written {
+				if w.Source != "TH-0003" {
+					continue
+				}
+				s, err := Get(seeded, w.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if s.Title != e.Title || s.Kind != e.Kind || s.Date != e.Date || s.Body != e.Body || !reflect.DeepEqual(s.Sources, e.Sources) || !reflect.DeepEqual(s.Topics, e.Topics) || !reflect.DeepEqual(s.Paths, e.Paths) {
+					t.Errorf("seed wrote %+v\nOnAnswer %+v", s, e)
+				}
+				return
+			}
+			t.Errorf("seed wrote no entry for the overrule: %+v", res)
+		})
+	}
+}
+
+// An overrule on a thread an entry cites already is added to that entry, with
+// what was overruled, and no second entry is written.
+func TestOnAnswerAddsAnOverruleToTheEntryCitingTheThread(t *testing.T) {
+	r := harvestRepo(t)
+	first := []string{"2026-10-20T09:00:30Z alex", "Any colour but green."}
+	OnAnswer(r, fakeGit{}, saved(t, r, first...))
+	before, err := Get(r, "D-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	th := overruled(t, r, threads.DecideOptions{Answer: "Use blue."}, append(copied(first), "2026-10-20T09:01:00Z claude", "Blue, then?")...)
+	got := OnAnswer(r, fakeGit{}, th)
+	if want := (&AnswerEntry{ID: "D-0001", Path: before.Path, Action: ActionUpdated}); !reflect.DeepEqual(got, want) {
+		t.Fatalf("OnAnswer = %+v, want %+v", got, want)
+	}
+	after, err := Get(r, "D-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := strings.TrimSuffix(before.Body, "Source: TH-0003.") + "The operator, alex, answered TH-0003 again at " + overruledAt + ".\n\nThe decision of the delegate's it overruled:\n\n```text\nUse blue.\n```\n\nThe operator's answer:\n\n```text\nRed: the logo changes.\n```\n\nSource: TH-0003."; after.Body != want {
+		t.Errorf("body:\n%s\nwant:\n%s", after.Body, want)
+	}
+	lintClean(t, after.Path, readFile(t, r, after.Path))
+	if files := digestFiles(t, r.Root); len(files) != 1 {
+		t.Errorf("files %v, want one", files)
+	}
+	if again := OnAnswer(r, fakeGit{}, th); again != nil {
+		t.Errorf("the same overrule again: %+v", again)
+	}
+	seedsNothingFor(t, r, overruledAt)
+}
+
 // A thread whose newest entry is no operator's answer writes nothing.
 func TestOnAnswerWritesNothingForWhatIsNoAnswer(t *testing.T) {
 	answer := []string{"2026-10-20T09:01:00Z alex", "Blue."}
@@ -220,6 +339,11 @@ func TestOnAnswerWritesNothingForWhatIsNoAnswer(t *testing.T) {
 			"2026-10-20T09:00:00Z alex", "Which colour?", "2026-10-20T09:01:00Z claude", "Blue?", "2026-10-20T09:02:00Z alex", "Blue.")},
 		{name: "a permission thread", file: threadFile("TH-0003", "Allow Write .claude/settings.json?", "answered",
 			"2026-10-20T09:00:00Z claude", "May I?", "2026-10-20T09:01:00Z alex", "yes")},
+		{name: "a decision", entries: []string{"2026-10-20T09:02:00Z delegate (decision)", decision}},
+		{name: "an overrule on a permission thread", file: threadFile("TH-0003", "Allow Write .claude/settings.json?", "answered",
+			"2026-10-20T09:00:00Z claude", "May I?", "2026-09-17T21:02:00Z delegate (decision)", decision, "2026-10-20T09:03:00Z alex (overrule)", overruling("Left, for now.", "No."))},
+		{name: "an overrule on the operator's own thread", file: threadFile("TH-0003", "Which colour?", "answered",
+			"2026-10-20T09:00:00Z alex", "Which colour?", "2026-09-17T21:02:00Z delegate (decision)", decision, "2026-10-20T09:03:00Z alex (overrule)", overruling("Left, for now.", "Blue."))},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			r := harvestRepo(t)

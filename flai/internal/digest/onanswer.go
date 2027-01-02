@@ -127,11 +127,11 @@ func answeredIn(entries []Entry, source string) *Entry {
 
 // answerBlock is a later answer as an entry already citing its thread takes
 // it in: a sentence naming the operator and the answer's time, and the
-// answer, with the recommendation it overruled, each fenced.
+// answer, with the recommendation or the decision it overruled, each fenced.
 func answerBlock(c Candidate, owner string) string {
 	blocks := []string{"The operator, " + owner + ", answered " + c.Source + " again at " + c.Ref + "."}
 	if c.Kind == "recommendation" {
-		blocks = append(blocks, "The recommendation it overruled:", fenced(c.Overruled), "The operator's answer:", fenced(c.Text))
+		blocks = append(blocks, c.overruledName(), fenced(c.Overruled), "The operator's answer:", fenced(c.Text))
 	} else {
 		blocks = append(blocks, "The answer:", fenced(c.Text))
 	}

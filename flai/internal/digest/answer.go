@@ -35,9 +35,13 @@ type Candidate struct {
 	Question string `json:"question,omitempty"`
 	// Text is the answer, the decision, or the issue's cause.
 	Text string `json:"text"`
-	// Overruled is the recommendation an overruled recommendation's answer
-	// did not confirm; empty otherwise.
+	// Overruled is what a recommendation candidate's answer was given in place
+	// of: the recommendation it did not confirm, or what the decision it
+	// reversed had chosen (overruledText); empty otherwise.
 	Overruled string `json:"overruled,omitempty"`
+	// Decided is whether Overruled is what a decision of the delegate's had
+	// chosen, and no recommendation that awaited the operator.
+	Decided bool `json:"decided,omitempty"`
 	// Fix is a cause's fix; empty otherwise.
 	Fix string `json:"fix,omitempty"`
 	// CitedBy is the entries whose sources already name Source, filled by
@@ -67,9 +71,12 @@ var (
 // the recommendation it confirms; an owner's reply to a recommendation still
 // pending overrules it and is a recommendation candidate carrying both
 // texts. A decision of the delegate's ends the pending recommendation and is
-// no candidate, since the operator did not give it (ADR-0433 §5). A thread permission_prompt opened gives none. lookup gives the
-// topics and paths of the item the thread is anchored to; a nil lookup, or
-// an anchor that names no item, gives none.
+// no candidate, since the operator did not give it (ADR-0433 §5). The owner's
+// overrule of one is a recommendation candidate too, with their answer alone
+// and what the decision had chosen (ADR-0433 §10); their plain reply after one
+// is an answer. A thread permission_prompt opened gives none. lookup gives the
+// topics and paths of the item the thread is anchored to; a nil lookup, or an
+// anchor that names no item, gives none.
 func Answers(th *threads.Thread, owner string, lookup ItemLookup) []Candidate {
 	if th == nil || owner == "" || th.Opener() == owner || permissionTitle.MatchString(th.Title) {
 		return nil
@@ -86,14 +93,14 @@ func Answers(th *threads.Thread, owner string, lookup ItemLookup) []Candidate {
 	var out []Candidate
 	var recommendations []threads.Entry
 	var pending *threads.Entry
-	for _, e := range entries {
+	for i, e := range entries {
 		if e.Decision != nil {
 			pending = nil
 			continue
 		}
 		if e.Author != owner {
 			switch {
-			case e.Confirms():
+			case e.Confirms(), e.Overrule != nil:
 				pending = nil
 			case e.Recommendation:
 				recommendations = append(recommendations, e)
@@ -102,6 +109,9 @@ func Answers(th *threads.Thread, owner string, lookup ItemLookup) []Candidate {
 			continue
 		}
 		text := withoutResolution(e.Text)
+		if e.Overrule != nil {
+			text = e.Overrule.Answer
+		}
 		if text == "" {
 			continue
 		}
@@ -118,6 +128,10 @@ func Answers(th *threads.Thread, owner string, lookup ItemLookup) []Candidate {
 			CitedBy:  []string{},
 		}
 		switch {
+		case e.Overrule != nil:
+			c.Kind = "recommendation"
+			c.Overruled, c.Decided = overruledText(entries[:i], e.Overrule), true
+			pending = nil
 		case e.Confirms():
 			r := confirmedRecommendation(e.Text, recommendations)
 			pending = nil
@@ -134,6 +148,46 @@ func Answers(th *threads.Thread, owner string, lookup ItemLookup) []Candidate {
 		out = append(out, c)
 	}
 	return out
+}
+
+// overruledName opens the block of a digest entry that holds Overruled.
+func (c Candidate) overruledName() string {
+	if c.Decided {
+		return "The decision of the delegate's it overruled:"
+	}
+	return "The recommendation it overruled:"
+}
+
+// overruledText is what the decision that o reverses, one of the entries
+// before it, had chosen: the recommendation it confirmed, or its choice. The
+// choice of a waiver or of an agreement may be flai's own words, which do not
+// say what was waived or agreed to, so the verdict goes before it. It is the
+// verdict alone, which the overrule holds, when the thread no longer has the
+// decision or the recommendation.
+func overruledText(before []threads.Entry, o *threads.Overrule) string {
+	last := func(ref threads.EntryRef, is func(e threads.Entry) bool) *threads.Entry {
+		for i := len(before) - 1; i >= 0; i-- {
+			if e := before[i]; e.At == ref.At && e.Author == ref.Author && is(e) {
+				return &e
+			}
+		}
+		return nil
+	}
+	decided := last(o.Of, func(e threads.Entry) bool { return e.Decision != nil })
+	if decided == nil {
+		return o.Verdict
+	}
+	d := decided.Decision
+	switch {
+	case d.Confirms != nil:
+		if r := last(*d.Confirms, func(e threads.Entry) bool { return e.Recommendation }); r != nil {
+			return strings.TrimSpace(r.Text)
+		}
+		return o.Verdict
+	case len(d.Waives) > 0 || d.Accepts != nil:
+		return d.Verdict + "\n\n" + d.Choice
+	}
+	return d.Choice
 }
 
 // withoutResolution is an entry's text without the note threads.Resolve

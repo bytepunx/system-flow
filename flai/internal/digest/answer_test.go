@@ -30,6 +30,21 @@ const pathAnchor = "  path: design/system/plan.md\n"
 // decision is the text of an entry flai writes for the delegate.
 const decision = "Verdict: Left, for now.\n\nClass: routine\n\nChoice: Left.\n\nPassed over: there was no other option.\n\nReason: It is easier to undo.\n\nNo source: this decision rests on none."
 
+// confirming is the text of the decision that confirms the orchestrator's
+// recommendation of 21:01, and waiving of one that waives a criterion, whose
+// choice is flai's own words.
+const (
+	confirming = "Verdict: Right it is.\n\nClass: routine\n\nChoice: the recommendation of 2026-09-17T21:01:00Z orchestrator, confirmed.\n\nPassed over: there was no other option.\n\nReason: It is easier to undo.\n\nNo source: this decision rests on none."
+	waiving    = "Verdict: The width is waived.\n\nClass: waivers\n\nChoice: the waiver of what it names below, of S-0042.\n\nWaives: 2\n\nPassed over: there was no other option.\n\nReason: Nobody reads it.\n\nNo source: this decision rests on none."
+)
+
+// overruling is the text of the overrule of the delegate's decision of 21:02,
+// whose verdict is given, with answer as its paragraph has it, and with every
+// paragraph flai writes around it.
+func overruling(verdict, answer string) string {
+	return "Overrules: the decision of 2026-09-17T21:02:00Z delegate: " + verdict + "\n\nAnswer: " + answer + "\n\nPreference: P-07\n\nFor the agent: undo what was built on that decision, and go by the answer above.\n\nFrom flai: The criterion is open again."
+}
+
 func TestAnswersGivesTheOperatorsAnswers(t *testing.T) {
 	cases := []struct {
 		name string
@@ -95,6 +110,102 @@ func TestAnswersGivesTheOperatorsAnswers(t *testing.T) {
 			th: thread(t, "Which shape?", pathAnchor,
 				"2026-09-17T21:00:00Z claude", "Left or right?",
 				"2026-09-17T21:02:00Z delegate (decision)", decision),
+		},
+		{
+			name: "an overrule of a decision that confirmed a recommendation overrules that recommendation",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:01:00Z orchestrator (recommendation)", "Right, as the plan says.",
+				"2026-09-17T21:02:00Z delegate (decision)", confirming,
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("Right it is.", "Left. Right is too dear.")),
+			want: []Candidate{{Kind: "recommendation", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Left.", Text: "Left. Right is too dear.", Overruled: "Right, as the plan says."}},
+		},
+		{
+			name: "an overrule of a decision that overruled a recommendation overrules the decision's choice",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:01:00Z orchestrator (recommendation)", "Right.",
+				"2026-09-17T21:02:00Z delegate (decision)", strings.Replace(decision, "Passed over:", "Overrules: the recommendation of 2026-09-17T21:01:00Z orchestrator.\n\nPassed over:", 1),
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("Left, for now.", "Neither.")),
+			want: []Candidate{{Kind: "recommendation", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Neither.", Text: "Neither.", Overruled: "Left."}},
+		},
+		{
+			name: "an overrule that holds only a list, of a decision with no recommendation before it",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:02:00Z delegate (decision)", decision,
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("Left, for now.", "\n\n- Right\n- and narrow"),
+				"2026-09-17T21:04:00Z alex", "Resolved."),
+			want: []Candidate{{Kind: "recommendation", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Right", Text: "- Right\n- and narrow", Overruled: "Left."}},
+		},
+		{
+			name: "an overrule keeps an answer that reads as a resolution or a confirmation",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:01:00Z orchestrator (recommendation)", "Right.",
+				"2026-09-17T21:02:00Z delegate (decision)", decision,
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("Left, for now.", "\n\nConfirmed the recommendation of 2026-09-17T21:01:00Z orchestrator.\n\nResolved: by me.")),
+			want: []Candidate{{Kind: "recommendation", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Confirmed the recommendation of 2026-09-17T21:01:00Z orchestrator.", Text: "Confirmed the recommendation of 2026-09-17T21:01:00Z orchestrator.\n\nResolved: by me.", Overruled: "Left."}},
+		},
+		{
+			name: "an overrule of a waiver names it by the verdict too",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:02:00Z delegate (decision)", waiving,
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("The width is waived.", "Build it.")),
+			want: []Candidate{{Kind: "recommendation", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Build it.", Text: "Build it.", Overruled: "The width is waived.\n\nthe waiver of what it names below, of S-0042."}},
+		},
+		{
+			name: "an overrule whose decision is gone overrules the verdict it names",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("Left, for now.", "Right.")),
+			want: []Candidate{{Kind: "recommendation", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Right.", Text: "Right.", Overruled: "Left, for now."}},
+		},
+		{
+			name: "an overrule of a decision whose recommendation is gone overrules the verdict",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:02:00Z delegate (decision)", confirming,
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("Right it is.", "Left.")),
+			want: []Candidate{{Kind: "recommendation", Ref: "2026-09-17T21:03:00Z", Title: "Which shape: Left.", Text: "Left.", Overruled: "Right it is."}},
+		},
+		{
+			name: "an overrule ends a recommendation made since the decision, whoever reads next",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:02:00Z delegate (decision)", decision,
+				"2026-09-17T21:03:00Z orchestrator (recommendation)", "Keep left.",
+				"2026-09-17T21:04:00Z alex (overrule)", overruling("Left, for now.", "Right."),
+				"2026-09-17T21:05:00Z alex", "Narrow, too."),
+			want: []Candidate{
+				{Kind: "recommendation", Ref: "2026-09-17T21:04:00Z", Title: "Which shape: Right.", Text: "Right.", Overruled: "Left."},
+				{Kind: "answer", Ref: "2026-09-17T21:05:00Z", Title: "Which shape: Narrow, too.", Text: "Narrow, too."},
+			},
+		},
+		{
+			name: "another operator's overrule is none of the owner's answers, and ends the recommendation",
+			th: thread(t, "Which shape?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "Left or right?",
+				"2026-09-17T21:02:00Z delegate (decision)", decision,
+				"2026-09-17T21:03:00Z orchestrator (recommendation)", "Keep left.",
+				"2026-09-17T21:04:00Z sam (overrule)", overruling("Left, for now.", "Right."),
+				"2026-09-17T21:05:00Z alex", "Narrow, too."),
+			want: []Candidate{{Kind: "answer", Ref: "2026-09-17T21:05:00Z", Title: "Which shape: Narrow, too.", Text: "Narrow, too."}},
+		},
+		{
+			name: "an overrule on the owner's own thread gives nothing",
+			th: thread(t, "Is the shape right?", pathAnchor,
+				"2026-09-17T21:00:00Z alex", "I wonder.",
+				"2026-09-17T21:02:00Z delegate (decision)", decision,
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("Left, for now.", "Right.")),
+		},
+		{
+			name: "an overrule on a permission-prompt thread gives nothing",
+			th: thread(t, "Allow Write .claude/settings.json?", pathAnchor,
+				"2026-09-17T21:00:00Z claude", "May I write .claude/settings.json?",
+				"2026-09-17T21:02:00Z delegate (decision)", decision,
+				"2026-09-17T21:03:00Z alex (overrule)", overruling("Left, for now.", "No.")),
 		},
 		{
 			name: "an entry by delegate that is no decision leaves the recommendation pending",

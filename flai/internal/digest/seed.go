@@ -217,7 +217,7 @@ func seedBody(c Candidate, owner string) string {
 			blocks = append(blocks, "What was asked:", fenced(q))
 		}
 		if c.Kind == "recommendation" {
-			blocks = append(blocks, "The recommendation it overruled:", fenced(c.Overruled), "The operator's answer:", fenced(c.Text))
+			blocks = append(blocks, c.overruledName(), fenced(c.Overruled), "The operator's answer:", fenced(c.Text))
 		} else {
 			blocks = append(blocks, "The answer:", fenced(c.Text))
 		}
