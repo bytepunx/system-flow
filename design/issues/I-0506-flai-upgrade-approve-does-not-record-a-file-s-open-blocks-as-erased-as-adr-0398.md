@@ -7,7 +7,7 @@ count: 2
 cost: 5m
 first_reported: 2026-12-20T04:52:08Z
 last_reported: 2026-12-21T07:55:07Z
-updated: 2026-12-21T07:55:07Z
+updated: 2027-01-02T08:59:12Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,5 @@ Read at e0ad3d9e6: flai/internal/upgrade/approve.go lines 226 to 233 set a file'
 ## Remediation
 
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
+
+Story S-1154 remediates this issue, created from it at 2027-01-02T08:59:12Z.
