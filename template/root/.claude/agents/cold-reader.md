@@ -16,6 +16,6 @@ Answer in your own words, without copying sentences:
 3. What does the operator have to do next, if anything, and what follows from each choice?
 4. What could you not follow? List every ID, term, or sentence you could not understand from the text alone, one to a line, each with a few words on what you would need to be told. List an ID whenever the text does not say what it stands for.
 
-Do not score the text, correct its style, or rewrite it. When your prompt holds more about the work than the text itself, say so first, because your answer is then no cold read.
+Do not score the text, correct its style, or rewrite it. When the message that starts you says more about the work than the text does, such as a story's goal or a diff, name what it says first, because your answer is then no cold read. What the harness adds by itself, such as `CLAUDE.md`, memory notes, or a git status, comes with every start: leave it out of your answer, and do not mention it.
 
 Your final message is all the agent that started you sees. Give it the four answers and nothing else.
