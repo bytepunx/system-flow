@@ -1,6 +1,6 @@
 ---
 title: The component library
-updated: 2026-12-11
+updated: 2027-01-02
 status: active
 topics: [components, design, dashboard, cli]
 ---
@@ -394,7 +394,7 @@ A component is left out when everything it shows comes from the app's server or 
 
 | Component | Why it is left out |
 |-----------|--------------------|
-| EditorDialog, HostFlai, HostFlaiBanner, InboxBadge, UnsignedBanner | It takes no props and shows only what an app-wide store holds (`editorState`, `hostFlai`, `projectState`, `inboxState`). The app's layout fills the store from the host channel, and the harness never does, so it renders nothing. |
+| EditorDialog, HostFlai, HostFlaiBanner, InboxBadge, LedgerBadge, UnsignedBanner | It takes no props and shows only what an app-wide store holds (`editorState`, `hostFlai`, `projectState`, `inboxState`, `ledgerState`). The app's layout fills the store from the host channel, and the harness never does, so it renders nothing. |
 | OpenQuestions | It lists only the questions in the app-wide `inboxState`, so it shows an empty list whatever its props. |
 | DocEditor, ItemEditor, Review | It loads the document or item its one prop names from `/api` before it shows anything, so the harness shows only the server's error. |
 | SettingsPanel, HostPanel, HostProcesses | It shows only the settings it loads from `/api`, so the harness shows only "Loading…" or the server's error. |

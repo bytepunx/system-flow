@@ -36,14 +36,14 @@ The nav rail lists six groups. Each page is a section below.
 
 | Group | Pages |
 |-------|-------|
-| Flow | [Board](#board), [Assistant](#assistant), [Inbox](#inbox) (with the number of things that need you), Issues, which opens the issues' summary in [Docs](#docs), [Formulas](#formulas), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
+| Flow | [Board](#board), [Assistant](#assistant), [Ledger](#ledger) (with the number of its lines that need you), [Inbox](#inbox) (with the number of things that need you), Issues, which opens the issues' summary in [Docs](#docs), [Formulas](#formulas), [Charts](#charts) (which opens to list the charts), and Workflow, still to come and marked soon |
 | Agents | Orchestration (the [Orchestrator](#orchestrator)), Planning (the [Planner](#planner)), Analysis (the [Analyzer](#analyzer)), [Activity](#activity), [Threads](#threads), [Messages](#messages) |
 | Design | System (the [Design system](#design-system)), [Components](#components) |
 | Ops | [Klusters](#klusters), [Deployments](#deployments), [Agent images](#agent-images), [Tests](#tests), [Main checkout](#main-checkout) |
 | Documentation | System and Conventions, which open those folders in [Docs](#docs); [ADRs](#adrs); [Search](#search) |
 | Configuration | [Features](#features), [Agents](#agents), [File System](#file-system), [Projects](#projects), and [Harnesses](#harnesses), the five pages of the [Settings](#settings); then [Template upgrade](#template-upgrade) and [Host](#host) |
 
-Click a group to show or hide its pages. An open group's icon is coloured and a closed group's is grey. A closed group still shows its pages' numbers, so the Inbox count stands beside Flow. The page you are on is bold and coloured, and its group opens when you arrive. The browser remembers which groups you opened and closed. [License](#license) is at the foot of the rail. Under it are the versions running, one to a line: `flai`, the flai on the host that serves the dashboard, and `dashboard`, the dashboard itself. While no flai is connected only the dashboard's shows.
+Click a group to show or hide its pages. An open group's icon is coloured and a closed group's is grey. A closed group still shows its pages' numbers, so the Ledger's count and the Inbox's stand beside Flow, in that order. Point at a number to read what it counts. The page you are on is bold and coloured, and its group opens when you arrive. The browser remembers which groups you opened and closed. [License](#license) is at the foot of the rail. Under it are the versions running, one to a line: `flai`, the flai on the host that serves the dashboard, and `dashboard`, the dashboard itself. While no flai is connected only the dashboard's shows.
 
 Charts, in Flow, opens and closes as a group does; it is not a link itself. Open, it lists the charts under four grey labels: flow, usage, planning, and strategic. Click a chart to open it. The chart shown is bold and coloured, and Charts is bold while any chart is shown. Arriving on a chart opens Flow and Charts. The browser remembers whether you left Charts open or closed, as it does the groups. On a narrow window, choosing a chart closes the rail.
 
@@ -400,9 +400,64 @@ A message not sent, or a conversation not marked read, because a host action is 
 
 While the assistant is off, the list shows no conversations. They are kept, and come back once it is on.
 
+## Ledger
+
+Ledger is the page to read in place of the threads. It lists what needs you and what the [delegate](#delegate) decided for you, one line each. You open a line to read it in full, and there you can overrule the decision ([ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 10).
+
+| List | What is in it |
+|------|---------------|
+| **Needs you** | The threads only you can answer, and the acts only you can carry out |
+| **Decided for you** | The delegate's decisions on work that is not finished, and each preference it inferred in the last 30 days |
+| **Done** | The decisions whose work was done or cancelled in the last 30 days, or whose thread on a document was resolved then, and those you overruled in that time |
+
+Each list is newest first, with its count beside its name. The number beside Ledger in the nav rail is how many lines are under **Needs you**. Under that heading the page also says how many threads the delegate is still to take. Those need nothing from you.
+
+**A line** says what was decided, or why it needs you. It then says what it is about, its class, and when.
+
+**Read the marked lines first.** `Rests on no source` and `No preference covers this` say that nothing of yours stood behind the decision. **Show only lines with no source or preference behind them** leaves only those.
+
+**Open a line** with a click, and close it with another. Several can be open. The address keeps which are, so a reload, the back button, or a link you copy shows the same lines.
+
+- **A decision** shows the question, the options with the chosen one marked, the reason, the source, and what was built on it since.
+- **A line that needs you** shows the question and why it is yours. Follow the link under **Answer on the thread** to answer it. When an act is yours to do, do it, then say so on the thread.
+
+The page follows changes by itself. A line you have open stays open when it moves to another list.
+
+### Overruling a decision
+
+1. Open the decision's line and click **Overrule…**.
+2. Read **What it does now**, and **What flai cannot undo** when it is there. What an overrule does depends on the state of the work ([Overruling a decision](../operators/index.md#overruling-a-decision-s-1140)).
+3. Write **Your answer**: what holds in place of the decision. The agent goes by your words alone.
+4. To have the delegate decide so next time, give a rule in one sentence under **Remember this as a preference**, and say when it applies if you like. Leave it empty, and the delegate, while it is on, works a rule out from your answer.
+5. Click **Overrule**. The card says what was done, what is left for you, and what happens next. On work that is not finished, the agent that asked undoes what it built on the decision and works from your answer.
+
+When it does not go through, your text stays:
+
+- **flai refuses it.** The card shows why. When the delegate has decided again on the thread since, read its new decision, which has a line of its own.
+- **No answer came.** The overrule may have been carried out. Look at the thread before you send it again.
+- **flai stopped part way.** The card shows what flai says was written. Once what it names is put right, send the same answer again, with **Overrule** or **Send again**, and flai does the rest. When it says that the overrule stands and a second call is refused, make the story for the change yourself, on the [Board](#creating-work).
+
+Only the newest decision on a thread can be overruled, and only once.
+
+### Striking a preference
+
+When you overrule a decision and give no preference, the delegate works one out from your answer. It applies at once. Its line is under **Decided for you** for 30 days, marked **Inferred preference**.
+
+1. Open the line. It shows the rule, when it applies, and the answer it came from.
+2. Click **Strike P-nn…**, with the preference's number. Say why if you like.
+3. Click **Strike P-nn**. The rule stops applying at the delegate's next run. Decisions already made stand, so overrule one that matters.
+
+The page strikes no older preference and none that you stated. [What you still do in a shell](../operators/index.md#what-you-still-do-in-a-shell) says how to strike those.
+
+### When the delegate is off
+
+The page says so, and offers **Turn on delegate** ([A host action that is off](#a-host-action-that-is-off)). All that awaits you is then under **Needs you**. What the delegate decided before stays in the other two lists, and you can still overrule it.
+
 ## Inbox
 
 Inbox is the list of things that need you, and the number beside its link in the nav rail, and beside Flow while Flow is closed, is how many there are. It holds five kinds of entry, each a link to where you deal with it, never to a document you could not answer it from: stories in review, which open their review page; threads where someone other than you wrote last, but for one the [delegate](#delegate) decided, which open the story or item they are on (or whose file or narrative they are on) at that thread, and otherwise the [Threads](#threads) page at that thread; open questions agents left in their narratives, which open the story's page at that question; blocked items, with the reason, which open the item; and overlapping touches, where two stories in progress say they change the same files, which open the first story named. An entry leaves the list when its cause does: you answer the thread, accept the story, the item is unblocked. A hand-written open question (one with no thread of its own) can be answered right there, in the inbox, or on its story's page, when the dashboard can write: type the answer and submit it, and it moves to the narrative's Decisions and drops off the list. A thread where an agent, such as the orchestrator, recommends an answer waits for you until you confirm it: its entry says so, shows the recommendation, marked as one, with the document and heading it cites as a link, and, when the dashboard can write, **Confirm**. Confirm makes the recommendation the thread's answer, and the entry drops off the list; to answer otherwise, open the thread and reply. A thread's entry also shows the steps its newest message offers as buttons, such as **Rebase and resolve** on a sent-back story's thread, under the entry, when the dashboard can write: a click runs the step there, without opening the thread ([Action buttons](#action-buttons)). The list and the count refresh by themselves when files change.
+
+**The Inbox or the Ledger.** Read the [Ledger](#ledger) for the threads: it says why each needs you, and what the delegate decided for you. Read the Inbox for the rest: stories in review, open questions, blocked items, and overlapping touches. A thread that needs you is in both, and in both counts. One the delegate is still to take is in the Inbox alone.
 
 You can ask the browser to tell you when something new arrives: tick "Desktop notification" on the inbox page and allow it when the browser asks. It is off until you turn it on, it is remembered per browser, and it only fires for entries that appear while a dashboard tab is open, never for what was already there.
 
@@ -411,6 +466,8 @@ You can ask the browser to tell you when something new arrives: tick "Desktop no
 Threads shows every open thread in the project, whatever it is on, one at a time with the same pager, **show resolved**, reply, resolve, and **Confirm** as a story's page. An entry that recommends an answer is marked **recommendation**, and the document and heading it cites are a link under it. A recommendation is not the answer until you confirm it: under a thread whose recommendation awaits you, a line says so and, when the dashboard can write, **Confirm** makes it the answer, and the thread shows answered at once. An answer the [delegate](#delegate) gave in your place is marked **decision** beside its name, `delegate`, and sits on the agents' side of the thread, apart from your own entries. It gives the decision in a line, its class, the choice, what was passed over, and the reason, then a link to what it rests on, or says that it rests on no source. A thread the delegate decided has no **Confirm**, and shows answered unless an act on it is still yours to do. [What a thread leaves to you](#what-a-thread-leaves-to-you) says how a thread shows such an act, and the other things only you can settle. Each thread links to the item or document it is on. A thread in the inbox that is on no item, such as one on a design issue, opens here at that thread. New threads are started on the item or document they are about, not here. A message that tells you to take a step, such as a send-back flai writes, shows that step as a button under its text, here and wherever the thread shows ([Action buttons](#action-buttons)). A thread's ID in its header is a link to it, to copy or share. Following such a link opens the thread even when it is resolved: **show resolved** turns on.
 
 Your reply on a thread someone else opened, and your **Confirm**, become a digest entry at once, so the next story's agent is primed with your answer rather than asking again; a later answer on the same thread is added to that entry ([Threads](flai.md#threads) in flai.md). When the entry cannot be written, your answer is saved all the same, and the next curator run takes it in. The page does not show the entry yet.
+
+To look over what the delegate decided, read the [Ledger](#ledger) rather than the threads. It has each decision in one line, and you overrule one there. Come here to read a whole thread, or to answer one.
 
 ### What a thread leaves to you
 
@@ -449,7 +506,7 @@ Where the reason has no button, such as an agent the project's settings turn off
 
 A page whose feature needs a host action you have off says so in one notice: `The <action> host action is off for this project.`, with what turning it on lets the page do. While the `settings` host action is on for the project, the notice has a **Turn on** button for that host action, such as **Turn on checks**. Once it passes, the notice says `The <action> host action is now on for this project.` and the page reads its state again, so the feature's own controls show with no reload. While `settings` is off, the notice gives the command that turns `settings` on in a shell on the host, with **Why**, linking [what you still do in a shell](../operators/index.md#what-you-still-do-in-a-shell). The host actions `settings`, `auto-approve`, `auto-upgrade`, and `auto-publish` are turned on only in a shell, so a notice for one of them has no Turn on: it says so.
 
-The notice shows on the review page for `checks`, on the merge queue for `merge-queue`, on the publish banner for `push`, on the Planner, Orchestrator, Analyzer, and Assistant pages, a role's page, and the Story agent, Explorer, and Verifier pages for their host action, on the Host page for `dashboard` and `host`, and on the Components page for `components`.
+The notice shows on the review page for `checks`, on the merge queue for `merge-queue`, on the publish banner for `push`, on the Planner, Orchestrator, Analyzer, and Assistant pages, a role's page, and the Story agent, Explorer, and Verifier pages for their host action, on the Host page for `dashboard` and `host`, on the Components page for `components`, and on the [Ledger](#ledger) for `delegate`.
 
 ### Upgrade flai
 
@@ -469,7 +526,7 @@ When flai refuses what you asked because a host action is off, the page shows fl
 - **Turned on only in a shell.** For `settings`, `auto-approve`, `auto-upgrade`, and `auto-publish`, the page says the host action is turned on only in a shell on the host. For another step kept to a shell, such as setting the variable that holds a provider's key, it says the step stays in a shell on the host. When the refusal has buttons too, this shows under them, as another way. It adds flai's reason when flai gives one, and **Why**, linking [what you still do in a shell](../operators/index.md#what-you-still-do-in-a-shell).
 - **Anything else.** Any other refusal shows its message alone.
 
-Refusals show this way on the [Merge page](#merge-page), the [Template upgrade](#template-upgrade) page, Ops › Tests, Ops › Images, Ops › Klusters, the Assistant page, the settings pages, the Settings tabs of the role, Story agent, Explorer, Verifier, and assistant pages, the assistant's prompt editor, and the dashboard's addresses on the Host page. While the `settings` host action is off, each panel that needs it says it is read-only and that `settings` is turned on only in a shell on the host, with **Why**.
+Refusals show this way on the [Merge page](#merge-page), the [Template upgrade](#template-upgrade) page, Ops › Tests, Ops › Images, Ops › Klusters, the Assistant page, the settings pages, the Settings tabs of the role, Story agent, Explorer, Verifier, and assistant pages, the assistant's prompt editor, the dashboard's addresses on the Host page, and an overrule on the [Ledger](#ledger). While the `settings` host action is off, each panel that needs it says it is read-only and that `settings` is turned on only in a shell on the host, with **Why**.
 
 **A refused start of an agent.** When flai refuses **Start agent** or **Retry** on a story's page, **Retry** on the Activity page, or **Have an agent commit them** for a story in review, what resolves it shows under flai's message: its buttons, such as **Turn on agent** or **Start the MCP server**, and any step that stays in a shell, with the reason and **Why**. A step the page has a button for already, such as **Retry**, shows once. A refused **Start agent**, **Retry**, or **Plan** in a card's menu on the board shows the same under the board's notice. A refused **Plan**, on an item's page or the planner's, and a refused **Run** or **Start** on another role's page show the same under flai's message. So does an [action button](#action-buttons) flai refuses, such as **Restart the agent** under a waiting story's reason: a step that stays in a shell shows under the button, with the reason and **Why**.
 
@@ -676,6 +733,8 @@ The same settings are changed in a shell with `flai manifest set` ([Changing the
 The delegate acts on your behalf on the threads that await you. It reads each thread and what it is about, and logs what it found. It can file an issue, or make a draft story of one. It answers a thread in your place when the kinds of decision the thread needs are ones you left on: it confirms the recommendation, or gives an answer of its own. Its answer is marked **decision** on the thread ([Threads](#threads)). A thread it does not decide still waits for your answer.
 
 Its page is at `/workflow/delegate`, **Delegate** in the rail's Agents group, and is laid out as [A role's page](#a-roles-page) says. It has no **Run**, since nobody starts the delegate by hand. A flai on the host that is too old to have the delegate shows no page for it: the rail does not list it, and its address says the project runs no role by that name.
+
+**What it decided** is on the [Ledger](#ledger), one line for each decision. There you overrule a decision, or strike a preference the delegate inferred.
 
 **Turning it on.** The delegate is off until you turn it on. Use either of these:
 
@@ -976,6 +1035,7 @@ The dashboard keeps what you type in a form and have not saved, in your browser,
 - **The new item page and the new ADR form.** Reopened, they show what you typed, say your edits are restored, and offer **Discard them**. A link that names a type, a lane, or an epic still sets a field you left alone. Creating the item or the ADR forgets the edits.
 - **The document editor**, per document and branch. Reopened, it shows your text and says it is restored. If the document changed on disk meanwhile, it says so, and Save shows the usual conflict. Saving, **Discard them**, or confirming that you close the editor or leave the page forgets the edits; a browser reload keeps them.
 - **The deploy settings** on the Klusters and Deployments pages. A read of the settings changes only the fields you did not change, and a reload shows your unsaved fields again until you save.
+- **An overrule and the reason of a strike** on the [Ledger](#ledger), per decision and per preference. The form opens with your text again. It is forgotten once flai has done what you asked, or when you click **Discard what you typed** on an overrule or **Cancel** on a strike. When a decision can no longer be overruled, your text stays for you to copy.
 
 The edits stay in this browser only: another browser or a private window does not see them.
 

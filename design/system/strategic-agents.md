@@ -1812,13 +1812,13 @@ Each entry is a heading with its number, `### P-01`, over a list of fields:
 - **When none covers a design choice.** It decides all the same. It takes the option that is easiest to reverse among those that meet the criteria, and the recommendation when they are equal. It writes "no preference covers this" in the reason.
 - **What a preference cannot do.** It is a rule for decisions and never for powers. One that seems to widen what the delegate may do changes nothing.
 
-**When it infers one.** In the run that [an overrule with no preference](#how-the-delegate-starts) starts. It infers none from any other answer, and no run starts for a plain reply that reverses a decision. The ledger lists each one it inferred for 30 days, with the command that strikes it.
+**When it infers one.** In the run that [an overrule with no preference](#how-the-delegate-starts) starts. It infers none from any other answer, and no run starts for a plain reply that reverses a decision. The ledger lists each one it inferred for 30 days. The operator strikes it there, on the dashboard's page or with the command `flai ledger` prints.
 
 **What keeps it.** `flai check` reports `preferences.entry` on an entry with a field missing, a number used twice, or a thread the project does not have, and `preferences.secret` on text with the shape of a secret. `flai guard` refuses every write of the record to each session `flai serve` starts and to each sub-agent, but the delegate's add ([The delegate's guard](#the-delegates-guard)). Under the template's Claude Code hook a sub-agent of the operator's own session is held in its commands and not in its edits. The curator neither absorbs an entry into it nor compacts it ([Absorption and compaction](#absorption-and-compaction)). A project without the record has no preferences: the template ships none, and flai makes it with the first entry.
 
 ### The ledger and the overrule
 
-The operator reads the ledger in place of threads, and reverses there what they disagree with ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 10). `flai ledger` prints it, and the host API's `ledger.get` answers it for the dashboard. The package `flai/internal/ledger` works it out from the threads, the items, and the preferences each time it is asked. It keeps and writes nothing, so it cannot disagree with them.
+The operator reads the ledger in place of threads, and reverses there what they disagree with ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 10). The dashboard's [Ledger page](flaiover-dashboard.md#the-ledger-page-s-1141) shows it, through the host API's `ledger.get`, and `flai ledger` prints it. The package `flai/internal/ledger` works it out from the threads, the items, and the preferences each time it is asked. It keeps and writes nothing, so it cannot disagree with them.
 
 | List | What is in it |
 |------|---------------|
@@ -1845,6 +1845,8 @@ A thread is `undecided` in three cases. The delegate opened it, and does not ans
 **A line** has the verdict, the classes, what it is about in words, the time, the thread, and its marks. A mark says that the decision rests on no source, or that its reason says "no preference covers this". A line of the first list has the reason and the question in place of the verdict.
 
 **The card** opens from a line. It has the question, the options with the one chosen, the reason, the source, and the act. It has the tasks done and the commits written on the story since the decision. It says what an overrule would do now and what flai cannot undo. What could not be read is named in the card's `missing`, or in the ledger's `problems`, and the rest stands.
+
+**The page** (S-1141) is `/ledger` on the dashboard. Its lines open in place to their cards, and a switch leaves only the marked ones. The operator overrules a decision from its card, with an answer and a preference if they give one, and the card says first what that does and what flai cannot undo. They strike an inferred preference from its line. The nav rail shows how many lines need them. While the delegate is off, the page says so and still lists what awaits them. How it works is in [The Ledger page](flaiover-dashboard.md#the-ledger-page-s-1141).
 
 **An overrule** is the operator's answer in place of the newest decision on a thread, with `flai thread overrule` or the host API's `thread.overrule`. The package `flai/internal/overrule` carries it out. The card, the dry run, and the overrule itself take what it does from one function (`Reader.Would`), so each says the same. What follows goes by the work the thread is on:
 

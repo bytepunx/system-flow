@@ -64,8 +64,7 @@ Two tests hold this list and the code together ([the guard](../../design/system/
 | Stop a story's container that `flai serve` could not stop, with `docker stop` | Gap: [I-0532](../../design/issues/I-0532-a-container-flai-serve-could-not-stop-is-stopped-only-in-a-shell-with-docker.md). No E-0043 story removes it |
 | Write the ADR index or the issues summary again, with `flai check --fix`, `flai adr index`, or `flai issue summary` | Gap: [I-0533](../../design/issues/I-0533-the-adr-index-and-the-issues-summary-are-written-again-only-in-a-shell-with.md). No E-0043 story removes it |
 | Write a role's harness definition again, with `flai role definition` | Gap: [I-0534](../../design/issues/I-0534-a-role-s-harness-definition-is-written-again-only-in-a-shell-with-flai-role.md). No E-0043 story removes it |
-| Add a standing preference, with `flai preference add`, or strike one, with `flai preference strike` ([What it goes by](#the-delegate-host-action-the-delegate-s-1134)) | Gap: [I-0635](../../design/issues/I-0635-a-standing-preference-is-added-and-struck-only-in-a-shell-or-by-editing-the.md). The dashboard has no button for either. There you can edit the document, `design/system/operator-preferences.md`, and by hand number an entry you add, or move one you strike below `## Struck` with who struck it, when, and why |
-| Read the ledger of what needs you and what the delegate decided for you, with `flai ledger`, and overrule one of its decisions, with `flai thread overrule` ([Reading the ledger](#reading-the-ledger-s-1140)) | The dashboard has no page for the ledger and no button that overrules ([ADR-0433](../../design/adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 10). There you can read each decision on its thread, and reply on the thread to answer otherwise |
+| Add a standing preference on its own, with `flai preference add`, or strike one you stated or one older than 30 days, with `flai preference strike` ([What it goes by](#the-delegate-host-action-the-delegate-s-1134)) | Gap: [I-0635](../../design/issues/I-0635-a-standing-preference-is-added-and-struck-only-in-a-shell-or-by-editing-the.md). The dashboard's [Ledger](../users/flaiover.md#ledger) strikes a preference the delegate inferred in the last 30 days, and keeps one you give with an overrule. It has no button for any other. On the dashboard you can also edit the document, `design/system/operator-preferences.md`, and by hand number an entry you add, or move one you strike below `## Struck` with who struck it, when, and why |
 | Read the rest of a story's diff when the dashboard cut patches for size, with `git diff` | Gap: [I-0535](../../design/issues/I-0535-the-dashboard-s-diff-view-cuts-patches-for-size-and-sends-the-operator-to-git.md). No E-0043 story removes it |
 | Serve a project again that the dashboard stopped serving, with `flai serve project add <root>` | Gap: [I-0552](../../design/issues/I-0552-a-project-the-dashboard-stopped-serving-is-served-again-only-in-a-shell-with.md). No E-0043 story removes it |
 | Read why a chart draws no conflicts or no touches drift, with `flai stats` | Gap: [I-0553](../../design/issues/I-0553-a-chart-that-cannot-read-the-conflict-log-or-git-sends-the-operator-to-flai.md). No E-0043 story removes it |
@@ -973,8 +972,8 @@ It then waits `orchestration.coalesce`, 30 seconds unless you set it, for more t
 
 **What it decides.** It confirms a recommendation it would stand behind, overrules one it would not with an answer of its own, and answers a thread that has none. Its answer counts as yours: unless it leaves you an act, the thread leaves your inbox, and the agent that asked goes on with it. A story in review goes back to its agent, as on your own reply.
 
-- **Where its decisions show.** On the thread, as an entry by `delegate` marked **decision** ([Threads](../users/flaiover.md#threads)), with the decision in one line, its class, the choice, the options passed over, the reason, and the source. Each run's log in `wip/agents/delegate.md` names the threads it decided. In a shell, `flai thread list` lists the thread as `answered` until its agent resolves it, and `flai thread show TH-nnnn` prints the entry. `flai ledger` lists every decision in one line ([Reading the ledger](#reading-the-ledger-s-1140)).
-- **To reverse one,** [overrule it](#overruling-a-decision-s-1140) from the ledger, with `flai thread overrule`. That also takes back what the decision put in force, and the delegate learns from it.
+- **Where its decisions show.** On the thread, as an entry by `delegate` marked **decision** ([Threads](../users/flaiover.md#threads)), with the decision in one line, its class, the choice, the options passed over, the reason, and the source. Each run's log in `wip/agents/delegate.md` names the threads it decided. In a shell, `flai thread list` lists the thread as `answered` until its agent resolves it, and `flai thread show TH-nnnn` prints the entry. The dashboard's [Ledger](../users/flaiover.md#ledger) and `flai ledger` list the decisions, one line each ([Reading the ledger](#reading-the-ledger-s-1140)).
+- **To reverse one,** [overrule it](#overruling-a-decision-s-1140) on the Ledger page, or with `flai thread overrule`. That also takes back what the decision put in force, and the delegate learns from it.
 - **To answer otherwise and no more,** reply on the thread, on the dashboard or with `flai thread reply TH-nnnn "<your answer>"`. Your reply is then the answer. `flai serve` starts the agent that asked on it once no run of that agent is under way, and sends a story in review back. What the agent did on the decision meanwhile stays until it reads your reply, so say what to undo. The delegate decides nothing on the thread again until the agent that asked writes on it again. On a thread you opened that no agent owns, any agent's entry counts.
 - **What it allows, waives, and agrees to.** Three kinds of thread take more than words:
 
@@ -1010,7 +1009,7 @@ You can give a preference with [an overrule](#overruling-a-decision-s-1140). Fro
 
 3. The command prints the entry as `stated`, with its number. The delegate goes by it from its next run on. A run already under way has read the preferences before.
 
-From one you disagree with to its strike:
+To strike one the delegate inferred in the last 30 days, open its line on the dashboard's [Ledger](../users/flaiover.md#striking-a-preference) and click **Strike**. To strike any other, use a shell:
 
 1. `flai preference list` prints each entry with its kind and its threads. An `inferred` one is the delegate's: you overruled a decision of its own, and it drew a rule from your answer. `flai ledger` lists each of the last 30 days, with the command that strikes it.
 2. Strike it, with why:
@@ -1048,7 +1047,7 @@ When two disagree, what you stated wins over what it inferred, then the narrower
 
 #### Reading the ledger (S-1140)
 
-The ledger says what needs you and what the delegate decided for you, so that you need not read threads. Read it in a shell, with `flai ledger` in the project. The dashboard shows each decision on its thread, and has no page for the ledger.
+The ledger says what needs you and what the delegate decided for you, so that you need not read threads. Read it on the dashboard's [Ledger](../users/flaiover.md#ledger) page. The number beside Ledger in the nav rail is how many lines need you. In a shell, `flai ledger` in the project prints the same lists.
 
 It has three lists, each newest first:
 
@@ -1065,13 +1064,20 @@ Each line under `Needs you` says why it is there:
 | The class is off, so the delegate leaves it to you | Answer the thread. To hand over such threads, turn the class on |
 | It is about the delegate itself | Answer the thread. The delegate never decides about its own role file, settings, or powers |
 | The delegate did not decide it, and why | Answer the thread, or clear the cause the line gives. A run that failed is tried again, as [When a start or a run fails](#the-delegate-host-action-the-delegate-s-1134) says. When the line says that `flai serve` may be down, look with `flai serve status` |
-| No reason | The delegate is off, or this shell cannot tell. Answer the thread, or turn the delegate on with `flai serve enable delegate` |
+| The delegate is off, or whether it is on is not known. `flai ledger` gives no reason on such a line | Answer the thread, or turn the delegate on, with **Turn on delegate** on the page or `flai serve enable delegate` |
 
-`flai ledger TH-nnnn` prints the card of one line, with the command that answers it or overrules it. The last lines of the ledger say how many threads the delegate is still to take. Those need nothing from you. A line `Could not be read in full:` names what is missing from the ledger and why.
+On the page, click a line to open its card. In a shell, `flai ledger TH-nnnn` prints the card of one line, with the command that answers it or overrules it. The page under **Needs you**, and the last lines of `flai ledger`, say how many threads the delegate is still to take. Those need nothing from you. A notice above the page's lists, or a line `Could not be read in full:` in a shell, names what is missing from the ledger and why.
 
 #### Overruling a decision (S-1140)
 
-From a line you disagree with to the agent that works from your answer:
+From a line you disagree with to the agent that works from your answer, on the dashboard:
+
+1. Open the line on the [Ledger](../users/flaiover.md#overruling-a-decision) page, and read its card.
+2. Click **Overrule…**. Read what the overrule does now and what flai cannot undo.
+3. Write your answer. Say what holds instead, since the agent goes by your words alone. Give a preference with it if you want the delegate to decide so next time.
+4. Click **Overrule**, and read what happens next.
+
+In a shell:
 
 1. Copy the thread from the line, and read its card with `flai ledger TH-nnnn`. It has the question, the options, the reason, and the source. It says what was built on the decision since, what an overrule would do, and what it cannot undo.
 2. Run the command the card gives, with your answer. Say what holds instead, since the agent goes by your words alone:
@@ -1083,7 +1089,8 @@ From a line you disagree with to the agent that works from your answer:
    The time names the decision you read. When the delegate has decided again since, the overrule is refused, and you read the new card. Add `--dry-run` first to see what follows and write nothing.
 3. To have the delegate decide so next time, give the rule in the same command, with `--preference "Show fresh figures" --applies "A page reads them"`. It is kept as yours, `stated`. Leave it out, and the delegate works a rule out from your answer in a run of its own, `inferred`, which applies at once. Strike one you do not want with the command the ledger prints under it.
 4. Read what the command says under `What happens next`. It tells you when `flai serve` does not run, or may not start agents, so that nothing follows until you turn that on.
-5. `flai serve` starts the agent at its next look, about a minute later, or the agent finds your overrule in its inbox when it runs. The agent undoes what it built on the decision, goes by your answer, and resolves the thread. An agent you stopped stays stopped until you start it again.
+
+Either way, `flai serve` starts the agent at its next look, about a minute later, or the agent finds your overrule in its inbox when it runs. The agent undoes what it built on the decision, goes by your answer, and resolves the thread. An agent you stopped stays stopped until you start it again.
 
 What follows depends on the work the thread is on:
 
@@ -1101,7 +1108,7 @@ It also ends what the decision put in force. A waiver is taken back, unless the 
 
 **A reply instead.** You can also answer otherwise with a plain reply, on the dashboard or with `flai thread reply`. The agent works from it just as well, and a story in review goes back. Use the overrule when the decision waived a criterion or allowed a write, when the work is done, or when you want a preference from it: a reply takes back no waiver, drafts no story, and teaches the delegate nothing.
 
-Only you overrule. Run it in your own shell: with `FLAI_ROLE` or `FLAI_STORY` set, flai takes you for an agent and refuses. [Overruling a decision](../users/flai.md#overruling-a-decision) has every option and the entry it writes.
+Only you overrule. Run the command in your own shell: with `FLAI_ROLE` or `FLAI_STORY` set, flai takes you for an agent and refuses. [Overruling a decision](../users/flai.md#overruling-a-decision) has every option and the entry it writes.
 
 ### The buttons on flai serve's threads and refusals (S-1034)
 
