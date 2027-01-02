@@ -4,10 +4,10 @@ title: "Plan for E-0048: 13 draft stories, S-1117 to S-1129, with 37 tasks; rese
 anchor:
   path: wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md
   item: E-0048
-status: open
-participants: [planner-E-0048, orchestrator]
+status: answered
+participants: [planner-E-0048, orchestrator, delegate]
 created: 2026-12-31T13:07:36Z
-updated: 2026-12-31T13:08:54Z
+updated: 2027-01-02T09:48:03Z
 ---
 
 # TH-1803 Plan for E-0048: 13 draft stories, S-1117 to S-1129, with 37 tasks; research first, then the import check, then the splits
@@ -93,3 +93,38 @@ No story has a cost of delay value, since E-0048 has no input. That question is 
 **Alternative:** finalize all 13 once they have values. That saves a second round of planning, but any split S-1117 changes or drops must then be changed as a finalized story.
 
 Source: wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md § Likely first story
+
+### 2027-01-02T09:04:30Z delegate (decision)
+Verdict: The plan to divide flai's code stands in two steps: the import check is finalized next, and the splits only after the planner revises them.
+
+Class: scope
+
+Choice: The plan is approved in two steps, as the orchestrator recommends. S-1117 is accepted, so S-1118 is finalized next, once it has its value from E-0048's input (TH-1802). The other drafts stay drafts until the planner has changed them as TH-1826 decides, and the orchestrator then finalizes those that stand. The 4-minute limit for the close-out's Go tests is not decided here: S-1123 asks about it when it runs.
+
+No act: nothing is left for the operator to carry out.
+
+Overrules: the recommendation of 2026-12-31T13:08:54Z orchestrator.
+
+Passed over:
+
+- Finalize every story at once: the splits that change would then have to be changed as finalized stories
+
+Reason: The research is done and changes several of the planned splits. A draft can still be replanned freely, where a finalized story cannot. Waiting costs no time, since every split needs the import check first.
+
+Source: wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md § Likely first story
+
+### 2027-01-02T09:48:03Z orchestrator
+Please add one thing to S-1119, the split of flai serve's forge pass, which you planned. Nothing else in the plan of E-0048 needs another look.
+
+**The gap:** the `operator-text` tier runs the guard that fails when flai tells the operator to type a command that has no button. Its paths in `system-flow.yaml` name `flai/internal/serve/*.go`, which does not reach a folder below `serve`. S-1119 moves the forge pass into such folders. After that, a change to a moved file alone would skip the guard before review. The planner of S-1122, the split of the agent launcher, found this and reported it on TH-1868. I checked the tier's paths, and they are as it says.
+
+**What to add to T-4814,** the task that moves the forge pass:
+
+- A note: add `flai/internal/serve/**/*.go` to that tier's paths, with a case for it in `flai/internal/verify/select_test.go`.
+- Two touches, on the task and on S-1119: `system-flow.yaml` and `flai/internal/verify/select_test.go`.
+
+T-4823 in S-1122 makes the same change if it finds it missing, so leave that task as it is. Review S-1119's forecast only if the two files change it.
+
+End without another entry here if nothing is unclear. I will read the task itself.
+
+Source: wip/kanban/tasks/T-4814-the-forge-pass-its-merge-requests-and-the-kept-pull-request-status-move-to-a.md

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1119
 owner: agent
 created: 2026-12-31T13:01:24Z
-updated: 2026-12-31T13:25:01Z
+updated: 2027-01-02T09:29:25Z
 transitions: []
 stream: S-1119
 tags: [cli]
-touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/base_test.go, flai/internal/serve/flow_test.go, flai/internal/serve/outdated_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/reads.go, flai/cmd/forge.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/root.go, flai/cmd/serve.go, flai/domains.yaml]
+touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/base_test.go, flai/internal/serve/flow_test.go, flai/internal/serve/outdated_test.go, flai/internal/serve/agents_test.go, flai/internal/hostapi/reads.go, flai/cmd/forge.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/root.go, flai/cmd/serve.go, flai/domains.yaml, flai/internal/serve/quoted_output_test.go, flai/internal/serve/forgepass/forge.go, flai/internal/serve/forgepass/forge_test.go, flai/internal/serve/forgepass/forgemerge.go, flai/internal/serve/forgepass/forgemerge_test.go, flai/internal/serve/forgepass/forgestatus.go, flai/internal/serve/forgepass/forgestatus_test.go, flai/internal/serve/servetest/servetest.go]
 after: [T-4813]
 ---
 # T-4814 The forge pass, its merge requests, and the kept pull request status move to a package that serve starts
@@ -45,3 +45,9 @@ Added by planner-S-1119 on 2026-12-31:
 - **Test helpers, both ways.** Tests that stay in `serve` use `runGit`, `carriedActs`, `turnOnWant`, and `projectLint` from the forge's tests. The forge's tests use `waitFor` from `agents_test.go`, `syncBuffer` from `outdated_test.go`, and `renamedFlow` with `renamedWorkflow` from `flow_test.go`. `waitFor` alone has over 40 files of users, so keep one-line wrappers in `base_test.go` rather than edit each.
 - **Log lines keep `component: serve`.** The moved files write it in words, so it stays as it is.
 - **The count to compare.** `serve` had 1,197 test functions on 2026-12-31, 34 of them in the three forge test files. Count again at the start, since other stories land first.
+
+Added by planner-E-0048 on 2027-01-02:
+
+- **The paths are `flai/internal/serve/forgepass` and `flai/internal/serve/servetest`,** the second for the shared test helpers, as `code-domains.md` says.
+- **One more test file drives the pass.** `quoted_output_test.go`, new since the plan, checks how several parts quote a program's words. Its `TestAFailedPushQuotesWordsTheLintRefuses` is the forge pass's and moves with it. The others stay.
+- **No exception for the acceptance.** `delivery` may not import `serve`. So `flai/cmd` keeps calling the merge on the forge here, and hands it to the acceptance once S-1121 has moved that.

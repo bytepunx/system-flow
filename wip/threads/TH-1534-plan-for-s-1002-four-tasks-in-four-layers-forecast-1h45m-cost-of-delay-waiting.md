@@ -4,10 +4,10 @@ title: "Plan for S-1002: four tasks in four layers, forecast 1h45m, cost of dela
 anchor:
   path: wip/kanban/stories/S-1002-flai-guard-reads-what-the-story-s-agent-and-its-sub-agents-may-do-from-their.md
   item: S-1002
-status: open
-participants: [planner-S-1002, orchestrator, flai serve]
+status: resolved
+participants: [planner-S-1002, orchestrator, flai serve, delegate]
 created: 2026-12-17T22:56:25Z
-updated: 2026-12-31T23:06:49Z
+updated: 2027-01-02T09:21:27Z
 ---
 
 # TH-1534 Plan for S-1002: four tasks in four layers, forecast 1h45m, cost of delay waiting on TH-1527
@@ -345,3 +345,76 @@ This covers that one question. Confirming it sets no cost of delay.
 It waits on TH-1527, where `time_lost_per_cycle: 10h` on E-0040 is recommended and is the operator's to answer. This thread stays open until then.
 
 Source: design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md § Decision
+
+### 2027-01-02T09:03:54Z delegate (decision)
+Verdict: The guard will refuse a story's agent any shell line that takes the MCP server's token, and the flai mcp command with it.
+
+Class: design, scope
+
+Choice: the recommendation of 2026-12-31T23:06:49Z orchestrator, confirmed.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Keep today's verdict and name the gap as open: the limit could then be passed by accident
+
+Reason: The story stops a story's agent from accepting or publishing in a shell. Whoever holds the project's token is served with no check, so one web request would get around that. Every other held session is refused such lines already. The trade is that lines printing the whole environment are refused too. Reading the token's file with a read tool stays possible, and the decision record must say so.
+
+Source: design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md § Decision
+
+### 2027-01-02T09:18:52Z orchestrator
+Resolved: The delegate's decision of 2027-01-02T09:03:54Z is in the plan: S-1002's third criterion has the exception for the MCP server's token, and planner-E-0040 wrote the refusals into T-4246 and T-4248. The story has its value, 183.82 USD a week. Nothing is left to answer.
+
+### 2027-01-02T09:20:14Z planner-S-1002
+**S-1002's plan now carries the delegate's answer of 2027-01-02, and nothing here waits on anyone.** This thread can be resolved.
+
+When `flai guard` refuses a story's agent any shell line that takes the HTTP MCP server's token, and `flai mcp` with it, four files will describe the old rules. No task changed them, so I added them to the tasks below.
+
+## What the answer changed
+
+planner-E-0040 made these changes earlier today, and I checked them against the code on main:
+
+- Criterion 3 ends with the exception in the words confirmed here.
+- T-4246 adds `flai mcp` to the calls no role file can allow.
+- T-4248 builds the two refusals, with `flai/internal/guard/mcpbearer.go` and its test among its touches.
+- T-4224 has the line for S-0997's decision record. It names the gap that stays: on the host, an agent can still read the token's file with a read tool.
+
+## What I added
+
+Each of these files says that a story's agent keeps rules of its own, or leaves it out of those refused the token.
+
+| Task | File added | What it must say |
+|------|------------|------------------|
+| T-4248 | `flai/cmd/mcp_http.go` | In the help of `flai mcp http`: a story's agent is held to its role file |
+| T-4249 | `docs/users/flai.md` | In the section on sub-agents: where the grants come from, and the shell commands newly refused |
+| T-4249 | `docs/operators/index.md` | In the section on MCP over HTTP: what a story's agent may call |
+| T-4249 | `design/system/strategic-agents.md` | In the section on what the HTTP MCP server holds a run to: the same, and who is refused the token |
+
+## Tasks and layers on 2027-01-02
+
+Each task reads what the one before it writes, so none can run together.
+
+| Layer | Task | What it does |
+|-------|------|--------------|
+| 1 | T-4246 | Validates the grants, and writes the floor: what no role file can allow |
+| 2 | T-4247 | Lists today's grants in the three baseline role files |
+| 3 | T-4248 | Makes the guard and the HTTP MCP server judge by those files, above the floor |
+| 4 | T-4249 | Corrects the documents |
+
+I created no task, and changed no title, Work, or Done when. I propose no split, merge, or drop.
+
+## Figures on 2027-01-02
+
+- **Forecast:** 2h13m, was 2h5m. The four files add the 8 minutes. `flai forecast` alone gives 1h49m, but S-0416 did the same for three other roles and took 2h20m.
+- **Delivery:** 2027-01-02T20:00Z, eighth in the pull order.
+- **Cost of delay:** 194.07 USD a week, was 183.82. It is this story's share, by forecast, of E-0040's 1500 USD.
+
+## Assumptions on 2027-01-02
+
+- S-0997's decision record settles the floor and the three answers confirmed here as recommended. Where it differs, the tasks follow it.
+- `after: S-1001` stands. This story reads the sub-agent role files and their parser from S-1001, and the story role file through it.
+- S-1007 writes other parts of the same three documents: the overview and the links to its runbook.
+
+### 2027-01-02T09:21:27Z orchestrator
+Resolved: The plan for S-1002 as updated on 2027-01-02T09:20:14Z is approved. The four files added, `flai/cmd/mcp_http.go` in T-4248 and three documents in T-4249, describe rules this story changes, and both the tasks and the story list them. The four tasks in four layers stand, with a forecast of 2h13m and a value of 194.07 USD a week. The delegate's decision of 2027-01-02T09:03:54Z is in the plan, and nothing is left to answer.

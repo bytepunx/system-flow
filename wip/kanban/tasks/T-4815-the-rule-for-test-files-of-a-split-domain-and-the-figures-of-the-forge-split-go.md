@@ -7,7 +7,7 @@ status: backlog
 parent: S-1119
 owner: agent
 created: 2026-12-31T13:01:26Z
-updated: 2026-12-31T13:26:38Z
+updated: 2027-01-02T09:29:26Z
 transitions: []
 stream: S-1119
 tags: [cli]
@@ -56,3 +56,8 @@ Added by planner-S-1119 on 2026-12-31:
 - **The dashboard's inventory names moved files.** In `design/system/flaiover-dashboard.md`, rows A21 to A25, A34, and B85 to B87 name `flai/internal/serve/forge.go` and `forgemerge.go`. Correct the path in each row.
 - **In `flai-cli.md`,** the sections The forge pass, Reading the pull request back, and The merge through the remote name the files, and so does row A23 of its list of actions. They also name `serve.ForgeState` and `serve.MergeStory`.
 - **ADRs, analysis reports, and issues keep the old names.** They are records of their time.
+
+Added by planner-E-0048 on 2027-01-02:
+
+- **The target:** a change to the forge pass runs under 5 s of tests in a close-out, against the 121 s of 2026-12-31. If S-1240 has made `serve`'s slow tests quick by then, compare with the time it wrote.
+- **For the later splits, say where a test helper may live.** The domain check judges test files too. `servetest` is in the domain `serve`, so the tests of a package in `delivery` cannot use it.

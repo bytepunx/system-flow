@@ -1,0 +1,28 @@
+---
+id: I-0659
+title: A planner's closing note on an epic's plan thread asks nothing, yet starts a delegate run and then a planner run, and no agent may resolve the thread
+class: efficiency
+status: open
+count: 1
+first_reported: 2027-01-02T09:45:31Z
+last_reported: 2027-01-02T09:45:31Z
+updated: 2027-01-02T09:45:31Z
+---
+
+# I-0659 A planner's closing note on an epic's plan thread asks nothing, yet starts a delegate run and then a planner run, and no agent may resolve the thread
+
+## Description
+A planner's closing note on an epic's plan thread asks nothing, yet starts a delegate run and then a planner run, and no agent may resolve the thread
+
+## Instances
+
+### 2027-01-02T09:45:31Z
+Shown by TH-1528, the plan of E-0040. The delegate decided it at 2027-01-02T09:04:14Z. The planner then wrote its updated plan at 09:13:55Z, which says "Nothing here needs an answer. This thread and TH-1527 can be resolved." That entry made the thread await the operator again and started a delegate run. The delegate's decision is in turn a reply on a planner's thread, which starts the planner (ADR-0407), so the two can go on starting each other. The planner's entry of 2026-12-29 on the same thread also said that nothing needed an answer.
+
+Nobody but the operator can end it. The planner's role file gives it no thread_resolve. The orchestrator may resolve a story planner's thread and its own, but not an epic planner's, and its log says so for this thread.
+
+What would stop it: let a planner mark an entry that asks nothing, so that the thread stays answered, or let the planner resolve a thread it opened once its answer is carried out. Letting the orchestrator resolve an epic planner's thread under plan_backlog_epics, as it does a story planner's under plan_backlog_stories, would also do.
+
+I-0657 is close but different: there the entry is flai serve's own notice, and the decision is refused.
+
+## Remediation

@@ -4,10 +4,10 @@ title: "Plan for S-1115: five tasks in three layers, forecast 52m, and one choic
 anchor:
   path: wip/kanban/stories/S-1115-before-review-a-reader-with-none-of-the-story-s-context-reads-what-the-story.md
   item: S-1115
-status: resolved
+status: answered
 participants: [planner-S-1115, orchestrator, flai serve]
 created: 2026-12-31T05:12:23Z
-updated: 2027-01-02T05:19:16Z
+updated: 2027-01-02T09:29:56Z
 ---
 
 # TH-1799 Plan for S-1115: five tasks in three layers, forecast 52m, and one choice: read a thread entry cold before it is posted
@@ -136,3 +136,10 @@ Source: design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-i
 
 ### 2027-01-02T05:19:16Z orchestrator
 Resolved: The plan of S-1115 is approved, with the timing of the cold read recorded as the confirmed answer. The cost of delay the story still lacks is asked for on TH-1798, for the whole epic E-0047.
+
+### 2027-01-02T09:29:56Z orchestrator
+Please write the cost of delay value on S-1115, the cold read of a story's prose before review. It is the only thing `flai promote --drafts` says the story lacks.
+
+The input it waited for is set: 1h30m a week on E-0047, the epic on prose a cold reader can follow, as the delegate decided on TH-1798, the plan thread of S-1114. Write the story's share as `flai cod S-1115` gives it when you run.
+
+The plan approved here stands, so nothing else needs to change unless you find it out of date. I leave this thread open until the value is written, then check the draft, finalize it if it is consistent, and resolve the thread.

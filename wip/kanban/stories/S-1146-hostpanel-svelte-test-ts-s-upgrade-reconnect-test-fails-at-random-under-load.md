@@ -3,17 +3,26 @@ id: S-1146
 type: story
 nature: remediation
 title: "HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders"
-status: ready
+status: validate
 owner: alex
 created: 2027-01-02T08:59:04Z
-updated: 2027-01-02T09:09:45Z
+updated: 2027-01-02T09:48:54Z
 transitions:
   - to: ready
     at: 2027-01-02T09:09:40Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T09:09:47Z
+    by: agent-S-1146
+  - to: review
+    at: 2027-01-02T09:41:39Z
+    by: system-flow
+  - to: validate
+    at: 2027-01-02T09:48:54Z
+    by: flai
 tags: [flaiover, tests]
 topics: [testing]
-touches: [flaiover/src/lib/components/HostPanel.svelte.test.ts, design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md, design/issues/summary.md]
+touches: [flaiover/src/lib/components/HostPanel.svelte.test.ts, design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md, design/issues/summary.md, design/issues/I-0655-hostprocesses-svelte-test-ts-s-deploy-test-fails-at-random-under-load-it-reads.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -23,9 +32,32 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1599
+  priced_by: harness
+  turns:
+    - day: 2027-01-02
+      ceremony: 1
+      work: 82
+  subagents:
+    - type: verifier
+      runs: 1
+      calls: 4
+      cost: 0.2738
+      last: 2027-01-02T09:17:27Z
+  models:
+    - model: claude-opus-5-6
+      input: 172
+      output: 25958
+      cache_read: 24183507
+      cache_write: 416406
+      cost: 8.6878
+    - model: claude-sonnet-5-6
+      input: 10
+      output: 6162
+      cache_read: 190935
+      cache_write: 77219
+      cost: 0.2738
   strategic:
     - kind: planner
       seconds: 119
@@ -38,15 +70,15 @@ usage:
           cache_write: 219879
           cost: 2.3798
     - kind: orchestrator
-      seconds: 65
+      seconds: 78
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 12
-          output: 63
-          cache_read: 689463
-          cache_write: 169276
-          cost: 1.0979
+          input: 13
+          output: 64
+          cache_read: 772029
+          cache_write: 170143
+          cost: 1.2046
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 16m
@@ -64,6 +96,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T09:06:49Z
+evidence:
+  - criterion: The cause I-0557 describes no longer occurs, with a test that reproduces it where one fits
+    commit: a67d4e130984bb1c33e9dfa68e0287e2ea46bd2f
+    files: [flaiover/src/lib/components/HostPanel.svelte.test.ts]
+    test: "HostPanel.svelte.test.ts 'reports what reconnected though the first poll fails slowly, as on a loaded machine', which failed with the old wait and the old give-up; the flaiover tier passed in the close-out at ed0fca2fc"
+    by: agent-S-1146
+    at: 2027-01-02T09:41:33Z
+  - criterion: "I-0557 is closed with `flai issue close I-0557 --reason` saying what fixed it"
+    commit: b553aee3570478875678bd47715127c5adfcb486
+    files: [design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md, design/issues/summary.md]
+    test: "I-0557 has status closed with the reason in its Remediation section; flai check passed in the close-out at ed0fca2fc"
+    by: agent-S-1146
+    at: 2027-01-02T09:41:33Z
 ---
 # S-1146 HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders
 
@@ -72,8 +117,8 @@ finalized:
 This story remediates [I-0557](../../../design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md), "HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0557 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0557 is closed with `flai issue close I-0557 --reason` saying what fixed it
+- [x] The cause I-0557 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0557 is closed with `flai issue close I-0557 --reason` saying what fixed it
 
 ## Tasks
 - T-4954 HostPanel's restart, upgrade, deploy, and stop tests wait for what they assert, with a slow poll that reproduces the failure
@@ -101,3 +146,4 @@ The story declared no touches. Co-change adds none. It lists `HostPanel.svelte` 
 **Cost of delay:** 40 USD a week, flai's own figure from the input it set: 16m a week at 150 USD an hour. It stands. Each of the two occurrences stopped the close-out of a story that does not touch the panel.
 
 **After:** none. The story reads no other story's output.
+- 2027-01-02T09:48:54Z: moved to validate: approved by orchestrator at 2027-01-02T09:47:53Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

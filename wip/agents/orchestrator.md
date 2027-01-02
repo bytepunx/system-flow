@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3118.4074
-accrued_seconds: 1703096
-tasks_completed: 7532
-last_run: 2027-01-02T08:00:32Z
+accrued_cost: 3140.5579
+accrued_seconds: 1705588
+tasks_completed: 7582
+last_run: 2027-01-02T09:49:43Z
 ---
 
 # Orchestrator activity
@@ -52779,6 +52779,356 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 35
 - Cost: 0.4472 USD, estimated
 
+### 2027-01-02T08:09:34Z
+
+- Summary: Published the release S-1141 made due, under the threshold policy: 1 accepted story not yet released, at the count threshold of 1, worth 83.72 USD a week against the value threshold of 1000. Tagged and pushed flai/v1.144.2 (patch) and flaiover/v0.80.0 (minor), bundling S-1141, the dashboard's page for the decision ledger. Since 1.141.0 flai tags have failed to publish on GitHub, as TH-1857 and TH-1853 say.
+- Items: S-1141
+- Seconds: 25
+- Cost: 0.4702 USD, estimated
+
+### 2027-01-02T08:10:07Z
+
+- Summary: S-1141, the dashboard's decision ledger page, is tagged and pushed in two releases, but the flai one will probably not publish. GitHub had not finished building either at 08:09 UTC.
+- Items: none
+- Seconds: 33
+- Cost: 0.1339 USD, estimated
+
+### 2027-01-02T09:02:44Z
+
+- Summary: draft:S-1145 (flai/cmd's parallel tests share slog's default logger): left as a draft and opened no thread, since inbox shows its planner started at 2027-01-02T08:59:42Z and no end of that run. At 09:02:39Z flai promote --drafts listed it incomplete, 16th by wsjf: no forecast duration, no forecast delivery, no cost of delay value. Its tasks T-4952 and T-4953, its touches, and its input (time_lost_per_cycle 20m, set by flai) are there. To be judged again once the planner has written the missing figures. flai promote --candidates lists no candidate, so nothing was promoted or ordered. Refused by flai guard: "flai serve agents", which the orchestrator never runs whatever its permissions; not retried.
+- Items: S-1145
+- Seconds: 31
+- Cost: 0.8284 USD, estimated
+
+### 2027-01-02T09:03:19Z
+
+- Summary: S-1145, the fix for `flai/cmd`'s parallel tests sharing slog's default logger, stays a draft because its plan isn't finished. Its planner started at 08:59 UTC, and I saw no sign that it has ended.
+- Items: none
+- Seconds: 35
+- Cost: 0.1284 USD, estimated
+
+### 2027-01-02T09:03:46Z
+
+- Summary: Answered TH-1859, citing design/issues/I-0634-flai-cmd-s-parallel-tests-share-slog-s-default-logger-so-a-warning-one-test.md
+- Items: S-1145
+- Seconds: 18
+- Cost: 0.3768 USD, estimated
+
+### 2027-01-02T09:04:23Z
+
+- Summary: Approved the plan of S-1145 on TH-1859 and resolved the thread, then finalized the draft: its two tasks cover both criteria, its four touches are its tasks' files, its forecast is 15m and its value 50 USD a week, and flai promote --drafts lists it as complete.
+- Items: S-1145
+- Seconds: 37
+- Cost: 0.2872 USD, estimated
+
+### 2027-01-02T09:05:02Z
+
+- Summary: Moved S-1145 to ready: the one candidate flai promote --candidates listed, rank 1 by wsjf at 200 per hour, with 2 of 10 in ready. Ordered the ready column by wsjf: S-0241 (12.5 per hour), then S-1014 (no value). agent-S-1145 had already pulled S-1145 into progress.
+- Items: S-1145
+- Seconds: 39
+- Cost: 0.4688 USD, estimated
+
+### 2027-01-02T09:05:43Z
+
+- Summary: S-1145 is planned, finalized, and already being worked: its agent pulled it into progress at 09:04:33Z, seconds after I moved it to `ready`.
+- Items: none
+- Seconds: 41
+- Cost: 0.1423 USD, estimated
+
+### 2027-01-02T09:06:56Z
+
+- Summary: Answered TH-1860, citing no source
+- Items: S-1146
+- Seconds: 65
+- Cost: 1.0979 USD, estimated
+
+### 2027-01-02T09:07:35Z
+
+- Summary: Answered TH-1530, citing no source
+- Items: S-0998
+- Seconds: 39
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:08:18Z
+
+- Summary: Answered TH-1573, citing no source
+- Items: S-0997
+- Seconds: 43
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:08:50Z
+
+- Summary: Answered TH-1533, citing no source
+- Items: S-1001
+- Seconds: 32
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:09:45Z
+
+- Summary: Set the cost of delay inputs the delegate decided: time_lost_per_cycle 10h on E-0040 (TH-1527), 6h on E-0048 (TH-1802), and 1h30m on E-0047 (TH-1798). Inputs only; the planners write each story's share.
+- Items: E-0040, E-0048, E-0047
+- Seconds: 55
+- Cost: 0.6033 USD, estimated
+
+### 2027-01-02T09:10:20Z
+
+- Summary: Approved S-1146's plan (two tasks, three files, forecast 15m, 40 USD a week), resolved TH-1860, finalized the story, and moved it to ready as candidate 1 of 1 by wsjf, at 160 per hour.
+- Items: S-1146
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:11:01Z
+
+- Summary: Resolved the plan threads of S-0997 (TH-1573), S-0998 (TH-1530), and S-1001 (TH-1533): the plans stand, only E-0040's input was open, and it is set. Left TH-1531, TH-1534, TH-1536, TH-1721, and TH-1798 open, since their planners still have the delegate's decisions to write into the plans.
+- Items: S-0997, S-0998, S-1001
+- Seconds: 41
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:11:40Z
+
+- Summary: Ordered ready by wsjf after S-1146's move: S-1146 160 per hour, S-0241 12.5 per hour, S-1014 no value. Started no planner for E-0048: flai serve starts it on the delegate's decisions on TH-1802 and TH-1803, which carry TH-1826's changes to the drafts. Its drafts, S-1118 first, stay drafts until they have values. Nothing to do on S-1145, which is in progress.
+- Items: S-1146, E-0048, S-1145
+- Seconds: 39
+- Cost: 0.3200 USD, estimated
+
+### 2027-01-02T09:12:23Z
+
+- Summary: The delegate's decisions are carried out. One story has started on them, and the two epics' plans are being updated.
+- Items: none
+- Seconds: 43
+- Cost: 0.3364 USD, estimated
+
+### 2027-01-02T09:14:03Z
+
+- Summary: Moved S-0997, the ADR that opens E-0040, to ready: the one candidate flai promote --candidates listed, rank 1 by wsjf at 88.23 per hour. Ordered ready by wsjf: S-0997, S-0241 (12.5 per hour, blocked), S-1014 (no value, blocked). The in-progress limit is full at 2 of 2, so S-0997 waits for a place. Refused by flai guard: "flai serve agents", not retried.
+- Items: S-0997
+- Seconds: 85
+- Cost: 1.2431 USD, estimated
+
+### 2027-01-02T09:14:52Z
+
+- Summary: Started the planner for S-1235, the fix for the tests that stop every flai release since 1.140.0, as the delegate decided on TH-1857: planned now, ahead of the other unplanned drafts. flai plan --candidates lists it with no touches, forecast, value, or tasks. Once it is planned I finalize and promote it.
+- Items: S-1235
+- Seconds: 49
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:16:06Z
+
+- Summary: Resolved my 16 threads the delegate decided at 09:06 to 09:07 UTC: TH-0938, TH-1053, TH-1165, TH-1565, TH-1619, TH-1691, TH-1706, TH-1731, TH-1762, TH-1763, TH-1794, TH-1801, TH-1809, TH-1822, TH-1847, TH-1857. The gaps are recorded as I-0645 to I-0651 and on I-0596; the drafts S-1235, S-1236, S-1237, S-1238, and S-1220 cover the fixes. S-0241 stays blocked in ready. When S-1184 is planned, check that its plan says whether it can close I-0646 too.
+- Items: S-1235, S-1236, S-1237, S-0241
+- Seconds: 74
+- Cost: 0.5153 USD, estimated
+
+### 2027-01-02T09:16:56Z
+
+- Summary: All the reasons for this run are dealt with: one story moved to ready, the release fix is being planned, and my 16 answered threads are resolved.
+- Items: none
+- Seconds: 50
+- Cost: 0.2869 USD, estimated
+
+### 2027-01-02T09:18:14Z
+
+- Summary: Answered TH-1861, citing no source
+- Items: S-1235
+- Seconds: 54
+- Cost: 1.2664 USD, estimated
+
+### 2027-01-02T09:19:07Z
+
+- Summary: Resolved the plan threads of S-0999 (TH-1531), S-1002 (TH-1534), S-1004 (TH-1536), and S-1005 (TH-1721): the delegate's decisions are in the plans and each story has its share of E-0040's 1500 USD a week (88.24, 183.82, 102.94, and 220.59). TH-1528 and TH-1527 on E-0040 need nothing more, but an epic planner's threads are not mine to resolve. All ten stories after S-0997 are held by after, so flai promote --candidates lists none.
+- Items: S-0999, S-1002, S-1004, S-1005
+- Seconds: 53
+- Cost: 0.3636 USD, estimated
+
+### 2027-01-02T09:19:52Z
+
+- Summary: S-1235, the fix for the tests that stop every flai release since 1.140.0, is first in ready. Set its first input, time_lost_per_cycle 1h, as its planner recommended on TH-1861, approved the plan (four tasks, five files, forecast 23m), and resolved the thread. Its value is 150 USD a week. Finalized it as complete, moved it to ready as candidate 1 of 1 by wsjf at 391.3 per hour, and applied the order: S-1235, S-0997 (88.23 per hour), S-0241 (12.5, blocked), S-1014 (no value, blocked). The in-progress limit is full at 2 of 2. Refused by flai guard: "flai serve agents", which the orchestrator never runs; not retried.
+- Items: S-1235
+- Seconds: 45
+- Cost: 1.4900 USD, estimated
+
+### 2027-01-02T09:20:36Z
+
+- Summary: The fix for the tests that have kept every flai release since 1.140.0 from being published is now first in `ready`. That story is S-1235.
+- Items: none
+- Seconds: 44
+- Cost: 0.5845 USD, estimated
+
+### 2027-01-02T09:21:30Z
+
+- Summary: Approved the updated plan of S-1002, the story that has flai guard read the story agent's grants from role files, and resolved TH-1534: four tasks in four layers, four files added, forecast 2h13m, value 194.07 USD a week. It stays in the backlog, held by after until S-1001 is done. Nothing was left to do on S-1235 (finalized, first in ready by wsjf at 391.3 per hour) or S-0999 (plan approved on TH-1531, held by after until S-0998 is done). flai promote --candidates lists no candidate, and the ready order already follows wsjf. Refused by flai guard: "flai serve agents", which the orchestrator never runs; not retried.
+- Items: S-1002, S-1235, S-0999
+- Seconds: 47
+- Cost: 1.0774 USD, estimated
+
+### 2027-01-02T09:22:35Z
+
+- Summary: All the reasons for this run are dealt with. The fix for the tests that block every flai release (S-1235) is first in ready and starts when one of the two in-progress stories finishes.
+- Items: none
+- Seconds: 65
+- Cost: 0.4480 USD, estimated
+
+### 2027-01-02T09:24:05Z
+
+- Summary: Answered TH-1798, citing no source
+- Items: S-1114
+- Seconds: 73
+- Cost: 0.5887 USD, estimated
+
+### 2027-01-02T09:26:19Z
+
+- Summary: Finalized S-1114, the rewrite of the communication and documentation conventions for a reader arriving cold, and moved it to ready: flai listed it complete and first candidate by wsjf at 114.41 per hour (70.55 USD a week, forecast 37m). Approved its plan on TH-1798 and resolved the thread. Ordered ready by wsjf: S-1235 (391.3), S-1114 (114.41), S-0997 (88.23), S-0241 (12.5), S-1014 (no value).
+- Items: S-1114
+- Seconds: 134
+- Cost: 0.5140 USD, estimated
+
+### 2027-01-02T09:27:44Z
+
+- Summary: Changed nothing on S-1002, the story that has flai guard read the story agent's grants from role files: its plan was approved at 09:21Z, and it stays in the backlog, held by after until S-1001 is done (194.07 USD a week, forecast 2h13m).
+- Items: S-1002
+- Seconds: 85
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:28:55Z
+
+- Summary: Opened TH-1862 on E-0047, the epic on prose a cold reader can follow, asking the operator to start the planner on its drafts S-1115 and S-1116. Each lacks only a cost of delay value, by flai promote --drafts, and flai lists neither as waiting for a planner.
+- Items: E-0047
+- Seconds: 71
+- Cost: 0.1808 USD, estimated
+
+### 2027-01-02T09:29:56Z
+
+- Summary: Answered TH-1799, citing no source
+- Items: S-1115
+- Seconds: 61
+- Cost: 0.3820 USD, estimated
+
+### 2027-01-02T09:30:54Z
+
+- Summary: Answered TH-1800, citing no source
+- Items: S-1116
+- Seconds: 58
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:31:32Z
+
+- Summary: Carried out the delegate's decision on TH-1862: replied on TH-1799 (S-1115, the cold read before review) and TH-1800 (S-1116, the research on agent prose), which reopens both so that flai serve starts their planners to write each story's share of the 1h30m a week set on E-0047. All three threads stay open until the values are written and the drafts are checked.
+- Items: S-1115, S-1116
+- Seconds: 38
+- Cost: 0.2019 USD, estimated
+
+### 2027-01-02T09:32:15Z
+
+- Summary: S-1114, the rewrite of the communication and documentation conventions for a reader arriving cold, is finalized and in ready. You have nothing to do for any of this run's three reasons.
+- Items: none
+- Seconds: 43
+- Cost: 0.1471 USD, estimated
+
+### 2027-01-02T09:33:11Z
+
+- Summary: Left six edited drafts of E-0048, the epic that divides flai's code by domain, as drafts and opened no thread: S-1119, S-1121, S-1122, S-1123, S-1125, and S-1128. The epic's planner, started at 09:22:13Z, was still writing them at 09:33Z. It had just put values on S-1118 (13.13 USD a week), S-1119 (52.5), and S-1121 (118.13), and S-1122, S-1123, S-1125, and S-1128 had none. To be judged once that run ends, S-1118 first, as the delegate decided on TH-1803.
+- Items: S-1119, S-1121, S-1122, S-1123, S-1125, S-1128
+- Seconds: 52
+- Cost: 1.2654 USD, estimated
+
+### 2027-01-02T09:33:42Z
+
+- Summary: Applied the ready order by wsjf, which changed nothing: S-1235 (391.3 per hour), S-1114 (114.41), S-0997 (88.23), S-0241 (12.5, blocked), S-1014 (no value, blocked). S-1114, the rewrite of the communication and documentation conventions, was finalized and promoted in an earlier run, so its plan needs nothing more. flai promote --candidates lists no candidate, and in-progress is full at 2 of 2. The delegate's decision on TH-1862 was carried out at 09:29 to 09:30Z by replies on TH-1799 and TH-1800; all three threads stay open until the planner writes values on S-1115 and S-1116. Refused by flai guard: "flai serve agents", which the orchestrator never runs; not retried.
+- Items: S-1114, S-1115, S-1116
+- Seconds: 31
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:34:20Z
+
+- Summary: All the reasons for this run are dealt with, and nothing moved on the board. You don't need to do anything for these items.
+- Items: none
+- Seconds: 38
+- Cost: 0.2715 USD, estimated
+
+### 2027-01-02T09:35:07Z
+
+- Summary: Finalized the draft S-1118, the test tier that fails a forbidden import between domains of flai's code, as the delegate decided on TH-1803: flai promote --drafts lists it complete, 2nd by wsjf, with a value of 13.13 USD a week and a 30m forecast, and its two tasks, touches, and criteria fit each other. flai guard refused one read, flai serve agents, as outside the role; not retried.
+- Items: S-1118
+- Seconds: 40
+- Cost: 1.0623 USD, estimated
+
+### 2027-01-02T09:35:57Z
+
+- Summary: Failed to authenticate: OAuth session expired and could not be refreshed
+- Items: none
+- Seconds: 50
+- Cost: 0.3580 USD, estimated
+
+### 2027-01-02T09:42:34Z
+
+- Summary: Recommended an answer on TH-1863, citing design/system/code-domains.md § The seams
+- Items: none
+- Seconds: 78
+- Cost: 2.1027 USD, estimated
+
+### 2027-01-02T09:43:15Z
+
+- Summary: Finalized eight drafts of E-0048, the epic that divides flai's code by domain, as decided on TH-1803 and TH-1826: S-1240, S-1119, S-1121, S-1241, S-1122, S-1128, S-1125, and S-1129. flai promote --drafts listed each as complete, S-1240 first by wsjf, and their tasks, touches, forecasts, and values fit the decision. S-1118 was finalized already. Left S-1123 and S-1120 as drafts, which the plan puts off, and S-1124, S-1126, and S-1127, which TH-1826 dropped; TH-1863 covers all five, so no new thread.
+- Items: S-1240, S-1119, S-1121, S-1241, S-1122, S-1128, S-1125, S-1129
+- Seconds: 41
+- Cost: 0.3160 USD, estimated
+
+### 2027-01-02T09:43:59Z
+
+- Summary: Promoted to ready the two candidates flai promote --candidates listed by wsjf: S-1240, the quick slow tests (rank 1, 154.29 per hour), and S-1118, the check on imports between domains (rank 2, 26.26 per hour).
+- Items: S-1240, S-1118
+- Seconds: 44
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:44:34Z
+
+- Summary: TH-1863, the new plan of E-0048: recommended that the operator cancel S-1124, S-1126, and S-1127, the splits TH-1826 dropped, and S-1197, whose issue I-0625 S-1240 covers. Cancelling is outside my permissions, so it is marked for the operator alone. Said there what was finalized, promoted, and left as a draft.
+- Items: E-0048
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:45:14Z
+
+- Summary: Ordered the ready column by wsjf after promoting S-1240 and S-1118: S-1240 (154.29 per hour), S-1114 (114.41), S-0997 (88.23), S-1118 (26.26), S-0241 (12.5, blocked), S-1014 (no value, blocked). No candidate is left to promote. flai guard refused one read, flai serve agents, which the orchestrator never runs; not retried.
+- Items: S-1240, S-1118
+- Seconds: 40
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:46:03Z
+
+- Summary: I'm ending this run: every reason I was started for is handled. The new plan for E-0048, the epic that divides flai's code by domain, stands, and its first two stories are ready to pull.
+- Items: none
+- Seconds: 49
+- Cost: 0.5272 USD, estimated
+
+### 2027-01-02T09:48:03Z
+
+- Summary: Answered TH-1803, citing wip/kanban/tasks/T-4814-the-forge-pass-its-merge-requests-and-the-kept-pull-request-status-move-to-a.md
+- Items: none
+- Seconds: 114
+- Cost: 1.1784 USD, estimated
+
+### 2027-01-02T09:48:33Z
+
+- Summary: Enqueued S-1146, the fix for HostPanel's flaky reconnect test, first and only in the queue, for the validating lane to land: its close-out passed at c82f2b262685, the branch's head, a verifier matched both criteria to changed files, and the acceptance preview listed no blocker. Policy figure: cost of delay value 40 USD a week, forecast 15m.
+- Items: S-1146
+- Seconds: 30
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:49:09Z
+
+- Summary: Answered TH-1868, citing wip/kanban/stories/S-1122-starting-watching-stopping-and-restarting-an-agent-is-a-package-of-its-own-that.md § Acceptance criteria
+- Items: S-1122
+- Seconds: 36
+- Cost: 0.0000 USD
+
+### 2027-01-02T09:49:43Z
+
+- Summary: Approved the revisited plan of S-1122, the split of the agent launcher out of flai serve, and resolved TH-1868. Its one request, a wider path for the operator-text tier in S-1119's task T-4814, went to the planner of E-0048 on TH-1803, since flai plan --candidates does not list S-1119. Policy figures of S-1122: value 137.81 USD a week, forecast 5h40m.
+- Items: S-1122, S-1119, TH-1868, TH-1803
+- Seconds: 34
+- Cost: 0.5857 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -54534,4 +54884,39 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2027-01-02T05:20:25Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-02T09:02:34Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T09:13:36Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T09:18:02Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-02T09:21:11Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-02T09:32:40Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T09:34:48Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2027-01-02T09:41:49Z
+
+- Call: `flai serve agents`
 - Needs: none

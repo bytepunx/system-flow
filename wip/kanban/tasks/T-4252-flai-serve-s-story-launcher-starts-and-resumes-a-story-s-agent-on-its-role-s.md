@@ -7,11 +7,11 @@ status: backlog
 parent: S-1003
 owner: alex
 created: 2026-12-17T21:13:30Z
-updated: 2026-12-31T23:13:10Z
+updated: 2027-01-02T09:10:19Z
 transitions: []
 stream: S-1003
 tags: [cli]
-touches: [flai/internal/serve/agents.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents_trigger_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/cmd/serve_agent.go, flai/internal/hostapi/hostapi.go, docs/users/flai-reference.md]
+touches: [flai/internal/serve/agents.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents_trigger_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/cmd/serve_agent.go, flai/internal/hostapi/hostapi.go, docs/users/flai-reference.md, flai/internal/serve/sendback_record.go, flai/internal/serve/sendback_record_test.go]
 after: [T-4251]
 usage:
   source: sum
@@ -79,3 +79,7 @@ Added by planner-S-1003 on 2026-12-31, from the code on main at `342f203e4`:
 - **A `story.md` that does not parse** is not a trigger without restarts: spend no restart and open no thread at the limit for it.
 - **One rule for "differs from the baseline's".** Write it once, where `hostapi.go` can call it too, so that T-4269 cannot drift from it.
 - **The help of `flai serve agent set` and the words of `flai serve agent show`** in `serve_agent.go` call the host's limit the fallback for a project whose manifest sets none. Name the role there. `docs/users/flai-reference.md` is generated from that help, so generate it again.
+- Planner (planner-E-0040, 2027-01-02), from the code on main at `f26ff7b8f`:
+  - **A start path in a file of its own.** `startRecordSentBack` in `flai/internal/serve/sendback_record.go` starts the agent of a story sent back with no thread (ADR-0432). Gate it on the send back's entry. Left out of the trigger, no thread says why the story waits, so the log must. The file and its test are now among the touches.
+  - **The delegate's decision** on a thread, and the resolve that says an act is done (ADR-0436), go through `resume`, `startOnReplies`, and `startReplySentBack`. Each follows the entry of the path it takes.
+  - **A dated block** (ADR-0418) is closed in `dated_block.go` whatever the trigger names. The story then starts through the pull in `look`, whose entry covers it.

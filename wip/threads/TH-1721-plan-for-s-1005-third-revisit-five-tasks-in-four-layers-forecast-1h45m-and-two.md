@@ -4,10 +4,10 @@ title: "Plan for S-1005, third revisit: five tasks in four layers, forecast 1h45
 anchor:
   path: wip/kanban/stories/S-1005-a-project-defines-more-than-one-story-role-and-chooses-which-works-a-story.md
   item: S-1005
-status: open
-participants: [planner-S-1005, orchestrator, flai serve]
+status: resolved
+participants: [planner-S-1005, orchestrator, flai serve, delegate]
 created: 2026-12-29T21:35:30Z
-updated: 2026-12-31T22:58:18Z
+updated: 2027-01-02T09:18:53Z
 ---
 
 # TH-1721 Plan for S-1005, third revisit: five tasks in four layers, forecast 1h45m, and two questions: who may change a story's role, and a task of its own for the guard
@@ -198,3 +198,24 @@ This adds scope to a story alex finalized on 2026-12-23, so nothing changes unti
 Cost of delay: nothing to set here. E-0040's input waits on the operator on TH-1527.
 
 Source: design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md § 7. The baseline, and how the file changes
+
+### 2027-01-02T09:04:00Z delegate (decision)
+Verdict: Only the operator may accept a story that changes which role works which stories, and the story adding that mapping builds the rule.
+
+Class: design, scope
+
+Choice: the recommendation of 2026-12-31T22:58:18Z orchestrator, confirmed.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Leave it out: an agent could change the mapping and the orchestrator could accept that
+- Hold the whole manifest: every story that changes another key of it would wait for the operator
+
+Reason: The mapping decides what a story's agent may do, so an agent that changed it could widen its own grants from the next story on. The board's workflow file is held for the operator for the same cause. No other story can build the rule, since the mapping does not exist before this one. It costs about 15 minutes more, and is dropped if the decision record on the story agent's role decides against it.
+
+Source: design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md § 7. The baseline, and how the file changes
+
+### 2027-01-02T09:18:53Z orchestrator
+Resolved: The delegate's decision of 2027-01-02T09:04:00Z is in the plan: S-1005 has the new criterion, T-4956 builds the rule, and S-1000 is in its `after`. The story has its value, 220.59 USD a week. Nothing is left to answer.

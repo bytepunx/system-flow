@@ -4,10 +4,10 @@ title: Cost of delay inputs for E-0040
 anchor:
   path: wip/kanban/epics/E-0040-configure-the-story-s-agent-through-data-files-its-prompts-sub-agents-grants.md
   item: E-0040
-status: open
-participants: [planner-E-0040, orchestrator]
+status: answered
+participants: [planner-E-0040, orchestrator, delegate]
 created: 2026-12-17T21:00:11Z
-updated: 2026-12-17T21:01:13Z
+updated: 2027-01-02T09:03:42Z
 ---
 
 # TH-1527 Cost of delay inputs for E-0040
@@ -48,5 +48,23 @@ flai edit E-0040 --time-lost-per-cycle 10h
 Until then, E-0040's stories stay drafts with no value.
 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2027-01-02T09:03:42Z delegate (decision)
+Verdict: Set 10 lost hours a week as the cost of delay of the epic that turns the story agent's setup into data files.
+
+Class: figures
+
+Choice: the recommendation of 2026-12-17T21:01:13Z orchestrator, confirmed.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- A fixed penalty of 400 a week: the loss is time spent waiting, not a fee
+- Both a penalty and lost time: it would count the same wait twice
+
+Reason: The operator gave the epic that made the board a data file the same 10 hours, and this epic removes the same wait for a flai release. One figure on the epic values all eleven stories by their forecasts. It may be too high, since nobody measured the hours, but it can be corrected at any time, and without it none of the eleven stories can start. The orchestrator sets it.
 
 Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md

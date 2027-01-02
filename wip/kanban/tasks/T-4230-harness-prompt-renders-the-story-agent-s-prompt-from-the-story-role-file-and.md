@@ -7,7 +7,7 @@ status: backlog
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:08:08Z
-updated: 2026-12-29T22:22:58Z
+updated: 2027-01-02T09:09:10Z
 transitions: []
 stream: S-0998
 tags: [cli]
@@ -30,3 +30,5 @@ Make `Prompt` pick the situation, compute the fields from the `Request`, and ren
 
 - Planner (planner-S-0998, 2026-12-29): `Prompt` reads no file. It renders the role file the `Request` carries, as `startPrompt` does with `Builtin`, and the baseline when the `Request` carries none. Here a test sets the file on the `Request`; T-4651 fills it from the project, on the host and in a container.
 - `providerEnv` in `flai/internal/serve/claudecheck.go` starts the adapter with neither a story nor a role, only to read its environment. `Prompt` renders the story's agent's prompt for it today, so the baseline must render with an empty story too.
+- Planner (planner-E-0040, 2027-01-02), as confirmed on TH-1536 for S-0997's ADR: a template that names a field or situation this flai does not know does not stop the start. That prompt is the baseline's text, with a warning that names the file and the field. A template that does not parse, or fails for any other reason, still stops the start, as the Done when says. Test both.
+- `SentBack` has more methods with text than the Work lists: `staysInContainer`, `fromRecord`, `wroteOn`, `reply`, `standing`, `actDone`, `listed`, `Replier`, and `repliedBy`. Those that give a whole sentence move to `story.md`. `Replier` stays if `flai serve` still calls it for its journal.

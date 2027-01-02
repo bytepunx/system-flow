@@ -7,7 +7,7 @@ status: backlog
 parent: S-1007
 owner: alex
 created: 2026-12-17T21:14:49Z
-updated: 2026-12-29T23:19:28Z
+updated: 2027-01-02T09:13:16Z
 transitions: []
 stream: S-1007
 tags: [cli, template]
@@ -51,3 +51,4 @@ Added by planner-S-1007 on 2026-12-29, from the documents at `ba366f8ac` and the
 - **What the agent is told:** say that a rule every agent keeps is in a convention and is changed there, and name no rule that S-1006 may move.
 - **Sentences in § Role files that the story role may make untrue,** which its siblings may leave: that a project which wants a built-in role told or started otherwise for good defines a role of its own; that upgrade merges every baseline role file at the marker; and that the template ships six role files.
 - **In `workflow-agents.md` § Today,** `Its definition` says the story's agent has no role file. S-0998 changes it. Check that nothing there still says so, and that the explorer and the verifier are described as role files.
+- Planner (planner-E-0040, 2027-01-02): say in the runbook that the operator alone accepts a change of the manifest's mapping (S-1005), and that no agreement of the delegate's lifts that, for the mapping or for the role files (S-1000).

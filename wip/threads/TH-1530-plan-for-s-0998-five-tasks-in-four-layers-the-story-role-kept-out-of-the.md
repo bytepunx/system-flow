@@ -4,10 +4,10 @@ title: "Plan for S-0998: five tasks in four layers, the story role kept out of t
 anchor:
   path: wip/kanban/stories/S-0998-every-prompt-the-story-s-agent-gets-is-rendered-from-a-baseline-story-role-file.md
   item: S-0998
-status: open
-participants: [planner-S-0998, orchestrator]
+status: resolved
+participants: [planner-S-0998, orchestrator, delegate]
 created: 2026-12-17T22:25:53Z
-updated: 2026-12-29T22:25:04Z
+updated: 2027-01-02T09:09:38Z
 ---
 
 # TH-1530 Plan for S-0998: five tasks in four layers, the story role kept out of the strategic roles, cost of delay waiting on TH-1527
@@ -239,3 +239,28 @@ This part needs nothing from you.
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2027-01-02T09:03:48Z delegate (decision)
+Verdict: The story that renders the agent's prompt from a role file takes its value from 10 lost hours a week on its epic.
+
+Class: figures
+
+Choice: the recommendation of 2026-12-29T22:25:04Z orchestrator, confirmed.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- A fixed penalty of 400 a week: the loss is time spent waiting, not a fee
+
+Reason: The same 10 hours are now decided for the whole epic, as the operator gave the epic that made the board a data file. The story gets its share by forecast and needs no figure of its own. A single figure is easy to correct later, where one for each of the eleven stories would not be.
+
+Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2027-01-02T09:07:35Z orchestrator
+**The cost of delay input is set: `time_lost_per_cycle: 10h` on E-0040**, the epic that turns the story agent's setup into data files, as the delegate decided here and on TH-1527.
+
+S-0998, which renders the agent's prompts from a role file, needs no input of its own. The epic's planner writes its share by forecast, as it revisits the eleven stories. The plan stands as approved on 2026-12-29, so nothing is left for this story's planner.
+
+### 2027-01-02T09:09:38Z orchestrator
+Resolved: The delegate's decision of 2027-01-02T09:03:48Z is carried out: time_lost_per_cycle 10h is set on E-0040. The epic's planner writes S-0998's share.

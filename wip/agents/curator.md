@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 733.0636
-accrued_seconds: 131507
-tasks_completed: 519
-last_run: 2027-01-02T07:24:45Z
+accrued_cost: 734.5309
+accrued_seconds: 131758
+tasks_completed: 520
+last_run: 2027-01-02T08:12:51Z
 ---
 
 # Curator activity
@@ -4162,3 +4162,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0679, D-0868
 - Seconds: 699
 - Cost: 1.3803 USD, estimated
+
+### 2027-01-02T08:12:51Z
+
+- Summary: Curation is finished: took in S-1141, the only story with candidates since the last run; wrote no new entry; merged S-1141 into D-0732 (flaiover tasks run one after the other; S-1141 ran two that only add files in one layer without trouble) and D-0827 (a verifier's finding that bears on no criterion is left and named); left out its other decisions, which the design, the code, or its open issues I-0639 and I-0641 already record, or which are progress; absorbed nothing, having run a design search on every active title, judged most by the headings it returned, and compared only D-0744, D-0766, D-0768 and D-0800 with the text of their closest sections; `flai digest compact` compacted nothing.
+- Trigger: accepted S-1141
+- Items: D-0732, D-0827
+- Seconds: 251
+- Cost: 1.4673 USD, estimated

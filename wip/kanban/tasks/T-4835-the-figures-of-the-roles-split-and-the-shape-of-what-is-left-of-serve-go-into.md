@@ -7,7 +7,7 @@ status: backlog
 parent: S-1128
 owner: agent
 created: 2026-12-31T13:03:43Z
-updated: 2026-12-31T15:12:19Z
+updated: 2027-01-02T09:49:57Z
 transitions: []
 stream: S-1128
 tags: [cli]
@@ -55,7 +55,18 @@ Added by planner-S-1128 on 2026-12-31:
   - 10 s each in `orchestrate_test.go`: `TestAnOrchestratorRunOnTheUsageLimitWaitsForTheBudgetStateNotOrchestrateRetry` and `TestAnOrchestratorRunOnTheFailedLoginWaitsForTheBudgetStateNotOrchestrateRetry`.
   - 5 s each: `TestADefinedRoleRunGoneIsSettledAtALook` and `TestADefinedRoleRunOnTheUsageLimitSetsTheBudgetState` in `role_test.go`, `TestARoleStartedForAReplyIsToldTheThread` in `role_events_test.go`, and `TestAssistantHostTurnEndsWithItsProject` in `assistanthost_test.go`.
 - **Their cause is `settle` in `agents_test.go`,** the cleanup of the test lab. It waits up to five seconds for each process the journal names to leave a file saying it ended. In these tests that file never comes, and each logs `settle gave up waiting`. In four of them the test made up the run, so no stub agent was started for it.
-- **They must not count as this split's saving.** If they were made quick before it, compare it with a baseline taken after that, and say so in the row.
+- **They must not count as the saving of this split.** S-1240 makes them quick before it.
 - **Where moved files are named:** 14 places in `flai-cli.md`, 11 in `strategic-agents.md`, 17 in `flaiover-dashboard.md`, most of them rows of its inventory, and two each in `server-performance.md` and `workflow-agents.md`. Several name the file without its folder.
 - **The names with `serve.` in front** in `strategic-agents.md`, such as `serve.Plan` and `serve.RunRole`, stay true while `serve` keeps one line for each.
 - **ADRs, analysis reports, and issues keep the old names.** They are records of their time.
+
+Added by planner-E-0048 on 2027-01-02:
+
+- **The target,** once the six tests are quick: a change to another part of `serve` runs at least 17 s less. S-1240 checks that figure against what it measures, so take the one in the table.
+- **S-1117 measured 61 s** for the roles' tests on 2026-12-31, about 40 of them the waits of the six. That replaces the shares expected above.
+
+Added by planner-S-1128 on 2027-01-02:
+
+- **Take both times in one session on one host,** as T-4824 of S-1122 does: one run of `scripts/test-cost.sh --save` on the commit this story started from, and one on its head. Do not take the time S-1240 wrote, about 81 s, as the time before. S-1122 lands in between and takes about 25 s out of `serve`, which this split would then be credited with. Write the measured time in the row in place of the 81 s.
+- **The roles' 61 s were measured over slightly other files.** They include the tests of `releasewait.go`, which stays in `serve`, and leave out those of `delegate.go`, which came later and moves. Nobody has timed either apart. Correct the file list and the count of methods on the upgrade in the roles' section of `code-domains.md`.
+- **Each test that T-4857 leaves in `serve` counts against the target.** Say in the row how much of a miss comes from those tests.

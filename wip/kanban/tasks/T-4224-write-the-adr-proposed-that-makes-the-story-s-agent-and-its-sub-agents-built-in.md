@@ -7,7 +7,7 @@ status: backlog
 parent: S-0997
 owner: alex
 created: 2026-12-17T21:07:23Z
-updated: 2027-01-01T00:23:49Z
+updated: 2027-01-02T09:08:51Z
 transitions: []
 stream: S-0997
 tags: [conventions]
@@ -99,3 +99,27 @@ What S-1004 assumes under choice 5, the task loop. Added by planner-S-1004 on 20
   - The alternative: a project may leave it out. Other stories then learn of the change from a trial merge that conflicts (ADR-0121), or when it lands.
 - **A close reads the main branch's `story.md`**, as the point above on which copy is read says for every reader. One effect to name in the ADR: a story that changes the loop closes its own tasks by the old loop until it lands.
 - **The ADR refines ADR-0107 too**, which the Work does not list. ADR-0107 fixes the steps of a close and their order, and S-1004 makes them data.
+
+Added by planner-E-0040 on 2027-01-02. The first list is from the code on main at `f26ff7b8f`. The second holds answers the delegate confirmed in the operator's place. Each is still settled with the six choices in T-4225.
+
+What `Prompt` and the launcher gained since 2026-12-29, for the situations and their fields:
+
+- **A send back with no thread** (`SentBack.Job`, ADR-0432). `startRecordSentBack` in `flai/internal/serve/sendback_record.go` starts the agent from the job's record. Recommend the send back's trigger entry, and a situation of its own, since there is no thread to read.
+- **A decision of the delegate's** (`SentBack.Decided`, ADR-0433 §5), on the agent's question, on a reply in progress, and on a send back from review. Recommend a field of those situations, not a situation.
+- **An act the decision left the operator, now done** (`SentBack.ActDone`, ADR-0436). The thread is resolved, so the agent is told to write nothing on it. Recommend a field too, under the thread's trigger entry.
+- **A stopped rebase in a container** (`staysInContainer`, ADR-0428 §4), whose text differs from the host's throughout.
+- **A dated block whose date has come** (ADR-0418). `flai serve` closes the block and the story starts in pull order. Recommend the pull's trigger entry.
+
+What the delegate confirmed on 2027-01-02:
+
+- **The heading of an addition** (TH-1531): `### Start prompt: <situation>`. A `### Start prompt` with no situation is `roles.file` in `story.md`, since it names nothing to add to.
+- **A name an older flai does not know** (TH-1536), such as a field a later story of E-0040 adds. flai passes over it with a warning and still starts the agent, as ADR-0427 has it for the workflow file, and `flai check` still fails on it.
+  - An unknown name among the grants or triggers allows nothing and starts nothing. A call with a condition flai does not know is dropped whole, not only the condition.
+  - The story role's field names join `flai/internal/workitem/front-matter-fields.txt`, so that the first release with a new field raises `flai.minimum`.
+  - A file broken in any other way still refuses the start.
+- **The HTTP MCP server's bearer and `flai mcp`** (TH-1534), under choice 3: the floor refuses a story's agent both. Name the gap that stays: on the host an agent can still read the token's file with its harness's Read tool (I-0590).
+- **The manifest's mapping** (TH-1721), under choice 4: the operator alone accepts a story that changes it, and S-1005 builds the rule.
+
+Also for choice 3. Since ADR-0433 the guard refuses every session `flai serve` starts more calls in Go: `flai thread confirm`, `decide`, and `overrule`, `flai preference add` and `strike`, and a change of the delegate's classes. Name them in the floor.
+
+Also for choice 2. Every file under `design/workflows/` would hold `delegate.md` too, which closes I-0637. S-1234 was drafted for that issue alone.

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1001
 owner: alex
 created: 2026-12-17T21:12:34Z
-updated: 2026-12-29T21:18:48Z
+updated: 2027-01-02T09:09:52Z
 transitions: []
 stream: S-1001
 tags: [cli]
-touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go]
+touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/workitem/front-matter-fields.txt]
 usage:
   source: sum
   seconds: 0
@@ -41,3 +41,4 @@ Parse a sub-agent role file in the ADR's format: `role: explore` or `verify` for
 - A test shows `Load` returns no sub-agent role among the strategic roles.
 
 ## Notes
+- Planner (planner-E-0040, 2027-01-02): the fields this task adds go in `flai/internal/workitem/front-matter-fields.txt`, as confirmed on TH-1536, unless S-0997's ADR decides otherwise. A name in them that this flai does not know is passed over as S-0998's reader does.

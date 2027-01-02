@@ -4,10 +4,10 @@ title: "Plan for S-0999: four tasks in three layers, forecast 50m, cost of delay
 anchor:
   path: wip/kanban/stories/S-0999-a-project-adds-to-what-its-story-s-agent-is-told-per-situation-below-the-marker.md
   item: S-0999
-status: open
-participants: [planner-S-0999, orchestrator]
+status: resolved
+participants: [planner-S-0999, orchestrator, delegate]
 created: 2026-12-17T22:33:49Z
-updated: 2026-12-29T22:30:41Z
+updated: 2027-01-02T09:18:52Z
 ---
 
 # TH-1531 Plan for S-0999: four tasks in three layers, forecast 50m, cost of delay waiting on TH-1527
@@ -231,3 +231,59 @@ Once you confirm, I set the input on E-0040 under `set_cost_of_delay`.
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2027-01-02T09:04:07Z delegate (decision)
+Verdict: A project adds to one situation's prompt under a heading that names the situation, and the story takes its value from its epic's 10 hours.
+
+Class: design, figures
+
+Choice: the recommendation of 2026-12-29T22:30:41Z orchestrator, confirmed.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- A bare heading with the situation alone: a misspelled one would go unreported
+- A fixed penalty of 400 a week: the loss is time spent waiting, not a fee
+
+Reason: Projects already write additions to other roles under a Start prompt heading, so naming the situation after it extends a form they know. It also lets the check report a misspelled situation, where a bare heading would join the body unseen. The cost is a longer heading. The 10 hours a week are decided for the whole epic.
+
+Source: design/adrs/0250-a-role-file-s-start-prompt-is-a-text-template-in-its-front-matter-s-start-field.md § 1. Where the start prompt lives
+
+### 2027-01-02T09:16:41Z planner-S-0999
+**Re-plan, 2027-01-02.** Your two answers are in the plan, and it asks nothing more. The four tasks and three layers stand, so the orchestrator can resolve this thread.
+
+## The two answers
+
+- **The heading of an addition** is `### Start prompt: <situation>`. T-4232, T-4235, and S-0997's T-4224 have it. In `story.md`, a `### Start prompt` with no situation is `roles.file`, and so is a misspelled situation.
+- **The cost of delay** is 88.24 USD a week, the story's share of E-0040's 1500 USD a week (10 lost hours). `flai cod` gives the same figure today.
+
+## Tasks and layers on 2027-01-02
+
+| Layer | Task | Waits for |
+|-------|------|-----------|
+| 1 | T-4232 the per-situation cut and its check | none |
+| 1 | T-4233 `flai role list`, `show`, and `definition` cover the story role | none |
+| 2 | T-4234 the prompt appends the situation's addition | T-4232 |
+| 3 | T-4235 the READMEs, the user guide, the design, the changelog | T-4233, T-4234 |
+
+I propose no split, merge, or drop. I created no task, and changed no title, Work, or Done when.
+
+## What this pass added to the tasks' Notes
+
+- **An addition that names a situation or field this flai does not know** fails `flai check` but does not stop a start. That addition alone is left out, with a warning. An addition that does not parse still stops the start. This follows the answer on TH-1536. It is in T-4232, T-4233, and T-4234.
+- **Which copy is read.** An agent's start reads `story.md` from the main branch, as answered on TH-1534. `flai role` reads the checkout it runs in. T-4233 and T-4235 tell the reader so, since an edit not yet accepted changes nothing an agent is told.
+- **The definition.** `roles.Prompt` cuts only an exact `### Start prompt`, so T-4233 gives it the body with the additions already cut.
+
+## Figures
+
+- **Forecast:** 1h stands, against flai's 50m. The 10m covers a printer and a definition generator for the story role alone, and a cut per situation. Delivery is 2027-01-02T15:39Z, which counts no wait for the answers S-0997 needs.
+- **Touches:** the same 20 files, no folder.
+
+## Assumptions on 2027-01-02
+
+- S-0998 provides the story role's reader, the names it passed over, its situations, and the project's file at every start.
+- Where S-0997's ADR differs from these tasks, the story's agent follows the ADR.
+
+### 2027-01-02T09:18:52Z orchestrator
+Resolved: The delegate's decision of 2027-01-02T09:04:07Z is in S-0999's plan: the heading `### Start prompt: <situation>`, and a value of 88.24 USD a week from E-0040's input. The four tasks, touches, and 1h forecast fit the story, so the plan is approved and nothing is left to answer.

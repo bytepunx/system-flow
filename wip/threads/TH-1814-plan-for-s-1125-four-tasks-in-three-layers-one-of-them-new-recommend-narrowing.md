@@ -2,7 +2,7 @@
 id: TH-1814
 title: "Plan for S-1125: four tasks in three layers, one of them new; recommend narrowing it once S-1117 is accepted, since moving mcpserver's tests saves only seconds"
 anchor:
-  path: wip/kanban/stories/S-1125-the-mcp-server-s-tests-check-what-each-tool-takes-and-answers-and-the-behaviour.md
+  path: wip/kanban/stories/S-1125-the-mcp-server-s-tests-no-longer-wait-and-the-rules-of-the-project-it-holds-are.md
   item: S-1125
 status: resolved
 participants: [planner-S-1125, orchestrator]
@@ -12,7 +12,7 @@ updated: 2026-12-31T14:35:35Z
 
 # TH-1814 Plan for S-1125: four tasks in three layers, one of them new; recommend narrowing it once S-1117 is accepted, since moving mcpserver's tests saves only seconds
 
-On wip/kanban/stories/S-1125-the-mcp-server-s-tests-check-what-each-tool-takes-and-answers-and-the-behaviour.md.
+On wip/kanban/stories/S-1125-the-mcp-server-s-tests-no-longer-wait-and-the-rules-of-the-project-it-holds-are.md.
 
 ## Entries
 

@@ -7,7 +7,7 @@ status: backlog
 parent: S-1005
 owner: alex
 created: 2026-12-31T22:45:22Z
-updated: 2026-12-31T22:45:22Z
+updated: 2027-01-02T09:10:50Z
 transitions: []
 stream: S-1005
 tags: [cli]
@@ -38,3 +38,4 @@ Waits for T-4260, whose resolution it calls, and for T-4262, which changes the s
 - **A direct edit of the item's file.** The guard judges only a `Write` of the whole file (ADR-0298), and `Call` carries no text for an `Edit`. If the ADR closes this way too, `claudecode.go` and `opencode.go` must give `Call` what the edit changes. If it leaves it open, drop the two files from the touches.
 - **Creating an item.** If T-4259 lets `item_new` or `flai story new` set the role, refuse it there too, or a planner could draft a story on a role of its choice.
 - The manifest's mapping is not refused here. Who accepts a story that changes it is asked on TH-1721.
+- Planner (planner-E-0040, 2027-01-02): the delegate confirmed the answer on TH-1721. T-4956 holds a story that changes the mapping for the operator.

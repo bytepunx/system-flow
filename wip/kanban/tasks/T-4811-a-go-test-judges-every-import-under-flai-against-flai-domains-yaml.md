@@ -7,7 +7,7 @@ status: backlog
 parent: S-1118
 owner: agent
 created: 2026-12-31T12:59:11Z
-updated: 2026-12-31T13:18:29Z
+updated: 2027-01-02T09:29:21Z
 transitions: []
 stream: S-1118
 tags: [cli]
@@ -36,3 +36,12 @@ Added by planner-S-1118 on 2026-12-31:
 - **A package is a folder.** An external test package, such as `check_test`, belongs to the package of its folder. Pass over `testdata`, as `sourcesize_test.go` does. It holds no Go file today.
 - **An unknown key fails too.** Decode `flai/domains.yaml` strictly, so that a misspelled key is an error and not a rule nobody reads. Cover it on a scratch tree.
 - **The rule for test files is S-1117's.** T-4808 writes it in `code-domains.md`. It names two cases to try the test on: `flai/internal/serve/restart_test.go` and `flai/internal/harness/container_test.go`.
+
+Added by planner-E-0048 on 2027-01-02, now that S-1117 has written the file and the rule:
+
+- **Four more things to hold, each tried on a scratch tree.** `code-domains.md` states them under the rule for imports:
+  - An exception with `tests: true` excuses `_test.go` files alone. The same import in another file of that package still fails.
+  - A domain names under `may_import` only domains listed before it.
+  - An exception for an import that `may_import` allows by now counts as unused.
+  - An exception names one package importing one other, each listed in a domain.
+- **Eight exceptions stand today,** seven of them for tests. The test passes with those and no more, unless a file of another system needs one.

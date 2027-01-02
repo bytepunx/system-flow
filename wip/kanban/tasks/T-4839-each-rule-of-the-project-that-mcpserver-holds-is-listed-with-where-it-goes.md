@@ -2,12 +2,12 @@
 id: T-4839
 type: task
 nature: improvement
-title: Each mcpserver test and each piece of its logic is listed as a tool's own or a domain's
+title: Each rule of the project that mcpserver holds is listed, with where it goes
 status: backlog
 parent: S-1125
 owner: agent
 created: 2026-12-31T13:03:57Z
-updated: 2026-12-31T14:37:57Z
+updated: 2027-01-02T09:31:14Z
 transitions: []
 stream: S-1125
 tags: [cli]
@@ -28,21 +28,22 @@ usage:
           cache_write: 27986
           cost: 0.1747
 ---
-# T-4839 Each mcpserver test and each piece of its logic is listed as a tool's own or a domain's
+# T-4839 Each rule of the project that mcpserver holds is listed, with where it goes
 
 ## Work
 
-Criterion 1, and the list for criterion 2. It waits for nothing.
+Criterion 1. It waits for nothing.
 
-Read the source of `mcpserver` and list in its section of `code-domains.md` the logic that is more than reading a tool's input, calling a domain, and shaping its answer, each with where it should go or why it stays. Hand the wide reading to the explorer.
+Read the source of `mcpserver` and list in its section of `code-domains.md` the rules of the project it holds: each piece that decides something a command, the dashboard, or an agent would have to be answered the same way. Reading a tool's input, calling a domain, and shaping its answer are its own, and so is serving MCP. Give each rule where it goes, or why it stays, and the tests that check it. Hand the wide reading to the explorer.
 
-List each test file in the narrative with its time, what it checks, and what should become of it: stay, move, or be shortened, with the test of the domain that covers the case today where there is one. Take the longest first, and stop where what is left takes under a tenth of the package's time.
+Start from the list in the Notes. Take the rules written twice first: two copies can come to differ, and one change then has to find both.
 
-If the list shows that nothing worth a change is there, open a thread on this story that recommends keeping only criterion 4, and end as for any question.
+If nothing on the list is worth a move, open a thread on this story that recommends keeping only criteria 2 and 4, and end as for any question.
 
 ## Done when
 
-- The section and the list are written, and each entry names a file.
+- The section and the list are written, and each entry names a file, a function, and where it goes.
+- Each rule written twice names both copies, and says in what they differ today.
 - `flai check --strict` and the markdown lint pass.
 
 ## Notes
@@ -70,3 +71,8 @@ Rules found only here:
 Serving MCP itself, which stays: the options and sessions, the schema cache, the wait loops, the timing, the judge of `gate.go`, and the choice of project in `folder.go`.
 
 Of the tests, only `prime_test.go` is long, at 67 s in whole runs of November. `-short` skips the two tests that take nearly all of it.
+
+Added by planner-E-0048 on 2027-01-02, as TH-1826 narrowed the story:
+
+- **Only the rules, not the tests of a domain's behaviour.** S-1117 found that those are short, so moving them saves next to nothing. A test moves only with the rule it checks.
+- **New since the list:** `thread_decide.go` holds who may decide a thread and what a decision must carry, as `RefuseDecision` and `DecideForms`. `thread_request.go` holds who may ask for the delegate's agreement, as `RefuseRequest`. `decide`, `agreement`, and `threads` are below both entry points.

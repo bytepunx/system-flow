@@ -3,11 +3,14 @@ id: E-0047
 type: epic
 nature: improvement
 title: Agents write prose a reader arriving cold can follow
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-31T05:01:13Z
-updated: 2026-12-31T05:01:51Z
-transitions: []
+updated: 2027-01-02T09:25:47Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:25:47Z
+    by: orchestrator
 tags: [template, cli]
 topics: [communication, documentation]
 usage:
@@ -16,25 +19,40 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 1148
+      seconds: 1244
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 172
-          output: 89330
-          cache_read: 18388941
-          cache_write: 1257769
-          cost: 15.5272
+          input: 194
+          output: 99527
+          cache_read: 19083342
+          cache_write: 1331751
+          cost: 16.462
     - kind: orchestrator
-      seconds: 541
+      seconds: 936
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 111
-          output: 720
-          cache_read: 4172051
-          cache_write: 865655
-          cost: 6.4213
+          input: 136
+          output: 893
+          cache_read: 5648421
+          cache_write: 1010187
+          cost: 8.4898
+    - kind: delegate
+      seconds: 113
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 16
+          output: 58
+          cache_read: 705494
+          cache_write: 139045
+          cost: 0.9093
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 1h30m
+    by: orchestrator
+    at: 2027-01-02T09:06:24Z
 ---
 # E-0047 Agents write prose a reader arriving cold can follow
 
@@ -75,3 +93,4 @@ An earlier research story (S-0413) wrote `design/system/agent-prose.md`. It meas
 ### Not yet a story
 
 flai's own prompts and tool descriptions are written in long chained clauses with inline ADR citations, and models copy the style of what they are given. Rewriting them in the prose the conventions ask for is a likely later story. The research story's findings should say whether it is worth it.
+- 2027-01-02T09:25:47Z: moved to ready: follows S-1114, which moved to ready

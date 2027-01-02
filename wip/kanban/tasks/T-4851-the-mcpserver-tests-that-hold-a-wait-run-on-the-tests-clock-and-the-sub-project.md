@@ -7,7 +7,7 @@ status: backlog
 parent: S-1125
 owner: alex
 created: 2026-12-31T14:32:10Z
-updated: 2026-12-31T14:32:10Z
+updated: 2027-01-02T09:31:20Z
 transitions: []
 stream: S-1125
 tags: [cli]
@@ -17,13 +17,13 @@ touches: [flai/internal/mcpserver/timing_test.go, flai/internal/mcpserver/work_t
 
 ## Work
 
-The part of criterion 6 that moving tests cannot give: the time of `mcpserver`'s own short tests. It waits for nothing. It changes test files only.
+Criterion 2. It waits for nothing. It changes test files only.
 
 Many tests call `wait_for_work` or `wait_for_events` with `timeout_seconds: 1` or `2`, or a helper such as `held(t, 1)`, to check that nothing is answered yet. Each then sleeps for that time. Give those tests the clock that `newDeadlines` in `timing_test.go` already gives others through `Options.After`: wait until the deadline is armed, move the clock on, and read the answer.
 
 Leave a test on real time where real time is what it checks, such as the progress notifications of a held wait, and say so in its comment.
 
-The two tests of `subproject_edit` each build flai with `go build`. Build it once for the package and share it.
+The tests that build flai with `go build`, two of `subproject_edit` in November and three by the count of S-1117, each build it anew. Build it once for the package and share it.
 
 Take the times before and after from `go test -json -short -count=1` on the package, run as the `go-test` tier in `system-flow.yaml` runs it, and log both in the narrative.
 

@@ -2,7 +2,7 @@
 id: TH-1817
 title: "Plan for S-1128: five tasks in five layers, two of them new; recommend weighing it ahead of S-1126 and S-1127 once S-1117 is accepted, and correcting T-4833's Work and nine touches now"
 anchor:
-  path: wip/kanban/stories/S-1128-the-strategic-roles-runs-leave-flai-serve-for-a-package-of-their-own-and-serve.md
+  path: wip/kanban/stories/S-1128-the-strategic-roles-runs-leave-flai-serve-for-a-package-of-their-own-which.md
   item: S-1128
 status: resolved
 participants: [planner-S-1128, orchestrator]
@@ -12,7 +12,7 @@ updated: 2026-12-31T15:15:02Z
 
 # TH-1817 Plan for S-1128: five tasks in five layers, two of them new; recommend weighing it ahead of S-1126 and S-1127 once S-1117 is accepted, and correcting T-4833's Work and nine touches now
 
-On wip/kanban/stories/S-1128-the-strategic-roles-runs-leave-flai-serve-for-a-package-of-their-own-and-serve.md.
+On wip/kanban/stories/S-1128-the-strategic-roles-runs-leave-flai-serve-for-a-package-of-their-own-which.md.
 
 ## Entries
 

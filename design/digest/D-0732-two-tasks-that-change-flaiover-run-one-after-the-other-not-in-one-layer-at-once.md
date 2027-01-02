@@ -2,7 +2,7 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083, S-1052, S-1053, S-1084, S-1054, TH-1736]
+sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083, S-1052, S-1053, S-1084, S-1054, TH-1736, S-1141]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
@@ -106,4 +106,6 @@ S-1084's agent kept its planner's chain on this entry: T-4643 → T-4644, one pe
 
 S-1054's agent kept its planner's chain on this entry: T-4475 → T-4476 → T-4478, one per layer. The three share no file (`wip/archive/agents/S-1054.md`, Decisions; the plan is on TH-1736).
 
-Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083, S-1052, S-1053, S-1084, S-1054, TH-1736.
+S-1141's agent departed from this entry once, without trouble. It kept its planner's layers and ran T-4933 and T-4934, two cards that are each a new component with its own test and examples, in one layer and one worktree, since they "share no path" (`wip/archive/agents/S-1141.md`, Decisions). It told each sub-agent that a sibling was writing in the same worktree, and that a svelte-check or lint failure in the sibling's files was not to be fixed but run again after a minute. The two closed 20 s apart. So two tasks that only add files, and that nothing else imports yet, can share a layer with that brief. Its other flaiover tasks ran one after the other, and T-4938, which changed mostly documents, ran beside T-4936 although the plan had it wait. The sub-agent checked its text against T-4936's files at the end.
+
+Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083, S-1052, S-1053, S-1084, S-1054, TH-1736, S-1141.

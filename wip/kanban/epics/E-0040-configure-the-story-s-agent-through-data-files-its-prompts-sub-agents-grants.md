@@ -3,11 +3,14 @@ id: E-0040
 type: epic
 nature: feature
 title: "Configure the story's agent through data files: its prompts, sub-agents, grants, starts, and task loop"
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-17T20:58:06Z
-updated: 2026-12-17T21:10:29Z
-transitions: []
+updated: 2027-01-02T09:13:41Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:13:41Z
+    by: orchestrator
 tags: [cli, template, conventions]
 touches: [flai/internal/harness, flai/internal/roles, flai/internal/guard, flai/internal/serve, flai/internal/taskdone, design/workflows/roles, template/root/design/workflows/roles, template/root/.claude/agents, design/adrs]
 usage:
@@ -16,7 +19,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 19898
+      seconds: 20682
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -32,13 +35,13 @@ usage:
           cache_write: 2246426
           cost: 53.2819
         - model: claude-opus-5-6
-          input: 786
-          output: 479260
-          cache_read: 65925993
-          cache_write: 3908724
-          cost: 54.0433
+          input: 917
+          output: 565833
+          cache_read: 77903764
+          cache_write: 4765367
+          cost: 64.4619
     - kind: orchestrator
-      seconds: 3366
+      seconds: 3554
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -48,11 +51,11 @@ usage:
           cache_write: 3881375
           cost: 9.5062
         - model: claude-opus-5-6
-          input: 478
-          output: 3314
-          cache_read: 18863482
-          cache_write: 4083122
-          cost: 28.9911
+          input: 505
+          output: 3445
+          cache_read: 20542213
+          cache_write: 4381320
+          cost: 31.5171
         - model: claude-sonnet-5-5
           input: 6
           output: 43
@@ -65,6 +68,21 @@ usage:
           cache_read: 699779
           cache_write: 155563
           cost: 0.461
+    - kind: delegate
+      seconds: 548
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 72
+          output: 272
+          cache_read: 6198241
+          cache_write: 811666
+          cost: 6.0979
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 10h
+    by: orchestrator
+    at: 2027-01-02T09:06:23Z
 ---
 # E-0040 Configure the story's agent through data files: its prompts, sub-agents, grants, starts, and task loop
 
@@ -144,3 +162,4 @@ The assistant's analysis of 2026-12-17 found more of the SDLC in Go than the sto
 - the planning and release formulas, the metrics contract, and the prime pack's shares.
 
 Each could be a later epic.
+- 2027-01-02T09:13:41Z: moved to ready: follows S-0997, which moved to ready

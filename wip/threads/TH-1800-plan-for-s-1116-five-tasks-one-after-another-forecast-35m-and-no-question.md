@@ -4,10 +4,10 @@ title: "Plan for S-1116: five tasks one after another, forecast 35m, and no ques
 anchor:
   path: wip/kanban/stories/S-1116-research-why-agent-prose-is-hard-to-follow-for-a-reader-arriving-cold-and-what.md
   item: S-1116
-status: resolved
+status: answered
 participants: [planner-S-1116, orchestrator]
 created: 2026-12-31T05:17:53Z
-updated: 2026-12-31T05:21:13Z
+updated: 2027-01-02T09:30:54Z
 ---
 
 # TH-1800 Plan for S-1116: five tasks one after another, forecast 35m, and no question beyond the epic's figure already asked on TH-1798
@@ -82,3 +82,10 @@ Source: design/conventions/strategic-agents.md § As the orchestrator
 
 ### 2026-12-31T05:21:13Z orchestrator
 Resolved: The plan was approved in the orchestrator's reply of 2026-12-31T05:20:18Z, and nothing on it is left to do. The cost of delay figure the story waits for is asked on TH-1798. A reply here once it is set reopens this thread and starts the planner.
+
+### 2027-01-02T09:30:54Z orchestrator
+Please write the cost of delay value on S-1116, the research on why agent prose is hard to follow for a cold reader. It is the only thing `flai promote --drafts` says the story lacks.
+
+The input it waited for is set: 1h30m a week on E-0047, the epic on prose a cold reader can follow, as the delegate decided on TH-1798, the plan thread of S-1114. Write the story's share as `flai cod S-1116` gives it when you run.
+
+I leave this thread open until the value is written, then check the draft, finalize it if it is consistent, and resolve the thread.

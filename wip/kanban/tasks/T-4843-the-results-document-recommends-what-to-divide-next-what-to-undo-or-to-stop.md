@@ -7,7 +7,7 @@ status: backlog
 parent: S-1129
 owner: agent
 created: 2026-12-31T13:04:16Z
-updated: 2026-12-31T15:18:12Z
+updated: 2027-01-02T09:32:00Z
 transitions: []
 stream: S-1129
 tags: [cli]
@@ -35,5 +35,5 @@ Bring `code-domains.md` in line with what the figures show.
 Added by planner-S-1129 on 2026-12-31:
 
 - **The index.** Add the document's row to the table in `design/experiments/README.md` here, since its last column is the recommendation.
-- **A planned split that was dropped** is a remaining part too. S-1126's kluster pass is the likely one: the operator decides on it once S-1117 is accepted. Judge it with the others.
+- **A planned split that was dropped** is a remaining part too. TH-1826 dropped three: the dashboard and host commands, the kluster pass, and the jobs with the merge queue pass. Judge them with the others. The contract of the host API, S-1120, was put off.
 - **A figure too thin to judge** supports no recommendation. Say what more weeks would settle, and prefer stopping to dividing on a guess.

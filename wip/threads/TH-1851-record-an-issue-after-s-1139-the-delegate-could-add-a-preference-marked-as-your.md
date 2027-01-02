@@ -4,9 +4,9 @@ title: "Record an issue: after S-1139, the delegate could add a preference marke
 anchor:
   path: design/system/strategic-agents.md
 status: open
-participants: [orchestrator]
+participants: [orchestrator, delegate]
 created: 2027-01-01T16:30:26Z
-updated: 2027-01-01T16:30:26Z
+updated: 2027-01-02T09:07:19Z
 ---
 
 # TH-1851 Record an issue: after S-1139, the delegate could add a preference marked as your own words by un-exporting two FLAI_ variables
@@ -41,3 +41,8 @@ flai issue new "flai guard lets the delegate un-export its FLAI_ variables, so f
 **Alternative:** add it to I-0630, which covers other ways past the same guard code. The causes differ, so I prefer a separate issue.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2027-01-02T09:07:19Z delegate (left)
+Left to the operator: this thread is about the delegate itself, whose own powers it does not decide on.
+
+Reason: This is about the delegate's own limits: what it could write as the operator's own preference, and whether that is fixed before the delegate is relied on. The gap is recorded as I-0652, with the fix it needs, and no story is drafted. Whether to make one, and when, is the operator's choice.

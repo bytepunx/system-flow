@@ -3,10 +3,10 @@ id: TH-1801
 title: "Record an issue: after S-1107, flai issue may still write text that breaks a markdown rule flai does not check"
 anchor:
   path: design/system/flai-cli.md
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, delegate]
 created: 2026-12-31T08:03:26Z
-updated: 2026-12-31T08:03:26Z
+updated: 2027-01-02T09:15:58Z
 ---
 
 # TH-1801 Record an issue: after S-1107, flai issue may still write text that breaks a markdown rule flai does not check
@@ -27,3 +27,23 @@ On design/system/flai-cli.md.
 **Fix, if you want one.** Add the two rules to `flai/internal/mdlint/mdlint.go`, or state the limit in `docs/users/flai.md`.
 
 **How sure this is.** S-1107's verifier found it by reading the code. I checked that flai's list of rules lacks both and that the project's configuration does not turn them off. I have not confirmed that markdownlint rejects those two examples: `flai guard` refused the command I tried it with. Run markdownlint on them before building a fix.
+
+### 2027-01-02T09:07:10Z delegate (decision)
+Verdict: The two markdown rules flai does not check in an issue's text are recorded as an issue, with no story yet.
+
+Class: routine
+
+Choice: Recorded as I-0648, with no story yet. Before a fix is built, run markdownlint on the two examples, since nobody has shown that it rejects them. Until then, put code in an issue's note in backticks.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Write a story now: the fault is not shown yet
+
+Reason: Nobody has shown that the project's lint rejects such text, and backticks avoid it. Were it to reach main, it could stop stories from landing until the line is corrected, so it is worth recording. A first real case would earn it a story.
+
+No source: this decision rests on none.
+
+### 2027-01-02T09:15:58Z orchestrator
+Resolved: The two markdown rules flai does not check are recorded as I-0648, with no story yet, as the delegate decided on 2027-01-02. Nothing was left to do.

@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2552.4930
-accrued_seconds: 299115
-tasks_completed: 642
-last_run: 2027-01-02T05:19:56Z
+accrued_cost: 2582.9859
+accrued_seconds: 301506
+tasks_completed: 651
+last_run: 2027-01-02T09:45:47Z
 ---
 
 # Planner activity
@@ -5124,3 +5124,75 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1115
 - Seconds: 33
 - Cost: 0.5410 USD, estimated
+
+### 2027-01-02T09:03:04Z
+
+- Summary: Planned S-1145, still a draft: created T-4952 (only the flai process sets slog's default logger, with tests) and T-4953 (after T-4952: race tier run, I-0634 closed), revisited no tasks as it had none, and set its tags, topics, four file touches, a 15m forecast, and a 50 USD a week cost of delay, with the plan on TH-1859 and no question open.
+- Trigger: backlog
+- Items: S-1145, T-4952, T-4953
+- Seconds: 197
+- Cost: 3.2114 USD, estimated
+
+### 2027-01-02T09:05:09Z
+
+- Summary: Planned S-1146, still a draft in the backlog: created tasks T-4954 and then T-4955, revisited none (it had no tasks), set its tags, topic, three file touches, a 15m forecast, and a 40 USD a week cost of delay, and opened the plan on TH-1860, which asks nothing of the operator.
+- Trigger: backlog
+- Items: S-1146, T-4954, T-4955
+- Seconds: 119
+- Cost: 2.3798 USD, estimated
+
+### 2027-01-02T09:14:00Z
+
+- Summary: Gave all eleven stories of E-0040 a cost of delay, each a share of the 1500 USD a week that TH-1527's 10 lost hours come to: created T-4956 under S-1005 (only the operator accepts a story that changes the mapping of stories to roles), and revisited S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, and S-1007, adding a criterion to S-1005 and an exception to S-1002's third as the delegate confirmed on TH-1721 and TH-1534, and bringing touches, forecasts, and task notes up to date with main; S-0997 is now in ready, the plan is on TH-1528, nothing needs an answer, and TH-1527 and TH-1528 can be resolved.
+- Trigger: reply TH-1527; reply TH-1528
+- Items: E-0040, T-4956, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, T-4224, T-4225, T-4227, T-4228, T-4230, T-4232, T-4236, T-4239, T-4240, T-4241, T-4242, T-4246, T-4248, T-4250, T-4252, T-4254, T-4263, T-4264, T-4267, T-4651, T-4859
+- Seconds: 522
+- Cost: 5.4872 USD, estimated
+
+### 2027-01-02T09:16:43Z
+
+- Summary: S-0999 re-planned on the answers to TH-1531: created no tasks and revisited T-4232, T-4233, T-4234, and T-4235, adding notes on the heading `### Start prompt: <situation>`, on names flai does not know, and on which copy of `story.md` is read; the layers, touches, 1h forecast, and 88.24 USD a week stand, and TH-1531 asks nothing more and is ready for the orchestrator to resolve.
+- Trigger: reply TH-1531
+- Items: S-0999, T-4232, T-4233, T-4234, T-4235
+- Seconds: 153
+- Cost: 3.3398 USD, estimated
+
+### 2027-01-02T09:18:33Z
+
+- Summary: Planned S-1235: I created T-4957, T-4958, and T-4959, which can run together, and T-4960, which waits for them, and revisited no tasks; I set its five touches, a 23m forecast, and a cost of delay of 150 USD a week from the 1h input the orchestrator set on TH-1861, where it approved the plan; `flai promote --drafts` lists the draft as complete.
+- Trigger: orchestrator
+- Items: S-1235, T-4957, T-4958, T-4959, T-4960
+- Seconds: 110
+- Cost: 2.6574 USD, estimated
+
+### 2027-01-02T09:20:22Z
+
+- Summary: S-1002 replanned for the delegate's answer on TH-1534: no tasks created, all four revisited (T-4246 and T-4247 unchanged; T-4248 gains `flai/cmd/mcp_http.go`; T-4249 gains `docs/users/flai.md`, `docs/operators/index.md`, and `design/system/strategic-agents.md`), forecast now 2h13m and cost of delay 194.07 USD a week; my reply reopened TH-1534 just after the orchestrator had resolved it, and since the guard does not let a planner resolve a thread, the orchestrator needs to resolve it again, with nothing on it to answer.
+- Trigger: reply TH-1534
+- Items: S-1002, T-4248, T-4249
+- Seconds: 109
+- Cost: 1.5916 USD, estimated
+
+### 2027-01-02T09:22:05Z
+
+- Summary: S-1114 (the communication and documentation conventions rewrite) replanned on TH-1798's answer: cost of delay set to 70.55 USD a week, its share of E-0047's 1h30m, with the 37m forecast and nine touches unchanged; created no tasks; revisited T-4794 and T-4795 (both now keep the `Decision summaries` section S-1142 added) and T-4796 (unchanged); the plan is summarised on TH-1798 and nothing in it waits for an answer.
+- Trigger: reply TH-1798
+- Items: S-1114, T-4794, T-4795
+- Seconds: 96
+- Cost: 0.9348 USD, estimated
+
+### 2027-01-02T09:35:52Z
+
+- Summary: Replanned E-0048 as TH-1802, TH-1803 and TH-1826 decided: created drafts S-1240 (make the slow tests quick, first; T-4961 to T-4964) and S-1241 (publishing a release out of `cmd`; T-4965 to T-4967), plus T-4968 on S-1128; revisited S-1118, S-1119, S-1121, S-1122, S-1123, S-1125, S-1128 and S-1129 with new touches, `after`, forecasts and shares of the 900 USD a week; put off S-1120, marked S-1124, S-1126 and S-1127 as dropped, and added the dated note to E-0048; the plan is on TH-1863, which needs the operator to cancel S-1124, S-1126, S-1127 and S-1197 (S-1240 covers all of it), since a planner may not.
+- Trigger: reply TH-1802; reply TH-1803
+- Items: E-0048, S-1240, S-1241, T-4961, T-4962, T-4963, T-4964, T-4965, T-4966, T-4967, T-4968, S-1118, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, T-4811, T-4813, T-4814, T-4815, T-4818, T-4819, T-4820, T-4822, T-4823, T-4824, T-4825, T-4826, T-4827, T-4833, T-4834, T-4835, T-4839, T-4840, T-4841, T-4842, T-4843, T-4847, T-4851, T-4856, T-4857, T-4858
+- Seconds: 814
+- Cost: 8.1105 USD, estimated
+
+### 2027-01-02T09:45:47Z
+
+- Summary: S-1122: created no tasks; revisited T-4822, T-4846, T-4847, T-4823 and T-4824, adding notes and touches to the last three; the forecast is now 5h40m (was 5h15m) and the cost of delay stays at 137.81 USD a week; TH-1868 holds the plan and asks for S-1119's planner to widen the `operator-text` tier's path pattern in T-4814.
+- Trigger: edited touches by system-flow; edited goal by system-flow
+- Items: S-1122, T-4823, T-4824, T-4847
+- Seconds: 271
+- Cost: 2.7804 USD, estimated

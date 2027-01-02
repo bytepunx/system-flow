@@ -7,7 +7,7 @@ status: backlog
 parent: S-1006
 owner: alex
 created: 2026-12-17T21:14:36Z
-updated: 2026-12-29T23:14:30Z
+updated: 2027-01-02T09:13:14Z
 transitions: []
 stream: S-1006
 tags: [template, conventions]
@@ -47,3 +47,4 @@ Compare the baseline `story.md` with `work-management.md`, `continuous-improveme
   - A project that upgrades flai before its template runs the new baseline with its old conventions. So drop a rule from the prompt only when the convention said it already, not when this story adds it there.
 - `work-management.md` and `delegation.md` repeat each other on the close-out and the verifier's review. The story's criteria cover only what the prompt repeats, so leave that repetition unless a rule being moved lands on it.
 - `harness_test.go` asserts the prompt's phrases, so `flai test` on this task's paths fails in `flai/internal/harness` until T-4265 and the task beside it, which follow this one, are done.
+- Planner (planner-E-0040, 2027-01-02): two more rules are in both places since this was planned: that a decision of the delegate's stands as the operator's answer (ADR-0433 §5, `decisionStands` in `harness.go` and `work-management.md`), and that the review of the diff runs while the close-out runs (ADR-0416). Put both in the table.

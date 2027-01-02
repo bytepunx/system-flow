@@ -7,7 +7,7 @@ status: backlog
 parent: S-1129
 owner: alex
 created: 2026-12-31T15:17:31Z
-updated: 2026-12-31T15:20:48Z
+updated: 2027-01-02T09:31:57Z
 transitions: []
 stream: S-1129
 tags: [cli]
@@ -38,7 +38,7 @@ Copy `design/experiments/template.md` to the results document and write:
 
 - **Hypothesis and success measure.** Take the target of each split from the table in `code-domains.md`, and set one threshold for each of the epic's measures. Commit them before you read any figure of a week after the last split.
 - **Windows.** Name the whole ISO weeks before the first split and the two after the last, by the dates those stories landed.
-- **One rule for both sides.** The tests a close-out runs changed on 2026-12-30, and change again if the close-out's selection by domain is built. So compare what the landed stories select by a replay with `scripts/test-cost.sh --stories`, under the same rules before and after: the changed packages alone, and those with their importers. Compare measured durations only between close-outs that ran under one rule, and name the days each rule held. Where no days on the two sides ran the same tests, give each side's medians with the tests they ran, and draw no conclusion from the difference.
+- **One rule for both sides.** The tests a close-out runs changed on 2026-12-30, and change again if S-1123, which selects by what imports a package, is built. So compare what the landed stories select by a replay with `scripts/test-cost.sh --stories`, under the same rules before and after: the changed packages alone, and those with their importers. Compare measured durations only between close-outs that ran under one rule, and name the days each rule held. Where no days on the two sides ran the same tests, give each side's medians with the tests they ran, and draw no conclusion from the difference.
 - **The figures before.** Start from the baseline in `code-domains.md` and add the weeks up to the first split. Replay those stories on the tree as it was just before the first split, in a clone in a scratch folder, since their packages have since been divided. Read the close-outs from the reports in `.flai-cache/verify`, and the holds and the send-backs from `flai stats --json --since <n>d`.
 - **What else changed.** List each change of the in-progress limit, with its time in UTC from the history of `wip/kanban/board.md`, and each change to what a close-out or the lane runs.
 
@@ -78,3 +78,9 @@ What planner-S-1129 read on 2026-12-31, to check:
 
 - **The hours held are an upper bound.** The replay in `flai stats` uses today's touches and passes over the trial merge that may have let the story start.
 - **A container has no serve journal**, so `closeouts` is absent from `flai stats` there. It would not do anyway, since its median counts every story, not those that change Go code. The reports `.flai-cache/verify/S-nnnn/<commit>.json` give the paths, the tiers, and their times. Leave out a tier whose state is `reused` or `skipped`.
+
+Added by planner-E-0048 on 2027-01-02:
+
+- **The first story of the epic to shorten tests is S-1240,** which divides nothing. Count the weeks before from its landing and not from the first split, and keep its saving apart from theirs.
+- **The splits to judge are five:** S-1119, S-1121, S-1241, S-1122, and S-1128.
+- **Set no threshold for the hours held and the conflicts that expects a gain.** S-1117 found that of 412 times a landed story changed a path another open story claims, 248 name no Go file. Report the figures all the same.

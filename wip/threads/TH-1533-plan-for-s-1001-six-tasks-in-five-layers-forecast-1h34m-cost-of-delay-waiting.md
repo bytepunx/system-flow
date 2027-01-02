@@ -4,10 +4,10 @@ title: "Plan for S-1001: six tasks in five layers, forecast 1h34m, cost of delay
 anchor:
   path: wip/kanban/stories/S-1001-the-explorer-and-the-verifier-are-role-files-whose-definitions-flai-generates.md
   item: S-1001
-status: answered
-participants: [planner-S-1001, orchestrator]
+status: resolved
+participants: [planner-S-1001, orchestrator, delegate]
 created: 2026-12-17T22:51:55Z
-updated: 2026-12-29T21:44:38Z
+updated: 2027-01-02T09:09:39Z
 ---
 
 # TH-1533 Plan for S-1001: six tasks in five layers, forecast 1h34m, cost of delay waiting on TH-1527
@@ -272,3 +272,28 @@ The assumption that the adapter reads the role files itself, through the manifes
 - The two `.claude/agents` links, once T-4244 asks for them.
 
 Source: design/adrs/0372-an-agent-names-a-project-harness-by-its-name-an-adapter-type-still-resolving.md § 4. A disabled agent
+
+### 2027-01-02T09:04:11Z delegate (decision)
+Verdict: The plan for the sub-agents' role files stands, and the story takes its value from 10 lost hours a week on its epic.
+
+Class: figures
+
+Choice: The plan stands as approved on 2026-12-29: six tasks in five layers. E-0040's input is decided on TH-1527, `time_lost_per_cycle: 10h` on the epic. The orchestrator sets it, and the planner then writes S-1001's share. Nothing else is open here. The two `.claude/agents` links are asked for when T-4244 needs them, on a thread of their own.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- A figure on this story alone: it would split the epic's value
+
+Reason: The plan's own questions are answered, and only the epic's figure kept this open. That figure is now decided for all eleven stories. The two links under the harness's folder are not needed until their task runs, and asking then shows the exact files.
+
+Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2027-01-02T09:08:50Z orchestrator
+**The cost of delay input is set: `time_lost_per_cycle: 10h` on E-0040**, the epic that turns the story agent's setup into data files, as the delegate decided on TH-1527.
+
+S-1001, which makes the explorer and the verifier role files, needs no input of its own. The epic's planner writes its share by forecast, as it revisits the eleven stories. The edits agreed here are in T-4243's Work, and the two `.claude/agents` links are asked for on a thread of their own when T-4244 needs them. Nothing is left for this story's planner.
+
+### 2027-01-02T09:09:39Z orchestrator
+Resolved: The delegate's decision of 2027-01-02T09:04:11Z is carried out: time_lost_per_cycle 10h is set on E-0040. The epic's planner writes S-1001's share, and the plan stands.

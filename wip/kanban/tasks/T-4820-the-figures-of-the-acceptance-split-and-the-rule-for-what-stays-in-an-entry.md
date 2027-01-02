@@ -7,7 +7,7 @@ status: backlog
 parent: S-1121
 owner: agent
 created: 2026-12-31T13:02:05Z
-updated: 2026-12-31T13:43:19Z
+updated: 2027-01-02T09:29:41Z
 transitions: []
 stream: S-1121
 tags: [cli]
@@ -38,3 +38,8 @@ Added by planner-S-1121 on 2026-12-31:
 - **Measure the time before on the commit the story starts from**, on the same host and in the same session as the time after. Other stories add tests to `cmd` in between, and the host's load changes the time.
 - **`flaiover-dashboard.md` names the moved files.** 17 rows of its section on actions a message carries give `flai/cmd/accept*.go` with a line and a function. Give each function that moved its new place.
 - **`flai-cli.md` names more than its package tree does.** About a dozen places name `cmd/accept.go`, a neighbour of it, or `cmd/branch.go` with a function.
+
+Added by planner-E-0048 on 2027-01-02:
+
+- **The target:** the short tests of `cmd` take at least 41 s less, four fifths of the 51 s the acceptance's tests took on 2026-12-31. They took 142 s together.
+- **The next part of `cmd` is planned.** S-1241 moves publishing a release after this story, and reads the section on what an entry point keeps. The dashboard, host, and MCP over HTTP commands were dropped on TH-1826, since about 6 s could leave. Say of each other part whether this split's figure changes that.

@@ -7,7 +7,7 @@ status: backlog
 parent: S-0999
 owner: alex
 created: 2026-12-17T21:11:58Z
-updated: 2026-12-29T22:28:20Z
+updated: 2027-01-02T09:16:05Z
 transitions: []
 stream: S-0999
 tags: [cli]
@@ -48,3 +48,7 @@ Make `newRoleListCmd` and `newRoleShowCmd` in `flai/cmd/role.go` list the story 
   - `TestRoleList` and `TestRoleShow` hold a project with no role files to `no roles`, to `[]` with `--json`, and to `no role that loads`. With the baseline's story role always listed, all three change, and so do the commands' help texts that say so.
   - `flai role list` leaves a file that does not load out and names it on stderr. Keep that for a `story.md` that does not parse, and list the other roles. `flai role show story` and `flai role definition story` refuse it, naming the file.
   - `--json` gives an array of `roles.Role` today. Give the story role `name`, `role`, and `path` under the same keys, with its situations beside them, so that a reader of the array needs no second case.
+- Planner (planner-S-0999, 2027-01-02):
+  - **A name this flai does not know** does not refuse `story.md` (TH-1536, for S-0997's ADR). The three commands print the role, and name on stderr what S-0998's reader passed over. Only a file broken in another way is refused, or left out of the list. Test both.
+  - **Which copy they read.** The commands read the checkout they run in, as they do for every role. An agent's start reads the main branch's copy (TH-1534, for S-0997's ADR). Say so in the commands' help, so that nobody takes an edit that is not on main yet for what the agent is told.
+  - **`roles.Prompt` does not cut a situation's addition.** It cuts only an exact `### Start prompt`. Give it the body S-0998's parser returns, never the file's raw body, or every addition stays in the definition.

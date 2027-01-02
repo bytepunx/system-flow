@@ -6,7 +6,7 @@ title: flai's code is divided by domain so that a story tests only the part it c
 status: in-progress
 owner: alex
 created: 2026-12-31T12:52:34Z
-updated: 2026-12-31T23:31:13Z
+updated: 2027-01-02T09:34:36Z
 transitions:
   - to: ready
     at: 2026-12-31T13:21:50Z
@@ -61,31 +61,46 @@ usage:
       cost: 1.3295
   strategic:
     - kind: planner
-      seconds: 6219
+      seconds: 7304
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 742
-          output: 595452
-          cache_read: 97533324
-          cache_write: 4174713
-          cost: 64.7522
+          input: 870
+          output: 706776
+          cache_read: 114872922
+          cache_write: 4824214
+          cost: 75.6431
     - kind: orchestrator
-      seconds: 2982
+      seconds: 3180
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 615
-          output: 4110
-          cache_read: 26816293
-          cache_write: 4830180
-          cost: 40.6078
+          input: 649
+          output: 4287
+          cache_read: 29209841
+          cache_write: 5211143
+          cost: 44.1451
         - model: claude-sonnet-5-6
           input: 16
           output: 117
           cache_read: 329656
           cache_write: 142381
           cost: 0.2472
+    - kind: delegate
+      seconds: 50
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 14
+          output: 60
+          cache_read: 751840
+          cache_write: 180545
+          cost: 1.0645
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 6h
+    by: orchestrator
+    at: 2027-01-02T09:06:24Z
 ---
 # E-0048 flai's code is divided by domain so that a story tests only the part it changes
 
@@ -127,13 +142,15 @@ Each split names the target it expects to move, and is kept only if it does.
 - S-1120 What the host API promises is a package apart from the code that answers it, so flai serve no longer compiles every handler
 - S-1121 Accepting a story is a package of its own with its tests, and flai accept only reads flags and prints
 - S-1122 Starting, watching, stopping, and restarting an agent is a package of its own that flai serve's passes and roles call
-- S-1123 The close-out's Go tests cover the domains a story changes and those that depend on them, real-git tests included, within a time limit
+- S-1123 The close-out's Go tests cover the packages a story changes and those that import them, real-git tests included, within a time limit
 - S-1124 What flai dashboard, flai host, and flai mcp http do is in their domains with its tests, and the commands only read flags and print
-- S-1125 The MCP server's tests check what each tool takes and answers, and the behaviour behind a tool is tested in its domain
+- S-1125 The MCP server's tests no longer wait, and the rules of the project it holds are in their domains
 - S-1126 flai serve's kluster jobs and checks runs are a package of their own
 - S-1127 flai serve's close-out, rebase, and lane jobs and its merge queue pass are a package of their own
-- S-1128 The strategic roles' runs leave flai serve for a package of their own, and serve only starts its parts and wires them together
+- S-1128 The strategic roles' runs leave flai serve for a package of their own, which serve starts and wires to its jobs
 - S-1129 Compare tests run, close-out time, holds, and send-backs in the weeks before and after flai's code was divided, and recommend what to divide next
+- S-1240 The tests of serve, cmd, components, and guard that wait or repeat work are quick, so that each split of flai's code is judged by what it saves itself
+- S-1241 Publishing a release is a package of its own with its tests, and flai release and flai push only read flags and print
 
 ## Notes
 
@@ -164,3 +181,11 @@ The analysis in that conversation found:
 Research: measure each package's test time and what imports it, map flai's code to domains, and propose the seams for `serve`, `cmd`, and `hostapi` with the saving expected from each. The splits follow from its findings.
 - 2026-12-31T13:21:50Z: moved to ready: follows S-1117, which moved to ready
 - 2026-12-31T23:31:13Z: moved to in-progress: follows S-1117, which moved to in-progress
+
+### Where the figures depart from this epic (2027-01-02)
+
+Added by planner-E-0048, as the delegate decided for the operator on TH-1826. The Outcome above stays as the operator wrote it. S-1117 measured what each split would save, in [code-domains.md](../../../design/system/code-domains.md), and three points differ:
+
+- **Shorter holds are no longer an expected gain.** "Why" above calls fewer holds and conflicts the larger gain. But stories claim files, and a file that moves to another package is still one file. Of 412 times a landed story changed a path another open story claims, 248 name no Go file. What is left to gain is mostly shorter close-outs.
+- **`cmd` stays thicker than outcome 3 asks.** The acceptance and the publishing of a release leave it. The dashboard and host commands stay, since moving them would save less than close-outs vary by themselves. The same holds for the kluster pass and the jobs in `serve`.
+- **S-1123 selects tests by what imports a package, and not by domain** as outcome 5 says. By domain a story would run the tests of packages its change cannot reach, and still miss some it can break.

@@ -3,10 +3,10 @@ id: TH-1794
 title: "Record an issue: S-1091's thread sends you to the Agents page for a sub-agent option that page does not show"
 anchor:
   path: design/system/strategic-agents.md
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, delegate]
 created: 2026-12-30T16:08:44Z
-updated: 2026-12-30T16:08:44Z
+updated: 2027-01-02T09:15:58Z
 ---
 
 # TH-1794 Record an issue: S-1091's thread sends you to the Agents page for a sub-agent option that page does not show
@@ -27,3 +27,23 @@ On design/system/strategic-agents.md.
 **Fix, if you want one.** Either have the thread give the step `flai check` gives (`blockRemoval` in `flai/internal/check/hostchecks.go`), or show those roles on the Agents page. The second fits ADR-0385, since it needs no shell.
 
 **How it was found.** S-1091's verifier reported it. I read the thread's text and `blockRemoval`, whose comment says the page shows no role of those blocks. I did not try it on the page.
+
+### 2027-01-02T09:07:07Z delegate (decision)
+Verdict: The advice that sends the operator to an option the Agents page does not show is recorded as an issue, with no story yet.
+
+Class: routine
+
+Choice: Recorded as I-0647, with no story yet. When it gets one, show those sub-agent roles on the Agents page, which needs no shell. Until then, `flai check` names the step that works.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Write a story now: no case of it is known since the option is refused on saving
+
+Reason: flai no longer saves such an option, so it comes only from a hand edit, another host, or an older flai. The check already names a step that works. Waiting leaves a wrong pointer in a rare case, and costs nothing else.
+
+No source: this decision rests on none.
+
+### 2027-01-02T09:15:58Z orchestrator
+Resolved: The wrong pointer to the Agents page is recorded as I-0647, with no story yet, as the delegate decided on 2027-01-02. Nothing was left to do.

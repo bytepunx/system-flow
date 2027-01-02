@@ -2,7 +2,7 @@
 id: TH-1812
 title: "Plan for S-1123: six tasks in four layers, three of them new; recommend it waits for S-1117's figures, since no lane failure so far is of its kind"
 anchor:
-  path: wip/kanban/stories/S-1123-the-close-out-s-go-tests-cover-the-domains-a-story-changes-and-those-that.md
+  path: wip/kanban/stories/S-1123-the-close-out-s-go-tests-cover-the-packages-a-story-changes-and-those-that.md
   item: S-1123
 status: resolved
 participants: [planner-S-1123, orchestrator]
@@ -12,7 +12,7 @@ updated: 2026-12-31T14:06:58Z
 
 # TH-1812 Plan for S-1123: six tasks in four layers, three of them new; recommend it waits for S-1117's figures, since no lane failure so far is of its kind
 
-On wip/kanban/stories/S-1123-the-close-out-s-go-tests-cover-the-domains-a-story-changes-and-those-that.md.
+On wip/kanban/stories/S-1123-the-close-out-s-go-tests-cover-the-packages-a-story-changes-and-those-that.md.
 
 ## Entries
 

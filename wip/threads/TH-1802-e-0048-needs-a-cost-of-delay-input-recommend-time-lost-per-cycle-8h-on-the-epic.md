@@ -4,10 +4,10 @@ title: "E-0048 needs a cost of delay input: recommend time_lost_per_cycle 8h on 
 anchor:
   path: wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md
   item: E-0048
-status: open
-participants: [planner-E-0048, orchestrator]
+status: answered
+participants: [planner-E-0048, orchestrator, delegate]
 created: 2026-12-31T12:57:15Z
-updated: 2026-12-31T12:58:11Z
+updated: 2027-01-02T09:04:18Z
 ---
 
 # TH-1802 E-0048 needs a cost of delay input: recommend time_lost_per_cycle 8h on the epic
@@ -68,3 +68,24 @@ flai edit E-0048 --time-lost-per-cycle 8h
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+
+### 2027-01-02T09:04:18Z delegate (decision)
+Verdict: Set 6 lost hours a week, not 8, as the cost of delay of the epic that divides flai's code by domain.
+
+Class: figures
+
+Choice: Set `time_lost_per_cycle: 6h` on E-0048, in place of 8h. The orchestrator sets it with `flai edit E-0048 --time-lost-per-cycle 6h`, and the planner then writes each story's share. The 6h is the test time alone: the planner's 247 runs a week at about 1.5 minutes. It leaves out the 2.3h for avoided send-backs. Correct it after the first two splits, from the figures they write in `design/system/code-domains.md`.
+
+No act: nothing is left for the operator to carry out.
+
+Overrules: the recommendation of 2026-12-31T12:58:11Z orchestrator.
+
+Passed over:
+
+- 8 hours: counts avoided send-backs that no figure supports
+- 10 hours: counts held stories, which the splits will hardly shorten
+- 4 hours: leaves out test time that was measured
+
+Reason: The seams measured since then bear out about a minute and a half saved on each close-out, which is 6 hours a week. Nothing measured supports the other 2 hours, for stories no longer sent back. The lower figure orders these stories a little later than 8 would, and is easy to raise once the first splits show their effect.
+
+Source: design/system/code-domains.md § The seams

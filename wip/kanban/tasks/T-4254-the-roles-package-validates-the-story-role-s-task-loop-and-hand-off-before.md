@@ -7,11 +7,11 @@ status: backlog
 parent: S-1004
 owner: alex
 created: 2026-12-17T21:13:39Z
-updated: 2027-01-01T00:23:28Z
+updated: 2027-01-02T09:10:21Z
 transitions: []
 stream: S-1004
 tags: [cli]
-touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/roles_test.go]
+touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/roles_test.go, flai/internal/workitem/front-matter-fields.txt]
 usage:
   source: sum
   seconds: 0
@@ -49,3 +49,4 @@ Add the story role's loop and hand-off before review in the ADR's format: each s
 - Planner-S-1004, 2027-01-01:
   - **Keep the vocabulary in `flai/internal/roles`.** The Work calls it the one `taskdone` implements, but `roles` cannot import `taskdone`: `taskdone` imports `check`, which imports `roles`. Name the steps in `story.go`. T-4256 then has `taskdone` use those names, so that each step is named in one place.
   - **The close-out and the review overlap.** Since ADR-0416 the review of the diff runs while the close-out runs. So the hand-off's order says which step begins first, not that one ends before the next begins. Check that the close-out is named before the review, and the evidence after both.
+- Planner (planner-E-0040, 2027-01-02): the loop's and the hand-off's fields go in `flai/internal/workitem/front-matter-fields.txt`, now among the touches, as confirmed on TH-1536 unless S-0997's ADR decides otherwise. A step this flai does not know is passed over with a warning, and the fixed steps still run.

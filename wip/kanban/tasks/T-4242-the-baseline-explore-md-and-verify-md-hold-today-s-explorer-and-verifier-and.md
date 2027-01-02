@@ -7,7 +7,7 @@ status: backlog
 parent: S-1001
 owner: alex
 created: 2026-12-17T21:12:40Z
-updated: 2026-12-17T21:12:40Z
+updated: 2027-01-02T09:09:54Z
 transitions: []
 stream: S-1001
 tags: [cli, template]
@@ -25,3 +25,4 @@ Write `explore.md` and `verify.md` from today's `.claude/agents/explorer.md` and
 - The three copies of each file are equal, the baseline test covers them, and `flai check --strict` reports nothing on them.
 
 ## Notes
+- Planner (planner-E-0040, 2027-01-02): S-1115 plans a third sub-agent, the cold reader, as a static `.claude/agents/cold-reader.md` in the template. If it has landed when this runs, give it a role file here beside the other two, name it in `story.md`'s list, and add its files to the touches. Otherwise `subAgents`, which then reads no static copy, would no longer find it.

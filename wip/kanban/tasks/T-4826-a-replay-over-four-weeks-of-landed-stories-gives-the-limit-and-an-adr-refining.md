@@ -7,7 +7,7 @@ status: backlog
 parent: S-1123
 owner: agent
 created: 2026-12-31T13:02:58Z
-updated: 2026-12-31T14:05:55Z
+updated: 2027-01-02T09:31:40Z
 transitions: []
 stream: S-1123
 tags: [cli]
@@ -22,7 +22,7 @@ Criteria 5 and 6. Its place in the plan: after the script, whose dry run the rep
 
 Replay the stories landed in the last four weeks through the dry run at limits of 3, 4, and 6 minutes, and write the table into a section of its own in `code-domains.md`. For each suite failure the lane sent back in that time, say whether the test that failed would have been selected.
 
-Write the ADR, proposed, refining ADR-0411. It puts back the dependents' tests where they fit, and leaves the rest to the lane. Open one thread on this story with the limit, 4 minutes recommended unless the replay speaks for another, and what each choice costs and catches. Write the answer into the ADR and accept it.
+Write the ADR, proposed, refining ADR-0411. It puts back the tests of the importers where they fit, and leaves the rest to the lane. Open one thread on this story with the limit, 4 minutes recommended unless the replay speaks for another, and what each choice costs and catches. Write the answer into the ADR and accept it.
 
 ## Done when
 
@@ -46,7 +46,12 @@ Added by planner-S-1123 on 2026-12-31, from the threads and `.flai-cache/verify`
   | TH-1767, TH-1797 | S-1089, S-1101 | The 2,000-line limit, which the `source-size` tier runs before review since S-1106 |
 
 - **How much room a limit of 4 minutes leaves.** In the last close-out of each of the 23 stories verified since ADR-0411, `go-test` took 198 s at the median. In 10 of them it took more than 240 s for the changed packages alone, so there the rule adds nothing.
-- **Compare two readings of "depend on".** Give the replay for whole dependent domains, and for those packages of them that import a changed one, directly or through others. The second is smaller, and what it leaves out cannot break through an import.
+- **Who counts as depending.** The packages that import a changed one, directly or through others, as TH-1826 decided. What this leaves out cannot break through an import.
 - **The limit is on the kept times, not on the clock.** `go-test` took 509 s and 699 s on two stories whose packages took about 300 s in others. Say in the ADR that a loaded host takes longer.
 - **Offer "leave the rule as it is" as a choice** when the replay catches few failures. If the operator takes it, ask on the same thread whether to cancel the story, since criteria 1 to 3 then have nothing to meet.
-- **The ADR also says** in which order packages are left out, the unchanged ones of a changed domain among them, and that the four tests of the whole repository stay with the lane.
+- **The ADR also says** in which order packages are left out, and that the four tests of the whole repository stay with the lane.
+
+Added by planner-E-0048 on 2027-01-02:
+
+- **The figures before the splits, to compare with:** the changed packages and their importers took the median story 490 s, and 6 of 170 stories would have run them within four minutes. Of the 164 others, the changed packages alone were over it for 71. Both were measured while `cmd` took 142 s and `serve` 121 s.
+- **The delegate may answer the thread for the operator.** TH-1803 says the limit is asked here and not decided there.

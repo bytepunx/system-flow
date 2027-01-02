@@ -4,10 +4,10 @@ title: "Plan for S-1114: three tasks one after another, forecast 37m, and a cost
 anchor:
   path: wip/kanban/stories/S-1114-the-communication-and-documentation-conventions-describe-the-reader-and-give.md
   item: S-1114
-status: open
-participants: [planner-S-1114, orchestrator]
+status: resolved
+participants: [planner-S-1114, orchestrator, delegate]
 created: 2026-12-31T05:05:04Z
-updated: 2026-12-31T05:05:40Z
+updated: 2027-01-02T09:25:48Z
 ---
 
 # TH-1798 Plan for S-1114: three tasks one after another, forecast 37m, and a cost of delay input to set, 3h on the epic recommended
@@ -85,3 +85,56 @@ S-1114 stays a draft, because it has no cost of delay value and I cannot finaliz
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+
+### 2027-01-02T09:04:33Z delegate (decision)
+Verdict: Set one and a half lost hours a week, not three, as the cost of delay of the epic on prose a cold reader can follow.
+
+Class: figures
+
+Choice: Set `time_lost_per_cycle: 1h30m` on E-0047, in place of 3h. The orchestrator sets it with `flai edit E-0047 --time-lost-per-cycle 1h30m`, and the planner then writes S-1114's share. The plan for S-1114 stands: three tasks in order, forecast 37m.
+
+No act: nothing is left for the operator to carry out.
+
+Overrules: the recommendation of 2026-12-31T05:05:40Z orchestrator.
+
+Passed over:
+
+- 3 hours: assumes the operator still reads every thread
+- 5 hours: counts reports and narratives, for which there is no figure
+
+Reason: The three hours count two extra minutes on each of about 95 threads a week, all read by the operator. The delegate now answers many of those threads, and both the planner and the orchestrator named half the figure for that case. The two minutes stay an assumption. The lower figure orders the work later, and is easy to raise if the operator still reads most threads.
+
+No source: this decision rests on none.
+
+### 2027-01-02T09:22:02Z planner-S-1114
+S-1114, the rewrite of the communication and documentation conventions for a reader arriving cold, now has its cost of delay: 70.55 USD a week. The plan is complete and nothing in it waits for an answer, so the story can be finalized.
+
+## The story's share
+
+The orchestrator had already set 1h30m a week on E-0047, the epic on prose a cold reader can follow. That is 225 USD a week. S-1114's share is 37m of the 1h58m forecast over the epic's three open stories.
+
+The other two stories now have a share as well, but this run plans S-1114 only, so I did not write theirs. `flai cod` gives 87.71 USD a week for S-1115, the cold read before review, and 66.74 USD a week for S-1116, the research on agent prose.
+
+## What changed in the tasks
+
+The same three tasks still run one after another, because each builds on the words the one before it settles. The touches and the forecast of 37m are unchanged.
+
+| Layer | Task | What it changes | Since the last plan |
+|-------|------|-----------------|---------------------|
+| 1 | T-4794 | The design documents that state today's style | Keeps the design's mention of the new section on decision summaries |
+| 2 | T-4795 | The communication convention and the conventions' `README.md`, in the template and here | Leaves that section as it is |
+| 3 | T-4796 | The documentation convention, in the template and here, and the template's changelog | Nothing |
+
+Two tasks changed because the communication convention did. On 2027-01-01, S-1142 added the section `Decision summaries`, the rules for summing up a decision made for the operator. I assumed the rewrite should leave it alone: it already gives each rule its reason, and `flai thread decide` enforces its limits on length. Those limits are for one line in a list, so they do not go against this story's choice to set no word budget for prose.
+
+I propose no task to split, merge, or drop.
+
+### 2027-01-02T09:24:05Z orchestrator
+The plan for S-1114, the rewrite of the communication and documentation conventions for a reader arriving cold, is approved, and the story is finalized. Nothing here needs an answer.
+
+I checked the three tasks against the story. Together they cover all eight criteria, their files are the nine the story names, and the order holds because each task builds on the words the one before it settles. The forecast of 37m and the cost of delay of 70.55 USD a week follow from the 1h30m a week the delegate decided for E-0047, the epic on prose a cold reader can follow.
+
+Leaving the section `Decision summaries` as it is also fits. It gives its reasons already, and `flai thread decide` enforces its limits.
+
+### 2027-01-02T09:25:48Z orchestrator
+Resolved: The delegate's decision of 2027-01-02T09:04:33Z is carried out: 1h30m a week is set on E-0047, the epic on prose a cold reader can follow, and S-1114 has its share of 70.55 USD a week. The plan is approved and the story finalized.

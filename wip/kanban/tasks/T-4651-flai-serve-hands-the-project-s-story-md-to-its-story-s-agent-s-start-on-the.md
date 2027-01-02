@@ -7,7 +7,7 @@ status: backlog
 parent: S-0998
 owner: alex
 created: 2026-12-29T22:22:37Z
-updated: 2026-12-29T22:22:37Z
+updated: 2027-01-02T09:09:12Z
 transitions: []
 stream: S-0998
 tags: [cli]
@@ -38,3 +38,4 @@ Waits for T-4230, whose request field and render it fills, and which changes `ha
 ## Notes
 
 - Planner (planner-S-0998, 2026-12-29): `Read` in `flai/internal/pilot/request.go` refuses a field `harness.Request` does not have. An image built from an older flai would refuse the new field, so leave it out of the request when the project has no file.
+- Planner (planner-E-0040, 2027-01-02): TH-1534 confirmed that the ADR recommends the main branch's copy, read with git, for every reader. So read `story.md` with `git show <main>:<path>` on the host, in place of the main checkout's copy the Work assumes, unless the ADR decides otherwise. Test that an edit in the main checkout that is not committed does not reach the prompt.

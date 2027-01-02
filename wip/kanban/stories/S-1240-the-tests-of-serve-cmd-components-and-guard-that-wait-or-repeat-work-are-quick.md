@@ -23,6 +23,21 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 6
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 1
+          output: 1
+          cache_read: 30142
+          cache_write: 827
+          cost: 0.0395
 cost_of_delay:
   value: 270
   by: system-flow

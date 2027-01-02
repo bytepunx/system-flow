@@ -3,10 +3,10 @@ id: TH-1731
 title: "Record an issue: a send-back tells the operator to run flai story start for a story with harness none, with no button and no shell-list row"
 anchor:
   path: design/system/flai-cli.md
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, delegate]
 created: 2026-12-29T23:31:34Z
-updated: 2026-12-29T23:31:34Z
+updated: 2027-01-02T09:15:55Z
 ---
 
 # TH-1731 Record an issue: a send-back tells the operator to run flai story start for a story with harness none, with no button and no shell-list row
@@ -31,3 +31,24 @@ On design/system/flai-cli.md.
 Recording issues is outside my permissions, so this one is yours to record.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2027-01-02T09:06:58Z delegate (decision)
+Verdict: The send-back that tells the operator to start a story by hand, with no button, is recorded as an issue, with no story yet.
+
+Class: routine
+
+Choice: Recorded as I-0645, with no story yet. The orchestrator can record such a gap itself from now on: its role file already lists `flai issue new` and `flai issue bump`, and the draft S-1238 adds the rule that says when.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Leave it unrecorded: it would be written only on this thread
+- Write a story now: no case of it is known
+
+Reason: It happens only to a story whose agent flai does not start, sent back over a conflict the merger could not take. Recording it keeps it from being lost, and a second case would earn it a story. Until then the text is right, and only the button is missing.
+
+No source: this decision rests on none.
+
+### 2027-01-02T09:15:55Z orchestrator
+Resolved: The gap is recorded as I-0645, with no story yet, as the delegate decided on 2027-01-02. Nothing was left to do here. The draft S-1238 covers when the orchestrator records such a gap itself.

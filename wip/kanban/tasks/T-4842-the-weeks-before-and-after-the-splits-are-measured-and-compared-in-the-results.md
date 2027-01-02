@@ -7,7 +7,7 @@ status: backlog
 parent: S-1129
 owner: agent
 created: 2026-12-31T13:04:14Z
-updated: 2026-12-31T15:20:53Z
+updated: 2027-01-02T09:31:58Z
 transitions: []
 stream: S-1129
 tags: [cli]
@@ -53,6 +53,6 @@ Added by planner-S-1129 on 2026-12-31:
 - **The same commands and rules.** T-4858 names the commands and the rule both sides are compared under. Use them for the weeks after too.
 - **Read the close-outs from the reports**, not from `closeouts` in `flai stats`. T-4858's Notes say why, and which tiers to leave out.
 - **A longer window.** `flai stats` reads 30 days by default. Give `--since` enough days to reach the first week before the splits.
-- **Selection by domain, if it was built, hides a gain.** The close-out then runs the tests of the dependents too, up to a time limit, so its `go-test` tier need not get shorter when a package does. The replay under one rule shows the gain. Give both, and draw no conclusion from durations that ran different tests.
+- **Selection by importers, if S-1123 was built, hides a gain.** The close-out then runs the tests of the importers too, up to a time limit, so its `go-test` tier need not get shorter when a package does. The replay under one rule shows the gain. Give both, and draw no conclusion from durations that ran different tests.
 - **At an in-progress limit of 1**, a held story also waits for the lane. So its held hours need not have delayed it. Say so where the limit was 1.
-- **The six slow tests of `serve`** that TH-1819 names took about 40 s of its 111 s on 2026-12-31. If they were made quick before a split, that saving is not the split's.
+- **The slow tests that S-1240 made quick** are no saving of a split: six of `serve`, about 40 s, and those of `cmd`, `components`, and `guard`. Its figures are in `code-domains.md`.

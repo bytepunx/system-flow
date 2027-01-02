@@ -7,11 +7,11 @@ status: backlog
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:07:58Z
-updated: 2026-12-29T22:22:38Z
+updated: 2027-01-02T09:09:09Z
 transitions: []
 stream: S-0998
 tags: [cli]
-touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go]
+touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/workitem/front-matter-fields.txt]
 usage:
   source: sum
   seconds: 0
@@ -44,3 +44,7 @@ Add the story role to `flai/internal/roles`: its front matter as the ADR fixes i
 ## Notes
 
 - Planner (planner-S-0998): `roles.Load` reads every `.md` in `design/workflows/roles/` but the README, and its callers (`flai/internal/serve/role*.go`, `flai/internal/hostapi`, `flai/cmd/role.go`, `flai/cmd/guard.go`, `flai/internal/context/strategic.go`) treat each as a strategic role. Have `Load` set the story role's file aside, and read it with its own function in `story.go`, so `story.md` in the folder gets no trigger, no generated definition, and no `roles.reserved` error, and those callers need no change. A test in `roles_test.go` holds `Load` free of it.
+- Planner (planner-E-0040, 2027-01-02), as confirmed on TH-1536 for S-0997's ADR, which has the last word:
+  - **A name this flai does not know** does not refuse the file. The reader gives the role and the names it passed over, for the caller to warn of, and `flai check` still reports `roles.file`. A grant or a trigger with an unknown name or condition is dropped whole. Any other fault refuses the file as before. Test each.
+  - **The field names** go in `flai/internal/workitem/front-matter-fields.txt`, with a test that holds the list equal to the parser, as the workflow file's are. The file is now among the touches.
+- The strategic roles are seven since S-1134, with the delegate.

@@ -3,14 +3,17 @@ id: S-1235
 type: story
 nature: remediation
 title: The preference tests pass only for a user named alex, so no flai release since 1.140.0 is published
-status: ready
+status: in-progress
 owner: alex
 created: 2027-01-02T09:05:33Z
-updated: 2027-01-02T09:26:10Z
+updated: 2027-01-02T09:41:45Z
 transitions:
   - to: ready
     at: 2027-01-02T09:19:45Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T09:41:45Z
+    by: agent-S-1235
 tags: [cli, tests]
 topics: [testing, release]
 touches: [flai/cmd/preference_test.go, flai/internal/serve/assistant_test.go, flai/cmd/guard_roles_test.go, design/issues/I-0642-the-preference-tests-pass-only-for-a-user-named-alex-so-no-flai-release-since-1.md, design/issues/summary.md]
@@ -37,6 +40,16 @@ usage:
           cache_read: 2253301
           cache_write: 284985
           cost: 3.2443
+    - kind: delegate
+      seconds: 51
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 14
+          output: 64
+          cache_read: 689687
+          cache_write: 152544
+          cost: 0.9425
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h

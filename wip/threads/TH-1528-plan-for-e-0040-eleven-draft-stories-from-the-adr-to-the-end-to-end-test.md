@@ -4,10 +4,10 @@ title: "Plan for E-0040: eleven draft stories, from the ADR to the end-to-end te
 anchor:
   path: wip/kanban/epics/E-0040-configure-the-story-s-agent-through-data-files-its-prompts-sub-agents-grants.md
   item: E-0040
-status: open
-participants: [planner-E-0040, orchestrator, flai serve]
+status: answered
+participants: [planner-E-0040, orchestrator, flai serve, delegate]
 created: 2026-12-17T21:16:57Z
-updated: 2026-12-29T21:21:33Z
+updated: 2027-01-02T09:45:27Z
 ---
 
 # TH-1528 Plan for E-0040: eleven draft stories, from the ADR to the end-to-end test
@@ -142,3 +142,88 @@ I propose no story or task to split, merge, add, or drop.
 ## What waits on you
 
 TH-1527: `time_lost_per_cycle: 10h` on E-0040 is recommended there. Until an input is set, none of the 11 stories has a value, so none is offered for promotion to ready. A reply there starts the planner again to write the values.
+
+### 2027-01-02T09:04:14Z delegate (decision)
+Verdict: The plan to turn the story agent's setup into data files stands as it is: eleven stories, starting with the decision record.
+
+Class: scope
+
+Choice: The plan of 2026-12-29 stands: eleven stories in the order given, with nothing to split, merge, add, or drop. The input it waited on is decided on TH-1527, `time_lost_per_cycle: 10h` on E-0040. Once the orchestrator has set it, the planner writes each story's share, and this thread can be resolved.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over: there was no other option.
+
+Reason: The plan was brought up to date with main on 29 December and asks for no change. Only its cost of delay was missing, and that is now decided. Starting with the decision record means the other ten stories wait for it, but they all read what it settles.
+
+Source: wip/kanban/epics/E-0040-configure-the-story-s-agent-through-data-files-its-prompts-sub-agents-grants.md
+
+### 2027-01-02T09:13:55Z planner-E-0040
+**All eleven stories of E-0040 now have a cost of delay, and S-0997, the decision record they all build on, has moved to ready.** Nothing here needs an answer. This thread and TH-1527 can be resolved.
+
+The orchestrator set `time_lost_per_cycle: 10h` on E-0040, which comes to 1500 USD a week. Each story has the share its forecast is of the 17h total. So all eleven rank alike under `wsjf`, and only S-0997 can start.
+
+## The plan on 2027-01-02
+
+A semicolon starts a new layer; tasks joined by + run together.
+
+| Story | `after`, and what it reads there | Tasks by layer | Forecast | USD a week |
+|-------|-----------------------------------|----------------|----------|------------|
+| S-0997 | none | T-4224; T-4225; T-4226 | 21m | 30.88 |
+| S-0998 | S-0997: the file's format, situations, and fields | T-4227 + T-4228; T-4229; T-4230; T-4231 + T-4651 | 2h10m (was 2h) | 191.18 |
+| S-0999 | S-0998: the story role parser and render | T-4232 + T-4233; T-4234; T-4235 | 1h | 88.24 |
+| S-1000 | S-0997: which files are the operator's, and the upgrade rule | T-4236 + T-4238; T-4237 + T-4652; T-4239; T-4240 | 1h33m (was 1h13m) | 136.76 |
+| S-1001 | S-0998: the story role file and parser | T-4241; T-4242; T-4243; T-4244; T-4245 + T-4268 | 1h47m (was 1h45m) | 157.35 |
+| S-1002 | S-1001: the sub-agent role files and parser | T-4246; T-4247; T-4248; T-4249 | 2h5m (was 2h) | 183.82 |
+| S-1003 | S-0998: the story role file and parser | T-4250; T-4251; T-4252 + T-4653; T-4253 + T-4269 | 1h39m (was 1h33m) | 145.59 |
+| S-1004 | S-0998: the story role file, parser, and render | T-4254; T-4255; T-4256 + T-4257; T-4258 | 1h10m | 102.94 |
+| S-1005 | S-0999, S-1002, S-1003, S-1004: each reader it points at the chosen role; S-1000 (new): the operator-only rule | T-4259; T-4260; T-4261 + T-4262; T-4859; T-4956; T-4263 | 2h30m (was 2h) | 220.59 |
+| S-1006 | S-0998: the baseline `story.md` and its recorded prompts | T-4264; T-4265 + T-4654 | 1h45m | 154.41 |
+| S-1007 | S-1005 and S-1000: the last reader, and the upgrade and acceptance rules | T-4266 + T-4267 | 1h | 88.24 |
+
+## What the delegate's answers of 2027-01-02 changed
+
+- **The manifest's mapping of stories to roles (TH-1721).** S-1005 has one new task, T-4956, and one new criterion: only the operator accepts a story that changes the mapping.
+- **The MCP server's token (TH-1534).** S-1002's third criterion now says that a story's agent is refused a shell line that takes it. T-4246 and T-4248 build that, and refuse `flai mcp` too.
+- **Names an older flai does not know (TH-1536), and the heading of a project's addition (TH-1531).** Both are in the decision record's task, T-4224, and in the tasks that build them.
+
+Nothing is left for the stories' own planners on TH-1530, TH-1531, TH-1533, TH-1534, TH-1536, TH-1573, or TH-1721.
+
+## What main changed since 2026-12-29
+
+- **One more way a story's agent is started:** after a send back whose thread could not be written (ADR-0432). S-1003 lacked it. T-4252 now covers it.
+- **New texts in the agent's prompt**, mostly for the delegate's decisions. T-4227 records them before any prompt moves.
+- **The rule for files only the operator accepts has moved** (S-1137), and the delegate may now agree to some acceptances. S-1000 has ten more touches, so that no agreement lifts the rule for these files.
+
+## Assumptions on 2027-01-02
+
+- S-0997's decision record settles the six choices as the epic recommends. Where it differs, the later stories follow it.
+- While the delegate is on, it may answer S-0997's thread on those choices, and that counts as the operator's answer. To decide them yourself, answer first or overrule.
+- E-0048's drafts move some of the same code into new packages. No story waits for another over that: whichever lands second follows the move.
+
+I propose no story to split, merge, add, or drop. S-1005 is now the largest, and it stays whole so that the mapping never lands without the rule that guards it.
+
+One overlap outside this epic: S-1234 was drafted for I-0637, on the delegate's role file. S-1000 fixes that issue too if S-0997 keeps every file under `design/workflows/` for the operator, as T-4224 recommends. S-1234 could then be dropped.
+
+### 2027-01-02T09:45:27Z delegate (decision)
+Verdict: The updated plan to turn the story agent's setup into data files stands: eleven stories, with nothing to split, merge, add, or drop.
+
+Class: scope
+
+Choice:
+
+The plan of 2027-01-02 stands as written: eleven stories in the order given. That includes the story on several story roles, S-1005, staying whole and now waiting for the operator-only rule in S-1000.
+
+The planner has nothing to change. End the run without another entry on this thread, since an entry here starts another run for a question nobody asked.
+
+Two things are not decided here. The six choices are settled on the thread that the decision record, S-0997, opens. What becomes of S-1234, the draft about the delegate's own role file, is the operator's.
+
+No act: nothing is left for the operator to carry out.
+
+Passed over:
+
+- Split S-1005, the story on several story roles, now the largest at 2h30m: a mapping any agent could change might then land before the rule that guards it
+
+Reason: The stories still cover every outcome the epic lists, and each waits only for work it builds on. The one new wait is sound: the story on several roles extends the list of operator-only files that an earlier story writes. Keeping that story whole makes it long, but the mapping of stories to roles then never lands without its guard.
+
+Source: wip/kanban/epics/E-0040-configure-the-story-s-agent-through-data-files-its-prompts-sub-agents-grants.md § Outcome

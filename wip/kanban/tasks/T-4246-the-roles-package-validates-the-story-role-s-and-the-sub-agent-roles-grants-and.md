@@ -7,11 +7,11 @@ status: backlog
 parent: S-1002
 owner: alex
 created: 2026-12-17T21:13:01Z
-updated: 2026-12-31T23:09:24Z
+updated: 2027-01-02T09:10:14Z
 transitions: []
 stream: S-1002
 tags: [cli]
-touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go]
+touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/workitem/front-matter-fields.txt]
 usage:
   source: sum
   seconds: 0
@@ -44,4 +44,9 @@ Validate the story role's and each sub-agent role's `tools`, `commands`, and `fi
   - **The `Never` rows for git.** The rows for `git add`, `git commit`, `git switch`, and the like forbid them "in this project". The story's agent commits in its worktree, so those rows do not hold it. `git push` still does. `works_story` already clears the rows marked `StoryAgent`.
   - **`files`.** `checker.folder` refuses the project root, `.claude/`, and the workflows folder, and the story's agent edits its whole worktree. As confirmed on TH-1534, the worktree is the agent's without an entry, as today, and no entry may name those folders.
   - **Conditions.** Today's rules for a sub-agent need two that `conditions.go` lacks: `adr_new` and `flai adr new`, `topics`, and `accept` without a commit (ADR-0127), and `flai components serve` for a sub-agent that is not read-only (ADR-0186).
-  - **`flai mcp`, only if TH-1534 confirms it.** `Never` has no row for `flai mcp`, which prints the HTTP MCP server's token (`flai mcp token`) or serves the tools with no gate over them. If the floor refuses it to a story's agent, add the row here, or `flai check` passes a `story.md` that names it (criteria 1 and 5). A shell line that takes the bearer is no call a file can name, so it needs no row.
+  - **`flai mcp`.** `Never` has no row for it, though it prints the HTTP MCP server's token (`flai mcp token`) or serves the tools with no gate over them. The floor refuses it to a story's agent, so without the row `flai check` would pass a `story.md` that names it (criteria 1 and 5). A shell line that takes the bearer is no call a file can name, so it needs no row.
+- Planner (planner-E-0040, 2027-01-02):
+  - **`flai mcp` is in the floor**, as confirmed on TH-1534: add its `Never` row.
+  - **Rows that are there already.** Since ADR-0433 `Never` holds `flai thread confirm`, `decide`, and `overrule`, and `flai preference add` and `strike`. They hold the story role and the sub-agents' too. Test that a `story.md` naming one is `roles.grant`.
+  - **An unknown condition** drops the whole call, and `flai check` reports it, as confirmed on TH-1536.
+  - Each new field or condition name goes in `flai/internal/workitem/front-matter-fields.txt`, now among the touches, as S-0997's ADR decides.

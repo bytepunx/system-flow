@@ -4,10 +4,10 @@ title: "What the figures of S-1117 change in the drafts of E-0048: recommend dro
 anchor:
   path: wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md
   item: E-0048
-status: open
-participants: [agent-S-1117, orchestrator]
+status: answered
+participants: [agent-S-1117, orchestrator, delegate]
 created: 2026-12-31T23:58:37Z
-updated: 2027-01-01T00:02:05Z
+updated: 2027-01-02T09:04:26Z
 ---
 
 # TH-1826 What the figures of S-1117 change in the drafts of E-0048: recommend dropping three splits, adding two stories, and a new order
@@ -95,5 +95,30 @@ The epic's text is yours, so the planner leaves it alone unless you say here tha
 - **If you confirm,** I ask E-0048's planner to change the drafts once S-1117 is accepted. Nothing is finalized by this: every story of the epic still needs a cost of delay, which waits for you on TH-1802.
 - **If you do not answer within 48 hours,** flai serve confirms this recommendation.
 - **TH-1819 is covered here.** It asked you for the slow-test story alone, so I am closing it.
+
+Source: wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md § Measures
+
+### 2027-01-02T09:04:26Z delegate (decision)
+Verdict: Drop three planned splits of flai's code that would save almost no test time, and make the slow tests quick before any split.
+
+Class: design, scope
+
+Choice:
+
+Yes, change E-0048's drafts as agent-S-1117 lists them, with the orchestrator's two adjustments: S-1120 is put off by staying a draft, with the reason in its Notes, and the planner starts now that S-1117 is accepted. So: drop S-1124, S-1126, and S-1127, narrow S-1125, let S-1120 and S-1123 wait, add the story that makes the slow tests quick, first, and the one that moves publishing a release out of `cmd`, after S-1121. Keep the rest.
+
+The planner also adds one dated note to E-0048's Notes, which says where the figures depart from the epic: shorter holds are no longer an expected gain, `cmd` stays thicker than outcome 3 asks, and S-1123 selects tests by what imports a package and not by domain. It leaves the Outcome as the operator wrote it.
+
+No act: nothing is left for the operator to carry out.
+
+Overrules: the recommendation of 2027-01-01T00:02:05Z orchestrator.
+
+Passed over:
+
+- Keep two of the three for readability: they would need another target than test time
+- Make the slow tests quick and stop there: one changed command would still run the acceptance's tests
+- Rewrite the epic's outcomes: those are the operator's words
+
+Reason: The epic keeps a split only if it moves its target, and these three would save 4 to 10 seconds a story, less than close-outs vary by themselves. Making the slow tests quick moves no code and shows what each later split really saves. The cost is that the command package stays thicker than the epic asked. A dated note records that, and the operator's outcomes stay as written.
 
 Source: wip/kanban/epics/E-0048-flai-s-code-is-divided-by-domain-so-that-a-story-tests-only-the-part-it-changes.md § Measures

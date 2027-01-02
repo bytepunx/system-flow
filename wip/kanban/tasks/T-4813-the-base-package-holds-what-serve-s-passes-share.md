@@ -7,11 +7,11 @@ status: backlog
 parent: S-1119
 owner: agent
 created: 2026-12-31T13:01:08Z
-updated: 2026-12-31T13:26:50Z
+updated: 2027-01-02T09:29:23Z
 transitions: []
 stream: S-1119
 tags: [cli]
-touches: [flai/internal/serve/base.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/serve/projects.go, flai/internal/serve/projects_test.go, flai/internal/serve/restart.go, flai/internal/serve/flow.go, flai/internal/serve/flow_test.go, flai/internal/serve/commit.go, flai/internal/serve/kinds.go, flai/internal/serve/kinds_test.go, flai/internal/serve/forge.go, flai/internal/serve/forgestatus.go, flai/internal/serve/kluster.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/candidates.go, flai/domains.yaml]
+touches: [flai/internal/serve/base.go, flai/internal/serve/serve.go, flai/internal/serve/serve_test.go, flai/internal/serve/projects.go, flai/internal/serve/projects_test.go, flai/internal/serve/restart.go, flai/internal/serve/flow.go, flai/internal/serve/flow_test.go, flai/internal/serve/commit.go, flai/internal/serve/kinds.go, flai/internal/serve/kinds_test.go, flai/internal/serve/forge.go, flai/internal/serve/forgestatus.go, flai/internal/serve/kluster.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/candidates.go, flai/domains.yaml, flai/internal/serve/base/base.go, flai/internal/serve/base/base_test.go]
 usage:
   source: sum
   seconds: 0
@@ -56,3 +56,7 @@ Added by planner-S-1119 on 2026-12-31. The sentences on `Dir` in the Work were c
 - **`kinds.go` does not move whole.** `launcher.open` stays with the launcher.
 - **Helpers the forge pass needs from other files:** `withActions` and its error type in `orchestrate_hold.go`, `carriedActions` in `kluster.go`, and `exists` in `candidates.go`. Also `forgeAuthor`, `openThread`, and `sendBackBy`, which the forge files define and other passes use.
 - **`openRepo` keeps a memory.** `refusedFlows` holds what was last logged for each project, so that a broken workflow file is told once. Keep one of it for all passes.
+
+Added by planner-E-0048 on 2027-01-02:
+
+- **The path is `flai/internal/serve/base`,** in the domain `serve`, as `code-domains.md` says. The `serve` domain may import `hostapi`, so the check does not keep the base from importing its handlers. Show that it does not with `go list -deps`.
