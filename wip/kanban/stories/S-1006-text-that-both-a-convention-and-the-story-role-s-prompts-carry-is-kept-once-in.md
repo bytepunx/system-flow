@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:16Z
-updated: 2027-01-02T08:08:33Z
+updated: 2027-01-02T09:09:45Z
 transitions: []
 tags: [template, conventions]
 topics: [template, conventions, cli, harness]
@@ -63,10 +63,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h45m
-  delivery: 2027-01-02T22:01:00Z
-  basis: "Its own forecast of 1h45m; 12th in the pull order with an in-progress limit of 2, behind S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
+  delivery: 2027-01-02T23:18:00Z
+  basis: "Its own forecast of 1h45m; 13th in the pull order with an in-progress limit of 2, behind S-1145, S-1146, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
   by: flai
-  at: 2027-01-02T08:08:33Z
+  at: 2027-01-02T09:09:45Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:45Z

@@ -3,12 +3,17 @@ id: S-1146
 type: story
 nature: remediation
 title: "HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders"
-status: backlog
+status: ready
 owner: alex
 created: 2027-01-02T08:59:04Z
-updated: 2027-01-02T08:59:04Z
-transitions: []
-tags: []
+updated: 2027-01-02T09:09:45Z
+transitions:
+  - to: ready
+    at: 2027-01-02T09:09:40Z
+    by: orchestrator
+tags: [flaiover, tests]
+topics: [testing]
+touches: [flaiover/src/lib/components/HostPanel.svelte.test.ts, design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -17,12 +22,48 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 119
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 22
+          output: 12717
+          cache_read: 1831845
+          cache_write: 219879
+          cost: 2.3798
+    - kind: orchestrator
+      seconds: 65
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 12
+          output: 63
+          cache_read: 689463
+          cache_write: 169276
+          cost: 1.0979
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 16m
     by: flai
     at: 2027-01-02T08:59:04Z
+  value: 40
+  by: planner-S-1146
+  at: 2027-01-02T09:04:53Z
+forecast:
+  duration: 15m
+  delivery: 2027-01-02T10:01:00Z
+  basis: "Its own forecast of 15m; 1st in the pull order with an in-progress limit of 2, behind S-1145."
+  by: flai
+  at: 2027-01-02T09:09:45Z
+finalized:
+  by: orchestrator
+  at: 2027-01-02T09:06:49Z
 ---
 # S-1146 HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders
 
@@ -35,7 +76,28 @@ This story remediates [I-0557](../../../design/issues/I-0557-hostpanel-svelte-te
 - [ ] I-0557 is closed with `flai issue close I-0557 --reason` saying what fixed it
 
 ## Tasks
+- T-4954 HostPanel's restart, upgrade, deploy, and stop tests wait for what they assert, with a slow poll that reproduces the failure
+- T-4955 The HostPanel tests pass while the Go tests load the machine, and I-0557 is closed saying what fixed it
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0557. time_lost_per_cycle 16m: 9m per occurrence × 2 occurrences ÷ 1.1 cycles of 168h (first reported 2026-12-25T23:13:22Z, 7.4 days before this story).
+
+### Planning
+
+**The solution proposed:** the tests wait for what they assert, and the panel's give-up in them is seconds away. Today four tests read the page after a fixed 20 ms, and the panel gives up on reconnecting after 50 ms. On a loaded machine either can pass before the message is drawn. I-0557 names the first cause. The second is in the same tests, and a longer wait for the message would not fix it.
+
+S-0264 fixed the same fault this way in `HostProcesses.svelte.test.ts`, the test file beside this one. The panel itself does not change.
+
+**Touches,** each a file:
+
+- `flaiover/src/lib/components/HostPanel.svelte.test.ts`: design. I-0557 names it, and the fixed waits and the give-up are in it.
+- `design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md` and `design/issues/summary.md`: design. Criterion 2 closes the issue, and `flai issue close` writes both.
+
+The story declared no touches. Co-change adds none. It lists `HostPanel.svelte` first, at 100%, but the panel already takes its timings as props. The design and user documents it lists change when the page does.
+
+**Forecast:** 15m, adjusted from flai's 6m. flai's figure is the median of four small stories times this one's size. S-0264 took 8m of agent time for the same fix. This story also runs the tests beside the Go tests, and a verifier now reviews each story's diff before it goes to review. The delivery is flai's, 2027-01-04T03:34:00Z, moved by the 9m added.
+
+**Cost of delay:** 40 USD a week, flai's own figure from the input it set: 16m a week at 150 USD an hour. It stands. Each of the two occurrences stopped the close-out of a story that does not touch the panel.
+
+**After:** none. The story reads no other story's output.
