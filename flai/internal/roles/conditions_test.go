@@ -530,6 +530,7 @@ func TestForbids(t *testing.T) {
 		{"thread_decide", "", true, "thread_decide"},
 		{"flai thread decide", "", false, "flai thread decide"},
 		{"flai thread confirm", "", true, "flai thread confirm"},
+		{"flai thread overrule", "", true, "flai thread overrule"},
 		{"flai preference add", "", true, "flai preference add"},
 		{"flai preference strike", "", true, "flai preference strike"},
 		{"flai preference *", "", false, "flai preference add"},
@@ -542,9 +543,9 @@ func TestForbids(t *testing.T) {
 		}
 	}
 	// ADR-0433: a decision is the delegate's alone, and its own file reaches a
-	// confirmation no more than another's, and adds a preference and strikes
-	// none
-	for call, want := range map[string]string{"thread_decide": "", "flai thread decide": "", "flai thread confirm": "flai thread confirm", "flai thread *": "flai thread confirm",
+	// confirmation and an overrule no more than another's, and adds a
+	// preference and strikes none
+	for call, want := range map[string]string{"thread_decide": "", "flai thread decide": "", "flai thread confirm": "flai thread confirm", "flai thread overrule": "flai thread overrule", "flai thread *": "flai thread confirm",
 		"flai preference add": "", "flai preference strike": "flai preference strike", "flai preference *": "flai preference strike"} {
 		if f, _ := Forbids(call, "", Role{Name: Delegate}); f.Call != want {
 			t.Errorf("the delegate's file naming %s reaches %q, want %q", call, f.Call, want)

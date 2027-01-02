@@ -74,7 +74,8 @@ const (
 // prints a file with its hash, which is what an agent reads before it saves
 // one; neither writes (S-1131, I-0585). flai preference list reads the
 // operator's standing preferences, and flai preference alone prints its help
-// (S-1139).
+// (S-1139). flai ledger reads what the delegate decided and what needs the
+// operator, and overrules nothing (S-1140).
 var cliReads = map[string][]string{
 	"board":      {""},
 	"check":      nil,
@@ -89,6 +90,7 @@ var cliReads = map[string][]string{
 	"help":       nil,
 	"issue":      {"list"},
 	"kluster":    {"status", "deployments"},
+	"ledger":     nil,
 	"message":    {"list", "show"},
 	"preference": {"", "list"},
 	"prime":      nil,

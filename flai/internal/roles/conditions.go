@@ -734,6 +734,7 @@ var Never = []Forbidden{
 	{Call: "flai queue resume"},
 	{Call: "flai order", Form: "placing a story by hand", Unless: []string{"by-policy"}},
 	{Call: "flai thread confirm"},
+	{Call: "flai thread overrule"},
 	{Call: "thread_decide", Only: Delegate},
 	{Call: "flai thread decide", Only: Delegate},
 	{Call: "flai preference add", Only: Delegate},

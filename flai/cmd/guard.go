@@ -249,33 +249,45 @@ sub-agents too. flai thread confirm, which makes a recommendation the operator's
 answer, and flai hostapi thread.confirm, which does so in the operator's name,
 are refused to all of them, the delegate and a story's agent included
 (ADR-0090). So is a flai thread command whose subcommand the shell or xargs
-makes, since the guard cannot tell it from either. The role is the session's,
-whatever FLAI_ROLE the line sets. The refusal says to recommend an answer on the
-thread or to ask there. The operator's own session confirms, and flai itself
-refuses it a decision.
+makes, since the guard cannot tell it from decide, confirm, or overrule, below.
+The role is the session's, whatever FLAI_ROLE the line sets. The refusal says to
+recommend an answer on the thread or to ask there. The operator's own session
+confirms, and flai itself refuses it a decision.
+
+Nor does any of them reverse a decision of the delegate's (S-1140, ADR-0433):
+an overrule is the operator's answer. flai thread overrule, with --dry-run too,
+and flai hostapi thread.overrule are refused to all of them, the delegate
+included. The refusal says that the command is the operator's to run, and to ask
+them on a thread, saying what is wrong with the decision. The delegate, which
+opens no thread, is told to say it in its log, and a sub-agent in its final
+message. The operator's own session overrules. flai ledger and flai hostapi
+ledger.get, which show each decision and what an overrule of it would do, are
+reads, open to all.
 
 Nor does any of them write the record of the operator's standing preferences,
 operator-preferences.md in the design folder's system folder, but the delegate by
 flai preference add in its own session (S-1139, ADR-0433): the delegate decides by
 it in the operator's place. These are refused to every other one, and to the
 delegate's sub-agents. flai preference add and strike are, and so is one whose
-subcommand the shell or xargs makes; the delegate may not strike either. flai doc
-save and flai file save of the record are, on the main checkout or with --story,
-and with a path the shell makes, as are flai hostapi doc.save and file.save,
-whatever they carry. An edit of it is, by any of the harness's tools. And a shell
-command that writes it is, as far as the guard reads one: a redirection, sed -i,
-cp, mv, rm, a patch, git checkout, restore, rm, and mv, and a script the line
-gives a shell or an interpreter, and a command whose files the shell, xargs, or
-find makes when the line names the record. The path decides, in the main checkout
-and in every worktree, with .., in full, or through a link, whether or not the
-file is there yet and the manifest reads. The guard reads the line and not what a
-program then writes, so a script of the project's own, a formatter, or a command
-given a wider folder passes this rule. flai preference list is a read, open to
-all. The refusal says that the record is the operator's, who changes it with flai
-preference or as a document on the dashboard, and to ask for a change on a thread.
-The operator's own session is not held, but for its sub-agents, and under the
-template's Claude Code hook those are held in their commands and not in their
-edits, as with the classes above.
+subcommand the shell or xargs makes; the delegate may not strike either, by
+command or with flai hostapi preference.strike (S-1140), which is refused to all
+of them. flai doc save and flai file save of the record are, on the main
+checkout or with --story, and with a path the shell makes, as are flai hostapi
+doc.save and file.save, whatever they carry. An edit of it is, by any of the
+harness's tools. And a shell command that writes it is, as far as the guard
+reads one: a redirection, sed -i, cp, mv, rm, a patch, git checkout, restore,
+rm, and mv, and a script the line gives a shell or an interpreter, and a command
+whose files the shell, xargs, or find makes when the line names the record. The
+path decides, in the main checkout and in every worktree, with .., in full, or
+through a link, whether or not the file is there yet and the manifest reads. The
+guard reads the line and not what a program then writes, so a script of the
+project's own, a formatter, or a command given a wider folder passes this rule.
+flai preference list is a read, open to all. The refusal says that the record is
+the operator's, who changes it with flai preference or as a document on the
+dashboard, and to ask for a change on a thread. The operator's own session is
+not held, but for its sub-agents, and under the template's Claude Code hook
+those are held in their commands and not in their edits, as with the classes
+above.
 
 Nor does any of them waive an acceptance criterion: flai criteria waive and
 unwaive, which give and end the operator's approval that a story goes to

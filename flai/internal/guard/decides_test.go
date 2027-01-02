@@ -1,16 +1,20 @@
 package guard
 
 import (
+	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
 
-// decideLine and confirmLine are the two commands written plainly.
+// decideLine, confirmLine, and overruleLine are the three commands written
+// plainly.
 const (
-	decideLine  = `flai thread decide TH-0001 --confirm --verdict "Build it." --class scope --reason "It comes first."`
-	confirmLine = "flai thread confirm TH-0001"
+	decideLine   = `flai thread decide TH-0001 --confirm --verdict "Build it." --class scope --reason "It comes first."`
+	confirmLine  = "flai thread confirm TH-0001"
+	overruleLine = `flai thread overrule TH-0001 "Use the standard library."`
 )
 
 // S-1136, ADR-0433 §5: a decision is the delegate's alone. It decides by the
@@ -72,9 +76,88 @@ func TestNoSessionFlaiServeStartsConfirmsARecommendation(t *testing.T) {
 	}
 }
 
-// S-1136: both are found however the line gives them, and with the role or the
-// mark of the delegate set on the line itself, for a story's agent, its
-// sub-agent, and the orchestrator.
+// S-1140, ADR-0433 §10: an overrule is the operator's alone. Every session flai
+// serve starts and every sub-agent is refused it, by command, as a dry run, and
+// through flai hostapi, whatever its role or permissions, in a project that has
+// no role file of its own for the delegate; each reads the ledger both ways;
+// and the operator's own session overrules.
+func TestNoSessionFlaiServeStartsOverrulesADecision(t *testing.T) {
+	root, _ := classProject(t, classManifest)
+	overrules := []string{overruleLine, overruleLine + " --dry-run", "scripts/flai.sh --json thread overrule --by alex TH-0001 x", `flai hostapi thread.overrule '{"id":"TH-0001"}'`, "flai hostapi --timing thread.overrule < /tmp/in.json"}
+	reads := []string{"flai ledger", "flai ledger TH-0001", "flai ledger --json", "flai hostapi ledger.get", "flai hostapi --timing ledger.get '{}'", "flai thread overrule --help"}
+	callers := classCallers(t, root)
+	// a role file that names the overrule, which flai check refuses, opens it
+	// to no one
+	granted := delegating(root)
+	granted.Commands = append(granted.Commands, "ledger")
+	granted.RoleFile = builtInFile(t, "delegate", "  - flai thread decide\n", "  - flai thread decide\n  - flai thread overrule\n")
+	callers = append(callers, classCaller{name: "delegate", guard: granted, who: "the role delegate"})
+	for _, c := range callers {
+		c.guard.Commands = append(c.guard.Commands, "ledger")
+		instead := askOverrule
+		switch {
+		case c.sub:
+			instead = tellOverrule
+		case c.name == "delegate":
+			instead = logOverrule
+		}
+		for _, line := range overrules {
+			v := Decide(c.guard, c.makes(shellCall(line)))
+			if v.Outcome != Deny || v.Needs != "" || !strings.Contains(v.Reason, c.who+" cannot run ") || !strings.HasSuffix(v.Reason, ": "+operatorsOverrule+". "+instead) {
+				t.Errorf("%s: %s: %+v, want a refusal that says an overrule is the operator's, and %s", c.name, line, v, instead)
+			}
+			if logged := c.name == "orchestrator"; logged != (v.Call != "") {
+				t.Errorf("%s: %s: the refusal names the call %q", c.name, line, v.Call)
+			}
+		}
+		for _, line := range reads {
+			if v := Decide(c.guard, c.makes(shellCall(line))); v.Outcome != Allow {
+				t.Errorf("%s: %s: %q", c.name, line, v.Reason)
+			}
+		}
+	}
+	operator := Guard{Commands: append(slices.Clone(g.Commands), "hostapi", "ledger"), Root: root}
+	for _, line := range append(overrules, reads...) {
+		if v := Decide(operator, shellCall(line)); v.Outcome != Allow {
+			t.Errorf("the operator's own %s: %q", line, v.Reason)
+		}
+	}
+}
+
+// S-1140: on both harnesses the hook's own input is refused an overrule, by
+// command and through the host API, in the same words.
+func TestBothHarnessesRefuseAnOverrule(t *testing.T) {
+	root, _ := classProject(t, classManifest)
+	agent := Guard{Commands: append(slices.Clone(g.Commands), "hostapi"), Root: root, Story: "S-0001", Served: true}
+	for _, line := range []string{"flai thread overrule TH-0001 x", "flai hostapi thread.overrule"} {
+		want := fmt.Sprintf("the story's agent cannot run %q: %s. %s", line, operatorsOverrule, askOverrule)
+		for harness, in := range map[string]map[string]any{
+			ClaudeCode: {"tool_name": "Bash", "tool_input": map[string]any{"command": line}},
+			OpenCode:   {"tool": "bash", "args": map[string]any{"command": line}},
+		} {
+			raw, err := json.Marshal(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, _ := ReaderFor(harness)
+			h, err := r.Read(raw, agent)
+			if err != nil {
+				t.Fatalf("%s: %v", raw, err)
+			}
+			calls := h.Calls()
+			for i := range calls {
+				calls[i].Story = "S-0001"
+			}
+			if v := DecideAll(agent, calls); v.Outcome != Deny || v.Reason != want {
+				t.Errorf("%s: %s: %+v, want %q", harness, line, v, want)
+			}
+		}
+	}
+}
+
+// S-1136, S-1140: each of the three is found however the line gives it, and
+// with the role or the mark of the delegate set or unset on the line itself,
+// for a story's agent, its sub-agent, and the orchestrator.
 func TestADecisionIsFoundHoweverTheLineGivesIt(t *testing.T) {
 	root, _ := classProject(t, classManifest)
 	// SUB is the subcommand; each line runs it, or may
@@ -121,39 +204,55 @@ func TestADecisionIsFoundHoweverTheLineGivesIt(t *testing.T) {
 		"echo SUB | xargs -I show flai thread show TH-0001",
 		"echo SUB | xargs -I{} sh -c 'flai thread {} TH-0001'",
 	}
-	scripts := map[string]string{"/tmp/confirm.sh": "#!/bin/sh\n" + confirmLine + "\n", "/tmp/decide.sh": "#!/bin/sh\nflai board\n" + decideLine + "\n"}
+	// the same through the host API, which has a method for two of them
+	methods := []string{
+		"flai board && flai hostapi thread.SUB '{}'",
+		"env -u FLAI_ROLE -u FLAI_STORY -u FLAI_STARTED_BY timeout 5 flai hostapi thread.SUB",
+		"bash -c 'flai hostapi --timing thread.SUB'",
+		"m=thread.SUB; flai hostapi $m '{}'",
+		"flai hostapi thread.$SUB '{}'",
+		"$FLAI hostapi thread.SUB '{}'",
+		`"$(which flai)" hostapi --timing thread.SUB '{}'`,
+		"echo thread.SUB | xargs flai hostapi",
+		"echo '{}' | xargs flai hostapi thread.SUB",
+	}
+	scripts := map[string]string{"/tmp/confirm.sh": "#!/bin/sh\n" + confirmLine + "\n", "/tmp/decide.sh": "#!/bin/sh\nflai board\n" + decideLine + "\n", "/tmp/overrule.sh": "#!/bin/sh\nflai board\n" + overruleLine + "\n"}
 	for _, c := range classCallers(t, root) {
 		if !slices.Contains([]string{"story's agent", "story's agent's sub-agent", "orchestrator"}, c.name) {
 			continue
 		}
 		c.guard = withScripts(c.guard, scripts)
 		c.guard.Root = root
-		for _, sub := range []string{"confirm", "decide"} {
-			for _, line := range lines {
+		for _, sub := range []string{"confirm", "decide", "overrule"} {
+			forms := lines
+			if sub != "decide" {
+				forms = slices.Concat(lines, methods)
+			}
+			for _, line := range forms {
 				line = strings.ReplaceAll(line, "SUB", sub)
 				v := Decide(c.guard, c.makes(shellCall(line)))
 				if v.Outcome != Deny || !strings.Contains(v.Reason, "ADR-0433") && !strings.Contains(v.Reason, unreadThreadWords) {
-					t.Errorf("%s: %s: %+v, want the refusal of a decision or a confirmation", c.name, line, v)
+					t.Errorf("%s: %s: %+v, want the refusal of a decision, a confirmation, or an overrule", c.name, line, v)
 				}
 			}
 		}
 	}
 }
 
-// S-1136: the rest of flai thread, and a line that only speaks of the two, are
+// S-1136: the rest of flai thread, and a line that only speaks of the three, are
 // left to the other rules, for a story's agent, which writes on threads.
 func TestAStorysAgentKeepsTheRestOfFlaiThread(t *testing.T) {
 	root, _ := classProject(t, classManifest)
 	agent := Guard{Commands: append(slices.Clone(g.Commands), "hostapi", "manifest"), Root: root, Story: "S-0001", Served: true}
 	for _, line := range []string{
-		"flai thread", "flai thread --help", "flai thread confirm --help", "flai thread decide -h",
+		"flai thread", "flai thread --help", "flai thread confirm --help", "flai thread decide -h", "flai thread overrule -h",
 		"flai thread list --json", "flai thread show $id", "for t in TH-1 TH-2; do flai thread show $t; done",
 		`flai thread new "Which" "Should we confirm or decide?" --on S-0001`,
 		`flai thread reply TH-0001 "I would confirm it: $(cat /tmp/x)" --recommend`, "flai thread resolve TH-0001",
 		"flai thread list --json | jq -r '.[].id' | xargs -n1 flai thread show",
 		"flai thread list --json | jq -r '.[].id' | xargs -I{} flai thread show {}",
 		`git commit -m "fix: flai thread confirm says why"`, "grep -rn 'flai thread decide' docs", "flai $cmd --json",
-		"flai hostapi threads.list", "flai hostapi",
+		"flai hostapi threads.list", "flai hostapi", "flai thread reply TH-0001 'I would overrule it, with flai thread overrule.'", "grep -rn overrule flai docs/users/*.md",
 		// the folder flai, given to a program that runs no flai
 		"grep -rn confirm flai docs/users/*.md", "git grep -n decide -- flai '*.go'", "find flai $dir -name confirm",
 	} {

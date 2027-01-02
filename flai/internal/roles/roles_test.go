@@ -193,7 +193,7 @@ You are the analyzer.
 var vocab = Vocabulary{
 	Tools: []string{"activity_log", "inbox", "thread_open", "thread_reply", "thread_resolve", "wait_for_events", "plan", "item_edit", "item_move", "item_new",
 		"queue_add", "release_publish", "task_done", "thread_decide", "issue_new", "issue_bump", "subproject_edit", "shared_paths_edit", "story_start", "prime", "board"},
-	Commands: []string{"issue new", "issue bump", "queue", "queue add", "queue hold", "queue remove", "queue resume", "thread new", "thread reply", "thread resolve", "thread confirm", "thread decide", "preference", "preference list", "preference add", "preference strike",
+	Commands: []string{"issue new", "issue bump", "queue", "queue add", "queue hold", "queue remove", "queue resume", "thread new", "thread reply", "thread resolve", "thread confirm", "thread decide", "thread overrule", "preference", "preference list", "preference add", "preference strike",
 		"plan", "edit", "move", "order", "accept", "subproject add", "subproject set", "subproject remove", "story new", "story start", "epic new", "task new",
 		"touches", "touches suggest", "release", "push", "formula", "formula run"},
 	Reads: []string{"prime", "board", "item_get", "doc_get"},
@@ -508,6 +508,49 @@ func TestValidateReportsEachProblem(t *testing.T) {
 				t.Errorf("problem = %s, want %s at line %d containing %q", p, tc.code, tc.line, tc.want)
 			}
 		})
+	}
+}
+
+// S-1140, ADR-0433 §10: no role's file grants what is the operator's, an
+// overrule among them. Each file flai ships, which the check takes as it
+// stands, and a role's the project defines is refused one it names, as a
+// command or inside a permissions entry, at its line.
+func TestNoRoleFileGrantsWhatIsTheOperators(t *testing.T) {
+	files := map[string]string{"reviewer": asDefined(t, plannerFile)}
+	for _, name := range baselineNames {
+		raw, err := baselineFS.ReadFile("baseline/" + name + ".md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[name] = string(raw)
+	}
+	const entry = "  - setting: orchestration.permissions.publish\n"
+	for name, content := range files {
+		check := func(content string) []Problem {
+			t.Helper()
+			rs, problems := load(t, map[string]string{name + ".md": content})
+			if len(problems) != 0 {
+				t.Fatalf("%s: load problems: %v", name, problems)
+			}
+			return Validate(rs, "design", Vocabulary{})
+		}
+		if got := check(content); len(got) != 0 {
+			t.Errorf("%s as it stands: %v", name, got)
+		}
+		for _, call := range []string{"flai thread overrule", "flai thread confirm", "flai preference strike"} {
+			named := []string{edit(t, content, "\ncommands:\n", "\ncommands:\n  - "+call+"\n")}
+			if name == Orchestrator {
+				named = append(named, edit(t, content, entry, entry+"    commands: ["+call+"]\n"))
+			}
+			for _, changed := range named {
+				before, _, _ := strings.Cut(changed, call)
+				line := strings.Count(before, "\n") + 1
+				got := check(changed)
+				if len(got) != 1 || got[0].Code != CodeGrant || got[0].Line != line || !strings.Contains(got[0].Message, call+" is never granted, which no setting allows") {
+					t.Errorf("%s naming %s at line %d: %v", name, call, line, got)
+				}
+			}
+		}
 	}
 }
 

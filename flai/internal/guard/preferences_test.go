@@ -57,6 +57,7 @@ func TestTheRecordIsTheOperatorsToWrite(t *testing.T) {
 		"a save in a worktree": shellCall("flai doc save " + recordPath + " --story S-0001 --hash x < /tmp/x.md"),
 		"the host API":         shellCall(`flai hostapi doc.save '{"path":"x"}'`),
 		"its other save":       shellCall("flai hostapi file.save < /tmp/x.json"),
+		"its strike":           shellCall(`flai hostapi --timing preference.strike '{"id":"P-01"}'`),
 		"an edit":              editCall(file, TextEdit{Old: "a", New: "b"}),
 		"a whole write":        {Kind: FileWrite, Name: "Write", Path: file, Whole: true, Content: "x"},
 		"a notebook's edit":    {Kind: FileWrite, Name: "NotebookEdit", Path: recordPath},
@@ -163,7 +164,7 @@ func TestAWriteOfTheRecordIsFoundHoweverTheLineGivesIt(t *testing.T) {
 	}
 	full := filepath.Join(root, recordPath)
 	sg := withScripts(storysRecord(root), map[string]string{
-		"/w/add.sh": "#!/bin/sh\nflai board\n" + addLine + "\n", "/w/edit.sh": "#!/bin/sh\nsed -i s/a/b/ " + recordPath + "\n",
+		"/w/add.sh": "#!/bin/sh\nflai board\n" + addLine + "\n", "/w/strike.sh": "#!/bin/sh\nflai hostapi preference.strike < /tmp/x\n", "/w/edit.sh": "#!/bin/sh\nsed -i s/a/b/ " + recordPath + "\n",
 	})
 	if err := os.Remove(filepath.Join(root, "design", "link.md")); err != nil {
 		t.Fatal(err)
@@ -179,6 +180,8 @@ func TestAWriteOfTheRecordIsFoundHoweverTheLineGivesIt(t *testing.T) {
 		"v=strike; flai preference $v P-01", "flai preference $V P-01", "flai preference {strike,list} P-01", "c=preference; flai $c strike P-01", "flai $C add x --applies y",
 		"$FLAI preference strike P-01", "$(which flai) preference strike P-01", "echo strike P-01 | xargs flai preference", "echo strike | xargs -I{} flai preference {} P-01", "echo P-01 | xargs flai preference strike",
 		"echo strike | xargs -I list flai preference list P-01",
+		"flai board; flai hostapi preference.strike '{}'", "env -u FLAI_STARTED_BY -u FLAI_STORY flai hostapi preference.strike", "bash /w/strike.sh",
+		"$FLAI hostapi preference.strike '{}'", "$(which flai) hostapi --timing preference.strike", "flai $C preference.strike",
 		// a document's save
 		"flai doc save ./design/../" + recordPath + " < /tmp/x", "flai file save --message 'x y' " + recordPath, "flai doc save " + full, "flai doc --json save " + recordPath,
 		"flai doc save $DOC < /tmp/x", "f=" + recordPath + "; flai doc save $f", "flai doc $S " + recordPath, "flai doc save design/system/operator-{preferences,x}.md",

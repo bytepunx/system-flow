@@ -18,19 +18,24 @@ import (
 // (S-1139, ADR-0433 §9): the delegate decides by it in their place, so an
 // agent that wrote it could say how its own question is decided. Every session
 // flai serve starts and every sub-agent is refused each way to write it,
-// whatever its role, role file, or permissions: flai preference add and
-// strike; flai doc save and flai file save of it; the host API's methods that
-// save a document; an edit of it; and a shell command that writes it, as
-// lineReader finds what one writes. The delegate's own session adds, which its
-// role file judges, and strikes none. flai preference list is a read, open to
-// all, and the operator's own session is not held. The path decides and not
-// what is written, so a record that is not there yet, one in a design folder of
-// any name, and one beside a manifest that does not read are held alike. The
-// guard reads the line and not what a program then writes.
+// whatever its role, role file, or permissions: flai preference add and strike,
+// and flai hostapi preference.strike (S-1140); flai doc save and flai file save
+// of it; the host API's methods that save a document; an edit of it; and a
+// shell command that writes it, as lineReader finds what one writes. The
+// delegate's own session adds, which its role file judges, and strikes none.
+// flai preference list is a read, open to all, and the operator's own session
+// is not held. The path decides and not what is written, so a record that is
+// not there yet, one in a design folder of any name, and one beside a manifest
+// that does not read are held alike. The guard reads the line and not what a
+// program then writes.
 
 // savesDocument are the host API methods that save a document for the
 // dashboard, which take its path in their body, where the guard does not look.
 var savesDocument = []string{"doc.save", "file.save"}
+
+// preferenceStrike is the host API method that strikes a preference as the
+// operator, for the dashboard.
+const preferenceStrike = "preference.strike"
 
 // saveValues are the flags of flai doc save and flai file save that take the
 // next word as their value.
@@ -137,7 +142,7 @@ func (l *recordLine) changes(cmd, sub string, rest []string) (why, needs string)
 	switch {
 	case cmd == "hostapi" && slices.Contains(savesDocument, hostAPIMethod(rest)):
 		return hostAPIMethod(rest) + " is the dashboard's way to save any document, the record among them, and its body names which; save another document with flai doc save or flai file save", ""
-	case cmd == "preference" && (sub == "add" && !l.adds || sub == "strike"):
+	case cmd == "hostapi" && hostAPIMethod(rest) == preferenceStrike, cmd == "preference" && (sub == "add" && !l.adds || sub == "strike"):
 		return "it changes the record", ""
 	case cmd == "preference" && !slices.Contains([]string{"", "add", "list"}, sub):
 		return fmt.Sprintf("%q is no subcommand of flai preference as it stands, %s", shown.Replace(sub), unreadPreference), ""
@@ -161,11 +166,11 @@ func (l *recordLine) changes(cmd, sub string, rest []string) (why, needs string)
 	return "", ""
 }
 
-// changesRecord says whether words hold one that flai preference add or strike
-// is known by, or a file's name that is the record's.
+// changesRecord says whether words hold one that flai preference add or strike,
+// or the host API's strike, is known by, or a file's name that is the record's.
 func (l *recordLine) changesRecord(words []string) bool {
 	return slices.ContainsFunc(words, func(w string) bool {
-		return w == "preference" || w == "strike" || w == "--applies" || l.names(w)
+		return w == "preference" || w == "strike" || w == preferenceStrike || w == "--applies" || l.names(w)
 	})
 }
 
@@ -183,7 +188,7 @@ func (l *recordLine) hides(args []string) string {
 	switch {
 	case strings.ContainsAny(args[p], made+spreads) && l.changesRecord(after):
 		return fmt.Sprintf("the shell makes its program, %s, %s", shown.Replace(args[p]), unreadPreference)
-	case args[p] == "preference" && l.changesRecord(after):
+	case (args[p] == "preference" || args[p] == "hostapi") && l.changesRecord(after):
 		return "its words follow a substitution that may name flai, " + unreadPreference
 	}
 	for i, w := range args {
