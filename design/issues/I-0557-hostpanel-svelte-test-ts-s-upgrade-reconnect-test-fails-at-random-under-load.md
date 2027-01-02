@@ -7,7 +7,7 @@ count: 2
 cost: 9m
 first_reported: 2026-12-25T23:13:22Z
 last_reported: 2026-12-30T06:57:36Z
-updated: 2026-12-30T06:57:36Z
+updated: 2027-01-02T08:59:04Z
 ---
 
 # I-0557 HostPanel.svelte.test.ts's upgrade-reconnect test fails at random under load: settleThrough(20) ends before the message renders
@@ -26,3 +26,5 @@ Story: S-1048.
 S-1048's close-out (job S-1048-20261230T064955Z, at 65d994731) stopped at the flaiover tier on one test of 4277: HostPanel.svelte.test.ts "treats a restart that drops the connection as proceeding, then reports what reconnected", expected null not to be null, which is a second test in the same file with the same fixed-tick wait. S-1048 does not touch HostPanel, and the file passed on its own straight after with the MCP test tool.
 
 ## Remediation
+
+Story S-1146 remediates this issue, created from it at 2027-01-02T08:59:04Z.
