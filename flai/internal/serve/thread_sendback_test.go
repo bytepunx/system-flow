@@ -2,10 +2,12 @@ package serve
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -98,6 +100,42 @@ func delegateWrites(t *testing.T, repo *workitem.Repo, id string, at time.Time) 
 	}
 }
 
+// overruleAnswer is the operator's answer in these tests' overrules, and
+// overruleNote the paragraph of flai's own that each carries beside it.
+const (
+	overruleAnswer = "No: leave the guide alone.\n\nWrite it in the reference instead."
+	overruleNote   = "The decision let docs/guide.md through."
+)
+
+// operatorOverrules overrules the newest decision on the thread id as the
+// operator at at, which leaves the thread open.
+func operatorOverrules(t *testing.T, repo *workitem.Repo, id string, at time.Time) {
+	t.Helper()
+	th, err := threads.OverruleDecision(repo, id, threads.OverruleOptions{By: "alex", Answer: overruleAnswer, Notes: []string{overruleNote}}, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if es := th.Entries(); es[len(es)-1].Overrule == nil || !th.Open() {
+		t.Fatalf("the overrule left %s %s, with the last entry %+v", id, th.Status, es[len(es)-1])
+	}
+}
+
+// decidedAndResolved opens a finding on the item on, which the delegate
+// decides and the story's agent resolves, a second apart from at; it answers
+// the thread's ID.
+func decidedAndResolved(t *testing.T, repo *workitem.Repo, on string, at time.Time) string {
+	t.Helper()
+	th, err := threads.New(repo, threads.NewOptions{Title: "Where does " + on + " say it?", On: on, Author: "orchestrator", Text: "In the guide, or in the reference?", Now: at})
+	if err != nil {
+		t.Fatal(err)
+	}
+	delegateDecides(t, repo, th.ID, at.Add(time.Second))
+	if th, err = threads.Resolve(repo, th.ID, "builder-"+on, "done as decided", at.Add(2*time.Second)); err != nil || th.Open() {
+		t.Fatalf("the decided thread is not resolved: %+v, %v", th, err)
+	}
+	return th.ID
+}
+
 // storyNow is the story id as it stands on disk.
 func (lab *agentLab) storyNow(id string) *workitem.Item {
 	lab.t.Helper()
@@ -169,6 +207,32 @@ func (lab *agentLab) sentBackOnDecision(id, thread string) {
 	}
 }
 
+// sentBackOnOverrule fails the test unless the story id is in in-progress,
+// moved there last by flai with the reason that names the operator, the thread,
+// and the overrule, and quotes the first line of their answer and nothing of
+// flai's, which the thread reads back from, and the thread is still open.
+func (lab *agentLab) sentBackOnOverrule(id, thread string) {
+	lab.t.Helper()
+	it := lab.storyNow(id)
+	last := it.Transitions[len(it.Transitions)-1]
+	if it.Status != workitem.InProgress || last.By != storygit.SentBackAuthor {
+		lab.t.Fatalf("%s is %s, moved last by %s; want sent back to in-progress by flai", id, it.Status, last.By)
+	}
+	want := `the operator alex overruled the delegate's decision on ` + thread + `: "No: leave the guide alone."`
+	if !strings.Contains(it.Body, ": moved to "+workitem.InProgress+": "+want+"\n") {
+		lab.t.Errorf("%s's notes do not give the send back's reason %q:\n%s", id, want, it.Body)
+	}
+	if strings.Contains(it.Body, overruleNote) || strings.Contains(it.Body, "Overrules:") {
+		lab.t.Errorf("%s's notes quote flai's own paragraphs:\n%s", id, it.Body)
+	}
+	if b, ok := replySentBackOf(lab.repo.Flow(), it); !ok || b.thread != thread {
+		lab.t.Errorf("the send back reads back as %+v, %v; want on %s", b, ok, thread)
+	}
+	if !lab.threadNow(thread).Open() {
+		lab.t.Errorf("%s was resolved by the send back", thread)
+	}
+}
+
 // S-1136 criterion 3, ADR-0433 §5: the delegate's decision on an open thread on
 // a story in review sends it back to in-progress at the next look, as the
 // operator's reply does, with a reason that names the delegate and not the
@@ -220,11 +284,22 @@ func TestAnUnmarkedDelegateEntrySendsNoStoryBack(t *testing.T) {
 	}
 }
 
-// refusedOnDecision fails the test unless looks at the story id, in review,
-// leave it there and have flai say why once on the thread, naming the delegate
-// and not the operator.
+// refusedOnDecision is refusedOnce for the delegate's decision, whose note
+// names no operator.
 func (lab *agentLab) refusedOnDecision(id, thread, why string) {
 	lab.t.Helper()
+	lab.refusedOnce(id, thread, "the delegate's decision", "the delegate's decision", why)
+	if es := lab.threadNow(thread).Entries(); strings.Contains(es[len(es)-1].Text, "alex") {
+		lab.t.Errorf("flai's note names the operator: %+v", es[len(es)-1])
+	}
+}
+
+// refusedOnce fails the test unless looks at the story id, in review, leave it
+// there and have flai say why once on the thread, naming whose entry it was,
+// and log it once as not sent back on on.
+func (lab *agentLab) refusedOnce(id, thread, on, whose, why string) {
+	lab.t.Helper()
+	before := len(lab.threadNow(thread).Entries())
 	for range 2 {
 		lab.l.sendBackOnReplies(lab.repo)
 	}
@@ -233,15 +308,15 @@ func (lab *agentLab) refusedOnDecision(id, thread, why string) {
 	}
 	th := lab.threadNow(thread)
 	es := th.Entries()
-	if !th.Open() || len(es) != 3 {
+	if !th.Open() || len(es) != before+1 {
 		lab.t.Fatalf("the thread after two looks: %s %+v", th.Status, es)
 	}
-	said := es[2]
-	if !isRefusedText(said.Text) || said.Author != storygit.SentBackAuthor || strings.Contains(said.Text, "alex") ||
-		!strings.Contains(said.Text, "flai could not send "+id+" back from review to in-progress on the delegate's decision here: ") || !strings.Contains(said.Text, why) {
-		lab.t.Errorf("flai's note is %+v; want it to name the delegate's decision and %q", said, why)
+	said := es[before]
+	if !isRefusedText(said.Text) || said.Author != storygit.SentBackAuthor ||
+		!strings.Contains(said.Text, "flai could not send "+id+" back from review to in-progress on "+whose+" here: ") || !strings.Contains(said.Text, why) {
+		lab.t.Errorf("flai's note is %+v; want it to name %s and %q", said, whose, why)
 	}
-	if n := lab.logged("story not sent back on the delegate's decision"); n != 1 {
+	if n := lab.logged("story not sent back on " + on); n != 1 {
 		lab.t.Errorf("the refusal was logged %d times, want once:\n%s", n, lab.logText())
 	}
 }
@@ -274,28 +349,35 @@ func TestABlockedStoryIsNotSentBackOnADecisionAndItsThreadSaysWhyOnce(t *testing
 	lab.sentBackOnDecision(id, th.ID)
 }
 
+// onABoardThatRefuses writes the board of onTheLane with a rule on the send
+// back out of review that refuses it while a task of the story is open.
+func (lab *agentLab) onABoardThatRefuses() {
+	lab.t.Helper()
+	lab.onTheLane()
+	file := filepath.Join(lab.root, filepath.FromSlash(workflow.Rel("design")))
+	data, err := os.ReadFile(file)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	const sendsBack = "{from: review, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}"
+	if !strings.Contains(string(data), sendsBack) {
+		lab.t.Fatalf("the board has no transition %s", sendsBack)
+	}
+	stricter := strings.Replace(string(data), sendsBack, strings.Replace(sendsBack, "task-after", "children-closed", 1), 1)
+	if err := os.WriteFile(file, []byte(stricter), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := lab.repo.ReloadFlow(); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
 // S-1136 criterion 3: a send back on a decision that a rule of the project's
 // workflow refuses moves nothing, and flai writes the workflow's reason on the
 // thread once.
 func TestASendBackOnADecisionTheWorkflowRefusesSaysWhyOnce(t *testing.T) {
 	lab := newAgentLab(t)
-	lab.onTheLane()
-	file := filepath.Join(lab.root, filepath.FromSlash(workflow.Rel("design")))
-	data, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const sendsBack = "{from: review, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}"
-	if !strings.Contains(string(data), sendsBack) {
-		t.Fatalf("the board has no transition %s", sendsBack)
-	}
-	stricter := strings.Replace(string(data), sendsBack, strings.Replace(sendsBack, "task-after", "children-closed", 1), 1)
-	if err := os.WriteFile(file, []byte(stricter), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := lab.repo.ReloadFlow(); err != nil {
-		t.Fatal(err)
-	}
+	lab.onABoardThatRefuses()
 	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
 	id, task := lab.inReviewSince("Its task is open", at)
 	th := lab.openFinding(id, at.Add(3*time.Minute))
@@ -303,8 +385,9 @@ func TestASendBackOnADecisionTheWorkflowRefusesSaysWhyOnce(t *testing.T) {
 	lab.refusedOnDecision(id, th.ID, task)
 }
 
-// S-1136, ADR-0396 §4: the rework figures count a send back on the delegate's
-// decision as one by hand, as they count one on the operator's reply.
+// S-1136, S-1140, ADR-0396 §4: the rework figures count a send back on the
+// delegate's decision, and one on the operator's overrule of it, as one by hand,
+// as they count one on the operator's reply.
 func TestTheReworkFiguresCountADecisionsSendBackAsByHand(t *testing.T) {
 	lab := newAgentLab(t)
 	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
@@ -313,8 +396,12 @@ func TestTheReworkFiguresCountADecisionsSendBackAsByHand(t *testing.T) {
 	lab.operatorReplies(lab.openFinding(replied, at.Add(3*time.Minute)).ID, at.Add(4*time.Minute))
 	on := lab.openFinding(decided, at.Add(3*time.Minute))
 	delegateDecides(t, lab.repo, on.ID, at.Add(4*time.Minute))
+	overruled, _ := lab.inReviewSince("Sent back on an overrule", at)
+	reversed := decidedAndResolved(t, lab.repo, overruled, at.Add(time.Minute))
+	operatorOverrules(t, lab.repo, reversed, at.Add(4*time.Minute))
 	lab.l.sendBackOnReplies(lab.repo)
 	lab.sentBackOnDecision(decided, on.ID)
+	lab.sentBackOnOverrule(overruled, reversed)
 	items, err := lab.repo.List(true)
 	if err != nil {
 		t.Fatal(err)
@@ -325,7 +412,7 @@ func TestTheReworkFiguresCountADecisionsSendBackAsByHand(t *testing.T) {
 			found[it.ID] = *it.Rework.SentBack
 		}
 	}
-	for _, id := range []string{replied, decided} {
+	for _, id := range []string{replied, decided, overruled} {
 		if got := found[id]; got.Total != 1 || got.Hand != 1 {
 			t.Errorf("%s's send backs are counted as %+v, want one by hand", id, got)
 		}
@@ -769,6 +856,126 @@ func TestTheDelegatesWaiverSendsAStoryBackOnlyWhenItLeavesACriterionOpen(t *test
 			}
 			if es := lab.threadNow(th.ID).Entries(); len(es) != 2 {
 				t.Errorf("flai wrote on the thread: %+v", es[2:])
+			}
+		})
+	}
+}
+
+// ADR-0433 § 10: the operator's overrule of a decision sends a story blocked by
+// hand back only once the block is lifted, and until then flai says why on the
+// thread once.
+func TestABlockedStoryIsNotSentBackOnAnOverruleAndItsThreadSaysWhyOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, _ := lab.inReviewSince("Blocked and overruled", at)
+	on := decidedAndResolved(t, lab.repo, id, at.Add(time.Minute))
+	it := lab.storyNow(id)
+	if err := workitem.BlockItem(it, "the CI runner", at.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	operatorOverrules(t, lab.repo, on, at.Add(4*time.Minute))
+	lab.refusedOnce(id, on, "the operator's overrule", "alex's overrule of the delegate's decision", id+" is blocked (the CI runner)")
+
+	it = lab.storyNow(id)
+	if err := workitem.UnblockItem(it, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.sendBackOnReplies(lab.repo)
+	lab.sentBackOnOverrule(id, on)
+}
+
+// ADR-0433 § 10: a send back on an overrule that a rule of the project's
+// workflow refuses moves nothing, and flai writes the workflow's reason on the
+// thread once.
+func TestASendBackOnAnOverruleTheWorkflowRefusesSaysWhyOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	lab.onABoardThatRefuses()
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, task := lab.inReviewSince("Its task is open still", at)
+	on := decidedAndResolved(t, lab.repo, id, at.Add(time.Minute))
+	operatorOverrules(t, lab.repo, on, at.Add(4*time.Minute))
+	lab.refusedOnce(id, on, "the operator's overrule", "alex's overrule of the delegate's decision", task)
+}
+
+// ADR-0433 § 10: a story whose landing out of the validating lane began before
+// the operator overruled a decision on it does not land while the overrule's
+// thread is open, though the operator approved it: not where its state job
+// still runs, nor where it waits for the main checkout, nor while a block by
+// hand holds its send back. flai serve's look sends it back once nothing does.
+func TestALandingThatBeganBeforeAnOverruleDoesNotLand(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		lands func(lab *landLab, overrule func())
+	}{
+		{"its state job runs", func(lab *landLab, overrule func()) {
+			var once sync.Once
+			passes := passing(lab.verifyLab)
+			lab.fake.answer = func(argv []string, out io.Writer) int {
+				once.Do(overrule)
+				return passes(argv, out)
+			}
+			lab.inLaneWithJob("alex", nil)
+		}},
+		{"it waits for the main checkout", func(lab *landLab, overrule func()) {
+			lab.inLaneWithJob("alex", func() { lab.set(func() { lab.overwritten = []string{"docs/guide.md"} }) })
+			overrule()
+			lab.set(func() { lab.overwritten = nil })
+			lab.lookOnce()
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab := newLandLab(t)
+			on := decidedAndResolved(t, lab.repo, lab.story, time.Now().Add(-time.Hour))
+			story := func() *workitem.Item {
+				it, err := lab.repo.Get(lab.story)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return it
+			}
+			c.lands(lab, func() {
+				it := story()
+				if err := workitem.BlockItem(it, "the CI runner", time.Now()); err != nil {
+					t.Error(err)
+				}
+				if err := lab.repo.Save(it); err != nil {
+					t.Error(err)
+				}
+				// after the second the story came to wait in
+				if _, err := threads.OverruleDecision(lab.repo, on, threads.OverruleOptions{By: "alex", Answer: overruleAnswer}, time.Now().Add(2*time.Second)); err != nil {
+					t.Error(err)
+				}
+			})
+			o := lab.pass.o
+			o.Now = func() time.Time { return time.Now().Add(3 * time.Second) } // after the overrule
+			l := newLauncher(o, lab.pass.e)
+			l.sendBackOnReplies(lab.repo)
+			lab.lookOnce()
+			if got := story(); got.Status != validatingLane || len(lab.landed()) != 0 {
+				t.Fatalf("%s is %s after %d landings, with the overrule's thread open; want it in the lane, not landed:\n%s", lab.story, got.Status, len(lab.landed()), lab.logs.String())
+			}
+			if n := strings.Count(lab.logs.String(), "reason="+landReplied); n != 1 {
+				t.Errorf("the landing's wait was logged %d times, want once:\n%s", n, lab.logs.String())
+			}
+
+			it := story()
+			if err := workitem.UnblockItem(it, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			if err := lab.repo.Save(it); err != nil {
+				t.Fatal(err)
+			}
+			l.sendBackOnReplies(lab.repo)
+			lab.lookOnce()
+			if got := story(); got.Status != workitem.InProgress || len(lab.landed()) != 0 {
+				t.Errorf("%s is %s after %d landings; want it sent back, not landed", lab.story, got.Status, len(lab.landed()))
 			}
 		})
 	}

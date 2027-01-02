@@ -15,11 +15,12 @@ import (
 
 // sendBackOnReplies sends each story in a state of the waiting kind, review
 // or the validating lane, back to its agent on the operator's reply on an
-// open thread on it or on one of its tasks, or on the delegate's decision of
-// one, which answers in the operator's place (ADR-0433 §5), since it began
-// waiting (waitingSince, S-1061): the first such thread, in ID order, names
-// the send back. A waiver or an acceptance writes no such reply, nor does a
-// resolve, save one that ended the wait for the act of a decision, and a
+// open thread on it or on one of its tasks, on their overrule of a decision
+// there, which opens a resolved thread again (ADR-0433 § 10), or on the
+// delegate's decision of one, which answers in their place (§ 5), since it
+// began waiting (waitingSince, S-1061): the first such thread, in ID order,
+// names the send back. A waiver or an acceptance writes no such reply, nor does
+// a resolve, save one that ended the wait for the act of a decision, and a
 // story in another state is left as it is. It holds no state of its own: a
 // send back the workflow refuses or heldBack holds is tried again at each
 // look, even once the story has moved from review into the lane, and once a
@@ -69,19 +70,22 @@ func waitingSince(w workflow.Workflow, it *workitem.Item) time.Time {
 }
 
 // sendBackOnReply moves it to the state the workflow's send back takes it to,
-// as storygit.SentBackAuthor, with the reason sendback.ReplyReason words for
-// the reply r, or sendback.DecisionReason for a decision of the delegate's,
-// which names no operator, and commits what the move wrote to the main
-// checkout on the main branch (S-0922). A move the workflow refuses, or that heldBack holds,
-// such as that of a blocked story, moves nothing: flai says why on r's
-// thread, which stays open, unless it has written there since the reply
-// already.
+// as storygit.SentBackAuthor, and commits what the move wrote to the main
+// checkout on the main branch (S-0922). sendback.ReplyReason words the reason
+// for the reply r, sendback.OverruleReason for the operator's overrule of a
+// decision, which quotes their answer and none of flai's own paragraphs, and
+// sendback.DecisionReason for a decision of the delegate's, which names no
+// operator. A move the workflow refuses, or that heldBack holds, such as that
+// of a blocked story, moves nothing: flai says why on r's thread, which stays
+// open, unless it has written there since the reply already.
 func (l *launcher) sendBackOnReply(repo *workitem.Repo, it *workitem.Item, r threads.OperatorReply) {
 	from, back := it.Status, sendback.Target(repo.Flow(), it)
 	refusal := heldBack(repo.Flow(), it, back)
 	on, whose, reason := "the operator's reply", r.Entry.Author+"'s reply", sendback.ReplyReason(r.Thread, r.Entry.Author, r.Entry.Text)
 	if d := r.Entry.Decision; d != nil {
 		on, whose, reason = "the delegate's decision", "the delegate's decision", sendback.DecisionReason(r.Thread, d.Verdict)
+	} else if o := r.Entry.Overrule; o != nil {
+		on, whose, reason = "the operator's overrule", r.Entry.Author+"'s overrule of the delegate's decision", sendback.OverruleReason(r.Thread, r.Entry.Author, o.Answer)
 	}
 	if refusal == "" {
 		writes := sendback.Begin(l.git, repo, it.ID)
@@ -139,9 +143,10 @@ func isRefusedText(text string) bool {
 }
 
 // refusedText is what flai writes on the thread of whose, such as "alex's
-// reply" or "the delegate's decision", when story's send back on it from the
-// state from to the state to was refused or held, for the reason refusal: that flai serve sends the story back once nothing
-// stops the move, and that the thread stays open meanwhile.
+// reply", "alex's overrule of the delegate's decision", or "the delegate's
+// decision", when story's send back on it from the state from to the state to
+// was refused or held, for the reason refusal: that flai serve sends the story
+// back once nothing stops the move, and that the thread stays open meanwhile.
 func refusedText(story, from, to, whose, refusal string) string {
 	return fmt.Sprintf("%s%s back from %s to %s on %s here: %s.\n\n%s",
 		refusedReplyStart, story, from, to, whose, strings.TrimSuffix(refusal, "."), refusedReplyEnd)

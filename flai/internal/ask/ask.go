@@ -3,7 +3,7 @@
 // it holds a write to a protected path, asks the story's owner or the
 // project's owner on a thread on the story, and answers allow or deny within
 // the caller's bound. The delegate's decision there answers in the owners'
-// place (ADR-0433 §5).
+// place (ADR-0433 §5), until the operator overrules it there (§ 10).
 // Any harness's permission handling, or the guard's own hold, calls it.
 package ask
 
@@ -101,10 +101,12 @@ type Asker struct {
 // agent's are not answers. An owner's confirmation of a recommendation is the
 // answer the recommendation's first word gives (ADR-0420). A decision of the
 // delegate's that allows or denies the write answers as an owner does, and the
-// first answer wins (ADR-0433 §5). It asks on the open thread in which the
-// agent asked the same request before, and opens one only when there is none,
-// so an answer given after an earlier call stopped waiting is taken
-// (ADR-0124).
+// first answer wins (ADR-0433 §5), save that the operator's overrule of a
+// decision wins over what was written before it (§ 10): it opens the thread
+// again, and the same write made again is let through or refused as it says. It
+// asks on the open thread in which the agent asked the same request before, and
+// opens one only when there is none, so an answer given after an earlier call
+// stopped waiting is taken (ADR-0124).
 // Unanswered within bound, or when ctx or Closing ends the wait, it refuses
 // the write and leaves the thread open; a bound of zero or less takes an
 // answer already given and otherwise refuses at once (ADR-0215).
@@ -317,19 +319,27 @@ func (a Asker) look(id string, asked int, agent string, who []string, reasked bo
 	return got, reasked
 }
 
-// answerOn finds the answer in th: the first entry after the first asked ones
-// that decides, by one of who, never the agent (by anyone but the agent when
-// who is empty), or by the delegate. The delegate's decides only as a decision
-// flai wrote that allows or denies the write, by that mark and never by its
-// words (ADR-0433 §5); it stands for this write even if the operator has
-// turned its class off since. An owner's confirmation decides as the
-// recommendation it confirms begins, and one that begins with neither word, or
-// is not found after the request, is passed over, as is every confirmation by
-// flai serve's timeout and every recommendation (ADR-0420). Any other entry of
-// an owner's decides by its own first word.
+// answerOn finds the answer in th: the newest overrule of a decision after the
+// first asked entries, by one of who, which decides by the first word of the
+// operator's own answer (ADR-0433 § 10). Where there is none, it is the first
+// entry after them that decides, by one of who, never the agent (by anyone but
+// the agent when who is empty), or by the delegate. The delegate's decides only
+// as a decision flai wrote that allows or denies the write, by that mark and
+// never by its words (ADR-0433 §5); it stands for this write even if the
+// operator has turned its class off since. An owner's confirmation decides as
+// the recommendation it confirms begins, and one that begins with neither word,
+// or is not found after the request, is passed over, as is every confirmation
+// by flai serve's timeout and every recommendation (ADR-0420). Any other entry
+// of an owner's decides by its own first word.
 func answerOn(th *threads.Thread, asked int, agent string, who []string) reading {
 	var got reading
 	entries := th.Entries()
+	for i := len(entries) - 1; i >= asked; i-- {
+		e := entries[i]
+		if o := e.Overrule; o != nil && e.Author != agent && (len(who) == 0 || slices.Contains(who, e.Author)) {
+			return reading{answer: &answer{allows: threads.ReadPermission(o.Answer) == threads.Allows, by: e.Author, words: o.Answer}}
+		}
+	}
 	for i := asked; i < len(entries); i++ {
 		e := entries[i]
 		if e.Author == threads.Delegate {

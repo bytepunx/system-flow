@@ -841,11 +841,14 @@ func ByHandText(by, story, from, to, reason string) string {
 // The words of the reason of a send back on the operator's reply, which
 // ReplyReason words and ReplyThreadOf reads: replyLead opens it, and
 // replyWords stand between the operator's name and the thread. In the reason
-// of one on a decision of the delegate's, which DecisionReason words,
-// decisionLead opens it, and decisionWords follow the thread.
+// of one on the operator's overrule, which OverruleReason words, overruleWords
+// stand there. In the reason of one on a decision of the delegate's, which
+// DecisionReason words, decisionLead opens it, and decisionWords follow the
+// thread.
 const (
 	replyLead     = "the operator "
 	replyWords    = " replied on "
+	overruleWords = " overruled the delegate's decision on "
 	decisionLead  = "the delegate decided "
 	decisionWords = " in place of the operator"
 )
@@ -864,6 +867,16 @@ const replyQuoteMax = 160
 // quote holds them.
 func ReplyReason(thread, by, text string) string {
 	return quoting(replyLead+by+replyWords+thread, text)
+}
+
+// OverruleReason is the reason of flai serve's send back of a story on the
+// operator by's overrule of the delegate's decision on the thread thread
+// (ADR-0433 § 10): "the operator alex overruled the delegate's decision on
+// TH-1623: "keep the old port"", quoting answer, the operator's own words, as
+// ReplyReason quotes a reply. It counts as a send back by hand, as
+// ReplyReason's does.
+func OverruleReason(thread, by, answer string) string {
+	return quoting(replyLead+by+overruleWords+thread, answer)
 }
 
 // DecisionReason is the reason of flai serve's send back of a story on the
@@ -886,9 +899,10 @@ func quoting(reason, text string) string {
 	return reason
 }
 
-// ReplyThreadOf is the thread on whose operator's reply, or whose decision by
-// the delegate, flai serve sent a story back with reason, as ReplyReason or
-// DecisionReason words it; false when reason is neither.
+// ReplyThreadOf is the thread on whose operator's reply, whose decision by the
+// delegate, or whose overrule of one, flai serve sent a story back with reason,
+// as ReplyReason, DecisionReason, or OverruleReason words it; false when reason
+// is none of them.
 func ReplyThreadOf(reason string) (string, bool) {
 	said, _, _ := strings.Cut(reason, ": ")
 	id, decided := strings.CutPrefix(said, decisionLead)
@@ -901,7 +915,12 @@ func ReplyThreadOf(reason string) (string, bool) {
 		if !ok {
 			return "", false
 		}
-		if _, rest, ok = strings.Cut(rest, replyWords); !ok {
+		// the first of the two, since the quote after it may hold the other
+		words := replyWords
+		if at := strings.Index(rest, overruleWords); at >= 0 && !strings.Contains(rest[:at], replyWords) {
+			words = overruleWords
+		}
+		if _, rest, ok = strings.Cut(rest, words); !ok {
 			return "", false
 		}
 		id, _, _ = strings.Cut(rest, ": ")

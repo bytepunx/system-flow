@@ -2238,3 +2238,226 @@ func TestADecisionOnAPermissionPromptStartsTheAgentThatEndedOnIt(t *testing.T) {
 		})
 	}
 }
+
+// endedOnce releases the run of the story id, waits for its end, and fails the
+// test when a look then starts the agent again.
+func (lab *agentLab) endedOnce(id string) {
+	lab.t.Helper()
+	lab.release(id)
+	waitFor(lab.t, id+"'s run ends", func() bool { return !lab.run(id).live() })
+	started := lab.run(id).Started
+	lab.l.look(context.Background(), false)
+	if r := lab.run(id); r.live() || r.Started != started {
+		lab.t.Errorf("a look after the run started the agent again: %+v", r)
+	}
+	_ = os.Remove(filepath.Join(lab.outDir, "release-"+id))
+}
+
+// S-1140 criterion 4, ADR-0433 § 10: the operator's overrule of a decision on a
+// thread that was resolved sends a story in review, or in the validating lane,
+// back once, and starts its agent once, in its session, told the operator and
+// the thread. A second look does nothing more, and neither does one once the
+// story waits again.
+func TestAStorySentBackOnAnOverruleGetsItsAgentOnce(t *testing.T) {
+	for _, state := range []string{workitem.Review, validatingLane} {
+		t.Run(state, func(t *testing.T) {
+			lab := newAgentLab(t)
+			ctx := context.Background()
+			lab.claudeStub()
+			lab.cfg.AutoRestarts = 0
+			lab.hold()
+			lab.onTheLane()
+			at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+			id, task := lab.inReviewSince("Sent back on an overrule", at)
+			lab.setAgent(id, &manifest.Agent{Harness: harness.ClaudeCode})
+			lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+				s.put(&AgentRun{Story: id, Agent: "builder-" + id, Session: "earlier", Started: at.Format(time.RFC3339), Ended: at.Add(2 * time.Minute).Format(time.RFC3339), Outcome: OutcomeWorked})
+			})
+			on := decidedAndResolved(t, lab.repo, id, at.Add(time.Minute))
+			if state == validatingLane {
+				lab.intoTheLane(id, task, at.Add(3*time.Minute))
+			}
+			lab.l.look(ctx, false)
+			if got := lab.storyNow(id); got.Status != state || lab.run(id).live() {
+				t.Fatalf("before the overrule %s is %s, with the run %+v", id, got.Status, lab.run(id))
+			}
+
+			operatorOverrules(t, lab.repo, on, at.Add(10*time.Minute))
+			lab.l.look(ctx, false)
+			lab.sentBackOnOverrule(id, on)
+			waitFor(t, "it runs for the overrule", func() bool { r := lab.run(id); return r.live() && r.SentBack == on })
+			if r := lab.run(id); r.Agent != "builder-"+id || r.Session != "earlier" || r.AutoRestarts != 0 {
+				t.Errorf("the same agent, in its session, spending no restart: %+v", r)
+			}
+			got := lab.replyStartGiven(id, on)
+			for _, want := range []string{"While " + id + " waited in " + state + ", the operator alex replied on thread " + on, "flai thread show " + on, "--resume earlier"} {
+				if !strings.Contains(got, want) {
+					t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+				}
+			}
+			moves := len(lab.storyNow(id).Transitions)
+			lab.endedOnce(id)
+			if got := lab.storyNow(id); got.Status != workitem.InProgress || len(got.Transitions) != moves {
+				t.Errorf("a second look moved %s again: %s, %+v", id, got.Status, got.Transitions)
+			}
+			if es := lab.threadNow(on).Entries(); len(es) != 4 {
+				t.Errorf("flai wrote on the thread of a send back it made: %+v", es[4:])
+			}
+			if n := lab.logged("story sent back on the operator's overrule"); n != 1 {
+				t.Errorf("the send back was logged %d times, want once:\n%s", n, lab.logText())
+			}
+			lab.moveAt(id, workitem.Review, time.Now().Add(time.Second))
+			lab.l.look(ctx, false)
+			if got := lab.storyNow(id); got.Status != workitem.Review {
+				t.Errorf("%s, in review again after the overrule, was sent back on it again: %s", id, got.Status)
+			}
+		})
+	}
+}
+
+// S-1140 criterion 4, ADR-0433 § 10: an overrule on a story in progress whose
+// agent had its answer, resolved the thread, and ended starts that agent again,
+// once for each overrule, in its session.
+func TestEachOverruleOnAStoryInProgressStartsItsAgentOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	id, th := lab.decidedAsks("Answered and then overruled")
+	delegateDecides(t, lab.repo, th.ID, time.Now().Add(-time.Minute))
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the decision", func() bool { r := lab.run(id); return r.live() && r.Answered == th.ID })
+	if _, err := threads.Resolve(lab.repo, th.ID, "builder-"+id, "done as decided", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	lab.endedOnce(id)
+	other := decidedAndResolved(t, lab.repo, id, time.Now().Add(-30*time.Minute)) // before every run, so that none reads as having asked on it
+
+	for _, on := range []string{th.ID, other} {
+		lab.endedAgo(id, 2*time.Minute)
+		operatorOverrules(t, lab.repo, on, time.Now().Add(-time.Minute))
+		lab.l.look(ctx, false)
+		waitFor(t, "it runs for the overrule on "+on, func() bool { r := lab.run(id); return r.live() && r.SentBack == on })
+		if r := lab.run(id); r.Agent != "builder-"+id || r.Session != "earlier" || r.AutoRestarts != 0 {
+			t.Errorf("the same agent, in its session, spending no restart: %+v", r)
+		}
+		if got := lab.replyStartGiven(id, on); !strings.Contains(got, "alex replied on thread "+on+" on "+id) {
+			t.Errorf("the agent was not told the operator wrote on %s:\n%s", on, got)
+		}
+		lab.endedOnce(id)
+	}
+	if n := lab.logged("agent started for a reply"); n != 2 {
+		t.Errorf("the starts were logged %d times, want once for each overrule:\n%s", n, lab.logText())
+	}
+	if got := lab.storyNow(id); got.Status != workitem.InProgress || got.Transitions[len(got.Transitions)-1].By == storygit.SentBackAuthor {
+		t.Errorf("%s, in progress, was moved: %s %+v", id, got.Status, got.Transitions)
+	}
+}
+
+// ADR-0433 § 10: an overrule while the story's agent runs starts no second
+// agent: the one that runs finds the thread awaiting it in its inbox. Once it
+// has ended without having read the overrule, it is started on it once.
+func TestAnOverruleWhileTheAgentRunsStartsNobodyUntilItEnds(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	id := lab.readyWith("Overruled while it runs", &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs", func() bool { return lab.run(id).live() })
+	first := lab.run(id)
+	lab.move(id, workitem.InProgress)
+	on := decidedAndResolved(t, lab.repo, id, time.Now().Add(-time.Minute))
+	at := time.Now().Add(time.Second) // after the second the run started
+	operatorOverrules(t, lab.repo, on, at)
+	time.Sleep(time.Until(at))
+	lab.l.look(ctx, false)
+	if r := lab.run(id); !r.live() || r.Started != first.Started || r.SentBack != "" {
+		t.Fatalf("another agent was started beside the one that runs: %+v, first %+v", r, first)
+	}
+	if got := inbox.Summarize(lab.repo, inbox.Reader{Agent: first.Agent, Own: id}, lab.threadNow(on)); got.Awaiting != "you" {
+		t.Errorf("the agent's inbox says %s awaits %q, want it to await the agent", on, got.Awaiting)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	_ = os.Remove(filepath.Join(lab.outDir, "release-"+id))
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the overrule", func() bool { r := lab.run(id); return r.live() && r.SentBack == on })
+	lab.endedOnce(id)
+}
+
+// ADR-0433 § 10: an overrule on a story blocked by hand starts nobody, and
+// keeps the block; the agent is started once it is lifted.
+func TestAnOverruleOnAStoryBlockedByHandStartsItsAgentOnceUnblocked(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	id := lab.replyStartEnded("Blocked by hand and overruled", AgentRun{Outcome: OutcomeWorked}, "earlier")
+	on := decidedAndResolved(t, lab.repo, id, time.Now().Add(-30*time.Minute))
+	it := lab.storyNow(id)
+	if err := workitem.BlockItem(it, "the CI runner", time.Now().Add(-20*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	operatorOverrules(t, lab.repo, on, time.Now().Add(-time.Minute))
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.SentBack != "" {
+		t.Errorf("started while its story is blocked: %+v", r)
+	}
+	if reason, open := lab.openBlock(id); !open || reason != "the CI runner" {
+		t.Errorf("blocked %q (open %v), want the block by hand kept", reason, open)
+	}
+	it = lab.storyNow(id)
+	if err := workitem.UnblockItem(it, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the overrule", func() bool { r := lab.run(id); return r.live() && r.SentBack == on })
+	lab.endedOnce(id)
+}
+
+// ADR-0433 § 10: an overrule on a story that is done or cancelled moves nothing
+// and starts nobody, and the thread stays resolved.
+func TestAnOverruleOnAFinishedStoryStartsNothing(t *testing.T) {
+	for _, state := range []string{workitem.Done, workitem.Cancelled} {
+		t.Run(state, func(t *testing.T) {
+			lab := newAgentLab(t)
+			lab.claudeStub()
+			lab.cfg.AutoRestarts = 0
+			id := lab.replyStartEnded("Finished and overruled", AgentRun{Outcome: OutcomeWorked}, "earlier")
+			on := decidedAndResolved(t, lab.repo, id, time.Now().Add(-30*time.Minute))
+			it := lab.storyNow(id)
+			it.Status = state
+			it.Transitions = append(it.Transitions, workitem.Transition{To: state, At: time.Now().Add(-10 * time.Minute).UTC().Format(workitem.TimeFormat), By: "alex"})
+			if err := lab.repo.Save(it); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := threads.OverruleDecision(lab.repo, on, threads.OverruleOptions{By: "alex", Answer: overruleAnswer}, time.Now().Add(-time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			before := lab.run(id)
+			for range 2 {
+				lab.l.look(context.Background(), false)
+			}
+			if r := lab.run(id); r.live() || r.Started != before.Started {
+				t.Errorf("an agent was started for a story that is %s: %+v", state, r)
+			}
+			if got := lab.storyNow(id); got.Status != state || len(got.Transitions) != len(it.Transitions) {
+				t.Errorf("%s, %s, was moved to %s", id, state, got.Status)
+			}
+			th := lab.threadNow(on)
+			if es := th.Entries(); th.Open() || len(es) != 4 || es[3].Overrule == nil {
+				t.Errorf("the thread is %s with %+v; want it resolved, the overrule last", th.Status, es)
+			}
+		})
+	}
+}

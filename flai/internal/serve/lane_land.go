@@ -17,6 +17,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -47,7 +48,9 @@ import (
 // transition with no effect, its approval withdrawn. A story left in the
 // lane, unlanded, whose job passed, lands on a later look that finds
 // nothing holding it (lookLanding), with no new state job: its entry had
-// its job (entryHadJob).
+// its job (entryHadJob). A story that flai serve's look owes a send back, for
+// the operator's reply or overrule on a thread on it, waits for that and does
+// not land (landHeldByReply).
 //
 // Each send-back out of the lane, the state job's for a rebase that stopped
 // or a suite that failed and the kluster pass's for a deploy or checks that
@@ -85,6 +88,11 @@ const (
 	// files the main checkout has not committed: the story stays in the lane
 	// and lands on a look that finds them clean.
 	landDirtyMain = "dirty_main"
+	// landReplied is a landing held as the operator has replied on a thread on
+	// the story, or overruled a decision there, since it came to wait, or the
+	// delegate has decided one: flai serve sends the story back for it, and it
+	// does not land first.
+	landReplied = "replied"
 	// landMainMoved is a landing main's move by paths that overlap the story
 	// refuses (ADR-0394 choice 6) that restarts nothing, as its entry was
 	// restarted at that head of main already or the head cannot be read:
@@ -344,7 +352,7 @@ func (p *verifyPass) landLane(ctx context.Context, j closeout.Job) {
 		p.landWaits(story, landHeld, j.ID, "the landing's preflight holds the validating lane on the main checkout, so the story does not land; flai serve lands it, without a new state job, on the look that finds main clean (ADR-0234)", nil)
 		return
 	}
-	if p.landHeldByMain(repo, it, j) {
+	if p.landHeldByReply(repo, it, j) || p.landHeldByMain(repo, it, j) {
 		return
 	}
 	err = p.landing.accept(ctx, mainCheckout(repo), story, a.By, j.ID)
@@ -378,6 +386,27 @@ func (p *verifyPass) landLane(ctx context.Context, j closeout.Job) {
 	default:
 		p.laneReturn(repo, lane, it, j, a, err)
 	}
+}
+
+// landHeldByReply reports whether story it's landing on its state job j waits
+// for the send back that flai serve's own look owes it (sendBackOnReplies),
+// logging why: the operator replied on a thread on it, or overruled a decision
+// there (ADR-0433 § 10), since it came to wait, or the delegate decided one. An
+// acceptance the operator approved resolves the open threads it finds, so
+// without this wait the story would land first, and a story blocked by hand,
+// which no look sends back, would land while the thread says it goes back.
+// Threads that cannot be read are a wait too, tried again at a later look.
+func (p *verifyPass) landHeldByReply(repo *workitem.Repo, it *workitem.Item, j closeout.Job) bool {
+	replies, err := threads.OperatorReplies(repo, it.ID, waitingSince(repo.Flow(), it))
+	switch {
+	case err != nil:
+		p.landWaits(it.ID, landNotRun, j.ID, "flai serve could not read the threads on the story to tell whether the operator replied on one, so it does not land; a later look tries again", err)
+	case len(replies) > 0:
+		p.landWaits(it.ID, landReplied, j.ID, fmt.Sprintf("%s was answered on %s since it came to wait for its acceptance, so it does not land: flai serve sends it back to its agent once nothing stops the move", it.ID, replies[0].Thread), nil)
+	default:
+		return false
+	}
+	return true
 }
 
 // landHeldByMain reports whether story it's landing on its state job j

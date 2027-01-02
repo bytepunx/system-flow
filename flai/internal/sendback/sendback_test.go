@@ -477,6 +477,51 @@ func TestDecisionReasonNamesTheDelegateAndTheThread(t *testing.T) {
 	}
 }
 
+// ADR-0433 § 10: the reason of a send back on the operator's overrule names the
+// operator, the thread, and that they overruled the delegate, and quotes the
+// first line of their answer; the thread reads back from it, whatever the
+// answer quotes; and its own words read as no other send back's, so that it
+// counts as one by hand.
+func TestOverruleReasonNamesTheOperatorAndTheThread(t *testing.T) {
+	t.Parallel()
+	got := OverruleReason("TH-1623", "alex", "\n  Keep the old port: clients name it.  \n\nSay so in the guide.")
+	if want := `the operator alex overruled the delegate's decision on TH-1623: "Keep the old port: clients name it."`; got != want {
+		t.Errorf("OverruleReason = %s, want %s", got, want)
+	}
+	for _, reason := range []string{
+		got,
+		OverruleReason("TH-1623", "alex", " "),
+		OverruleReason("TH-1623", "Alex Robson", "the operator alex replied on TH-0001: no"),
+		OverruleReason("TH-1623", "alex", "the delegate decided TH-0001 in place of the operator: no"),
+		OverruleReason("TH-1623", "alex", strings.Repeat("é", replyQuoteMax+40)),
+		ReplyReason("TH-1623", "alex", "the operator alex overruled the delegate's decision on TH-0001: no"),
+		DecisionReason("TH-1623", "the operator alex overruled the delegate's decision on TH-0001: no"),
+	} {
+		if id, ok := ReplyThreadOf(reason); !ok || id != "TH-1623" {
+			t.Errorf("ReplyThreadOf(%q) = %q, %v; want TH-1623", reason, id, ok)
+		}
+		for _, word := range []string{"merge queue batch", "flai serve's kluster", "flai serve's checks of", "rebase and resolve job", "state job"} {
+			if strings.HasPrefix(reason, word) {
+				t.Errorf("%q begins with %q", reason, word)
+			}
+		}
+		for _, word := range []string{"stopped on conflicts", "could not rebase", "required check", "requested changes", " stopped"} {
+			if strings.Contains(reason, word) {
+				t.Errorf("%q holds %q", reason, word)
+			}
+		}
+	}
+	for _, other := range []string{
+		"the operator alex overruled the delegate's decision on S-1140",
+		"the operator alex overruled the delegate's decision on ",
+		"alex overruled the delegate's decision on TH-1623",
+	} {
+		if id, ok := ReplyThreadOf(other); ok {
+			t.Errorf("ReplyThreadOf(%q) = %q, true", other, id)
+		}
+	}
+}
+
 // gitProject is newProject in a git repository on main with everything in
 // it committed and its story ready, and a git that runs in its root.
 func gitProject(t *testing.T) (*workitem.Repo, *workitem.Item, func(args ...string) string) {

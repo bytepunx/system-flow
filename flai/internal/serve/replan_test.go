@@ -5,6 +5,7 @@ package serve
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/planning"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -855,5 +857,55 @@ func TestTheReplannerReadsKindsNotStateNames(t *testing.T) {
 		if got := replayStates(c.wf); !slices.Equal(got, c.want) {
 			t.Errorf("%s: replayStates = %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+// S-1140 criterion 4, ADR-0433 § 10: the operator's overrule of a decision on a
+// planner's thread on a story in the backlog, which the planner resolved, starts
+// the planner on that story once, with the thread as its trigger. On a story
+// that was cancelled it starts nobody.
+func TestAnOverruleOnAPlannersThreadStartsThePlannerOnce(t *testing.T) {
+	for _, cancelled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("cancelled %v", cancelled), func(t *testing.T) {
+			lab, base := planReplyLab(t, "")
+			id := lab.backlog("Planned and overruled", nil)
+			th := lab.planReplyAsked(id, "Plan of "+id, base.Add(-2*time.Hour))
+			delegateDecides(t, lab.repo, th, base.Add(-90*time.Minute))
+			if _, err := threads.Resolve(lab.repo, th, "planner-"+id, "planned as decided", base.Add(-80*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			lab.planReplyRan(id, base.Add(-85*time.Minute), base.Add(-79*time.Minute), OutcomeWorked)
+			if cancelled {
+				if _, err := lab.repo.Transition(lab.item(id), workitem.Cancelled, "alex", "not wanted", base.Add(-time.Hour)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			before := lab.planRun(id).Started
+			lab.planReplyLook(base.Add(-time.Minute))
+			if run := lab.planRun(id); run.Started != before || len(lab.r.queue) != 0 {
+				t.Fatalf("started before the overrule: %+v, queue %v", run, lab.queued())
+			}
+
+			if _, err := threads.OverruleDecision(lab.repo, th, threads.OverruleOptions{By: "alex", Answer: overruleAnswer}, base); err != nil {
+				t.Fatal(err)
+			}
+			lab.planReplyLook(base.Add(time.Minute))
+			if !cancelled {
+				waitFor(t, "the planner started", func() bool { return lab.planRun(id).Started != before })
+				if run := lab.planRun(id); run.Trigger != "reply "+th || run.Agent != "planner-"+id {
+					t.Errorf("run = %+v, want the trigger reply %s", run, th)
+				}
+				if given := lab.given(id); !strings.Contains(given, th+" has had a reply since") {
+					t.Errorf("the planner was not told the thread:\n%s", given)
+				}
+				lab.release(id)
+				lab.planEnds(id)
+			}
+			started := lab.planRun(id).Started
+			lab.planReplyLook(base.Add(time.Hour))
+			if run := lab.planRun(id); run.Started != started || cancelled && started != before || len(lab.r.queue) != 0 {
+				t.Errorf("a later look started the planner: %+v, queue %v", run, lab.queued())
+			}
+		})
 	}
 }
