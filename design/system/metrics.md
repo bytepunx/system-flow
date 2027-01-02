@@ -1,6 +1,6 @@
 ---
 title: Flow metrics
-updated: 2027-01-01
+updated: 2027-01-02
 status: active
 topics: [cli, dashboard, analysis]
 ---
@@ -557,6 +557,31 @@ Each value is counted in the ISO week that holds it, from the window's start to 
 
 A repeat is counted only once the curator has listed the thread in an entry's `asked_again`, so this week's repeats read low until its next run, and a week no run has reached reads none at all. The rate counts every question to the operator, not only those an entry could have answered.
 
+## Overrule rate (S-1143)
+
+How often the operator overrules the delegate, in each class of decision, so that they can judge which classes to leave on ([ADR-0433](../adrs/0433-a-delegate-role-decides-for-the-operator-on-each-thread-that-awaits-them-except.md) § 12, [ADR-0438](../adrs/0438-flai-stats-reports-for-each-class-of-decision-the-decisions-the-delegate-made.md)). It is worked out from the threads alone: every one under `wip/threads`, whatever its status and its item, and whatever the report's type.
+
+| Term | What it is |
+|------|------------|
+| A decision | An entry flai reads as a decision of the delegate's. One in which the delegate leaves the thread is none, and neither is one by an author named `delegate` that flai did not write as a decision. Two decisions on one thread are two |
+| A decision in the window | One whose own time is from the window's start to the report's now, both included |
+| An overruled decision | One that the operator's `overrule` entry reverses, written at or before the report's now. Overruled more than once, it is one. A plain reply that disagrees does not overrule it |
+
+A decision overruled after the window it was made in counts as overruled in each later report whose window still holds the decision. So the rate of the same days can rise later. An overrule whose decision is outside the window counts nowhere.
+
+| Value | Definition | Precision |
+|-------|------------|-----------|
+| `overrules` | Present in every report. With no delegate, every count is 0 and there is no rate | |
+| `overrules.classes[]` | One entry for each of the nine classes, in ADR-0433's order, with `class`, `decisions`, `overruled`, and `rate` | |
+| `overrules.classes[].decisions` | The decisions in the window of the class. One of several classes counts in each of them | Whole count |
+| `overrules.classes[].overruled` | Those of them that are overruled | Whole count |
+| `overrules.classes[].rate` | `overruled` over `decisions`. Absent when `decisions` is 0: such a class has no rate | Not rounded |
+| `overrules.total` | `decisions`, `overruled`, and `rate` over all decisions in the window, each counted once. So the classes can add up to more. A decision of no class flai knows counts here alone | As above |
+
+`flai stats` prints the section under an `overrules` heading, one line per class and one for the total, `design  decisions 21 · overruled 3 · 14%`, the rate in whole percent and `–` for a class with no decisions. It prints nothing when the window holds no decision. A rate never stands without its count of decisions.
+
+A decision nobody looked at counts as not overruled, so a low rate is no proof that the decisions were right.
+
 ## Close-outs (S-0546)
 
 How the close-outs flai serve runs as jobs end, and how long they take ([ADR-0229](../adrs/0229-the-close-out-runs-as-a-flai-serve-job-the-story-s-agent-asks-for-with-the.md)): per week, the close-outs by verdict, those answered from the record apart, and the median and 85th percentile of the durations of those that ran. Every value comes from one source.
@@ -672,6 +697,7 @@ This table says what the dashboard draws, with a row for every chart, its first 
 | Digest | Stacked bar per week of the window, the threads opened to the operator per completed story: the repeats, `digest.weeks[].asked_again` over `stories_completed`, stacked on the rest, `threads_to_operator` less `asked_again` over `stories_completed`, so a bar's height is `per_story` | Beside the agent-waiting chart. A week without `per_story` is a gap, not 0. Beside it, the entries by status, `digest.entries`. Without `digest`, the chart says the flai on the host sends none ([Digest](#digest-s-0434), [ADR-0200](../adrs/0200-flai-stats-reports-per-week-the-threads-opened-to-the-operator-the-stories.md)) |
 | Strategic Cost | Stacked bar per day of the window, `strategic_days[].agents[].cost`, one series per role it carries, the planner, the orchestrator, the analyzer, and the curator first and each other role by name in the next palette slot; `cost_per_item` as a line; and as a dashed line the sum of `cost` over the window over the sum of `completed`, labelled with its share of `usage.cost` over `usage.items` | Of the report's type; no epic chosen. A star marks a day's cost estimated in part. No dashed line with nothing completed or nothing spent by the agents ([Strategic use per day](#strategic-use-per-day)) |
 | Strategic Use | Stacked bar per day of the window, `strategic_days[].agents[].seconds` in hours, one series per role it carries, in the Strategic Cost chart's order and colours; the mean cycle time, `cycle_time_seconds`, and the mean waiting of the items completed that day as lines, in hours | Of the report's type; no epic chosen. The mean waiting is the dashboard's, as [Strategic use per day](#strategic-use-per-day) defines it. A day with nothing completed has no point on the lines |
+| Overrule Rate | One bar per class of decision, `overrules.classes[]` in its order, side by side: the `rate` in percent, with `overruled` of `decisions` under its name. A dashed line at `overrules.total.rate`, labelled with the total's counts | Of every thread, whatever the type; no epic chosen. A class with no decisions has no bar and says so. The page says that a decision nobody looked at counts as not overruled. With no decision in the window it says so in place of the chart. Without `overrules`, the chart says the flai on the host sends none ([Overrule rate](#overrule-rate-s-1143), [ADR-0438](../adrs/0438-flai-stats-reports-for-each-class-of-decision-the-decisions-the-delegate-made.md)) |
 | Touches Drift | Stacked bar per story of `claims.drift[]` completed in the window, x its `completed` in `items[]`: `outside_count` and `unchanged_count`. On a second axis, `claims.weeks[].exact_share` per week | Cancelled stories left out. A week with no such story has no share, a gap, not 0. Without `claims.drift`, the chart says git could not be read |
 | CoD Outstanding | Stacked area per day of the window, `cost_of_delay.days[].outstanding`, one series per open state of the workflow, of kind neither `accepted` nor `cancelled`, in its order | Of the report's type. Beside it, the items without a value now, today's `days[].without_value` per column ([ADR-0112](../adrs/0112-flai-stats-counts-the-open-items-without-a-cost-of-delay-value-per-column-and.md)) |
 | CoD Incurred | Bar per week of the window, `cost_of_delay.weeks[].incurred`, with the running mean per week as a line: the sum from the window's first week to this one over the number of those weeks | Of the report's type. Beside it, the items without a value now, as on CoD Outstanding |
