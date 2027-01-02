@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 import {
 	AgentError,
 	AgentRegistry,
-	type AgentHub,
+	AgentHub,
 	ANALYZER,
 	ASSISTANT,
 	CLOSE_HELD,
@@ -68,16 +68,35 @@ type Flai = {
 	hello?: Record<string, unknown>;
 };
 
+/** How long a wait for the dashboard's side may take on a loaded host: less than vitest's own 5 s, so
+ * that a wait that fails says what it waited for. */
+const WAIT_MS = 4000;
+
+/** Each registry serve has put on a server, by the URL its flai dial: connect and sayHello wait for
+ * what the registry has done, which on a loaded host can come after what flai sees (I-0584). */
+const served = new Map<string, AgentRegistry>();
+
+/** Waits until check passes: what the dashboard's side does comes in its own time. */
+const eventually = (check: () => void) => vi.waitFor(check, { timeout: WAIT_MS, interval: 5 });
+
+/** Waits until the hub has let its flai go, which can be after flai has seen the connection close. */
+const gone = (hub: AgentHub) => eventually(() => expect(hub.status().connected).toBe(false));
+
 /** A registry on a real HTTP server, the way server.js wires it. */
 async function serve(registry: AgentRegistry) {
 	const server = http.createServer((_req, res) => res.end('ok'));
 	server.on('upgrade', (req, socket, head) => registry.handleUpgrade(req, socket, head));
 	await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
 	const port = (server.address() as AddressInfo).port;
-	return { server, url: `ws://127.0.0.1:${port}/agent`, port };
+	const url = `ws://127.0.0.1:${port}/agent`;
+	served.set(url, registry);
+	return { server, url, port };
 }
 
-/** The flai end of the handshake, with the key it believes in, for the named project. */
+/** The flai end of the handshake, with the key it believes in, for the named project. Resolves once the
+ * project's hub has a flai, or once this one's connection has closed, as a refused one's does, and
+ * rejects when neither comes within ms. A project whose last flai has just gone has one until its hub
+ * has let it go: wait for gone before connecting the next. */
 function connect(
 	url: string,
 	key: string,
@@ -87,7 +106,8 @@ function connect(
 	headers: Record<string, string> = {},
 	methods: string[] = REQUIRED_METHODS,
 	project: { key: string; name: string } = { key: 'harbour', name: 'Harbour' },
-	extra: Record<string, unknown> = {}
+	extra: Record<string, unknown> = {},
+	ms = WAIT_MS
 ): Promise<Flai> {
 	return new Promise((resolve, reject) => {
 		const ws = new WebSocket(url, { headers });
@@ -96,6 +116,32 @@ function connect(
 			requests: [],
 			closed: new Promise((r) => ws.on('close', (code) => r(code)))
 		};
+		const registry = served.get(url);
+		const settle = () => {
+			clearTimeout(timer);
+			registry?.off('connected', onConnected);
+		};
+		const done = () => {
+			settle();
+			resolve(flai);
+		};
+		const fail = (err: Error) => {
+			settle();
+			reject(err);
+			ws.terminate();
+		};
+		const onConnected = (key: string) => {
+			if (key === project.key) done();
+		};
+		const timer = setTimeout(
+			() =>
+				fail(
+					new Error(
+						`the registry neither took up project "${project.key}" nor closed its flai in ${ms} ms`
+					)
+				),
+			ms
+		);
 		const mine = 'c'.repeat(32);
 		let proven = false;
 		ws.on('open', () =>
@@ -122,7 +168,7 @@ function connect(
 				proven = true;
 				flai.hello = m.result;
 				if (m.result.proof !== proof(KEY, 'dashboard', mine, m.result.nonce))
-					return reject(new Error('the dashboard did not prove itself'));
+					return fail(new Error('the dashboard did not prove itself'));
 				ws.send(
 					JSON.stringify({
 						jsonrpc: '2.0',
@@ -130,47 +176,72 @@ function connect(
 						params: { proof: proof(key, 'flai', m.result.nonce, mine) }
 					})
 				);
-				return setTimeout(() => resolve(flai), 30);
+				// peek, not hub, which would make the project known
+				if (registry?.peek(project.key)?.status().connected) done();
+				else registry?.on('connected', onConnected);
+				return;
 			}
 			flai.requests.push(m);
 			if (m.method === '$/cancel') return;
 			const result = answer(m);
 			if (result !== undefined) ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }));
 		});
-		ws.on('error', reject);
-		ws.on('unexpected-response', (_req, res) => reject(new Error(`status ${res.statusCode}`)));
+		ws.on('close', done);
+		ws.on('error', fail);
+		ws.on('unexpected-response', (_req, res) => fail(new Error(`status ${res.statusCode}`)));
 	});
 }
 
 /** A flai that only says hello, as a refused one gets no further: how the dashboard closed, and
- * everything it sent first. No release stamp unless params gives one. */
-function sayHello(
+ * everything it sent first. No release stamp unless params gives one. Resolves once the registry no
+ * longer counts a connection as unproven: it refuses one more than its limit with 429. */
+async function sayHello(
 	url: string,
 	params: Record<string, unknown>
 ): Promise<{ code: number; reason: string; messages: unknown[] }> {
-	return new Promise((resolve, reject) => {
-		const ws = new WebSocket(url);
-		const messages: unknown[] = [];
-		ws.on('open', () =>
-			ws.send(
-				JSON.stringify({
-					jsonrpc: '2.0',
-					id: 'hello',
-					method: 'hello',
-					params: {
-						protocol: PROTOCOL,
-						nonce: 'c'.repeat(32),
-						flai: '9.9.9',
-						project: { key: 'harbour', name: 'Harbour' },
-						methods: REQUIRED_METHODS,
-						...params
-					}
-				})
-			)
-		);
-		ws.on('message', (data) => messages.push(JSON.parse(data.toString())));
-		ws.on('close', (code, reason) => resolve({ code, reason: reason.toString(), messages }));
-		ws.on('error', reject);
+	const registry = served.get(url) as unknown as { unproven: number };
+	const refused = await new Promise<{ code: number; reason: string; messages: unknown[] }>(
+		(resolve, reject) => {
+			const ws = new WebSocket(url);
+			const messages: unknown[] = [];
+			ws.on('open', () =>
+				ws.send(
+					JSON.stringify({
+						jsonrpc: '2.0',
+						id: 'hello',
+						method: 'hello',
+						params: {
+							protocol: PROTOCOL,
+							nonce: 'c'.repeat(32),
+							flai: '9.9.9',
+							project: { key: 'harbour', name: 'Harbour' },
+							methods: REQUIRED_METHODS,
+							...params
+						}
+					})
+				)
+			);
+			ws.on('message', (data) => messages.push(JSON.parse(data.toString())));
+			ws.on('close', (code, reason) => resolve({ code, reason: reason.toString(), messages }));
+			ws.on('error', reject);
+		}
+	);
+	await eventually(() => expect(registry.unproven).toBe(0));
+	return refused;
+}
+
+/** A loaded host: the dashboard's side hears each connection close ms after it has closed. */
+function hearClosesLate(ms: number) {
+	const registry = AgentRegistry.prototype as unknown as { handshake(ws: WebSocket): void };
+	const handshake = registry.handshake;
+	vi.spyOn(registry, 'handshake').mockImplementation(function (this: AgentRegistry, ws) {
+		const emit = ws.emit.bind(ws) as (event: string | symbol, ...args: unknown[]) => boolean;
+		ws.emit = (event: string | symbol, ...args: unknown[]) => {
+			if (event !== 'close') return emit(event, ...args);
+			setTimeout(() => emit(event, ...args), ms);
+			return true;
+		};
+		handshake.call(this, ws);
 	});
 }
 
@@ -178,6 +249,7 @@ describe('AgentRegistry and AgentHub', () => {
 	const cleanup: (() => void)[] = [];
 	afterEach(() => {
 		for (const f of cleanup.splice(0)) f();
+		vi.restoreAllMocks();
 	});
 	async function setup(opt: RegistryOptions = {}) {
 		const registry = new AgentRegistry(KEY, { peerKeys: [release.pem], stamp: DASHBOARD, ...opt });
@@ -188,6 +260,54 @@ describe('AgentRegistry and AgentHub', () => {
 		});
 		return { registry, hub: registry.hub('harbour'), ...s };
 	}
+
+	// I-0584: the dashboard's side can hear of a close, and take a flai up, after flai has gone on.
+	it('connect resolves only once the registry has taken the flai up, however late (I-0584)', async () => {
+		const adopt = AgentHub.prototype.adopt;
+		vi.spyOn(AgentHub.prototype, 'adopt').mockImplementation(async function (
+			this: AgentHub,
+			...args
+		) {
+			await new Promise((r) => setTimeout(r, 300)); // a loaded host
+			return adopt.apply(this, args);
+		});
+		const { hub, url } = await setup();
+		const flai = await connect(url, KEY);
+		cleanup.push(() => flai.ws.terminate());
+		expect(hub.status().connected).toBe(true);
+	});
+
+	it('connect rejects, naming the project, when the registry never takes the flai up (I-0584)', async () => {
+		vi.spyOn(AgentHub.prototype, 'adopt').mockResolvedValue(false);
+		const { url } = await setup();
+		await expect(
+			connect(url, KEY, undefined, {}, REQUIRED_METHODS, undefined, {}, 300)
+		).rejects.toThrow('neither took up project "harbour" nor closed its flai in 300 ms');
+	});
+
+	it('sayHello resolves only once the registry has let the connection go, so none in a row is refused with 429 (I-0584)', async () => {
+		hearClosesLate(300);
+		const { url } = await setup({ maxUnproven: 2 });
+		for (let i = 0; i < 3; i++) expect((await sayHello(url, {})).code).toBe(CLOSE_UNSIGNED);
+	});
+
+	it('a candidate that closed leaves the list once its hub hears of it, however late (I-0584)', async () => {
+		hearClosesLate(300);
+		const { registry, url } = await setup();
+		const offered = await connect(
+			url,
+			KEY,
+			undefined,
+			{},
+			['import.preview', 'import.run'],
+			{ key: 'import-widget', name: 'widget' },
+			{ kind: 'candidate' }
+		);
+		offered.ws.terminate();
+		await offered.closed;
+		expect(registry.list().map((p) => p.key)).toEqual(['harbour', 'import-widget']);
+		await eventually(() => expect(registry.list().map((p) => p.key)).toEqual(['harbour']));
+	});
 
 	it('says 503 until a flai has proven itself, then asks it named methods for its project', async () => {
 		const { hub, url } = await setup();
@@ -350,6 +470,7 @@ describe('AgentRegistry and AgentHub', () => {
 		const first = await connect(url, KEY, () => ({ from: 'first' }));
 		first.ws.close();
 		await first.closed;
+		await gone(hub);
 		const second = await connect(url, KEY, () => ({ from: 'second' }));
 		cleanup.push(() => second.ws.terminate());
 		await expect(hub.ask('project.info')).resolves.toEqual({ from: 'second' });
@@ -364,8 +485,7 @@ describe('AgentRegistry and AgentHub', () => {
 		(
 			flai.ws as unknown as { _receiver: { removeAllListeners: (e: string) => void } }
 		)._receiver.removeAllListeners('ping');
-		await new Promise((r) => setTimeout(r, 200));
-		expect(hub.status().connected).toBe(false);
+		await gone(hub);
 	});
 
 	it("passes on flai's word that a file changed, and says when a flai has connected", async () => {
@@ -391,8 +511,7 @@ describe('AgentRegistry and AgentHub', () => {
 		await new Promise((r) => setTimeout(r, 50));
 		expect(events).toEqual(['connected', 'wip/kanban/stories/S-0001-a.md']);
 		flai.ws.terminate();
-		await new Promise((r) => setTimeout(r, 50));
-		expect(events.at(-1)).toBe('gone');
+		await eventually(() => expect(events.at(-1)).toBe('gone'));
 	});
 
 	// S-0154: an agent starting or ending changes no file, and flai serve says so of itself.
@@ -830,7 +949,7 @@ describe('AgentRegistry and AgentHub', () => {
 		expect(missing).toContain('accept.run');
 		expect(missing).not.toContain('board.get');
 		old.ws.terminate();
-		await new Promise((r) => setTimeout(r, 30));
+		await gone(hub);
 		const current = await connect(url, KEY);
 		cleanup.push(() => current.ws.terminate());
 		expect(hub.status().missing).toEqual([]);
@@ -846,8 +965,7 @@ describe('AgentRegistry and AgentHub', () => {
 		expect(hub.offered()).toEqual(offered);
 		expect(hub.status()).not.toHaveProperty('methods');
 		flai.ws.terminate();
-		await new Promise((r) => setTimeout(r, 30));
-		expect(hub.offered()).toBeNull();
+		await eventually(() => expect(hub.offered()).toBeNull());
 	});
 
 	it('names flai 1.136.0 as the release that brings run.status (S-1031)', () => {
@@ -933,8 +1051,7 @@ describe('AgentRegistry and AgentHub', () => {
 
 		// losing one project's connection does not touch the other's
 		first.ws.terminate();
-		await new Promise((r) => setTimeout(r, 30));
-		expect(registry.hub('harbour').status().connected).toBe(false);
+		await gone(registry.hub('harbour'));
 		expect(registry.hub('quay').status().connected).toBe(true);
 
 		expect(registry.list().map((p) => p.key)).toEqual(['harbour', 'quay']);
@@ -1000,8 +1117,7 @@ describe('AgentRegistry and AgentHub', () => {
 
 		offered.ws.terminate();
 		await offered.closed;
-		await new Promise((r) => setTimeout(r, 20));
-		expect(registry.list().map((p) => p.key)).toEqual(['harbour']);
+		await eventually(() => expect(registry.list().map((p) => p.key)).toEqual(['harbour']));
 	});
 
 	// S-0121: flai serve says `removed` before it drops a project that left its registry. The
@@ -1022,10 +1138,11 @@ describe('AgentRegistry and AgentHub', () => {
 		await quay.closed;
 		harbour.ws.terminate();
 		await harbour.closed;
-		await new Promise((r) => setTimeout(r, 20));
-		expect(registry.list()).toEqual([
-			expect.objectContaining({ key: 'harbour', connected: false })
-		]);
+		await eventually(() =>
+			expect(registry.list()).toEqual([
+				expect.objectContaining({ key: 'harbour', connected: false })
+			])
+		);
 		expect(registry.solo()).toBe(registry.peek('harbour'));
 
 		const back = await connect(url, KEY, () => ({ name: 'Quay' }), {}, REQUIRED_METHODS, {
@@ -1248,8 +1365,7 @@ describe('the registry under FLAIOVER_ALLOW_UNSIGNED', () => {
 		const flai = await unstamped(url);
 		flai.ws.terminate();
 		await flai.closed;
-		await new Promise((r) => setTimeout(r, 20));
-		expect(hub.status().connected).toBe(false);
+		await gone(hub);
 		expect(hub.status().unsigned).toBeUndefined();
 		expect(registry.list()[0].unsigned).toBeUndefined();
 	});
@@ -1278,7 +1394,7 @@ describe('the registry under FLAIOVER_ALLOW_UNSIGNED', () => {
 		expect(hub.status()).toMatchObject({ connected: true, signed: true, unsigned: ['dashboard'] });
 		signed.ws.terminate();
 		await signed.closed;
-		await new Promise((r) => setTimeout(r, 20));
+		await gone(hub);
 		await unstamped(url);
 		expect(hub.status()).toMatchObject({
 			connected: true,
