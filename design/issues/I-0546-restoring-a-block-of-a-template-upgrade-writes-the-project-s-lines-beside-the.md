@@ -6,7 +6,7 @@ status: open
 count: 2
 first_reported: 2026-12-25T05:14:38Z
 last_reported: 2026-12-30T12:12:10Z
-updated: 2026-12-30T12:12:10Z
+updated: 2027-01-02T09:00:30Z
 ---
 
 # I-0546 Restoring a block of a template upgrade writes the project's lines beside the template lines they replaced, and the file can then be approved and landed
@@ -25,3 +25,5 @@ Project: broadkeep.
 Upgrading 1.1.92 to 1.1.105, a convention file's front matter ended up with the date key twice, the project's line and the template's line, after its block was approved as on disk. The file was approved, then finish failed flai check --strict on the duplicate key. The assistant removed the template's line by hand.
 
 ## Remediation
+
+Story S-1213 remediates this issue, created from it at 2027-01-02T09:00:30Z.
