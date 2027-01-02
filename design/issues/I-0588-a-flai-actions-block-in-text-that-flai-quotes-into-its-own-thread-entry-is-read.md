@@ -6,7 +6,7 @@ status: open
 count: 1
 first_reported: 2026-12-30T05:54:15Z
 last_reported: 2026-12-30T05:54:15Z
-updated: 2026-12-30T05:54:15Z
+updated: 2027-01-02T09:00:36Z
 ---
 
 # I-0588 A flai-actions block in text that flai quotes into its own thread entry is read back as the entry's actions, so a move's reason written by someone else can put a button in front of the operator
@@ -27,3 +27,5 @@ Read at 0da81042c, not run. flai/internal/threads/threads.go: withActions (lines
 ## Remediation
 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
+
+Story S-1218 remediates this issue, created from it at 2027-01-02T09:00:36Z.
