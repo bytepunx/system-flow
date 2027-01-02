@@ -33,6 +33,7 @@ type app struct {
 	errOut     io.Writer
 	runner     execx.Runner
 	log        *slog.Logger // structured events on errOut, see design/conventions/logging.md
+	process    bool         // the app of the flai process, whose logger is slog's default too; see initLogger
 
 	stdinIsTerminal *bool                             // tests override terminal detection
 	prompter        *prompt.Prompter                  // tests answer prompts; the terminal otherwise
@@ -64,11 +65,22 @@ type app struct {
 
 // Execute runs the CLI and returns the process exit code.
 func Execute() int {
-	return run(os.Args[1:], os.Stdout, os.Stderr)
+	return newProcessApp(os.Stdout, os.Stderr).execute(os.Args[1:])
 }
 
+// newProcessApp is the app of the flai process, the one app whose logger
+// becomes slog's default.
+func newProcessApp(out, errOut io.Writer) *app {
+	return &app{out: out, errOut: errOut, process: true}
+}
+
+// run runs the CLI as Execute does, but leaves slog's default logger alone.
 func run(args []string, out, errOut io.Writer) int {
-	a := &app{out: out, errOut: errOut}
+	return (&app{out: out, errOut: errOut}).execute(args)
+}
+
+// execute runs args on the app's command tree and returns the exit code.
+func (a *app) execute(args []string) int {
 	root := newRootCmdWith(a)
 	root.SetArgs(args)
 	return a.exitCode(root.Execute())
@@ -118,8 +130,13 @@ func (a *app) initLogger() {
 	}
 	a.log = logx.New(a.errOut, opt)
 	// Packages with no logger of their own warn through the default, such as
-	// a listing that reads past fields this flai does not know (S-0181).
-	slog.SetDefault(a.log)
+	// a listing that reads past fields this flai does not know (S-0181). Only
+	// the process's app sets it: the default is one for the whole process, so
+	// a test's app that set it would have the commands of the tests beside it
+	// write to its stderr buffer while it reads the buffer (I-0634).
+	if a.process {
+		slog.SetDefault(a.log)
+	}
 }
 
 func newRootCmd(out, errOut io.Writer) *cobra.Command {
