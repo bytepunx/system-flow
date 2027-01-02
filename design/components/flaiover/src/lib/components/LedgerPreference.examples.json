@@ -1,0 +1,289 @@
+{
+  "examples": [
+    {
+      "name": "From two threads, and a strike that flai carries out",
+      "props": {
+        "line": {
+          "key": "P-03",
+          "kind": "preference",
+          "verdict": "Add no dependency for one function.",
+          "classes": [],
+          "about": "Which library reads the dates",
+          "when": "2027-01-02",
+          "thread": "TH-0012",
+          "title": "Which library reads the dates",
+          "href": "/items/S-0009?thread=TH-0012",
+          "anchor": { "path": "wip/kanban/stories/S-0009-read-the-dates.md", "item": "S-0009" },
+          "item": null,
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": null,
+          "preference": {
+            "id": "P-03",
+            "rule": "Add no dependency for one function.",
+            "applies": "An option would add a dependency that only one function needs.",
+            "since": "2027-01-02",
+            "threads": ["TH-0012", "TH-0015"]
+          },
+          "card": {
+            "question": null,
+            "options": [],
+            "recommendation": null,
+            "source": null,
+            "overrule": {
+              "at": "2027-01-02T10:00:00Z",
+              "by": "dana",
+              "answer": "Write it with the standard library. We do not add a package for **one** call."
+            },
+            "built": null,
+            "effects": null,
+            "missing": []
+          }
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/preferences/P-03/strike",
+          "method": "POST",
+          "body": { "id": "P-03", "struck": true, "committed": true, "commit": "3f2a1b9", "warnings": [] }
+        }
+      ]
+    },
+    {
+      "name": "Struck, but the record is not committed",
+      "props": {
+        "line": {
+          "key": "P-03",
+          "kind": "preference",
+          "verdict": "Add no dependency for one function.",
+          "classes": [],
+          "about": "Which library reads the dates",
+          "when": "2027-01-02",
+          "thread": "TH-0012",
+          "title": "Which library reads the dates",
+          "href": "/threads?thread=TH-0012",
+          "anchor": { "path": "design/system/overview.md" },
+          "item": null,
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": null,
+          "preference": {
+            "id": "P-03",
+            "rule": "Add no dependency for one function.",
+            "applies": "An option would add a dependency that only one function needs.",
+            "since": "2027-01-02",
+            "threads": ["TH-0012"]
+          },
+          "card": null
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/preferences/P-03/strike",
+          "method": "POST",
+          "body": {
+            "id": "P-03",
+            "struck": true,
+            "committed": false,
+            "commit_error": "the main checkout has staged changes of its own",
+            "warnings": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Struck already, which flai refuses",
+      "props": {
+        "line": {
+          "key": "P-03",
+          "kind": "preference",
+          "verdict": "Add no dependency for one function.",
+          "classes": [],
+          "about": "Which library reads the dates",
+          "when": "2027-01-02",
+          "thread": "TH-0012",
+          "title": "Which library reads the dates",
+          "href": "/threads?thread=TH-0012",
+          "anchor": { "path": "design/system/overview.md" },
+          "item": null,
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": null,
+          "preference": {
+            "id": "P-03",
+            "rule": "Add no dependency for one function.",
+            "applies": "An option would add a dependency that only one function needs.",
+            "since": "2027-01-02",
+            "threads": ["TH-0012"]
+          },
+          "card": null
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/preferences/P-03/strike",
+          "method": "POST",
+          "status": 400,
+          "body": { "error": "P-03 was struck already, on 2027-01-02 by dana" }
+        }
+      ]
+    },
+    {
+      "name": "The answer to the strike is lost",
+      "props": {
+        "line": {
+          "key": "P-03",
+          "kind": "preference",
+          "verdict": "Add no dependency for one function.",
+          "classes": [],
+          "about": "Which library reads the dates",
+          "when": "2027-01-02",
+          "thread": "TH-0012",
+          "title": "Which library reads the dates",
+          "href": "/threads?thread=TH-0012",
+          "anchor": { "path": "design/system/overview.md" },
+          "item": null,
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": null,
+          "preference": {
+            "id": "P-03",
+            "rule": "Add no dependency for one function.",
+            "applies": "An option would add a dependency that only one function needs.",
+            "since": "2027-01-02",
+            "threads": ["TH-0012"]
+          },
+          "card": null
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/preferences/P-03/strike",
+          "method": "POST",
+          "status": 502,
+          "body": { "error": "the host flai went away before it answered" }
+        }
+      ]
+    },
+    {
+      "name": "A flai too old to strike from the dashboard",
+      "props": {
+        "line": {
+          "key": "P-03",
+          "kind": "preference",
+          "verdict": "Add no dependency for one function.",
+          "classes": [],
+          "about": "Which library reads the dates",
+          "when": "2027-01-02",
+          "thread": "TH-0012",
+          "title": "Which library reads the dates",
+          "href": "/threads?thread=TH-0012",
+          "anchor": { "path": "design/system/overview.md" },
+          "item": null,
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": null,
+          "preference": {
+            "id": "P-03",
+            "rule": "Add no dependency for one function.",
+            "applies": "An option would add a dependency that only one function needs.",
+            "since": "2027-01-02",
+            "threads": ["TH-0012"]
+          },
+          "card": null
+        },
+        "writable": true
+      },
+      "answers": [
+        {
+          "path": "/api/preferences/P-03/strike",
+          "method": "POST",
+          "status": 501,
+          "body": { "error": "method not found: preference.strike" }
+        },
+        { "path": "/api/host", "body": { "host_enabled": true } }
+      ]
+    },
+    {
+      "name": "No day, and its thread is gone",
+      "props": {
+        "line": {
+          "key": "P-03",
+          "kind": "preference",
+          "verdict": "Add no dependency for one function.",
+          "classes": [],
+          "about": "TH-0012, which is no longer there",
+          "when": "",
+          "thread": "TH-0012",
+          "title": "",
+          "href": "/threads?thread=TH-0012",
+          "anchor": { "path": "" },
+          "item": null,
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": null,
+          "preference": {
+            "id": "P-03",
+            "rule": "Add no dependency for one function.",
+            "applies": "An option would add a dependency that only one function needs.",
+            "since": "",
+            "threads": ["TH-0012"]
+          },
+          "card": {
+            "question": null,
+            "options": [],
+            "recommendation": null,
+            "source": null,
+            "overrule": null,
+            "built": null,
+            "effects": null,
+            "missing": ["the thread it came from, TH-0012, is no longer there"]
+          }
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Read only, on a phone",
+      "props": {
+        "line": {
+          "key": "P-03",
+          "kind": "preference",
+          "verdict": "Add no dependency for one function.",
+          "classes": [],
+          "about": "Which library reads the dates",
+          "when": "2027-01-02",
+          "thread": "TH-0012",
+          "title": "Which library reads the dates",
+          "href": "/threads?thread=TH-0012",
+          "anchor": { "path": "design/system/overview.md" },
+          "item": null,
+          "marks": [],
+          "why": null,
+          "overrulable": false,
+          "overrule": null,
+          "preference": {
+            "id": "P-03",
+            "rule": "Add no dependency for one function.",
+            "applies": "An option would add a dependency that only one function needs.",
+            "since": "2027-01-02",
+            "threads": ["TH-0012", "TH-0015"]
+          },
+          "card": null
+        },
+        "writable": false
+      },
+      "width": 375
+    }
+  ]
+}
