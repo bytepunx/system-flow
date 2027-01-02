@@ -75,11 +75,14 @@ func mustPreference(t *testing.T, root string, args ...string) string {
 
 // S-1139 criterion 3: the operator's entry is stated and the delegate's
 // inferred, list prints those that apply, with --all the struck ones, as text
-// and as JSON, and only the operator's strike carries their name.
+// and as JSON, and only the operator's strike carries their name: the author
+// the configuration gives, set here because flai otherwise writes the account
+// that runs the test there (I-0642).
 func TestPreferenceListsAddsAndStrikes(t *testing.T) {
 	repo := preferenceProject(t)
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
 	sessionOf(t, nil)
+	mustRun(t, repo.Root, "config", "set", "author", "sam")
 	if out := mustPreference(t, repo.Root, "list", "--all"); !strings.Contains(out, "no preference applies") {
 		t.Errorf("list with no record: %s", out)
 	}
@@ -94,7 +97,7 @@ func TestPreferenceListsAddsAndStrikes(t *testing.T) {
 		t.Errorf("the delegate's add: %s", out)
 	}
 	sessionOf(t, nil)
-	if out := mustPreference(t, repo.Root, "strike", "p-1", "--reason", "too strict"); !strings.Contains(out, "struck P-01") || !strings.Contains(out, "by alex: too strict") {
+	if out := mustPreference(t, repo.Root, "strike", "p-1", "--reason", "too strict"); !strings.Contains(out, "struck P-01") || !strings.Contains(out, "by sam: too strict") {
 		t.Errorf("strike: %s", out)
 	}
 	if out := mustPreference(t, repo.Root, "list"); strings.Contains(out, "P-01") || !strings.Contains(out, "P-02 (inferred, 2") || !strings.Contains(out, "applies: both would do") {
@@ -111,7 +114,7 @@ func TestPreferenceListsAddsAndStrikes(t *testing.T) {
 	if err := json.Unmarshal([]byte(mustPreference(t, repo.Root, "list", "--all", "--json")), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Path != preferencesRecord || !got.Exists || len(got.Entries) != 1 || got.Entries[0].Kind != preferences.Inferred || len(got.Struck) != 1 || got.Struck[0].By != "alex" || got.Struck[0].Reason != "too strict" {
+	if got.Path != preferencesRecord || !got.Exists || len(got.Entries) != 1 || got.Entries[0].Kind != preferences.Inferred || len(got.Struck) != 1 || got.Struck[0].By != "sam" || got.Struck[0].Reason != "too strict" {
 		t.Errorf("list --all --json: %+v", got)
 	}
 }
