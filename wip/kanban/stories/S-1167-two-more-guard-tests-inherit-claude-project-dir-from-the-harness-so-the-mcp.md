@@ -3,16 +3,19 @@ id: S-1167
 type: story
 nature: improvement
 title: Two more guard tests inherit CLAUDE_PROJECT_DIR from the harness, so the MCP test tool fails them
-status: in-progress
+status: review
 owner: alex
 created: 2027-01-02T08:59:27Z
-updated: 2027-01-02T12:26:09Z
+updated: 2027-01-02T12:44:52Z
 transitions:
   - to: ready
     at: 2027-01-02T12:08:14Z
     by: orchestrator
   - to: in-progress
     at: 2027-01-02T12:26:09Z
+    by: agent-S-1167
+  - to: review
+    at: 2027-01-02T12:44:52Z
     by: agent-S-1167
 tags: [cli]
 topics: [testing, guard]
@@ -27,20 +30,36 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 409
-  estimated: true
-  priced_by: estimate
+  seconds: 1129
+  priced_by: harness
   turns:
     - day: 2027-01-02
       test_runs: 3
-      work: 6
+      work: 36
+  subagents:
+    - type: cold-reader
+      runs: 1
+      calls: 0
+      cost: 0
+      last: 2027-01-02T12:44:33Z
+    - type: verifier
+      runs: 1
+      calls: 4
+      cost: 0.2231
+      last: 2027-01-02T12:41:19Z
   models:
     - model: claude-opus-5-6
-      input: 20
-      output: 82
-      cache_read: 1332587
-      cache_write: 278350
-      cost: 1.3386
+      input: 82
+      output: 15934
+      cache_read: 11590821
+      cache_write: 332412
+      cost: 5.2965
+    - model: claude-sonnet-5-6
+      input: 12
+      output: 5783
+      cache_read: 139186
+      cache_write: 60536
+      cost: 0.2231
   strategic:
     - kind: planner
       seconds: 102
@@ -79,6 +98,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T12:02:22Z
+evidence:
+  - criterion: The cause I-0633 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 67873b924d0652a234ef63dc4824325daaa4abc4
+    files: [flai/cmd/cmd_test.go, flai/cmd/guard_roles_test.go, flai/cmd/guard_test.go, flai/cmd/guard_decides_test.go]
+    test: "TestTheGuardsTestsDoNotReadTheSessionsProject, failing for all three tests before the fix; the MCP tool test and the close-out's go-test tier pass flai/cmd"
+    by: agent-S-1167
+    at: 2027-01-02T12:44:47Z
+  - criterion: "I-0633 is closed with `flai issue close I-0633 --reason` saying what fixed it"
+    commit: 67873b924d0652a234ef63dc4824325daaa4abc4
+    files: [design/issues/I-0633-two-more-guard-tests-inherit-claude-project-dir-from-the-harness-so-the-mcp.md, design/issues/summary.md]
+    test: "the issue's status is closed with the fix under Remediation, and summary.md no longer lists it; the close-out's check passed"
+    by: agent-S-1167
+    at: 2027-01-02T12:44:47Z
 ---
 # S-1167 Two more guard tests inherit CLAUDE_PROJECT_DIR from the harness, so the MCP test tool fails them
 
@@ -87,8 +119,8 @@ finalized:
 This story remediates [I-0633](../../../design/issues/I-0633-two-more-guard-tests-inherit-claude-project-dir-from-the-harness-so-the-mcp.md), "Two more guard tests inherit CLAUDE_PROJECT_DIR from the harness, so the MCP test tool fails them". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0633 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0633 is closed with `flai issue close I-0633 --reason` saying what fixed it
+- [x] The cause I-0633 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0633 is closed with `flai issue close I-0633 --reason` saying what fixed it
 
 ## Tasks
 - T-5044 The tests of flai/cmd start without the session's CLAUDE_PROJECT_DIR, and a test reproduces the three failures

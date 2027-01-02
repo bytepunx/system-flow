@@ -3,15 +3,42 @@ id: T-5018
 type: task
 nature: remediation
 title: The story page's Agent pane keeps a refused Retry's words and steps when flai no longer shows the agent, the guide says so, and I-0582 is closed
-status: backlog
+status: done
 parent: S-1159
 owner: alex
 created: 2027-01-02T11:22:21Z
-updated: 2027-01-02T11:22:21Z
-transitions: []
+updated: 2027-01-02T12:43:24Z
+transitions:
+  - to: ready
+    at: 2027-01-02T12:39:37Z
+    by: agent-S-1159
+  - to: in-progress
+    at: 2027-01-02T12:39:37Z
+    by: agent-S-1159
+  - to: done
+    at: 2027-01-02T12:43:24Z
+    by: agent-S-1159
 stream: S-1159
 tags: [flaiover]
 touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0582-a-refused-retry-on-a-story-s-page-shows-nothing-when-the-agent-host-action-was.md, design/issues/summary.md]
+usage:
+  source: log
+  seconds: 227
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 12
+      output: 2155
+      cache_read: 1686221
+      cache_write: 38450
+      cost: 0.688
+    - model: claude-sonnet-5-6
+      input: 14
+      output: 8229
+      cache_read: 267402
+      cache_write: 82326
+      cost: 0.3149
 ---
 # T-5018 The story page's Agent pane keeps a refused Retry's words and steps when flai no longer shows the agent, the guide says so, and I-0582 is closed
 

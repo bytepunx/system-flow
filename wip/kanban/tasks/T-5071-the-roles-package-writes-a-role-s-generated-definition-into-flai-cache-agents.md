@@ -7,7 +7,7 @@ status: backlog
 parent: S-1174
 owner: alex
 created: 2027-01-02T12:37:32Z
-updated: 2027-01-02T12:37:32Z
+updated: 2027-01-02T12:37:56Z
 transitions: []
 stream: S-1174
 tags: [cli]
@@ -17,7 +17,7 @@ touches: [flai/internal/roles/write.go, flai/internal/roles/write_test.go, flai/
 
 ## Work
 
-It waits for no task. T2 of the plan, the look of `flai serve`, needs what this task moves.
+It waits for no task. T-5072, the look of `flai serve`, needs what this task moves.
 
 Today `roleDefinitionWrite` in `flai/cmd/role.go` generates the definitions, writes them, and prints the commands that make the links. `flai serve` cannot call it there.
 
@@ -30,7 +30,7 @@ Today `roleDefinitionWrite` in `flai/cmd/role.go` generates the definitions, wri
 ## Done when
 
 - [ ] Tests in `write_test.go` cover a missing file, a file that differs, and one that is the same, which is not written again.
-- [ ] They cover the failures too: a role that lacks its description, a folder that cannot be made, and a file that cannot be written. In each, the other roles are written and the error names the role and the file.
+- [ ] They cover a role that lacks its description and a file that cannot be written: the other roles are written, and the error names the role and the file. They cover a folder that cannot be made, where nothing is written and the error names the folder.
 - [ ] They cover a role file that does not parse: the built-in role's definition is the baseline's, as `flai serve` runs it.
 - [ ] `TestRoleDefinitionWriteWritesIntoTheCache` passes unchanged.
 

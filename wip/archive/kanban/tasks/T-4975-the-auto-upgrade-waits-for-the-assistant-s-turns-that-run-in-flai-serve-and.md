@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 152
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 26
-      cache_read: 337157
-      cache_write: 11345
-      cost: 0.2902
+      input: 57
+      output: 2272
+      cache_read: 339868
+      cache_write: 19812
+      cost: 0.2721
 ---
 # T-4975 The auto-upgrade waits for the assistant's turns that run in flai serve, and none starts once the host is asked
 

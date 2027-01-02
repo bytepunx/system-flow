@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2713.9646
-accrued_seconds: 310902
-tasks_completed: 694
-last_run: 2027-01-02T12:35:05Z
+accrued_cost: 2732.4059
+accrued_seconds: 311955
+tasks_completed: 699
+last_run: 2027-01-02T12:53:31Z
 ---
 
 # Planner activity
@@ -5538,3 +5538,43 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1173, T-5067, T-5068, T-5069, T-5070
 - Seconds: 411
 - Cost: 3.9391 USD, estimated
+
+### 2027-01-02T12:38:46Z
+
+- Summary: Planned S-1174 (flai serve writes a role's definition again itself when its role file changes): created T-5071, T-5072, and T-5073 in three layers, revisited no tasks as it had none, set 22 touches, a 1h14m forecast, and a cost of delay of 10 USD a week, and opened TH-1908 with the plan, which needs no answer.
+- Trigger: backlog
+- Items: S-1174, T-5071, T-5072, T-5073
+- Seconds: 199
+- Cost: 3.6698 USD, estimated
+
+### 2027-01-02T12:42:17Z
+
+- Summary: Planned S-1175 (the review page loads the rest of a cut patch itself, in place of `git diff` in a shell): created T-5074, T-5075, and T-5076 as three layers, revisited no tasks as it had none, set its tags, topics, 19 file touches, a 1h forecast, and a cost of delay value of 10 USD a week, and summarised the plan on TH-1909, which asks nothing.
+- Trigger: backlog
+- Items: S-1175, T-5074, T-5075, T-5076
+- Seconds: 203
+- Cost: 3.2661 USD, estimated
+
+### 2027-01-02T12:45:55Z
+
+- Summary: Planned S-1176 (the log link in the assistant chat's failed-turn notice): created tasks T-5077, T-5078, T-5079 and T-5080 in four layers, revisited no tasks as it had none, set its touches, tags, topics, a 1h15m forecast and a cost of delay of 10 USD a week, and summarised the plan on TH-1910, which needs no answer to go ahead.
+- Trigger: backlog
+- Items: S-1176, T-5077, T-5078, T-5079, T-5080
+- Seconds: 211
+- Cost: 3.9889 USD, estimated
+
+### 2027-01-02T12:49:57Z
+
+- Summary: Planned S-1177 (a project removed on the dashboard's Projects page comes back with its Serve button): created tasks T-5081, T-5082, T-5083, and T-5084 in three layers, revisited none since it had none, set its tags, topics, 23 file touches, a 1h5m forecast, and a cost of delay of 12.50 USD a week, and opened TH-1911 with the plan, whose one change to today's behaviour is that Remove is turned off on the last connected project.
+- Trigger: backlog
+- Items: S-1177, T-5081, T-5082, T-5083, T-5084
+- Seconds: 235
+- Cost: 3.8807 USD, estimated
+
+### 2027-01-02T12:53:31Z
+
+- Summary: Replanned S-1176 as the orchestrator asked on TH-1910, creating no new tasks: revised T-5077, T-5078 and T-5079 so an agent run's log is read as entries through `log.entries`, a read no agent may make, and a turn's log opens only while the assistant is on; left T-5080 unchanged; updated the story's touches, planning notes and forecast (1h30m, from 1h15m; cost of delay stays 10 USD a week); and proposed on TH-1910 a separate story for `agent.stream`, which already lets any agent read the assistant's newest turn.
+- Trigger: reply TH-1910
+- Items: S-1176, T-5077, T-5078, T-5079
+- Seconds: 205
+- Cost: 3.6358 USD, estimated

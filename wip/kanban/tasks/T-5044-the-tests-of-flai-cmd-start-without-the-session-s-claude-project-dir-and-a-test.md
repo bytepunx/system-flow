@@ -23,16 +23,22 @@ tags: [cli]
 touches: [flai/cmd/cmd_test.go, flai/cmd/guard_test.go, flai/cmd/guard_roles_test.go, flai/cmd/guard_decides_test.go]
 usage:
   source: log
-  seconds: 375
+  seconds: 376
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
       input: 8
-      output: 20
-      cache_read: 1021240
-      cache_write: 132610
-      cost: 0.9588
+      output: 1542
+      cache_read: 1121681
+      cache_write: 32169
+      cost: 0.5126
+    - model: claude-sonnet-5-6
+      input: 12
+      output: 5783
+      cache_read: 139186
+      cache_write: 60536
+      cost: 0.2231
 ---
 # T-5044 The tests of flai/cmd start without the session's CLAUDE_PROJECT_DIR, and a test reproduces the three failures
 

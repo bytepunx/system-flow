@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 3214.1973
-accrued_seconds: 1714127
-tasks_completed: 7770
-last_run: 2027-01-02T12:36:32Z
+accrued_cost: 3223.3405
+accrued_seconds: 1715052
+tasks_completed: 7789
+last_run: 2027-01-02T12:52:29Z
 ---
 
 # Orchestrator activity
@@ -54445,6 +54445,139 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 45
 - Cost: 0.1595 USD, estimated
 
+### 2027-01-02T12:37:17Z
+
+- Summary: The story that lets the dashboard write the ADR index and the issues summary again (S-1173) is planned and finalized. It can't go to ready yet because that column is full. You have nothing to do for it.
+- Items: none
+- Seconds: 45
+- Cost: 0.5173 USD, estimated
+
+### 2027-01-02T12:37:58Z
+
+- Summary: Published the ADR story on the story agent's role files (S-0997): policy threshold met, 1 accepted unreleased story at or over the count of 1 (value 30.88 USD a week). release_publish released the template 1.2.0 to 1.3.0 and pushed v1.3.0; no other component and no repository tag.
+- Items: S-0997
+- Seconds: 38
+- Cost: 0.4127 USD, estimated
+
+### 2027-01-02T12:38:34Z
+
+- Summary: Changed nothing on the board. S-1173 (the dashboard writes the ADR index and issues summary again) was already approved and finalized, its thread TH-1907 resolved; it is rank 14 of the candidates by wsjf at 8.45/h and waits in the backlog, since ready is full at 10 of 10 and already in wsjf order. Left S-1174 a draft while its planner runs, and S-1120 and S-1123 drafts as TH-1826 decides. Nothing is in review.
+- Items: S-1173
+- Seconds: 36
+- Cost: 0.1563 USD, estimated
+
+### 2027-01-02T12:39:16Z
+
+- Summary: I published the decision record that turns the story agent and its sub-agents into role files (S-0997) as template version 1.3.0. The release was due because one accepted story was waiting and your threshold is one.
+- Items: none
+- Seconds: 42
+- Cost: 0.2088 USD, estimated
+
+### 2027-01-02T12:39:58Z
+
+- Summary: Answered TH-1908, citing design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md § Decision
+- Items: S-1174
+- Seconds: 35
+- Cost: 0.5776 USD, estimated
+
+### 2027-01-02T12:40:44Z
+
+- Summary: Approved the plan of S-1174, the story that has flai serve keep the strategic agents' generated definitions up to date, resolved its thread TH-1908, and finalized it: three tasks in three layers, forecast 1h14m, 10 USD a week. It is candidate 15 by wsjf at 8.11/h and waits in the backlog.
+- Items: S-1174, TH-1908
+- Seconds: 46
+- Cost: 0.5086 USD, estimated
+
+### 2027-01-02T12:41:18Z
+
+- Summary: Promoted S-0998, the story that renders the story agent's prompts from a role file, to ready: first candidate by wsjf at 88.24/h, and ready had room at 9 of 10. Applied the wsjf order, which puts it first, ahead of S-1166 at 46.88/h. Ready is now full at 10 of 10.
+- Items: S-0998
+- Seconds: 34
+- Cost: 0.1723 USD, estimated
+
+### 2027-01-02T12:41:59Z
+
+- Summary: S-1174, the story that has `flai serve` keep the strategic agents' generated definitions up to date, is approved and no longer a draft. It waits in the backlog because the ready column is full, and nothing here needs an answer from you.
+- Items: none
+- Seconds: 41
+- Cost: 0.1581 USD, estimated
+
+### 2027-01-02T12:43:00Z
+
+- Summary: Answered TH-1909, citing design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md § Decision
+- Items: S-1175
+- Seconds: 54
+- Cost: 0.9104 USD, estimated
+
+### 2027-01-02T12:43:48Z
+
+- Summary: Approved the plan of S-1175, the story that lets the review page load the rest of a cut patch itself, resolved its thread TH-1909, and finalized it: three tasks in three layers, forecast 1h, 10 USD a week. It is candidate 13 by wsjf at 10/h and waits in the backlog, since ready is full at 10 of 10 and already in wsjf order. S-1174, the story that has flai serve keep the roles' definitions up to date, was approved and finalized by the run before; it is candidate 15 at 8.11/h.
+- Items: S-1175, S-1174, TH-1909
+- Seconds: 48
+- Cost: 0.5277 USD, estimated
+
+### 2027-01-02T12:44:29Z
+
+- Summary: The plan for S-1175, the story that lets the review page load the rest of a large change itself, is approved, and the story is no longer a draft. Nothing here needs an answer from you.
+- Items: none
+- Seconds: 41
+- Cost: 0.1433 USD, estimated
+
+### 2027-01-02T12:46:36Z
+
+- Summary: Enqueued S-1148 (the auto-upgrade waits for an assistant's answer, and a cut answer no longer blames the operator) at 43b946b4e, first and only in the queue, for the validating lane to land: the close-out passed at that head, the accept preview lists no blocker, and a verifier found both criteria met. Value 32.50 USD a week, forecast 43m. It had been in review since 12:38 and no run had taken it up.
+- Items: S-1148
+- Seconds: 121
+- Cost: 1.6086 USD, estimated
+
+### 2027-01-02T12:47:43Z
+
+- Summary: Answered TH-1910, citing design/adrs/0374-the-dashboard-reaches-the-operator-s-assistant-through-five-host-methods-reads.md § 1. Reads
+- Items: S-1176
+- Seconds: 67
+- Cost: 1.3322 USD, estimated
+
+### 2027-01-02T12:48:21Z
+
+- Summary: Asked for two corrections to the plan of S-1176 (the log link under a failed assistant answer opens in words) on TH-1910, citing ADR-0374: the log's entries need a read no agent may call, in place of a parameter on agent.stream, and a turn's log is refused while the assistant is off. Left S-1176 a draft, though flai promote --drafts lists it complete (rank 2 by wsjf, value 10 USD a week, forecast 1h15m), and TH-1910 open so that flai serve starts its planner on the reply. S-1175 (the review page loads the rest of a cut patch) was approved and finalized by the run before, TH-1909 resolved; it is candidate 13 by wsjf at 10/h. Promoted nothing: ready is full at 10 of 10 and already in wsjf order. flai guard refused one read, flai serve agents; not retried.
+- Items: S-1176, S-1175
+- Seconds: 38
+- Cost: 0.2377 USD, estimated
+
+### 2027-01-02T12:49:17Z
+
+- Summary: Nothing here needs an answer from you. One plan went back to its planner for two corrections, one finished story is on its way to main, and the plan for the large-diff story was already approved.
+- Items: none
+- Seconds: 56
+- Cost: 0.1528 USD, estimated
+
+### 2027-01-02T12:50:28Z
+
+- Summary: Answered TH-1911, citing design/adrs/0029-the-dashboard-reaches-a-project-only-through-flai-on-the-host.md
+- Items: S-1177
+- Seconds: 62
+- Cost: 0.8640 USD, estimated
+
+### 2027-01-02T12:51:19Z
+
+- Summary: Approved the plan of S-1177, which brings a removed project back from the dashboard, on TH-1911, resolved that thread, and finalized the story: flai listed the draft as complete, second by wsjf, with a value of 12.50 USD a week and a forecast of 1h5m. Not promoted: ready is full, 10 of 10.
+- Items: S-1177
+- Seconds: 51
+- Cost: 0.2158 USD, estimated
+
+### 2027-01-02T12:51:53Z
+
+- Summary: Left S-1176, the fix for the log link under a failed assistant answer, as a draft, though flai lists it as complete (10 USD a week, 1h15m): its tasks do not yet have the two corrections asked for on TH-1910, that no agent may read a turn's log and that it is not readable while the assistant is off. flai serve starts its planner on that reply.
+- Items: S-1176
+- Seconds: 34
+- Cost: 0.2184 USD, estimated
+
+### 2027-01-02T12:52:29Z
+
+- Summary: S-1177, which lets the dashboard bring back a project you removed, is planned and no longer a draft. S-1176, which makes the log link under a failed assistant answer open, is still a draft while its planner corrects the plan. You don't need to do anything for either.
+- Items: none
+- Seconds: 36
+- Cost: 0.2206 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -56338,6 +56471,16 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Needs: none
 
 ### 2027-01-02T12:34:24Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T12:42:44Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2027-01-02T12:45:04Z
 
 - Call: `flai serve agents`
 - Needs: none

@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 117
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 16
-      output: 56
-      cache_read: 866686
-      cache_write: 89527
-      cost: 0.7961
+      input: 156
+      output: 6234
+      cache_read: 932531
+      cache_write: 54360
+      cost: 0.7467
+    - model: claude-sonnet-5-6
+      input: 34
+      output: 17642
+      cache_read: 1031239
+      cache_write: 190062
+      cost: 0.7548
 ---
 # T-4974 An ADR says the auto-upgrade waits for the assistant's turns in flai serve, and that a turn flai serve's stop cuts says so
 

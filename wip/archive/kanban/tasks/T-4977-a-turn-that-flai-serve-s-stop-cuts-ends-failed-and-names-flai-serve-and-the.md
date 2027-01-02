@@ -24,16 +24,16 @@ touches: [flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.g
 after: [T-4975]
 usage:
   source: log
-  seconds: 187
+  seconds: 194
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 16
-      output: 59
-      cache_read: 1671902
-      cache_write: 22435
-      cost: 1.4107
+      input: 276
+      output: 11046
+      cache_read: 1652361
+      cache_write: 96321
+      cost: 1.3231
 ---
 # T-4977 A turn that flai serve's stop cuts ends failed and names flai serve and the upgrade, never the operator, and I-0536 is closed
 

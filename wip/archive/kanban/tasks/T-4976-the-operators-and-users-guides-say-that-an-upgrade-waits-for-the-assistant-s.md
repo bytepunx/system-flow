@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 263
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 12
-      output: 112
-      cache_read: 1102496
-      cache_write: 26661
-      cost: 0.9402
+      input: 184
+      output: 7362
+      cache_read: 1101184
+      cache_write: 64192
+      cost: 0.8817
 ---
 # T-4976 The operators' and users' guides say that an upgrade waits for the assistant's answer, and what a cut answer says
 

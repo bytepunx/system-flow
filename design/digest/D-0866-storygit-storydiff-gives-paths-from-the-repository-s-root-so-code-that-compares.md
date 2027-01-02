@@ -9,7 +9,7 @@ date: 2027-01-02
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-5074]
 ---
 
 # D-0866 storygit.StoryDiff gives paths from the repository's root, so code that compares them with a project's path finds the project's folder first with git rev-parse --show-prefix, as storygit.WorkflowFileIn does, else a project in a folder passes the check

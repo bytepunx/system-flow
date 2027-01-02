@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 746.9335
-accrued_seconds: 134561
-tasks_completed: 527
-last_run: 2027-01-02T12:37:23Z
+accrued_cost: 748.3650
+accrued_seconds: 135071
+tasks_completed: 528
+last_run: 2027-01-02T12:45:58Z
 ---
 
 # Curator activity
@@ -4226,3 +4226,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0703, D-0827, D-0835, D-0843, D-0864, D-0877
 - Seconds: 672
 - Cost: 1.2499 USD, estimated
+
+### 2027-01-02T12:45:58Z
+
+- Summary: Curation is finished: took in S-0997 (the decision to make the story's agent, the explorer and the verifier role files), merging it into D-0591 (a story's own ADR, accepted on its branch but not yet on main, is amended in place); wrote no new entry, and left out S-0997's other decisions, which are progress or already in ADR-0440; S-1160 (the dashboard connection tests that failed under load) and its issue I-0584 needed nothing more, since D-0554, D-0827 and D-0835 already held them from an earlier run; absorbed nothing, having run a design search on all 143 active titles, judged most by the headings it returned, and compared only D-0768, D-0810, D-0815 and D-0827 with the text of their closest ADRs; `flai digest compact` compacted nothing and updated the citers of D-0866.
+- Trigger: accepted S-0997
+- Items: D-0591, D-0866
+- Seconds: 510
+- Cost: 1.4315 USD, estimated

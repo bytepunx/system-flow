@@ -3,10 +3,10 @@ id: S-1148
 type: story
 nature: remediation
 title: flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator
-status: in-progress
+status: done
 owner: alex
 created: 2027-01-02T08:59:06Z
-updated: 2027-01-02T12:32:49Z
+updated: 2027-01-02T12:54:43Z
 transitions:
   - to: ready
     at: 2027-01-02T10:29:54Z
@@ -14,6 +14,15 @@ transitions:
   - to: in-progress
     at: 2027-01-02T11:38:57Z
     by: agent-S-1148
+  - to: review
+    at: 2027-01-02T12:38:44Z
+    by: agent-S-1148
+  - to: validate
+    at: 2027-01-02T12:47:38Z
+    by: flai
+  - to: done
+    at: 2027-01-02T12:54:43Z
+    by: orchestrator
 tags: [cli]
 topics: [assistant, agents]
 touches: [design/adrs/README.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/serve.go, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md, design/adrs/0441-the-auto-upgrade-waits-for-the-assistant-s-turns-from-the-dashboard-as-it-waits.md, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, docs/operators/runbooks/update.md, design/issues/I-0662-an-assistant-turn-s-start-and-end-write-no-agent-event-to-the-inbox-s-event-log.md, design/system/kluster.md, flai/internal/closeout/closeout.go, flai/internal/hostapi/kluster.go, flai/internal/kluster/request.go, flai/internal/mcpserver/kluster.go, flai/internal/mcpserver/verify.go, design/system/workflow.md]
@@ -27,20 +36,31 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 804
-  estimated: true
-  priced_by: estimate
+  seconds: 3596
+  priced_by: harness
   turns:
     - day: 2027-01-02
-      test_runs: 7
-      work: 27
+      test_runs: 10
+      work: 43
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 21
+      cost: 1.139
+      last: 2027-01-02T12:33:05Z
   models:
     - model: claude-opus-5-6
-      input: 72
-      output: 398
-      cache_read: 5485273
-      cache_write: 553428
-      cost: 5.0278
+      input: 1845
+      output: 73750
+      cache_read: 11031852
+      cache_write: 643082
+      cost: 8.8334
+    - model: claude-sonnet-5-6
+      input: 52
+      output: 26624
+      cache_read: 1556234
+      cache_write: 286821
+      cost: 1.139
   strategic:
     - kind: planner
       seconds: 237
@@ -53,15 +73,21 @@ usage:
           cache_write: 303324
           cost: 3.7357
     - kind: orchestrator
-      seconds: 127
+      seconds: 248
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 28
-          output: 245
-          cache_read: 1200095
-          cache_write: 165005
-          cost: 1.7359
+          input: 46
+          output: 446
+          cache_read: 2101368
+          cache_write: 298121
+          cost: 3.0337
+        - model: claude-sonnet-5-6
+          input: 16
+          output: 108
+          cache_read: 513509
+          cache_write: 117838
+          cost: 0.3108
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 13m
@@ -79,6 +105,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T10:29:17Z
+evidence:
+  - criterion: The cause I-0536 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 43b946b4e3163a8f44ff35a7e0eef1e1d418dd8c
+    files: [flai/internal/serve/upgrade.go, flai/internal/serve/assistanthost.go, flai/internal/serve/assistant.go, flai/internal/serve/serve.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/assistant_test.go]
+    test: "TestTheUpgradeWaitsForTheAssistantsTurns and TestATurnFlaiServeCutsOffSaysSo, which fail without the fix, and TestASendIsRefusedOnceTheHostIsAskedForTheUpgrade; flai verify passed at the head"
+    by: agent-S-1148
+    at: 2027-01-02T12:38:31Z
+  - criterion: "I-0536 is closed with `flai issue close I-0536 --reason` saying what fixed it"
+    commit: 5e94df7efe31def069369be48f21d6147c03430c
+    files: [design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md]
+    test: I-0536 is closed with its reason, and flai check --strict passes
+    by: agent-S-1148
+    at: 2027-01-02T12:38:33Z
 ---
 # S-1148 flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator
 
@@ -87,8 +126,8 @@ finalized:
 This story remediates [I-0536](../../../design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md), "flai serve's auto-upgrade restart kills an assistant turn in progress and records it as stopped by the operator". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0536 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0536 is closed with `flai issue close I-0536 --reason` saying what fixed it
+- [x] The cause I-0536 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0536 is closed with `flai issue close I-0536 --reason` saying what fixed it
 
 ## Tasks
 - T-4974 An ADR says the auto-upgrade waits for the assistant's turns in flai serve, and that a turn flai serve's stop cuts says so
@@ -120,3 +159,16 @@ Cost of delay inputs set by flai from I-0536. time_lost_per_cycle 13m: 15m per o
 **Cost of delay.** flai's 32.50 USD a week stands: 13 minutes lost per weekly cycle at 150 USD an hour. It rests on one occurrence.
 
 **After.** None. S-1119 and S-1128 move some of the same files to packages of their own, and neither writes anything this story reads.
+- 2027-01-02T12:47:38Z: moved to validate: approved by orchestrator at 2027-01-02T12:46:30Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: e1d770f0b70c3c98717bc5b9033144610a2c5fb7
+- Lane: S-1148-20270102T124739Z
+- Enqueued verified: 43b946b4e3163a8f44ff35a7e0eef1e1d418dd8c
+- At: 2027-01-02T12:54:43Z
+
+Verdict: both criteria are met at 43b946b4e3163a8f44ff35a7e0eef1e1d418dd8c; the findings are minor and none leaves a criterion unmet.
+
+- 1: flai/internal/serve/upgrade.go, flai/internal/serve/assistanthost.go, flai/internal/serve/serve.go, flai/internal/serve/assistant.go, flai/internal/serve/assistanthost_test.go, flai/internal/serve/assistant_test.go
+- 2: design/issues/I-0536-flai-serve-s-auto-upgrade-restart-kills-an-assistant-turn-in-progress-and.md, design/issues/summary.md

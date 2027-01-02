@@ -3,14 +3,20 @@ id: S-1159
 type: story
 nature: remediation
 title: A refused Retry on a story's page shows nothing when the agent host action was turned off after the page loaded
-status: ready
+status: review
 owner: alex
 created: 2027-01-02T08:59:18Z
-updated: 2027-01-02T12:36:52Z
+updated: 2027-01-02T12:50:19Z
 transitions:
   - to: ready
     at: 2027-01-02T11:48:16Z
     by: orchestrator
+  - to: in-progress
+    at: 2027-01-02T12:39:11Z
+    by: agent-S-1159
+  - to: review
+    at: 2027-01-02T12:50:19Z
+    by: agent-S-1159
 tags: [flaiover]
 topics: [agents, dashboard]
 touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0582-a-refused-retry-on-a-story-s-page-shows-nothing-when-the-agent-host-action-was.md, design/issues/summary.md]
@@ -23,9 +29,37 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 673
+  priced_by: harness
+  turns:
+    - day: 2027-01-02
+      test_runs: 1
+      work: 47
+  subagents:
+    - type: cold-reader
+      runs: 1
+      calls: 0
+      cost: 0
+      last: 2027-01-02T12:50:00Z
+    - type: verifier
+      runs: 1
+      calls: 5
+      cost: 0.3149
+      last: 2027-01-02T12:43:54Z
+  models:
+    - model: claude-opus-5-6
+      input: 100
+      output: 17843
+      cache_read: 13960712
+      cache_write: 318341
+      cost: 5.6961
+    - model: claude-sonnet-5-6
+      input: 14
+      output: 8229
+      cache_read: 267402
+      cache_write: 82326
+      cost: 0.3149
   strategic:
     - kind: planner
       seconds: 134
@@ -64,6 +98,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2027-01-02T11:26:39Z
+evidence:
+  - criterion: The cause I-0582 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 624dc402582b7a7fb8c660304ea13ba74348cba8
+    files: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts]
+    test: "StoryAgent.svelte.test.ts, 'of a Retry, the agent action turned off after the page loaded': six tests that fail on main's component and pass here"
+    by: agent-S-1159
+    at: 2027-01-02T12:49:55Z
+  - criterion: "I-0582 is closed with `flai issue close I-0582 --reason` saying what fixed it"
+    commit: 624dc402582b7a7fb8c660304ea13ba74348cba8
+    files: [design/issues/I-0582-a-refused-retry-on-a-story-s-page-shows-nothing-when-the-agent-host-action-was.md, design/issues/summary.md]
+    test: I-0582's status is closed with its reason, summary.md no longer lists it, and flai check --strict passed in the close-out
+    by: agent-S-1159
+    at: 2027-01-02T12:49:55Z
 ---
 # S-1159 A refused Retry on a story's page shows nothing when the agent host action was turned off after the page loaded
 
@@ -72,8 +119,8 @@ finalized:
 This story remediates [I-0582](../../../design/issues/I-0582-a-refused-retry-on-a-story-s-page-shows-nothing-when-the-agent-host-action-was.md), "A refused Retry on a story's page shows nothing when the agent host action was turned off after the page loaded". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0582 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0582 is closed with `flai issue close I-0582 --reason` saying what fixed it
+- [x] The cause I-0582 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0582 is closed with `flai issue close I-0582 --reason` saying what fixed it
 
 ## Tasks
 - T-5018 The story page's Agent pane keeps a refused Retry's words and steps when flai no longer shows the agent, the guide says so, and I-0582 is closed
