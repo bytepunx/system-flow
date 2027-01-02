@@ -8,8 +8,6 @@ wip_limits:
   review: 2
   validate: 1
 order:
-  - S-1141
-  - S-1143
   - S-0241
   - S-1014
 placed:

@@ -3,15 +3,18 @@ id: S-1143
 type: story
 nature: feature
 title: flai stats reports how often the operator overrules the delegate in each class, and the dashboard shows it
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:45:01Z
-updated: 2027-01-02T06:32:38Z
+updated: 2027-01-02T06:33:06Z
 transitions:
   - to: ready
     at: 2027-01-01T03:02:19Z
     by: alex
+  - to: in-progress
+    at: 2027-01-02T06:33:06Z
+    by: agent-S-1143
 tags: [cli, dashboard]
 topics: [metrics, orchestration]
 touches: [design/system/metrics.md, design/adrs/README.md, flai/internal/metrics/overrules.go, flai/internal/metrics/metrics.go, flai/cmd/stats.go, flaiover/src/lib/strategic.ts, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/internal/metrics/overrules_test.go, flai/internal/metrics/testdata/good.stats.golden.json, flai/internal/metrics/testdata/windows.golden.json, flai/internal/statsread/testdata/good-report.json, flaiover/src/lib/strategic.test.ts, flaiover/src/lib/viz/catalog.ts, flaiover/src/lib/viz/catalog.test.ts, flaiover/src/lib/viz/charts.ts, flaiover/src/lib/viz/charts.test.ts, flaiover/src/lib/viz/explain.ts, flaiover/src/lib/viz/explain.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flai/cmd/stats_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/index.md]

@@ -3,15 +3,18 @@ id: S-1141
 type: story
 nature: feature
 title: The dashboard has a page for the decision ledger, where the operator opens a line for detail and overrules it
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:59Z
-updated: 2027-01-02T06:32:38Z
+updated: 2027-01-02T06:33:00Z
 transitions:
   - to: ready
     at: 2027-01-01T03:00:33Z
     by: alex
+  - to: in-progress
+    at: 2027-01-02T06:33:00Z
+    by: agent-S-1141
 tags: [dashboard]
 topics: [threads]
 touches: [flaiover/src/routes/ledger/+page.svelte, flaiover/src/lib/ledger.ts, flaiover/src/lib/ledger.test.ts, flaiover/src/lib/components/LedgerCard.svelte, flaiover/src/lib/components/LedgerCard.svelte.test.ts, flaiover/src/lib/sitemenu.ts, design/components/LedgerCard.examples.json, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flaiover.md, design/components/flaiover/src/lib/components/LedgerCard.examples.json, flaiover/src/routes/ledger/ledger.svelte.test.ts, flaiover/src/routes/api/ledger/+server.ts, flaiover/src/routes/api/ledger/ledger.test.ts, "flaiover/src/routes/api/threads/[id]/overrule/+server.ts", "flaiover/src/routes/api/preferences/[id]/strike/+server.ts", flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo-forget.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/components/LedgerPreference.svelte, flaiover/src/lib/components/LedgerPreference.svelte.test.ts, design/components/flaiover/src/lib/components/LedgerPreference.examples.json, flaiover/src/lib/ledger.svelte.ts, flaiover/src/lib/ledger.svelte.test.ts, flaiover/src/lib/components/LedgerBadge.svelte, flaiover/src/lib/components/NavRail.svelte, flaiover/src/lib/components/NavRail.svelte.test.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/routes/+layout.svelte, flaiover/src/routes/layout.svelte.test.ts, flaiover/e2e/ledger.e2e.ts, docs/operators/index.md]
