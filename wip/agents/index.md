@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2027-01-02T01:22:51Z
+updated: 2027-01-02T01:23:19Z
 ---
 
 # Active streams
@@ -8,6 +8,7 @@ updated: 2027-01-02T01:22:51Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | ready | agent-S-1014 | 2026-12-21T04:37:26Z |
+| [S-1140](S-1140.md) | flai ledger lists what needs the operator, what was decided for them, and what is done, and flai thread overrule reverses a decision | in-progress | agent-S-1140 | 2027-01-02T01:23:19Z |
 | [S-1144](S-1144.md) | The operator-text guards do not run when only a page, a refusal's source, or the shell list changes | review | agent-S-1144 | 2027-01-02T01:11:50Z |
 
 ## Strategic agents

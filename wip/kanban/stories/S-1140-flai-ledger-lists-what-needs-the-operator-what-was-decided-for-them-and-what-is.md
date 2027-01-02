@@ -3,15 +3,18 @@ id: S-1140
 type: story
 nature: feature
 title: flai ledger lists what needs the operator, what was decided for them, and what is done, and flai thread overrule reverses a decision
-status: ready
+status: in-progress
 parent: E-0046
 owner: alex
 created: 2027-01-01T01:44:58Z
-updated: 2027-01-02T01:22:51Z
+updated: 2027-01-02T01:23:19Z
 transitions:
   - to: ready
     at: 2027-01-01T03:00:18Z
     by: alex
+  - to: in-progress
+    at: 2027-01-02T01:23:19Z
+    by: agent-S-1140
 tags: [cli, dashboard, template]
 topics: [threads, orchestration, roles, permissions, digest]
 touches: [flai/internal/roles/baseline/delegate.md, template/root/design/workflows/roles/delegate.md, design/workflows/roles/delegate.md, flai/cmd/ledger.go, flai/cmd/thread_overrule.go, flai/internal/ledger/ledger.go, flai/internal/threads/threads.go, flai/internal/sendback/sendback.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/writes_streams.go, flai/internal/guard/guard_rules.go, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/threads/overrule.go, flai/internal/threads/overrule_test.go, flai/internal/threads/threads_test.go, flai/internal/threads/decide.go, flai/internal/threads/decide_test.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/replan_test.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/digest/answer.go, flai/internal/digest/answer_test.go, flai/internal/digest/onanswer_test.go, flai/internal/overrule/overrule.go, flai/internal/overrule/overrule_test.go, flai/internal/overrule/draft.go, flai/internal/overrule/draft_test.go, flai/internal/preferences/preferences.go, flai/internal/preferences/preferences_test.go, flai/internal/agreement/agreement_test.go, flai/internal/roles/conditions.go, flai/internal/roles/conditions_test.go, flai/internal/serve/delegate.go, flai/internal/serve/delegate_test.go, flai/internal/roles/baseline_test.go, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/ledger/ledger_test.go, flai/internal/ledger/card.go, flai/internal/ledger/card_test.go, flai/internal/hostapi/ledger.go, flai/internal/hostapi/ledger_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/reads_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flaiover/src/lib/server/agent.ts, design/system/workflow.md, docs/operators/index.md, template/CHANGELOG.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, flai/internal/guard/decides.go, flai/internal/guard/decides_test.go, flai/internal/guard/preferences.go, flai/internal/guard/preferences_test.go, flai/internal/guard/delegate_test.go, flai/cmd/guard.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, docs/users/flai-reference.md, flai/cmd/ledger_test.go, flai/cmd/thread_overrule_test.go, flai/cmd/thread.go, flai/cmd/root.go, docs/operators/settings.md]

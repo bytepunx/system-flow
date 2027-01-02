@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.114 - 2027-01-02
+
+- S-1137 The delegate waives criteria, answers permission prompts, and agrees to the acceptance of a story that changes a protected path (patch).
 - S-1137 `design/workflows/roles/delegate.md`: the delegate allows or denies a permission prompt, waives criteria on a thread that asks for it, and agrees to the acceptance of a story that changes a protected path, with `thread_decide` or `flai thread decide` (ADR-0433). It leaves each to the operator when it concerns what defines the delegate or its settings. Turn the class `waivers` or `protected_paths` off to keep them for yourself. They need the flai release that carries S-1137: an older one refuses the forms.
 - S-1137 `design/workflows/roles/orchestrator.md` and `design/conventions/strategic-agents.md`: with `accept_reviews` on, the orchestrator asks the delegate on a thread with `ask_acceptance` before it accepts a story that changes a protected path. It asks the operator alone about one that changes the workflow file or anything under `roles.delegate` in `system-flow.yaml`, which the new blocker `delegate_settings` holds. They need the flai release that carries S-1137.
 - S-1137 `design/conventions/work-management.md` and `design/conventions/delegation.md`: a criterion may be waived by the delegate as well as by the operator.
