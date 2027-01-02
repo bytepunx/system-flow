@@ -1,7 +1,7 @@
 ---
 id: ADR-0440
 title: "The story's agent, the explorer, and the verifier are built-in role files in ADR-0207's format, rendered and judged from the main branch's copy above a floor in Go"
-status: proposed
+status: accepted
 date: 2027-01-02
 supersedes: []
 superseded_by: []
@@ -27,7 +27,7 @@ Two constraints shape the answer. The host's flai is older than the main branch 
 
 **The story's agent is a built-in role file, `design/workflows/roles/story.md`, in ADR-0207's format: its front matter names its definition, one start template per situation, the sub-agents it may hand work to, its grants, its triggers, its restart limit, its task loop, and its hand-off before review; its body is its definition's prompt, with the baseline marker and `## Project additions`. The explorer and the verifier are built-in sub-agent role files, `explore.md` and `verify.md`, whose harness definitions flai generates. Every reader takes the copy on the main branch, read with git, and a floor in Go holds the story's agent and its sub-agents whatever a file says. A project with no file runs the baseline flai carries, which renders today's prompts byte for byte.** This refines ADR-0060, ADR-0107, ADR-0207, ADR-0236, ADR-0250, ADR-0368, and [ADR-0413](0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md) as the sections below say; the rest of each stands.
 
-Each of the six choices in E-0040's Notes is decided here as its recommendation, provisionally. `## Choices for the operator` gives each with its alternatives, and the operator's answer is recorded there. Where the operator answers otherwise, the § that states the choice changes with the answer before this ADR is accepted.
+Each of the six choices in E-0040's Notes was settled on TH-1898, by the delegate's decision in the operator's place (ADR-0433). `## Choices for the operator` gives each with the answer and the alternatives passed over. Choice 2's answer differs from the draft's recommendation, and §4 and §14 carry it.
 
 ### 1. Three kinds of role file, and the names they take
 
@@ -82,7 +82,9 @@ A call entry is ADR-0207 §2's: the call's name, or `{call: <name>, when: <condi
 
 ### 4. A file flai cannot read, or reads only in part
 
-- **A file that does not parse.** A story role whose file does not parse, or breaks a rule `flai check` reports as `roles.file` other than an unknown name, refuses the start: `flai serve` starts no agent for the story, and logs and says why, naming the file and `flai check`. It does not fall back to the baseline, as `roles.Builtin` does for a strategic role, since the baseline could grant the story's agent more than the project's file does. A session already under way when the file breaks is held by the guard to its floor (§11) and to today's rules for a story's agent in Go, not to the baseline's grants, until the file parses again; it can then close what it has in hand, and nothing the floor refuses passes.
+- **A file that does not parse.** A story role whose file does not parse, or breaks a rule `flai check` reports as `roles.file` other than an unknown name, refuses the start: `flai serve` starts no agent for the story, and logs and says why. It does not fall back to the baseline, as `roles.Builtin` does for a strategic role, since the baseline could grant the story's agent more than the project's file does.
+- **The way out of a broken file** (TH-1898). While the main branch's `story.md` does not parse, no story's agent starts, so no story can repair it. The operator corrects the file, or reverts the commit that broke it, on the main branch. The refusal to start says so, naming the file and the parse error, and `flai check` in the close-out keeps such a file from landing in the first place.
+- **A session already under way when the file breaks** keeps, until the file parses again, only these calls (TH-1898): the reads every agent has; edits in its own story's worktree; and what closes the work in hand, such as `task_done`, `stream_state`, `test`, `verify`, `criteria_tick`, and its own threads and conversations (`thread_reply`, `thread_open` on its story, `message_reply`). The floor (§11) holds throughout, and every other call is refused, naming the file and its error.
 - **A name an older flai does not know** (TH-1536), such as a field, a situation, a part, a template field, a trigger, a step, or a condition that a later story of E-0040 adds. flai passes over it with a warning in its log and still starts the agent, as ADR-0427 has it for the workflow file, and `flai check` still fails on it, so a misspelled name cannot land.
   - An unknown field of the front matter is passed over.
   - A situation's template that names a field this flai does not know renders the baseline's template for that situation instead. A `### Start prompt: <situation>` addition that does is left out.
@@ -264,6 +266,8 @@ The floor is what `flai guard` refuses in Go whatever a role file, a sub-agent f
 | `flai assistant`, and the host API's assistant methods | Every session flai serve starts and every sub-agent | S-0970 |
 | A change of an item's `role` field (§13) | Every session flai serve starts and every sub-agent | New, S-1005 |
 
+The rows on `flai thread confirm`, `decide`, and `overrule`, on the preferences, and on the delegate's classes restate what the guard holds today under ADR-0433 and the operator's answer on TH-1835; this ADR adds nothing to the delegate's powers.
+
 What stays open: on the host, a story's agent can still read the token's file with its harness's Read tool, which the guard does not hook, and be served as the operator's session is ([I-0590](../issues/I-0590-on-the-host-a-role-can-read-the-project-s-mcp-token-with-its-harness-s-read.md)). In a container the mount of ADR-0413 §7 closes it. The rules of a story's agent's own flow stay in Go too, such as its `wait_for_events` refused while a sub-agent runs (S-0285): they are no grant.
 
 ### 12. Which copy every reader uses
@@ -293,8 +297,9 @@ A name that is no story role's file, the project's or the baseline's, is reporte
 
 ### 14. Upgrade and acceptance
 
-- **Upgrade** (choice 2). `story.md`, `explore.md`, and `verify.md` follow `board.md`'s rule (ADR-0301 §8): `flai upgrade` adds each when the project lacks it and never changes it afterwards, and says when the template's baseline moved, so that the operator carries the change over in a story. A situation, a part, or a field the project's file lacks renders or runs the baseline's, so a file from before a new situation keeps working. The strategic role files keep ADR-0207 §8's merge.
-- **Acceptance.** A story whose branch changes a file under `design/workflows/`, the story role, the sub-agent files, the strategic role files (`delegate.md` among them), the formulas, and `board.md`, is accepted by the operator alone: never by the orchestrator, the merge queue, or an agreement of the delegate's (ADR-0433 §7). The dashboard's saves take such a file only on a story's branch, as they take `board.md` (ADR-0301 §7). Today only `design/workflows/board.md` is operator-only in code (`flai/internal/preview/accept.go`, `flai/internal/mergequeue/eligible.go`, `flai/internal/docedit/docedit.go`); S-1000 widens the rule to the folder, which closes I-0514 and I-0637.
+- **Upgrade** (choice 2, TH-1898). `flai upgrade` adds `story.md`, `explore.md`, and `verify.md` when the project lacks them. It replaces one that still matches the hash the lock records for what the template last gave, as it replaces an ordinary template file today, and it keeps one the project changed and reports that the template's baseline moved, so that the operator can carry the change over in a story. Text added below the marker, under `## Project additions`, counts as a change: such a file is kept whole, with its baseline text too, and reported. A situation, a part, or a field a kept file lacks renders or runs the baseline's, so a file from before a new situation keeps working. The strategic role files keep ADR-0207 §8's merge.
+- **Acceptance** (choice 2, TH-1898). A story whose branch changes a file under `design/workflows/` is accepted by the operator alone, never by the orchestrator or the merge queue: the story role, the sub-agent files, the strategic role files, the formulas, and `board.md`. Only the index files named `README.md` there are left out, since flai loads none of them as a role or a formula. The dashboard's saves take such a file only on a story's branch, as they take `board.md` (ADR-0301 §7). Today only `design/workflows/board.md` is operator-only in code (`flai/internal/preview/accept.go`, `flai/internal/mergequeue/eligible.go`, `flai/internal/docedit/docedit.go`); S-1000 widens the rule to the folder, which closes I-0514 and I-0637.
+- **The delegate.** This ADR adds no rule about the delegate's role file, settings, or powers. `delegate.md` is held as every file of the folder is. What is already decided stands: the delegate decides no question about its own role file, its settings, or ADR-0433 (ADR-0433 §7), the board's workflow file is still the operator's alone to accept (ADR-0433 §7, ADR-0301 §7), and the operator alone accepts a story whose branch changes the delegate's settings (the operator's answer on TH-1835). A new rule about the delegate would be asked of the operator on a thread of its own.
 
 ### 15. The baseline
 
@@ -302,7 +307,7 @@ A project with no story role file runs the baseline flai carries embedded, `flai
 
 ## Choices for the operator
 
-E-0040's six choices, each with the recommendation first, its alternatives with what each costs, and the points the later stories' planners attached to it. The operator's answers are recorded here (T-4225), and a decision of the delegate's in the operator's place counts as the operator's does (ADR-0433).
+E-0040's six choices, each with the recommendation first, its alternatives with what each costs, the points the later stories' planners attached to it, and the answer. All six were answered on TH-1898 on 2027-01-02 by the delegate's decision, which counts as the operator's does (ADR-0433). The decision took choice 2's third alternative, which the orchestrator's recommendation on the same thread had proposed, and corrected §4 in two places.
 
 ### 1. Situations
 
@@ -310,7 +315,7 @@ E-0040's six choices, each with the recommendation first, its alternatives with 
 
 - **Alternative: one `start` template with a `.Situation` field.** It keeps one field, as a strategic role has. Its cost: one long template with a branch for each of some twenty situations; a project that changes one copies all; and a misspelled situation is a branch that never runs, which nothing reports.
 - The shared paragraphs go in `parts`, so that the mapping does not repeat `rules` and the workflow in every situation.
-- Answer: awaiting the operator (T-4225).
+- **Answer (TH-1898): as recommended.** One template per situation under `starts:`, with the shared paragraphs in `parts`. Passed over: one start template with branches.
 
 ### 2. Upgrade
 
@@ -319,7 +324,7 @@ E-0040's six choices, each with the recommendation first, its alternatives with 
 - **Alternative: the built-in roles' rule** (ADR-0207 §8): the template's front matter replaces the project's, keeping `topics` and the additions. Its cost: every upgrade undoes the project's templates, grants, triggers, and loop, which is what the project changed the file for.
 - **Alternative: replace a file the project never changed.** `flai upgrade` replaces the file when it equals what the lock records the template last gave, and keeps and reports one the project changed. Its cost: a third upgrade rule, beside the merge and `board.md`'s. It spares the operator carrying over a baseline the project never touched, which under the recommendation they must do in a story after each template release that moves it.
 - **Which files are operator-only.** Recommended: every file under `design/workflows/`, as I-0514 asks, which also holds `delegate.md` and closes I-0637 (S-1234 was drafted for that issue alone). Alternative: the story role and sub-agent files alone, beside `board.md`; its cost is that a story that changes a strategic role file, a formula, or the delegate's file can still be accepted by the orchestrator, with nobody asked.
-- Answer: awaiting the operator (T-4225).
+- **Answer (TH-1898): the third alternative, and every file under `design/workflows/` but its `README.md` files.** `flai upgrade` adds the three files when missing, replaces one that still matches the hash in the lock, and keeps and reports one the project changed; text added below the marker counts as a change, so such a file is kept whole (§14). The reason: these files carry prompts that describe what flai does, so an untouched copy should follow flai, while a changed one stays the project's; the price is that one added line freezes a project's copy. The operator alone accepts a story that changes a file under `design/workflows/`; the `README.md` index files are left out, since flai loads none of them as a role or a formula, and holding them would bring the operator reviews that guard nothing. Passed over: `board.md`'s rule, under which every project would need a story for each improved prompt; the built-in roles' merge, under which each upgrade would undo what the project changed; holding only the story role and sub-agent files, under which other role files and formulas could land with nobody asked; and holding the index files too.
 
 ### 3. The guard's floor
 
@@ -332,7 +337,7 @@ E-0040's six choices, each with the recommendation first, its alternatives with 
 - **The story role's `files`** (§8). Recommended: the worktree needs no entry, as today; the floor holds the protected paths inside it. Alternative: an entry for the worktree, which ADR-0207 §2 would have to allow for the project root.
 - **The `role` field and its gap** (§13). Recommended: the guard refuses a change of the field in `flai edit` and `item_edit`, an `Edit`, `MultiEdit`, or `Write` that changes it, and an item created with one, to every session flai serve started and every sub-agent; a write through the shell stays open on the host and is named. Alternative: leave the file edit open too, and say so.
 - The gap that stays: on the host an agent can read the token's file with its harness's Read tool (I-0590).
-- Answer: awaiting the operator (T-4225).
+- **Answer (TH-1898): as recommended**, with every reader taking the main branch's copy through git, today's Go rules for a sub-agent with no role file, and I-0590's gap named as open. A strict floor in tested code fits the operator's preference for strict rules. The decision also corrected §4: it names the way out of a broken `story.md`, and the calls a session under way keeps. Passed over: a narrower floor, and the floor in a file.
 
 ### 4. Choosing a story role
 
@@ -342,7 +347,7 @@ E-0040's six choices, each with the recommendation first, its alternatives with 
 - **Alternative: the item's field alone.** Its cost: every story of a kind is set by hand.
 - **Who sets the field** (TH-1721). Recommended: the operator alone; `flai guard` refuses it to every session flai serve started and every sub-agent. Alternative: planners may also set it on a draft; its cost is that the orchestrator can finalize drafts, so a role an agent chose could stand without the operator seeing it.
 - **The manifest's mapping.** The operator alone accepts a story that changes it (TH-1721), since it has the same effect; S-1005 builds the rule.
-- Answer: awaiting the operator (T-4225).
+- **Answer (TH-1898): as recommended.** The story's `role` field, then its epic's, then the manifest's mapping, then `story`; only the operator changes the field. Passed over: the mapping alone, and the field alone.
 
 ### 5. The task loop
 
@@ -353,14 +358,14 @@ E-0040's six choices, each with the recommendation first, its alternatives with 
 - **Alternative: every step free.** Its cost: a project that drops `sync` or `touches` breaks the holds and the overlaps other stories rely on.
 - **Alternative: every step fixed.** Its cost: the loop is no data, and S-1004 builds nothing a project can use.
 - This refines ADR-0107, which fixed the steps and their order. A close reads the main branch's `story.md` (§12), so a story that changes the loop closes its own tasks by the old loop until it lands.
-- Answer: awaiting the operator (T-4225).
+- **Answer (TH-1898): as recommended.** `commit`, `tell`, `sync`, `move`, and `touches` are fixed in that order; `log`, `check`, and `inbox` are free after `sync`; the hand-off before review is fixed. Passed over: a free task loop, and every step fixed.
 
 ### 6. A sub-agent's model
 
 **Recommended: it stays in the manifest's `agent.roles.<role>.model`, over the file's `definition.model`**, as ADR-0236 puts a role's agent's model over its file's (§7).
 
 - **Alternative: the file's model over the manifest's.** Its cost: a change of model needs a story the operator accepts, where today it is a setting on the dashboard's agent page, and the sub-agents would differ from the strategic roles.
-- Answer: awaiting the operator (T-4225).
+- **Answer (TH-1898): as recommended.** The manifest's model wins over the file's. Passed over: the file's model over the manifest's.
 
 ### Also settled here
 
@@ -371,18 +376,19 @@ These points the delegate confirmed in the operator's place, each on its thread.
 - **TH-1535**: the restart limit's order is the manifest, the project's `story.md` where it differs from the baseline, the host, then 2 (§9).
 - **TH-1536**: a name an older flai does not know passes with a warning and still starts, an unknown grant or trigger allows and starts nothing, a call with an unknown condition is dropped whole, `flai check` fails on it, and the field names join `front-matter-fields.txt` (§4); and `tell` is a fixed step after `commit` and before `sync` (§10).
 - **TH-1721**: only the operator changes an item's `role`, and the operator alone accepts a story that changes the manifest's mapping (§13).
+- **TH-1898**: three smaller calls the draft made stand: a `story.md` that does not parse refuses the start (§4), `asked` and `rebase-stopped` are required triggers (§9), and the restart limit is read in §9's order.
 
 ## Consequences
 
 - A project changes what its story's agent is told, which sub-agents it has, what the guard allows it, when `flai serve` starts it, and what `task_done` does, in a story the operator accepts, with no flai release. A project without the files behaves as today.
 - `harness.go` computes fields and holds no story prompt text. ADR-0250's Consequences, which kept the story agent's prompt in Go, no longer hold.
 - Three copies of each baseline file, embedded in flai, in the template, and in this repository, carry the prompts, and the baseline test keeps them equal. A change to a prompt is a change to a file, reviewed as text.
-- A project's `story.md` keeps the text it was given until the operator carries the template's change over, under choice 2. An improvement to the baseline's prompts reaches such a project only through a story, and `flai upgrade` says when one is waiting.
-- A story role file that breaks stops the project's story starts until it is fixed, where a strategic role's would fall back to the baseline. `flai check` in the close-out keeps a broken file from landing.
+- A project that never changed its `story.md`, `explore.md`, or `verify.md` gets each improvement to the baseline's prompts with the upgrade, so its agents follow the flai they run on (choice 2). A project that changed a file, even by one line below the marker, keeps it whole, and an improvement reaches it only through a story the operator accepts; `flai upgrade` says when one is waiting.
+- A story role file that breaks stops the project's story starts until the operator corrects it, or reverts the commit that broke it, on the main branch, where a strategic role's would fall back to the baseline. `flai check` in the close-out keeps a broken file from landing.
 - An edit of a role file takes effect only once it is on the main branch. A story that changes its own role is worked by the old one, and its tasks are closed by the old loop, until it lands.
 - A change to what a close does raises the task-done rules number ([ADR-0180](0180-flai-task-done-refuses-an-older-flai-only-when-the-newest-flai-release-raised.md)), which S-1004 does, so that an older flai does not close tasks by a loop it cannot read.
 - The static `.claude/agents/explorer.md` and `verifier.md` give way to links the operator makes once here, and the template ships no copy.
-- Every file under `design/workflows/` becomes operator-only at acceptance, under choice 2's recommendation: the orchestrator no longer accepts a story that changes a strategic role file or a formula.
+- Every file under `design/workflows/` but its `README.md` index files becomes operator-only at acceptance, under choice 2: the orchestrator no longer accepts a story that changes a strategic role file, a formula, or the story agent's prompts, so the operator reviews more stories.
 - The guard reads the story's agent's and its sub-agents' grants from their files, so a new grant needs no Go rows (D-0689), and its refusals name the file.
 
 ## Alternatives considered
