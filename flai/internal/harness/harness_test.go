@@ -1488,6 +1488,74 @@ func TestAFormulasInstanceIsNotAskedForTheReview(t *testing.T) {
 	}
 }
 
+// S-1115, ADR-0439: every first prompt of a story's agent, on the host and in
+// a container, with its verifier on or off, asks for a cold read of each
+// thread entry before it is posted and of the report once the last close-out
+// has passed, the text alone handed over, and says that the read refuses
+// nothing.
+func TestEveryStoryAgentsPromptAsksForTheColdReadOfWhatTheOperatorReads(t *testing.T) {
+	for name, set := range storyStarts {
+		for _, inner := range []string{"", ClaudeCode} {
+			for _, off := range [][]string{nil, {manifest.RoleVerify}, {manifest.RoleExplore, manifest.RoleVerify}} {
+				r := req(&manifest.Agent{Harness: ClaudeCode})
+				set(&r)
+				r.Inner, r.DisabledRoles = inner, off
+				p := mustPrompt(t, r)
+				inOrder(t, fmt.Sprintf("%s, inner %q, off %v", name, inner, off), p, []string{
+					"Before the move to review, a close-out has passed at the branch's head",
+					"Have a fresh cold-reader sub-agent, in the foreground, read each text you write for them:",
+					"each thread entry, title included, before you post it,",
+					"and the report, the narrative's Current state and Next steps, once the last close-out has passed, just before the move to review.",
+					"Give it the text, whole, and nothing else about the story: no title, goal, criteria, narrative, diff, or conversation.",
+					"It says what it understood was done, what is true now, and what the operator has to do next, and lists each ID, term, or sentence it could not follow.",
+					"Start with that list, then compare its account with what you meant, revise the text,",
+					"record in the narrative's Decisions that the read was done, what the reader missed, and what you changed.",
+					"it refuses nothing: move the story to review whatever the reader said.",
+					"When you can start no sub-agents, read the text yourself with the same questions, and record that no cold read was done.",
+				})
+			}
+		}
+	}
+}
+
+// S-1115, ADR-0439 §8: a formula's instance is told that it needs no cold
+// read, and not how one is done; a resumed session keeps its first prompt and
+// is not told again; and the operator's own command is given no prompt, and so
+// nothing of the read.
+func TestTheColdReadIsAskedOnlyOfAStoryAgentsFirstPrompt(t *testing.T) {
+	for _, inner := range []string{"", ClaudeCode} {
+		r := req(&manifest.Agent{Harness: ClaudeCode})
+		r.Inner, r.Formula = inner, "release"
+		p := mustPrompt(t, r)
+		if w := "S-0104 is a formula's instance, so nothing it writes for the operator needs a cold read."; !strings.Contains(p, w) {
+			t.Errorf("inner %q: an instance's prompt lacks %q:\n%s", inner, w, p)
+		}
+		if strings.Contains(p, "cold-reader") {
+			t.Errorf("inner %q: an instance's prompt asks for a cold read:\n%s", inner, p)
+		}
+		for name, set := range map[string]func(*Request){
+			"answered":   func(r *Request) { r.Answered = "TH-0001" },
+			"written to": func(r *Request) { r.Answered = "MS-0001" },
+			"resumed":    func(r *Request) { r.SentBack = &SentBack{Thread: "TH-0002", What: "a check failed", Resumed: true} },
+			"commit":     func(r *Request) { r.Commit = "/w" },
+		} {
+			r := req(&manifest.Agent{Harness: ClaudeCode})
+			set(&r)
+			r.Inner = inner
+			if p := mustPrompt(t, r); strings.Contains(p, "cold-reader") || strings.Contains(p, "cold read") {
+				t.Errorf("%s, inner %q: told of the cold read again:\n%s", name, inner, p)
+			}
+		}
+	}
+	st, err := (command{}).Start(req(&manifest.Agent{Harness: Command}), Host{Program: "run-agent", Args: []string{"{story}"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(append(slices.Clone(st.Argv), st.Env...), "\n"); strings.Contains(got, "cold") {
+		t.Errorf("the operator's command is told of the cold read:\n%s", got)
+	}
+}
+
 // S-1069, ADR-0405 §4: every run working a story, fresh, answered, written
 // to, sent back, in a container, or a formula's instance, is told that a
 // criterion met only in part is never ticked, that it works the rest or asks
@@ -1909,8 +1977,8 @@ func TestTheContainersPromptOfAStoryThatStaysCloseOutContinuesTheRebase(t *testi
 // own between the work and the delegation, that its story is an instance of
 // the formula and how its steps are worked; a story with no formula gets the
 // prompt it got before, which the instance's is with that paragraph taken out
-// and the words of the review, which an instance needs not, put back (ADR-0405
-// §6).
+// and the words of the review and the cold read, which an instance needs not,
+// put back (ADR-0405 §6, ADR-0439 §8).
 func TestAnInstancesPromptSaysHowItsStepsAreWorked(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	plain := mustPrompt(t, r)
@@ -1948,7 +2016,7 @@ func TestAnInstancesPromptSaysHowItsStepsAreWorked(t *testing.T) {
 	}
 	got := strings.Replace(p, para, "", 1)
 	of, none := review(r), review(in)
-	want := strings.NewReplacer(of.beside, none.beside, of.fix, none.fix, of.alone, none.alone, of.move, none.move,
+	want := strings.NewReplacer(of.beside, none.beside, of.fix, none.fix, of.alone, none.alone, of.move, none.move, coldRead(r), coldRead(in),
 		", and, before every move to review, the review of S-0104's diff against each acceptance criterion and the conventions to the verifier", "").Replace(plain)
 	if got != want {
 		t.Errorf("an instance's prompt is not the story's with its paragraph added and the review taken out:\n%s\nwant:\n%s", got, want)

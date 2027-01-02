@@ -388,6 +388,7 @@ func TestValidateReportsEachProblem(t *testing.T) {
 		{"bad status", "planner.md", plannerFile, "status: active", "status: live", CodeFile, 4, "status is \"live\""},
 		{"name not stem", "plotter.md", plannerFile, "title: Planner", "title: Plotter", CodeFile, 5, "file is plotter.md"},
 		{"reserved name", "explorer.md", strings.Replace(plannerFile, "action: plan", "action: explore-code", 1), "name: planner", "name: explorer", CodeFile, 5, "sub-agent"},
+		{"reserved name, the cold reader's", "cold-reader.md", strings.Replace(plannerFile, "action: plan", "action: read-cold", 1), "name: planner", "name: cold-reader", CodeFile, 5, "sub-agent"},
 		{"reserved role", "planner.md", plannerFile, "role: plan", "role: verify", CodeFile, 6, "story's agent's or a sub-agent's"},
 		{"reserved action", "planner.md", plannerFile, "action: plan", "action: push", CodeFile, 10, "no role's"},
 		{"another role's action", "planner.md", plannerFile, "action: plan", "action: curate", CodeFile, 10, "curator's"},

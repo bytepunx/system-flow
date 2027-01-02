@@ -95,7 +95,7 @@ var (
 	// ReservedActions are host actions that are no role's.
 	ReservedActions = []string{"push", "forge", "auto-publish", "auto-approve", "auto-upgrade", "agent", "dashboard", "checks", "host", "settings", "components", "merge-queue", "formula"}
 	// ReservedNames are the sub-agents' definitions, which no role takes.
-	ReservedNames = []string{"explorer", "verifier"}
+	ReservedNames = []string{"explorer", "verifier", "cold-reader"}
 	// ReservedRoles are the verbs of the story's agent and its sub-agents.
 	ReservedRoles = []string{conventions.RoleStory, conventions.RoleExplore, conventions.RoleVerify}
 	// EditTools are the harness tools that edit a file, which a definition
