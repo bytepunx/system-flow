@@ -59,7 +59,7 @@ When and how the agent working a story hands work to a sub-agent and what it may
   - The read refuses nothing: move the story to `review` whatever the reader said. Where the harness has no sub-agents, read the text yourself with the same questions, and record that no cold read was done. A project that turned its verifier off still has the cold read, and a formula's instance has none
 - Sub-agents:
   - start with nothing but your prompt, unless a fork, which holds your conversation
-  - are given the worktree's path, the story and task IDs, the question, what you already know, and the shape of the answer you want.
+  - are given the worktree's path, the story and task IDs, the question, what you already know, and the shape of the answer you want; a cold reader alone is given none of these, only its text.
   - ask for summary vs. raw output: the finding, with paths and line numbers, and failing output quoted only as far as it matters.
   - their answer is evidence, not verdict.
   - check what you act on, record in narrative the finding if deciding something.

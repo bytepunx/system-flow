@@ -64,7 +64,7 @@ A send back starts the story's agent again, resuming its session, with a prompt 
 
 ### The explorer and the verifier
 
-The story's agent hands reading to two sub-agents of its own session ([ADR-0059](../adrs/0059-a-story-s-agent-hands-search-test-runs-and-verification-to-an-explorer-and-a.md), [ADR-0110](../adrs/0110-a-story-s-agent-runs-the-close-out-which-runs-flai-verify-itself-before-review.md)).
+The story's agent hands reading to two of its session's sub-agents ([ADR-0059](../adrs/0059-a-story-s-agent-hands-search-test-runs-and-verification-to-an-explorer-and-a.md), [ADR-0110](../adrs/0110-a-story-s-agent-runs-the-close-out-which-runs-flai-verify-itself-before-review.md)).
 
 | | Explorer | Verifier |
 |-|----------|----------|

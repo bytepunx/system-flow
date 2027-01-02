@@ -4083,14 +4083,16 @@ The agent has the diff reviewed before every move to review, the first time whil
 - Without sub-agents, or with the verifier off (`agent.roles.verify.enabled` false), the agent reviews the diff itself while the close-out runs.
 - A formula's instance needs no review.
 
+The agent makes the fixes itself, never a sub-agent. Since S-0176 it is also told to plan its story's tasks as it writes them, giving each its `touches` and the tasks it waits for (`--after`), and to hand each task to a task sub-agent, running a layer of tasks that wait for nothing undone and share no path at once only when the tasks are long; it reviews, commits, and moves each task itself, and a task sub-agent edits only what its task touches. The convention `design/conventions/delegation.md` says the same to any agent.
+
 The agent also has what it writes to you read before you see it ([ADR-0439](../../design/adrs/0439-before-the-operator-sees-a-text-a-story-s-agent-wrote-for-them-a-cold-reader.md)). It knows the work, so it cannot see what its text leaves out for someone who does not. A sub-agent, the cold reader, is given the text and nothing else about the story. It says what it understood was done, what is true now, and what you have to do next, and lists what it could not follow. The agent then revises the text.
 
-- **What is read.** Each thread entry the agent writes to you, before it is posted, and the report you read at review, which is the narrative's Current state and Next steps, just before the move to review. A thread flai opens itself, such as a permission prompt's, is not read.
+- **What is read.** Each thread entry the agent writes to you, before it is posted, and the report you read at review, which is the narrative's Current state and Next steps, just before the move to review. A thread flai opens itself, such as a permission prompt's, is not read, nor is anything a formula's instance writes.
 - **What you see.** The revised text, and a line in the narrative's Decisions that says what the reader missed and what was changed.
 - **What it costs.** One short run on `sonnet` for each text, which took under ten seconds and about 24,000 tokens on two reports it was tried on.
 - **What it holds.** Nothing. A story goes to review whatever the reader said, and a text can still be unclear after it. Ask on a thread when one is.
 
-The agent makes the fixes itself, never a sub-agent. Since S-0176 it is also told to plan its story's tasks as it writes them, giving each its `touches` and the tasks it waits for (`--after`), and to hand each task to a task sub-agent, running a layer of tasks that wait for nothing undone and share no path at once only when the tasks are long; it reviews, commits, and moves each task itself, and a task sub-agent edits only what its task touches. The convention `design/conventions/delegation.md` says the same to any agent. The template defines the three sub-agents for Claude Code:
+The template defines the three sub-agents for Claude Code:
 
 | File | What it is |
 |------|------------|

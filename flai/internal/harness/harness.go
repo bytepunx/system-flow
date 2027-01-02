@@ -1553,7 +1553,7 @@ func coldRead(r Request) string {
 		return fmt.Sprintf("%[1]s is a formula's instance, so nothing it writes for the operator needs a cold read.", r.Story)
 	}
 	return "You know the work, so you cannot see what a text of yours leaves out for the operator, who does not. Have a fresh cold-reader sub-agent, in the foreground, read each text you write for them: each thread entry, title included, before you post it, and the report, the narrative's Current state and Next steps, once the last close-out has passed, just before the move to review. " +
-		"Give it the text, whole, and nothing else about the story: no title, goal, criteria, narrative, diff, or conversation. It says what it understood was done, what is true now, and what the operator has to do next, and lists each ID, term, or sentence it could not follow. " +
+		"Give it the text, whole, and nothing else about the story, whatever you give any other sub-agent: no worktree, ID, title, goal, criteria, narrative, diff, or conversation. It says what it understood was done, what is true now, and what the operator has to do next, and lists each ID, term, or sentence it could not follow. " +
 		"Start with that list, then compare its account with what you meant, revise the text, and record in the narrative's Decisions that the read was done, what the reader missed, and what you changed. One read of a text is enough, and it refuses nothing: move the story to review whatever the reader said. " +
 		"When you can start no sub-agents, read the text yourself with the same questions, and record that no cold read was done."
 }

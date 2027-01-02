@@ -1506,7 +1506,7 @@ func TestEveryStoryAgentsPromptAsksForTheColdReadOfWhatTheOperatorReads(t *testi
 					"Have a fresh cold-reader sub-agent, in the foreground, read each text you write for them:",
 					"each thread entry, title included, before you post it,",
 					"and the report, the narrative's Current state and Next steps, once the last close-out has passed, just before the move to review.",
-					"Give it the text, whole, and nothing else about the story: no title, goal, criteria, narrative, diff, or conversation.",
+					"Give it the text, whole, and nothing else about the story, whatever you give any other sub-agent: no worktree, ID, title, goal, criteria, narrative, diff, or conversation.",
 					"It says what it understood was done, what is true now, and what the operator has to do next, and lists each ID, term, or sentence it could not follow.",
 					"Start with that list, then compare its account with what you meant, revise the text,",
 					"record in the narrative's Decisions that the read was done, what the reader missed, and what you changed.",

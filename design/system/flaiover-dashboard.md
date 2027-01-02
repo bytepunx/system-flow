@@ -1078,7 +1078,7 @@ Each role's settings in `system-flow.yaml` are edited on its page, in its settin
 
 ## The story agents' pages (S-0950)
 
-The agents that work stories have one page each in the rail's Agents group, after the roles' pages: the story's agent, and its two sub-agents, the explorer and the verifier ([ADR-0059](../adrs/0059-a-story-s-agent-hands-search-test-runs-and-verification-to-an-explorer-and-a.md)). Each page is `StoryAgentsPage.svelte` on the strategic agents' layout, `AgentPage.svelte` ([The layout](#the-layout-s-0947)), at `/agents/<name>`, and reads `/api/agents/<name>`. `$lib/storyagents.ts` shapes each answer from what flai on the host says, and asks nothing itself.
+The agents that work stories have one page each in the rail's Agents group, after the roles' pages: the story's agent, and two of its three sub-agents, the explorer and the verifier ([ADR-0059](../adrs/0059-a-story-s-agent-hands-search-test-runs-and-verification-to-an-explorer-and-a.md)). Each page is `StoryAgentsPage.svelte` on the strategic agents' layout, `AgentPage.svelte` ([The layout](#the-layout-s-0947)), at `/agents/<name>`, and reads `/api/agents/<name>`. `$lib/storyagents.ts` shapes each answer from what flai on the host says, and asks nothing itself.
 
 | Page | Where | What it reads |
 |------|-------|---------------|
