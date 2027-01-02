@@ -903,6 +903,47 @@ Answer in your own words, without copying sentences:
 - **The readers were models, and not wholly cold.** Claude Code gives each sub-agent this repository's `CLAUDE.md`, which explains stories, tasks, and the board. They were told to use only the text. A person with no such background would probably follow less, and the operator, who knows the project, would follow more.
 - **The marker could tell some versions apart**, because a reader of an original lists many IDs it could not follow.
 
+### Whether flai's own prompts shape how agents write
+
+What flai's prompts ask for shapes what agents write. How the prompts themselves are worded does not, as far as this evidence goes. Rewriting them in plain sentences is therefore not worth a story for the sake of the agents' prose. Changing the few lines that ask for IDs is.
+
+Agents read these texts from flai before they write a word, or while they work. They were measured on 2027-01-02, at commit `a4e271fe` on main, by the sentence rule used for the samples above. A sentence counts as long when it has more than 40 words.
+
+| Text | Words | Median words per sentence | Long sentences | Semicolons per 1,000 words | Parentheses per 1,000 words |
+|---|---|---|---|---|---|
+| The prompt that starts a story's agent | 2,636 | 33 | 35% | 3.5 | 6.0 |
+| The bodies of four roles: planner, orchestrator, analyzer, curator | 5,407 | 20 | 15% | 3.7 | 6.1 |
+| The prompts that start those four roles | 6,698 | 32 | 33% | 4.6 | 5.3 |
+| The descriptions of the MCP server's 56 tools | 17,170 | 35 | 42% | 13.2 | 17.2 |
+| The conventions | 26,652 | 17 | 10% | 5.5 | 8.0 |
+| *For comparison: what agents wrote* | | | | | |
+| Threads | 134,584 | 12 | 0.5% | 2.1 | 7.1 |
+| Narratives | 15,912 | 11 | 1% | 5.0 | 13.5 |
+| The analyzer's reports | 22,096 | 17 | 5% | 9.3 | 16.5 |
+
+The first text is the prompt that started this story's agent. The role prompts come from `flai role show <role> --json`, the tool descriptions from a `tools/list` request to `flai mcp`, and the conventions from `design/conventions/`. Words are counted here as runs of text between spaces, so the agents' totals differ a little from those above.
+
+#### The evidence that wording does not carry over
+
+- **The repository.** The prompts are written in long chained sentences, and the agents do not write that way. In the start prompt about one sentence in three has more than 40 words. In threads it is one in 200. What the agents' sentences do match is the instruction: the communication convention asks for short sentences, and they write short sentences.
+- **The trial.** Two sets of instructions said the same thing in plain sentences and in chained clauses. Readers understood the results equally well. The chained set left one visible trace, more parentheses in the longest text.
+- **Anthropic's guidance** says only that a prompt's formatting "might" influence the output's.
+
+One likeness points the other way. The analyzer's reports use semicolons and parentheses nearly as often as the tool descriptions do. A likeness is not a cause: a report is also the text with the most figures to fit in.
+
+#### The evidence that instructions do carry over
+
+- **Agents use bare IDs because they are told to refer to things by ID.** The communication convention says: "Refer to things via item ID, the file path, or the person." The planner's prompt asks for a summary "that names by ID" the stories and tasks it created, and the curator's asks the same for its entries. Neither asks for words beside the ID.
+- **Where the rule is the opposite, agents follow it.** Since 2027-01-01 the convention says that, in a decision made for the operator, no ID stands "without words beside it that say what it is", and it gives the reason. flai refuses a decision with an ID in its verdict, and `flai check` looks for an ID that stands alone. Agents have written 35 such decisions. The check finds no ID standing alone in any, and one verdict that is a word too long. The rule, its reason, and the check came together, so this does not show which of them did the work.
+
+#### Whether a rewrite is worth a story
+
+**Not for style.** It would touch about 32,000 words of prompts and tool descriptions, and nothing here suggests the agents' prose would change. It would also carry risk. Many clauses in those texts were added to stop a particular defect, and the tests in `flai/internal/harness/harness_test.go` assert many of them word for word. A story already planned, which moves the prompt of a story's agent into a data file, needs that text to stay the same to the byte.
+
+**Yes for the lines that ask for IDs**, which is a small change. The first is the line in the communication convention, which every agent reads. The next are the closing lines of the planner's and the curator's prompts, where the one-line summary goes into a log that the operator reads.
+
+There may be another reason to rewrite the tool descriptions. Claude Code's documentation says that short and specific instructions are followed more consistently, and 17,170 words are neither. That is about whether agents obey, not about how they write, and this story did not test it.
+
 ## Recommendation
 
 Go cheapest and surest first, and measure before and after each step. The trial found little filler to remove; the length is in long sentences, chained clauses, ID lists, and volume. Budgets, structure rules, and shorter inputs reach that without a model. A rewriter, hosted or local, is the last step, taken only on evidence.
