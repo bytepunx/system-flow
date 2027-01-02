@@ -6,7 +6,7 @@ title: The dashboard's diff view cuts patches for size and sends the operator to
 status: backlog
 owner: alex
 created: 2027-01-02T08:59:36Z
-updated: 2027-01-02T12:43:37Z
+updated: 2027-01-02T12:58:16Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, git]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2027-01-02T12:42:07Z
 forecast:
   duration: 1h
-  delivery: 2027-01-04T16:46:00Z
-  basis: "Adjusted up from flai forecast's 45m: the 14 done stories since S-0850 with 14 to 34 touches that changed both the host API and a dashboard component took a median of 71m, and this one is smaller than most of them; the delivery is moved by the same 15m."
-  by: planner-S-1175
-  at: 2027-01-02T12:42:07Z
+  delivery: 2027-01-04T16:50:00Z
+  basis: "Its own forecast of 1h; 48th in the pull order with an in-progress limit of 2, behind S-0998, S-1166, S-1156, S-1118, S-1153, S-1149, S-1147, S-1150, S-0241, S-1014, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1119, S-1120, S-1121, S-1122, S-1123, S-1124, S-1125, S-1126, S-1127, S-1128, S-1129, S-1151, S-1154, S-1155, S-1157, S-1158, S-1161, S-1162, S-1163, S-1164, S-1165, S-1168, S-1169, S-1170, S-1171, S-1172, S-1173 and S-1174."
+  by: flai
+  at: 2027-01-02T12:58:16Z
 finalized:
   by: orchestrator
   at: 2027-01-02T12:43:37Z
